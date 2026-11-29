@@ -33,6 +33,7 @@ export type AuditAction =
   | "bias_evaluation"
   | "subject_access"
   | "consent_lapsed"
+  | "consent_renewed"
   | "audit_export";
 
 export interface AuditEntry {
