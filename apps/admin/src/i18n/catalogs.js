@@ -347,7 +347,11 @@ export default {
   "YuNet did not find a face in this synthetic image. The enroll stopped.": "YuNet did not find a face in this synthetic image. The enroll stopped.",
   "YuNet weights in opencv_zoo/models/face_detection_yunet are published under MIT (Copyright Shiqi Yu). SFace weights in opencv_zoo/models/face_recognition_sface are published under Apache-2.0. Both grants allow commercial use of those files. Training-image provenance is a separate question and is noted in NOTICE. InsightFace weights are not used.": "YuNet weights in opencv_zoo/models/face_detection_yunet are published under MIT (Copyright Shiqi Yu). SFace weights in opencv_zoo/models/face_recognition_sface are published under Apache-2.0. Both grants allow commercial use of those files. Training-image provenance is a separate question and is noted in NOTICE. InsightFace weights are not used.",
   "Download signed export": "Download signed export",
-  "Audit exports": "Audit exports"
+  "Audit exports": "Audit exports",
+  "Find a person": "Find a person",
+  "Name, CID or purpose": "Name, CID or purpose",
+  "No one in the ledger matches that.": "No one in the ledger matches that.",
+  "Showing {0} of {1}.": "Showing {0} of {1}."
  },
  "ru": {
   ". Military workflows are not implemented.": ". Военные рабочие процессы не реализованы.",
@@ -696,7 +700,11 @@ export default {
   "YuNet did not find a face in this synthetic image. The enroll stopped.": "YuNet не нашёл лицо на этом синтетическом изображении. Регистрация остановлена.",
   "YuNet weights in opencv_zoo/models/face_detection_yunet are published under MIT (Copyright Shiqi Yu). SFace weights in opencv_zoo/models/face_recognition_sface are published under Apache-2.0. Both grants allow commercial use of those files. Training-image provenance is a separate question and is noted in NOTICE. InsightFace weights are not used.": "Веса YuNet в opencv_zoo/models/face_detection_yunet опубликованы под MIT (Copyright Shiqi Yu). Веса SFace в opencv_zoo/models/face_recognition_sface опубликованы под Apache-2.0. Обе лицензии разрешают коммерческое использование этих файлов. Происхождение обучающих изображений — отдельный вопрос, он отмечен в NOTICE. Веса InsightFace не используются.",
   "Download signed export": "Скачать подписанную выгрузку",
-  "Audit exports": "Выгрузки журнала"
+  "Audit exports": "Выгрузки журнала",
+  "Find a person": "Найти человека",
+  "Name, CID or purpose": "Имя, CID или цель",
+  "No one in the ledger matches that.": "В реестре никто не подходит.",
+  "Showing {0} of {1}.": "Показано {0} из {1}."
  },
  "uk": {
   ". Military workflows are not implemented.": ". Військові робочі процеси не реалізовано.",
@@ -1045,7 +1053,11 @@ export default {
   "YuNet did not find a face in this synthetic image. The enroll stopped.": "YuNet не знайшов обличчя на цьому синтетичному зображенні. Реєстрацію зупинено.",
   "YuNet weights in opencv_zoo/models/face_detection_yunet are published under MIT (Copyright Shiqi Yu). SFace weights in opencv_zoo/models/face_recognition_sface are published under Apache-2.0. Both grants allow commercial use of those files. Training-image provenance is a separate question and is noted in NOTICE. InsightFace weights are not used.": "Ваги YuNet у opencv_zoo/models/face_detection_yunet опубліковано під MIT (Copyright Shiqi Yu). Ваги SFace у opencv_zoo/models/face_recognition_sface опубліковано під Apache-2.0. Обидві ліцензії дозволяють комерційне використання цих файлів. Походження навчальних зображень — окреме питання, його зазначено в NOTICE. Ваги InsightFace не використовуються.",
   "Download signed export": "Завантажити підписаний експорт",
-  "Audit exports": "Експорти журналу"
+  "Audit exports": "Експорти журналу",
+  "Find a person": "Знайти людину",
+  "Name, CID or purpose": "Ім'я, CID або ціль",
+  "No one in the ledger matches that.": "У реєстрі ніхто не підходить.",
+  "Showing {0} of {1}.": "Показано {0} з {1}."
  },
  "es": {
   ". Military workflows are not implemented.": ". Los flujos de trabajo militares no están implementados.",
@@ -1394,7 +1406,11 @@ export default {
   "YuNet did not find a face in this synthetic image. The enroll stopped.": "YuNet no encontró un rostro en esta imagen sintética. La inscripción se detuvo.",
   "YuNet weights in opencv_zoo/models/face_detection_yunet are published under MIT (Copyright Shiqi Yu). SFace weights in opencv_zoo/models/face_recognition_sface are published under Apache-2.0. Both grants allow commercial use of those files. Training-image provenance is a separate question and is noted in NOTICE. InsightFace weights are not used.": "Los pesos de YuNet en opencv_zoo/models/face_detection_yunet se publican bajo MIT (Copyright Shiqi Yu). Los pesos de SFace en opencv_zoo/models/face_recognition_sface se publican bajo Apache-2.0. Ambas licencias permiten el uso comercial de esos archivos. La procedencia de las imágenes de entrenamiento es una cuestión aparte y se indica en NOTICE. No se usan pesos de InsightFace.",
   "Download signed export": "Descargar exportación firmada",
-  "Audit exports": "Exportaciones de auditoría"
+  "Audit exports": "Exportaciones de auditoría",
+  "Find a person": "Buscar a una persona",
+  "Name, CID or purpose": "Nombre, CID o finalidad",
+  "No one in the ledger matches that.": "Nadie en el registro coincide.",
+  "Showing {0} of {1}.": "Mostrando {0} de {1}."
  },
  "fr": {
   ". Military workflows are not implemented.": ". Les flux de travail militaires ne sont pas implémentés.",
@@ -1743,7 +1759,11 @@ export default {
   "YuNet did not find a face in this synthetic image. The enroll stopped.": "YuNet n’a trouvé aucun visage dans cette image synthétique. L’inscription s’est arrêtée.",
   "YuNet weights in opencv_zoo/models/face_detection_yunet are published under MIT (Copyright Shiqi Yu). SFace weights in opencv_zoo/models/face_recognition_sface are published under Apache-2.0. Both grants allow commercial use of those files. Training-image provenance is a separate question and is noted in NOTICE. InsightFace weights are not used.": "Les poids YuNet dans opencv_zoo/models/face_detection_yunet sont publiés sous MIT (Copyright Shiqi Yu). Les poids SFace dans opencv_zoo/models/face_recognition_sface sont publiés sous Apache-2.0. Les deux licences autorisent l’usage commercial de ces fichiers. La provenance des images d’entraînement est une question distincte, notée dans NOTICE. Les poids InsightFace ne sont pas utilisés.",
   "Download signed export": "Télécharger l'export signé",
-  "Audit exports": "Exports du journal"
+  "Audit exports": "Exports du journal",
+  "Find a person": "Trouver une personne",
+  "Name, CID or purpose": "Nom, CID ou finalité",
+  "No one in the ledger matches that.": "Personne dans le registre ne correspond.",
+  "Showing {0} of {1}.": "{0} sur {1} affichés."
  },
  "de": {
   ". Military workflows are not implemented.": ". Militär-Workflows sind nicht implementiert.",
@@ -2092,7 +2112,11 @@ export default {
   "YuNet did not find a face in this synthetic image. The enroll stopped.": "YuNet hat in diesem synthetischen Bild kein Gesicht gefunden. Die Registrierung wurde gestoppt.",
   "YuNet weights in opencv_zoo/models/face_detection_yunet are published under MIT (Copyright Shiqi Yu). SFace weights in opencv_zoo/models/face_recognition_sface are published under Apache-2.0. Both grants allow commercial use of those files. Training-image provenance is a separate question and is noted in NOTICE. InsightFace weights are not used.": "YuNet-Gewichte in opencv_zoo/models/face_detection_yunet sind unter MIT veröffentlicht (Copyright Shiqi Yu). SFace-Gewichte in opencv_zoo/models/face_recognition_sface sind unter Apache-2.0 veröffentlicht. Beide Lizenzen erlauben die kommerzielle Nutzung dieser Dateien. Die Herkunft der Trainingsbilder ist eine separate Frage und in NOTICE vermerkt. InsightFace-Gewichte werden nicht verwendet.",
   "Download signed export": "Signierten Export herunterladen",
-  "Audit exports": "Protokollexporte"
+  "Audit exports": "Protokollexporte",
+  "Find a person": "Person suchen",
+  "Name, CID or purpose": "Name, CID oder Zweck",
+  "No one in the ledger matches that.": "Niemand im Register passt dazu.",
+  "Showing {0} of {1}.": "{0} von {1} angezeigt."
  },
  "pt": {
   ". Military workflows are not implemented.": ". Fluxos de trabalho militares não estão implementados.",
@@ -2441,7 +2465,11 @@ export default {
   "YuNet did not find a face in this synthetic image. The enroll stopped.": "O YuNet não encontrou um rosto nesta imagem sintética. A inscrição foi interrompida.",
   "YuNet weights in opencv_zoo/models/face_detection_yunet are published under MIT (Copyright Shiqi Yu). SFace weights in opencv_zoo/models/face_recognition_sface are published under Apache-2.0. Both grants allow commercial use of those files. Training-image provenance is a separate question and is noted in NOTICE. InsightFace weights are not used.": "Os pesos do YuNet em opencv_zoo/models/face_detection_yunet são publicados sob MIT (Copyright Shiqi Yu). Os pesos do SFace em opencv_zoo/models/face_recognition_sface são publicados sob Apache-2.0. Ambas as licenças permitem o uso comercial desses arquivos. A procedência das imagens de treinamento é uma questão separada e está registrada em NOTICE. Pesos do InsightFace não são usados.",
   "Download signed export": "Baixar exportação assinada",
-  "Audit exports": "Exportações de auditoria"
+  "Audit exports": "Exportações de auditoria",
+  "Find a person": "Encontrar uma pessoa",
+  "Name, CID or purpose": "Nome, CID ou finalidade",
+  "No one in the ledger matches that.": "Ninguém no registro corresponde.",
+  "Showing {0} of {1}.": "Mostrando {0} de {1}."
  },
  "zh": {
   ". Military workflows are not implemented.": "未实现军事工作流。",
@@ -2790,7 +2818,11 @@ export default {
   "YuNet did not find a face in this synthetic image. The enroll stopped.": "YuNet 未在此合成图像中发现人脸。注册已停止。",
   "YuNet weights in opencv_zoo/models/face_detection_yunet are published under MIT (Copyright Shiqi Yu). SFace weights in opencv_zoo/models/face_recognition_sface are published under Apache-2.0. Both grants allow commercial use of those files. Training-image provenance is a separate question and is noted in NOTICE. InsightFace weights are not used.": "opencv_zoo/models/face_detection_yunet 中的 YuNet 权重以 MIT 许可发布（Copyright Shiqi Yu）。opencv_zoo/models/face_recognition_sface 中的 SFace 权重以 Apache-2.0 许可发布。两项许可均允许商业使用这些文件。训练图像来源是另一个问题，已在 NOTICE 中说明。未使用 InsightFace 权重。",
   "Download signed export": "下载已签名的导出文件",
-  "Audit exports": "审计导出"
+  "Audit exports": "审计导出",
+  "Find a person": "查找人员",
+  "Name, CID or purpose": "姓名、CID 或用途",
+  "No one in the ledger matches that.": "登记簿中没有匹配的人。",
+  "Showing {0} of {1}.": "显示 {1} 个中的 {0} 个。"
  },
  "ar": {
   ". Military workflows are not implemented.": ". لم يتم تنفيذ سير عمل عسكري.",
@@ -3139,6 +3171,10 @@ export default {
   "YuNet did not find a face in this synthetic image. The enroll stopped.": "لم يعثر YuNet على وجه في هذه الصورة الاصطناعية. توقف التسجيل.",
   "YuNet weights in opencv_zoo/models/face_detection_yunet are published under MIT (Copyright Shiqi Yu). SFace weights in opencv_zoo/models/face_recognition_sface are published under Apache-2.0. Both grants allow commercial use of those files. Training-image provenance is a separate question and is noted in NOTICE. InsightFace weights are not used.": "أوزان YuNet في opencv_zoo/models/face_detection_yunet منشورة بموجب MIT (Copyright Shiqi Yu). أوزان SFace في opencv_zoo/models/face_recognition_sface منشورة بموجب Apache-2.0. يسمح كلا الترخيصين بالاستخدام التجاري لتلك الملفات. مصدر صور التدريب مسألة منفصلة ومذكور في NOTICE. لا تُستخدم أوزان InsightFace.",
   "Download signed export": "تنزيل التصدير الموقّع",
-  "Audit exports": "تصديرات سجل التدقيق"
+  "Audit exports": "تصديرات سجل التدقيق",
+  "Find a person": "ابحث عن شخص",
+  "Name, CID or purpose": "الاسم أو CID أو الغرض",
+  "No one in the ledger matches that.": "لا أحد في السجل يطابق ذلك.",
+  "Showing {0} of {1}.": "عرض {0} من {1}."
  }
 };

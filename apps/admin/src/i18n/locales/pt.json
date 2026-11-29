@@ -345,5 +345,9 @@
   "YuNet did not find a face in this synthetic image. The enroll stopped.": "O YuNet não encontrou um rosto nesta imagem sintética. A inscrição foi interrompida.",
   "YuNet weights in opencv_zoo/models/face_detection_yunet are published under MIT (Copyright Shiqi Yu). SFace weights in opencv_zoo/models/face_recognition_sface are published under Apache-2.0. Both grants allow commercial use of those files. Training-image provenance is a separate question and is noted in NOTICE. InsightFace weights are not used.": "Os pesos do YuNet em opencv_zoo/models/face_detection_yunet são publicados sob MIT (Copyright Shiqi Yu). Os pesos do SFace em opencv_zoo/models/face_recognition_sface são publicados sob Apache-2.0. Ambas as licenças permitem o uso comercial desses arquivos. A procedência das imagens de treinamento é uma questão separada e está registrada em NOTICE. Pesos do InsightFace não são usados.",
   "Download signed export": "Baixar exportação assinada",
-  "Audit exports": "Exportações de auditoria"
+  "Audit exports": "Exportações de auditoria",
+  "Find a person": "Encontrar uma pessoa",
+  "Name, CID or purpose": "Nome, CID ou finalidade",
+  "No one in the ledger matches that.": "Ninguém no registro corresponde.",
+  "Showing {0} of {1}.": "Mostrando {0} de {1}."
 }
