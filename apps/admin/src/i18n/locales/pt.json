@@ -136,6 +136,18 @@
   "Subject access reports": "Relatórios de acesso do titular",
   "Withdrawals": "Retiradas",
   "Editing {0}. Changes apply to new enrollments and searches. Consent already given keeps the datasets it named.": "Editando {0}. As alterações valem para novas inscrições e pesquisas. O consentimento já dado mantém os conjuntos de dados que nomeou.",
+  "Usage": "Uso",
+  "Last 24 hours": "Últimas 24 horas",
+  "Last 7 days": "Últimos 7 dias",
+  "Last 30 days": "Últimos 30 dias",
+  "Searches run": "Pesquisas executadas",
+  "Searches refused": "Pesquisas recusadas",
+  "Waiting for a reviewer": "Aguardando um revisor",
+  "Confirmed {0} · rejected {1} · inconclusive {2} · refused at review {3}": "Confirmadas {0} · rejeitadas {1} · inconclusivas {2} · recusadas na revisão {3}",
+  "By purpose": "Por finalidade",
+  "{0} run · {1} refused": "{0} executadas · {1} recusadas",
+  "Why searches were refused": "Por que pesquisas foram recusadas",
+  "No searches in this window.": "Nenhuma pesquisa neste período.",
   "Consent renewals": "Renovações de consentimento",
   "1 consent expires within {0} days. Renew it only with the person's agreement.": "1 consentimento expira nos próximos {0} dias. Renove-o apenas com a concordância da pessoa.",
   "{0} consents expire within {1} days. Renew them only with the person's agreement.": "{0} consentimentos expiram nos próximos {1} dias. Renove-os apenas com a concordância da pessoa.",
@@ -339,5 +351,7 @@
   "Within the local stub threshold. Publish the report with the release notes. This is not a certification.": "Dentro do limite local do stub. Publique o relatório com as notas da versão. Isto não é uma certificação.",
   "YuNet did not find a face in the probe. The match did not continue.": "O YuNet não encontrou um rosto na sonda. A comparação não continuou.",
   "YuNet did not find a face in this synthetic image. The enroll stopped.": "O YuNet não encontrou um rosto nesta imagem sintética. A inscrição foi interrompida.",
-  "YuNet weights in opencv_zoo/models/face_detection_yunet are published under MIT (Copyright Shiqi Yu). SFace weights in opencv_zoo/models/face_recognition_sface are published under Apache-2.0. Both grants allow commercial use of those files. Training-image provenance is a separate question and is noted in NOTICE. InsightFace weights are not used.": "Os pesos do YuNet em opencv_zoo/models/face_detection_yunet são publicados sob MIT (Copyright Shiqi Yu). Os pesos do SFace em opencv_zoo/models/face_recognition_sface são publicados sob Apache-2.0. Ambas as licenças permitem o uso comercial desses arquivos. A procedência das imagens de treinamento é uma questão separada e está registrada em NOTICE. Pesos do InsightFace não são usados."
+  "YuNet weights in opencv_zoo/models/face_detection_yunet are published under MIT (Copyright Shiqi Yu). SFace weights in opencv_zoo/models/face_recognition_sface are published under Apache-2.0. Both grants allow commercial use of those files. Training-image provenance is a separate question and is noted in NOTICE. InsightFace weights are not used.": "Os pesos do YuNet em opencv_zoo/models/face_detection_yunet são publicados sob MIT (Copyright Shiqi Yu). Os pesos do SFace em opencv_zoo/models/face_recognition_sface são publicados sob Apache-2.0. Ambas as licenças permitem o uso comercial desses arquivos. A procedência das imagens de treinamento é uma questão separada e está registrada em NOTICE. Pesos do InsightFace não são usados.",
+  "Download signed export": "Baixar exportação assinada",
+  "Audit exports": "Exportações de auditoria"
 }

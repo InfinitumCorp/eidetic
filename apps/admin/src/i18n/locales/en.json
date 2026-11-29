@@ -136,6 +136,18 @@
   "Subject access reports": "Subject access reports",
   "Withdrawals": "Withdrawals",
   "Editing {0}. Changes apply to new enrollments and searches. Consent already given keeps the datasets it named.": "Editing {0}. Changes apply to new enrollments and searches. Consent already given keeps the datasets it named.",
+  "Usage": "Usage",
+  "Last 24 hours": "Last 24 hours",
+  "Last 7 days": "Last 7 days",
+  "Last 30 days": "Last 30 days",
+  "Searches run": "Searches run",
+  "Searches refused": "Searches refused",
+  "Waiting for a reviewer": "Waiting for a reviewer",
+  "Confirmed {0} · rejected {1} · inconclusive {2} · refused at review {3}": "Confirmed {0} · rejected {1} · inconclusive {2} · refused at review {3}",
+  "By purpose": "By purpose",
+  "{0} run · {1} refused": "{0} run · {1} refused",
+  "Why searches were refused": "Why searches were refused",
+  "No searches in this window.": "No searches in this window.",
   "Consent renewals": "Consent renewals",
   "1 consent expires within {0} days. Renew it only with the person's agreement.": "1 consent expires within {0} days. Renew it only with the person's agreement.",
   "{0} consents expire within {1} days. Renew them only with the person's agreement.": "{0} consents expire within {1} days. Renew them only with the person's agreement.",
@@ -339,5 +351,7 @@
   "Within the local stub threshold. Publish the report with the release notes. This is not a certification.": "Within the local stub threshold. Publish the report with the release notes. This is not a certification.",
   "YuNet did not find a face in the probe. The match did not continue.": "YuNet did not find a face in the probe. The match did not continue.",
   "YuNet did not find a face in this synthetic image. The enroll stopped.": "YuNet did not find a face in this synthetic image. The enroll stopped.",
-  "YuNet weights in opencv_zoo/models/face_detection_yunet are published under MIT (Copyright Shiqi Yu). SFace weights in opencv_zoo/models/face_recognition_sface are published under Apache-2.0. Both grants allow commercial use of those files. Training-image provenance is a separate question and is noted in NOTICE. InsightFace weights are not used.": "YuNet weights in opencv_zoo/models/face_detection_yunet are published under MIT (Copyright Shiqi Yu). SFace weights in opencv_zoo/models/face_recognition_sface are published under Apache-2.0. Both grants allow commercial use of those files. Training-image provenance is a separate question and is noted in NOTICE. InsightFace weights are not used."
+  "YuNet weights in opencv_zoo/models/face_detection_yunet are published under MIT (Copyright Shiqi Yu). SFace weights in opencv_zoo/models/face_recognition_sface are published under Apache-2.0. Both grants allow commercial use of those files. Training-image provenance is a separate question and is noted in NOTICE. InsightFace weights are not used.": "YuNet weights in opencv_zoo/models/face_detection_yunet are published under MIT (Copyright Shiqi Yu). SFace weights in opencv_zoo/models/face_recognition_sface are published under Apache-2.0. Both grants allow commercial use of those files. Training-image provenance is a separate question and is noted in NOTICE. InsightFace weights are not used.",
+  "Download signed export": "Download signed export",
+  "Audit exports": "Audit exports"
 }
