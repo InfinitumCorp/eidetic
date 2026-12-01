@@ -144,6 +144,27 @@ export class MemoryDatabase {
         },
         get: async (id) => this.reviews.find((item) => item.id === id) ?? null,
         list: async (status) => this.reviews.filter((item) => !status || item.status === status).map((item) => structuredClone(item)),
+        listQueue: async (status) => {
+          const rows = [];
+          // Newest insert first, so reviews created in the same millisecond still list newest first.
+          for (const review of [...this.reviews].reverse()) {
+            if (status && review.status !== status) continue;
+            const search = this.searches.find((item) => item.id === review.searchId);
+            if (!search) continue;
+            const top = this.candidates.find((item) => item.searchId === search.id && item.rank === 1);
+            const subject = top ? this.subjects.find((item) => item.cid === top.cid) : undefined;
+            const actor = this.actors.find((item) => item.id === search.actorId);
+            rows.push({
+              review: structuredClone(review),
+              search: structuredClone(search),
+              top: top ? { cid: top.cid, confidence: top.confidence, subjectName: subject?.displayName ?? null } : null,
+              searchedByName: actor?.displayName ?? null,
+            });
+          }
+          return rows.sort((left, right) =>
+            left.review.createdAt < right.review.createdAt ? 1 : left.review.createdAt > right.review.createdAt ? -1 : 0,
+          );
+        },
         recordDecision: async (review) => {
           const index = this.reviews.findIndex((item) => item.id === review.id);
           if (index === -1) throw new Error("review missing");

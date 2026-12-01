@@ -63,10 +63,20 @@ export interface CandidateRepository {
   listForSearch(searchId: string): Promise<StoredCandidate[]>;
 }
 
+/** One row of the review queue: the review, its search, the rank-1 candidate and who searched, read together. */
+export interface ReviewQueueRow {
+  review: ReviewRecord;
+  search: SearchRecord;
+  top: { cid: string; confidence: number; subjectName: string | null } | null;
+  searchedByName: string | null;
+}
+
 export interface ReviewRepository {
   insert(review: ReviewRecord): Promise<void>;
   get(id: string): Promise<ReviewRecord | null>;
   list(status?: "pending" | "decided"): Promise<ReviewRecord[]>;
+  /** The queue newest first, in one read instead of several queries per review. */
+  listQueue(status?: "pending" | "decided"): Promise<ReviewQueueRow[]>;
   /**
    * Store a human decision on a review that is still pending. Returns false, and changes nothing, when the review
    * was already decided, so two reviewers deciding at once cannot both win.

@@ -7,6 +7,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { syntheticFixture } from "@eidetic/matcher";
 import { readEnv } from "../env.js";
 import { createPgRuntime } from "../runtime.js";
+import { migrate } from "./migrate.js";
 
 const url = process.env.DATABASE_URL_TEST ?? "postgres://eidetic:eidetic@127.0.0.1:5432/eidetic_test";
 
@@ -41,6 +42,10 @@ describe.skipIf(!live)("postgres pipeline", () => {
     env.demoMode = true;
     env.migrationsDir = path.resolve(process.cwd(), "apps/api/migrations");
     env.biometricStorePath = path.join(os.tmpdir(), "eidetic-it-templates");
+    // Two instances booting at once: the advisory lock serializes them and every migration applies once.
+    await Promise.all([migrate(pool, env.migrationsDir), migrate(pool, env.migrationsDir)]);
+    const applied = await pool.query("SELECT id FROM schema_migrations");
+    expect(new Set(applied.rows.map((row) => row.id)).size).toBe(applied.rowCount);
     const runtime = await createPgRuntime(env, pool);
     const admin = await runtime.repos.actors.get("actor-admin");
     const operator = await runtime.repos.actors.get("actor-operator");
@@ -155,5 +160,19 @@ describe.skipIf(!live)("postgres pipeline", () => {
     );
     expect(racedEntries).toHaveLength(1);
     expect((await runtime.service.verifyAudit()).ok).toBe(true);
+
+    // The review queue comes from one joined read and carries the same summary fields.
+    const decidedQueue = await runtime.service.listReviews("decided");
+    expect(decidedQueue.map((review) => review.reviewId)).toEqual([raced.reviewId, search.reviewId]);
+    expect(decidedQueue[0]).toMatchObject({
+      status: "decided",
+      purposeCode: "record_reconciliation",
+      datasetId: "workforce_records",
+      topCid: "cid://infinitum/fixture-avery-quinn",
+      subjectName: "Avery Quinn",
+      searchedBy: { id: operator.id, displayName: operator.displayName },
+    });
+    expect(decidedQueue[0]).toEqual({ ...(await runtime.service.getReview(raced.reviewId)), notes: undefined, selectedCid: undefined, candidates: undefined });
+    expect(await runtime.service.listReviews("pending")).toEqual([]);
   });
 });

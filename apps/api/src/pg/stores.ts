@@ -307,6 +307,44 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
           : await sql.query("SELECT * FROM reviews ORDER BY created_at DESC");
         return result.rows.map(mapReview);
       },
+      async listQueue(status) {
+        // Review, search, rank-1 candidate, that subject's name and the searcher's name in one read.
+        const result = await sql.query(
+          `SELECT r.*,
+                  s.id AS s_id, s.actor_id AS s_actor_id, s.purpose_code AS s_purpose_code, s.legal_basis AS s_legal_basis,
+                  s.dataset_id AS s_dataset_id, s.edition AS s_edition, s.subject_cid AS s_subject_cid, s.status AS s_status,
+                  s.denial_code AS s_denial_code, s.model_name AS s_model_name, s.model_version AS s_model_version,
+                  s.created_at AS s_created_at,
+                  c.cid AS top_cid, c.confidence AS top_confidence,
+                  sub.display_name AS top_subject_name,
+                  a.display_name AS searched_by_name
+           FROM reviews r
+           JOIN searches s ON s.id = r.search_id
+           LEFT JOIN match_candidates c ON c.search_id = s.id AND c.rank = 1
+           LEFT JOIN subjects sub ON sub.cid = c.cid
+           LEFT JOIN actors a ON a.id = s.actor_id
+           WHERE ($1::text IS NULL OR r.status = $1)
+           ORDER BY r.created_at DESC, s.created_at DESC, r.id DESC`,
+          [status ?? null],
+        );
+        return result.rows.map((row) => {
+          const search: Record<string, unknown> = {};
+          for (const [key, value] of Object.entries(row)) if (key.startsWith("s_")) search[key.slice(2)] = value;
+          return {
+            review: mapReview(row),
+            search: mapSearch(search),
+            top:
+              typeof row.top_cid === "string"
+                ? {
+                    cid: row.top_cid,
+                    confidence: numberValue(row.top_confidence),
+                    subjectName: typeof row.top_subject_name === "string" ? row.top_subject_name : null,
+                  }
+                : null,
+            searchedByName: typeof row.searched_by_name === "string" ? row.searched_by_name : null,
+          };
+        });
+      },
       async recordDecision(review) {
         // The status guard makes a second, concurrent decision update nothing: under READ COMMITTED the later
         // UPDATE waits for the first to commit, then re-checks the row and finds it decided.

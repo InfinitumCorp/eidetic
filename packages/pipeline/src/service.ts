@@ -942,13 +942,26 @@ export class EideticService {
   }
 
   async listReviews(status?: "pending" | "decided"): Promise<ReviewSummary[]> {
-    const reviews = await this.deps.repos.reviews.list(status);
-    const summaries: ReviewSummary[] = [];
-    for (const review of reviews) {
-      const detail = await this.reviewSummary(review.id);
-      if (detail) summaries.push(detail);
-    }
-    return summaries.sort((left, right) => (left.createdAt < right.createdAt ? 1 : -1));
+    const rows = await this.deps.repos.reviews.listQueue(status);
+    return rows
+      .map(({ review, search, top, searchedByName }) => ({
+        reviewId: review.id,
+        status: review.status,
+        decision: review.decision,
+        finalDecision: review.status === "decided" ? review.decision : null,
+        searchId: search.id,
+        purposeCode: search.purposeCode,
+        datasetId: search.datasetId,
+        legalBasis: search.legalBasis,
+        edition: search.edition,
+        createdAt: review.createdAt,
+        topConfidence: top?.confidence ?? null,
+        topCid: top?.cid ?? null,
+        subjectName: top?.subjectName ?? null,
+        searchedBy: { id: search.actorId, displayName: searchedByName ?? search.actorId },
+      }))
+      // Stable for equal timestamps: the store's own order (newest insert first) decides ties.
+      .sort((left, right) => (left.createdAt < right.createdAt ? 1 : left.createdAt > right.createdAt ? -1 : 0));
   }
 
   async getReview(reviewId: string): Promise<ReviewDetail> {
