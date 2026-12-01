@@ -306,13 +306,16 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
           : await sql.query("SELECT * FROM reviews ORDER BY created_at DESC");
         return result.rows.map(mapReview);
       },
-      async save(review) {
-        await sql.query(
+      async recordDecision(review) {
+        // The status guard makes a second, concurrent decision update nothing: under READ COMMITTED the later
+        // UPDATE waits for the first to commit, then re-checks the row and finds it decided.
+        const result = await sql.query(
           `UPDATE reviews
            SET status = $2, decision = $3, selected_cid = $4, notes = $5, reviewer_id = $6, decided_at = $7
-           WHERE id = $1`,
+           WHERE id = $1 AND status = 'pending'`,
           [review.id, review.status, review.decision, review.selectedCid, review.notes, review.reviewerId, review.decidedAt],
         );
+        return (result.rowCount ?? 0) === 1;
       },
     },
     bias: {

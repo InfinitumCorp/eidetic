@@ -67,7 +67,11 @@ export interface ReviewRepository {
   insert(review: ReviewRecord): Promise<void>;
   get(id: string): Promise<ReviewRecord | null>;
   list(status?: "pending" | "decided"): Promise<ReviewRecord[]>;
-  save(review: ReviewRecord): Promise<void>;
+  /**
+   * Store a human decision on a review that is still pending. Returns false, and changes nothing, when the review
+   * was already decided, so two reviewers deciding at once cannot both win.
+   */
+  recordDecision(review: ReviewRecord): Promise<boolean>;
 }
 
 export interface BiasRepository {

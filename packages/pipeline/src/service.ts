@@ -538,8 +538,8 @@ export class EideticService {
       });
     }
     const now = this.deps.now().toISOString();
-    const checkpoint = await this.deps.transaction(async (tx) => {
-      const recorded = await tx.audit.record({
+    const recorded = await this.deps.transaction((tx) =>
+      tx.audit.record({
         actorId: actor.id,
         action: "subject_access",
         recordedAt: now,
@@ -549,17 +549,15 @@ export class EideticService {
           subjectCid: cid,
           message: "Subject access report exported. It lists consents and audit activity. No template or image left the sealed store.",
         },
-      });
-      return recorded.checkpoint;
-    });
-    await this.submit(checkpoint);
-    const head = (await this.deps.repos.audit.list()).at(-1);
+      }),
+    );
+    await this.submit(recorded.checkpoint);
     return {
       generatedAt: now,
       generatedBy: { id: actor.id, role: actor.role },
       subject,
       activity,
-      audit: { seq: head?.seq ?? 0, hash: head?.hash ?? "" },
+      audit: { seq: recorded.entry.seq, hash: recorded.entry.hash },
       note: "Biometric templates are reported as present or absent. Their bytes are never exported.",
     };
   }
@@ -755,7 +753,7 @@ export class EideticService {
         decidedAt: null,
         createdAt: now,
       });
-      const recorded = await tx.audit.record({
+      return tx.audit.record({
         actorId: input.actor.id,
         action: "search",
         recordedAt: now,
@@ -775,9 +773,8 @@ export class EideticService {
           message: "Search recorded. Results stay unconfirmed until a reviewer decides.",
         },
       });
-      return recorded.checkpoint;
     });
-    await this.submit(persisted);
+    await this.submit(persisted.checkpoint);
     return {
       searchId,
       reviewId,
@@ -795,7 +792,7 @@ export class EideticService {
         evidence: candidate.evidence,
         consentStatus: "granted" as const,
       })),
-      audit: { seq: persisted.throughSeq, hash: (await this.deps.repos.audit.list()).at(-1)?.hash ?? "", merkleRoot: persisted.merkleRoot },
+      audit: receipt(persisted),
     };
   }
 
@@ -894,8 +891,8 @@ export class EideticService {
     const redacted = this.deps.redactor.redact(input.notes.trim());
     const auditNotes = redacted.length > 0 ? clipMessage(redacted) : "[redacted]";
     const selectedCid = input.decision === "confirm" ? input.selectedCid ?? null : null;
-    const checkpoint = await this.deps.transaction(async (tx) => {
-      await tx.reviews.save({
+    const recorded = await this.deps.transaction(async (tx) => {
+      const stored = await tx.reviews.recordDecision({
         ...review,
         status: "decided",
         decision: input.decision,
@@ -904,8 +901,10 @@ export class EideticService {
         reviewerId: input.actor.id,
         decidedAt: now,
       });
+      // Another reviewer decided it between our read and this write. Nothing is written for this attempt.
+      if (!stored) throw new EideticError("REVIEW_ALREADY_DECIDED", "This review already has a human decision.", 409, false);
       await tx.searches.markDecided(search.id);
-      const recorded = await tx.audit.record({
+      return tx.audit.record({
         actorId: input.actor.id,
         action: "review",
         recordedAt: now,
@@ -920,10 +919,8 @@ export class EideticService {
           message: "Reviewer recorded a human decision. The match score was not treated as a final decision.",
         },
       });
-      return recorded.checkpoint;
     });
-    await this.submit(checkpoint);
-    const head = (await this.deps.repos.audit.list()).at(-1);
+    await this.submit(recorded.checkpoint);
     return {
       reviewId: review.id,
       searchId: search.id,
@@ -931,7 +928,7 @@ export class EideticService {
       selectedCid,
       matchRan: false,
       message: "A reviewer recorded the decision. The similarity score was not the decision.",
-      audit: { seq: checkpoint.throughSeq, hash: head?.hash ?? "", merkleRoot: checkpoint.merkleRoot },
+      audit: receipt(recorded),
     };
   }
 
@@ -1332,6 +1329,11 @@ export class EideticService {
       throughSeq: checkpoint.throughSeq,
     });
   }
+}
+
+/** The receipt for the audit entry this call wrote: its own seq and hash, not whatever is at the head by now. */
+function receipt(recorded: { entry: { seq: number; hash: string }; checkpoint: MerkleCheckpoint }): AuditReceipt {
+  return { seq: recorded.entry.seq, hash: recorded.entry.hash, merkleRoot: recorded.checkpoint.merkleRoot };
 }
 
 function cleanName(name: string): string {
