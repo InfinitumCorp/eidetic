@@ -23,10 +23,15 @@ deny contains "PURPOSE_UNKNOWN" if {
   input.purpose == null
 }
 
+# Same list and fields as OUT_OF_SCOPE_PATTERN in packages/contracts (a test keeps them equal): the purpose code,
+# its title and the dataset id, case-insensitive.
+out_of_scope := ["social", "scrape", "osint", "mass", "surveil", "stalk", "clearance", "military", "weapon", "plate", "alpr", "camera_net"]
+
 deny contains "FORBIDDEN" if {
   input.purpose != null
-  some needle in ["social", "scrape", "osint", "mass", "surveil", "stalk", "clearance", "military", "weapon", "plate", "alpr"]
-  contains(input.purpose.code, needle)
+  some needle in out_of_scope
+  some field in [input.purpose.code, object.get(input.purpose, "title", ""), object.get(input, "datasetId", "")]
+  contains(lower(field), needle)
 }
 
 deny contains "PURPOSE_INACTIVE" if {
