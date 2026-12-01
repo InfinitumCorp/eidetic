@@ -114,9 +114,9 @@ function privateIPv4(h) {
 }
 
 /**
- * True when a URL may be fetched for a search: http(s) on the default ports, no credentials, and
- * not a private, loopback or link-local address. (Hostnames that resolve to private addresses are
- * refused by Workers' own fetch; on Node, run the crawler where outbound traffic is filtered.)
+ * True when a URL may be fetched for a search: http(s) on the default ports, no credentials, a dotted
+ * public hostname (not a bare name like "openbao" or "metadata"), and not a private, loopback or
+ * link-local address. The crawler also resolves the name and refuses private addresses; see createCrawler.
  */
 export function isPublicUrl(raw) {
   let u;
@@ -128,8 +128,11 @@ export function isPublicUrl(raw) {
   if (u.protocol !== "https:" && u.protocol !== "http:") return false;
   if (u.username || u.password) return false;
   if (u.port && u.port !== "80" && u.port !== "443") return false;
-  const host = u.hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  // "localhost." and "localhost" are the same name: drop the trailing root dot before matching.
+  const host = u.hostname.replace(/^\[|\]$/g, "").toLowerCase().replace(/\.+$/, "");
   if (!host || PRIVATE_HOST.test(host) || privateIPv4(host)) return false;
+  // A single-label name resolves through the local search domain (an internal service), never the public web.
+  if (!host.includes(":") && !host.includes(".")) return false;
   if (host.includes(":")) {
     // IPv6 literal: only public unicast (2000::/3), and never IPv4-mapped.
     if (!/^[23][0-9a-f]{0,3}:/.test(host) || host.includes("::ffff:")) return false;
@@ -323,16 +326,50 @@ export function robotsAllows(rules, path) {
  * Fetches one page for a search: public URLs only (every redirect re-checked), robots.txt
  * respected, HTML or plain text, size and time capped. Returns null when the page can't be used.
  */
-export function createCrawler({ fetch: fetchImpl, timeoutMs = 7_000, robots = true, userAgent = SEARCH_USER_AGENT } = {}) {
+/** True when a resolved address (IPv4 or IPv6 text) is public unicast. */
+export function addressIsPublic(address) {
+  const a = String(address).toLowerCase();
+  if (a.includes(":")) return isPublicUrl(`http://[${a}]/`);
+  return /^\d{1,3}(\.\d{1,3}){3}$/.test(a) && !privateIPv4(a);
+}
+
+/** Node's resolver: every address the name has. Null when DNS is not available (Workers resolve and filter themselves). */
+async function nodeResolve(host) {
+  try {
+    const dns = await import("node:dns/promises");
+    return (await dns.lookup(host, { all: true, verbatim: true })).map((entry) => entry.address);
+  } catch (error) {
+    if (error?.code === "ERR_UNKNOWN_BUILTIN_MODULE" || error?.code === "ERR_MODULE_NOT_FOUND") return null;
+    return [];
+  }
+}
+
+/**
+ * `resolve(host)` returns the addresses a name resolves to (null: no resolver here). By default it is Node's DNS
+ * when the crawler uses the global fetch, so a public-looking name that points at 10.x, 169.254.169.254 or ::1 is
+ * refused before it is fetched, on every hop. A caller that passes its own fetch owns the transport and the check.
+ */
+export function createCrawler({ fetch: fetchImpl, timeoutMs = 7_000, robots = true, userAgent = SEARCH_USER_AGENT, resolve } = {}) {
   const doFetch = fetchImpl ?? globalThis.fetch;
+  const lookup = resolve ?? (fetchImpl ? null : nodeResolve);
   const robotsCache = new Map();
+
+  async function reachable(url) {
+    if (!isPublicUrl(url)) return false;
+    if (!lookup) return true;
+    const host = new URL(url).hostname.replace(/^\[|\]$/g, "").replace(/\.+$/, "");
+    const addresses = await lookup(host);
+    if (addresses === null) return true;
+    return addresses.length > 0 && addresses.every(addressIsPublic);
+  }
 
   async function rulesFor(origin, signal) {
     if (!robots) return { allow: [], disallow: [] };
     if (robotsCache.has(origin)) return robotsCache.get(origin);
     let rules = { allow: [], disallow: [] };
     try {
-      const r = await timed(doFetch, `${origin}/robots.txt`, { headers: { "user-agent": userAgent }, redirect: "follow" }, 2_500, signal);
+      // No redirects: a robots.txt that redirects is treated as absent, so it cannot bounce the crawler inward.
+      const r = await timed(doFetch, `${origin}/robots.txt`, { headers: { "user-agent": userAgent }, redirect: "manual" }, 2_500, signal);
       if (r.ok && /text\/plain/i.test(r.headers.get("content-type") || "text/plain")) rules = parseRobots((await r.text()).slice(0, 200_000));
     } catch {}
     if (robotsCache.size > 500) robotsCache.clear();
@@ -362,7 +399,7 @@ export function createCrawler({ fetch: fetchImpl, timeoutMs = 7_000, robots = tr
   return async function crawl(url, { signal } = {}) {
     let current = url;
     for (let hop = 0; hop < 4; hop++) {
-      if (!isPublicUrl(current)) return null;
+      if (!(await reachable(current))) return null;
       const u = new URL(current);
       if (!robotsAllows(await rulesFor(u.origin, signal), u.pathname + u.search)) return null;
       let res;
