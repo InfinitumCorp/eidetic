@@ -20,7 +20,7 @@ import { migrate } from "./pg/migrate.js";
 import { asSql, createPool } from "./pg/pool.js";
 import { createRepositories, withTransaction } from "./pg/stores.js";
 import { resolveAuditSigner } from "./startup.js";
-import { cidActorSeeds, createCidVerifier, type CidProfile } from "./cid.js";
+import { cidActorSeeds, createCidVerifier, unverifiedIssuer, type CidProfile } from "./cid.js";
 
 /** An actor, a verified Cumulus ID with no ei·det·ic™ role, or nobody. */
 export type AuthResult = Actor | { noRole: CidProfile } | null;
@@ -85,6 +85,17 @@ export async function createPgRuntime(env: Env, pool = createPool(env.databaseUr
         const dev = await repos.actors.findByTokenHash(sha256Hex(token));
         if (dev) return dev;
       }
+      // A token the configured Keycloak realm issued is a machine token: verify it there, and never send it to
+      // the Cumulus ID issuer. (The issuer read here is unverified; it only picks the verifier.)
+      const keycloak = env.keycloakIssuer && env.keycloakAudience ? env.keycloakIssuer.replace(/\/+$/, "") : null;
+      if (keycloak && unverifiedIssuer(token)?.replace(/\/+$/, "") === keycloak) {
+        const verified = await verifyKeycloakAccessToken(token, {
+          issuer: env.keycloakIssuer!,
+          audience: env.keycloakAudience!,
+          jwks: env.keycloakJwksUrl ?? `${env.keycloakIssuer}/protocol/openid-connect/certs`,
+        });
+        return verified ? { id: verified.subject, displayName: verified.subject, role: verified.role } : null;
+      }
       // People: Cumulus ID, checked at the issuer, role from CID_ADMINS / CID_REVIEWERS / ...
       const cid = await verifyCid(token);
       if (cid && "actor" in cid) {
@@ -96,17 +107,7 @@ export async function createPgRuntime(env: Env, pool = createPool(env.databaseUr
         }
         return cid.actor;
       }
-      if (cid) return cid;
-      // Machines: an optional Keycloak client-credentials token, when a realm is configured.
-      if (env.keycloakIssuer && env.keycloakAudience) {
-        const verified = await verifyKeycloakAccessToken(token, {
-          issuer: env.keycloakIssuer,
-          audience: env.keycloakAudience,
-          jwks: env.keycloakJwksUrl ?? `${env.keycloakIssuer}/protocol/openid-connect/certs`,
-        });
-        if (verified) return { id: verified.subject, displayName: verified.subject, role: verified.role };
-      }
-      return null;
+      return cid;
     },
   };
 }

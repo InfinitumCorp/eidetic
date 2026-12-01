@@ -19,10 +19,22 @@ export interface KeycloakVerifyOptions {
  * Verify a Keycloak access token with jose (MIT).
  * Signature, issuer, audience, and expiry are all required. Any failure returns null.
  */
+/** One remote key set per JWKS URL, so keys are fetched once and refreshed by jose, not fetched per request. */
+const remoteKeySets = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
+
+function remoteKeySet(url: string): ReturnType<typeof createRemoteJWKSet> {
+  let set = remoteKeySets.get(url);
+  if (!set) {
+    set = createRemoteJWKSet(new URL(url));
+    remoteKeySets.set(url, set);
+  }
+  return set;
+}
+
 export async function verifyKeycloakAccessToken(token: string, options: KeycloakVerifyOptions): Promise<VerifiedKeycloakActor | null> {
   try {
     const key = typeof options.jwks === "string"
-      ? createRemoteJWKSet(new URL(options.jwks))
+      ? remoteKeySet(options.jwks)
       : createLocalJWKSet(options.jwks);
     const { payload } = await jwtVerify(token, key, {
       issuer: options.issuer,

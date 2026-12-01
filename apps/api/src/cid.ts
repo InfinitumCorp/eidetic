@@ -77,6 +77,23 @@ export interface CidVerifierOptions {
   now?: () => number;
   cacheMs?: number;
   timeoutMs?: number;
+  /** How long a token the issuer refused is refused without asking again. */
+  rejectMs?: number;
+}
+
+/** The two token shapes the Cumulus ID issuer hands out: an opaque session token, or a JWT. */
+const TOKEN_SHAPE = /^(?:[A-Za-z0-9_-]{20,200}|[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/;
+
+/** The `iss` of a JWT-shaped token, read without verifying it. Used only to route the token to its verifier. */
+export function unverifiedIssuer(token: string): string | null {
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  try {
+    const payload = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8")) as { iss?: unknown };
+    return typeof payload.iss === "string" ? payload.iss : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Returns a function that turns a bearer token into an actor, a known-but-unlisted CID, or null. */
@@ -85,9 +102,11 @@ export function createCidVerifier(config: CidConfig, options: CidVerifierOptions
   const now = options.now ?? Date.now;
   const cacheMs = options.cacheMs ?? 60_000;
   const timeoutMs = options.timeoutMs ?? 8_000;
+  const rejectMs = options.rejectMs ?? 30_000;
   const cache = new Map<string, Cached>();
 
-  async function userinfo(token: string): Promise<CidProfile | null> {
+  /** A profile; "rejected" when an issuer answered that the token is not valid; null when no issuer could be asked. */
+  async function userinfo(token: string): Promise<CidProfile | "rejected" | null> {
     for (const issuer of config.issuers) {
       let response: Response;
       try {
@@ -99,20 +118,29 @@ export function createCidVerifier(config: CidConfig, options: CidVerifierOptions
         continue; // Unreachable: try the mirror.
       }
       if (response.status >= 500) continue;
-      if (!response.ok) return null;
+      if (!response.ok) return "rejected";
       const body = (await response.json().catch(() => null)) as Partial<CidProfile> | null;
-      if (!body || typeof body.cid !== "string" || !body.cid) return null;
+      if (!body || typeof body.cid !== "string" || !body.cid) return "rejected";
       return body as CidProfile;
     }
     return null;
   }
 
   return async function verify(token: string): Promise<CidResult> {
-    if (!token || token.length > 8000) return null;
+    // A token that is not shaped like one the issuer issues is refused here, without a call to the issuer.
+    if (!token || token.length > 8000 || !TOKEN_SHAPE.test(token)) return null;
     const key = createHash("sha256").update(token).digest("hex");
     const hit = cache.get(key);
     if (hit && hit.until > now()) return hit.result;
-    const profile = await userinfo(token);
+    const answer = await userinfo(token);
+    // A token the issuer refused stays refused for a short while, so repeated bad tokens cost one issuer call,
+    // not one per request. An unreachable issuer is not cached: it is picked up again as soon as it is back.
+    if (answer === "rejected") {
+      if (cache.size > 1000) cache.clear();
+      cache.set(key, { result: null, until: now() + rejectMs });
+      return null;
+    }
+    const profile = answer;
     let result: CidResult = null;
     if (profile) {
       const role = config.roles.get(profile.cid.toLowerCase());
@@ -123,7 +151,6 @@ export function createCidVerifier(config: CidConfig, options: CidVerifierOptions
           }
         : { noRole: profile };
     }
-    // Failures are not cached, so a restored issuer is picked up on the next request.
     if (result) {
       if (cache.size > 1000) cache.clear();
       cache.set(key, { result, until: now() + cacheMs });

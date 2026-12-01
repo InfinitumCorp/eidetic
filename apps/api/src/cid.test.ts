@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { createMemoryRuntime, seedReferenceData } from "@eidetic/pipeline";
 import { createApp } from "./app.js";
-import { cidActorSeeds, createCidVerifier, readCidConfig } from "./cid.js";
+import { cidActorSeeds, createCidVerifier, readCidConfig, unverifiedIssuer } from "./cid.js";
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -35,14 +35,25 @@ describe("Cumulus ID sign-in", () => {
   });
 
   it("verifies the token at the issuer and maps the CID to a role", async () => {
-    const issuer = fakeIssuer({ "tok-carol": { cid: "carol", username: "carol" }, "tok-dave": { cid: "dave" } });
+    const issuer = fakeIssuer({ "tok-carol-0000000000000000": { cid: "carol", username: "carol" }, "tok-dave-00000000000000000": { cid: "dave" } });
     const verify = createCidVerifier(readCidConfig({ CID_REVIEWERS: "carol" }), { fetchImpl: issuer.fetchImpl });
-    expect(await verify("tok-carol")).toMatchObject({ actor: { id: "cid:carol", role: "reviewer", displayName: "carol" } });
+    expect(await verify("tok-carol-0000000000000000")).toMatchObject({ actor: { id: "cid:carol", role: "reviewer", displayName: "carol" } });
     expect(issuer.calls[0]).toBe("https://id.cumuluscloud.app/api/id/userinfo");
-    expect(await verify("tok-dave")).toEqual({ noRole: { cid: "dave" } });
-    expect(await verify("forged")).toBeNull();
-    await verify("tok-carol");
+    expect(await verify("tok-dave-00000000000000000")).toEqual({ noRole: { cid: "dave" } });
+    expect(await verify("forged-token-000000000000")).toBeNull();
+    await verify("tok-carol-0000000000000000");
     expect(issuer.calls.filter((url) => url.endsWith("/userinfo")).length).toBe(3); // carol was cached
+  });
+
+  it("refuses junk without asking the issuer, and asks about a refused token once", async () => {
+    const issuer = fakeIssuer({});
+    const verify = createCidVerifier(readCidConfig({ CID_ADMINS: "alice" }), { fetchImpl: issuer.fetchImpl });
+    for (const junk of ["x", "short", "has space in it 0000000", "a".repeat(201), "bad\u0000char-000000000000000"]) expect(await verify(junk)).toBeNull();
+    expect(issuer.calls).toEqual([]);
+    for (let i = 0; i < 5; i += 1) expect(await verify("refused-token-0000000000")).toBeNull();
+    expect(issuer.calls.filter((url) => url.endsWith("/userinfo"))).toHaveLength(1);
+    expect(unverifiedIssuer("eyJhbGciOiJub25lIn0.eyJpc3MiOiJodHRwczovL2tjLmV4YW1wbGUvcmVhbG1zL2EifQ.sig")).toBe("https://kc.example/realms/a");
+    expect(unverifiedIssuer("not-a-jwt-000000000000")).toBeNull();
   });
 
   it("tries the mirror only when the main issuer cannot be reached", async () => {
@@ -53,7 +64,7 @@ describe("Cumulus ID sign-in", () => {
       return json(200, { cid: "alice" });
     }) as typeof fetch;
     const verify = createCidVerifier(readCidConfig({ CID_ISSUER_MIRROR: "https://ru.example", CID_ADMINS: "alice" }), { fetchImpl });
-    expect(await verify("tok")).toMatchObject({ actor: { role: "admin" } });
+    expect(await verify("tok-alice-000000000000000")).toMatchObject({ actor: { role: "admin" } });
     expect(calls).toEqual(["https://id.cumuluscloud.app/api/id/userinfo", "https://ru.example/api/id/userinfo"]);
   });
 
