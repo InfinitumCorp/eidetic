@@ -220,6 +220,9 @@ export function verifyChain(entries: AuditEntry[], checkpoints: MerkleCheckpoint
   });
   const tip = order.at(-1)?.checkpoint;
   const headEntry = bySeq.at(-1);
+  // Entry hashes carry no key, so anyone who can write the log can rewrite it and recompute the chain. Only a
+  // signed checkpoint over the head pins it: a log with entries and no checkpoint proves nothing and fails.
+  if (headEntry && !tip) errors.push("no signed checkpoint covers the log head");
   if (headEntry && tip && tip.throughSeq !== headEntry.seq) errors.push("tip checkpoint does not cover the log head");
   return {
     ok: errors.length === 0,

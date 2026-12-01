@@ -66,6 +66,19 @@ describe("hash-chained audit log", () => {
     expect((await new AuditLog(windowed).since("2026-11-07T12:01:00.000Z")).map((entry) => entry.seq)).toEqual([2]);
   });
 
+  it("fails a rewritten log whose checkpoints were all removed", async () => {
+    const repository = new MemoryAuditRepository();
+    const log = new AuditLog(repository);
+    await log.record({ actorId: "actor-admin", action: "enroll", recordedAt: "2026-11-07T12:00:00.000Z", attestation: attestation("enrolled") });
+    await log.record({ actorId: "actor-admin", action: "withdraw", recordedAt: "2026-11-07T12:01:00.000Z", attestation: attestation("withdrawn") });
+    const entries = await repository.list();
+    const proof = verifyChain(entries, [], "missing-public-key");
+    expect(proof.ok).toBe(false);
+    expect(proof.errors).toContain("no signed checkpoint covers the log head");
+    // An empty log is still a valid (empty) log: a new deployment verifies before anything is recorded.
+    expect(verifyChain([], [], "missing-public-key").ok).toBe(true);
+  });
+
   it("refuses to append a biometric payload", async () => {
     const repository = new MemoryAuditRepository();
     const log = new AuditLog(repository);
