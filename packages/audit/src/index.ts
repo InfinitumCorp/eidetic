@@ -56,7 +56,8 @@ export interface MerkleCheckpoint {
 }
 
 export interface AuditAppendContext {
-  last: AuditEntry | null;
+  /** The head of the chain. Only its seq and hash are needed, so a store may load just those columns. */
+  last: Pick<AuditEntry, "seq" | "hash"> | null;
   nextSeq: number;
   hashes: string[];
 }
@@ -123,6 +124,43 @@ export function merkleRoot(leaves: string[]): string {
   return level[0];
 }
 
+/**
+ * Builds the same root as merkleRoot() one leaf at a time. Pairing each level left to right and carrying an odd last
+ * node up is the RFC 6962 shape: the root folds the perfect subtrees (largest first) from the right. Holding one root
+ * per subtree size keeps each push and each root() logarithmic, so a whole log verifies in one pass.
+ */
+export class MerkleAccumulator {
+  /** frontier[i] is the root of a perfect subtree of 2^i leaves, or undefined. Bits of the leaf count. */
+  private readonly frontier: Array<string | undefined> = [];
+  private count = 0;
+
+  get size(): number {
+    return this.count;
+  }
+
+  push(leaf: string): void {
+    let carry = leaf;
+    let level = 0;
+    while (this.frontier[level] !== undefined) {
+      carry = sha256Hex(this.frontier[level] + carry);
+      this.frontier[level] = undefined;
+      level += 1;
+    }
+    this.frontier[level] = carry;
+    this.count += 1;
+  }
+
+  root(): string {
+    if (this.count === 0) return merkleRoot([]);
+    let acc: string | undefined;
+    for (const node of this.frontier) {
+      if (node === undefined) continue;
+      acc = acc === undefined ? node : sha256Hex(node + acc);
+    }
+    return acc as string;
+  }
+}
+
 export function entryHash(prevHash: string, core: { seq: number; recordedAt: string; actorId: string; action: string; payloadHash: string }): string {
   return sha256Hex(`${prevHash}\n${canonicalJson(core)}`);
 }
@@ -161,24 +199,33 @@ export function verifyChain(entries: AuditEntry[], checkpoints: MerkleCheckpoint
     if (recomputed !== entry.hash) errors.push(`seq ${entry.seq} entry hash mismatch`);
     previous = entry.hash;
   }
-  for (const checkpoint of checkpoints) {
-    const leaves = entries.filter((entry) => entry.seq <= checkpoint.throughSeq).map((entry) => entry.hash);
-    if (leaves.length !== checkpoint.leafCount) errors.push(`checkpoint ${checkpoint.throughSeq} leaf count mismatch`);
-    if (merkleRoot(leaves) !== checkpoint.merkleRoot) errors.push(`checkpoint ${checkpoint.throughSeq} merkle root mismatch`);
+  // One pass over the log in seq order: each checkpoint is checked against the accumulator when it reaches that seq.
+  // Recomputing every checkpoint's root from scratch is quadratic, and there is one checkpoint per entry.
+  const bySeq = [...entries].sort((a, b) => a.seq - b.seq);
+  const order = checkpoints.map((checkpoint, index) => ({ checkpoint, index })).sort((a, b) => a.checkpoint.throughSeq - b.checkpoint.throughSeq);
+  const roots = new Array<{ leafCount: number; root: string }>(checkpoints.length);
+  const accumulator = new MerkleAccumulator();
+  let cursor = 0;
+  for (const { checkpoint, index } of order) {
+    while (cursor < bySeq.length && bySeq[cursor].seq <= checkpoint.throughSeq) accumulator.push(bySeq[cursor++].hash);
+    roots[index] = { leafCount: accumulator.size, root: accumulator.root() };
+  }
+  checkpoints.forEach((checkpoint, index) => {
+    if (roots[index].leafCount !== checkpoint.leafCount) errors.push(`checkpoint ${checkpoint.throughSeq} leaf count mismatch`);
+    if (roots[index].root !== checkpoint.merkleRoot) errors.push(`checkpoint ${checkpoint.throughSeq} merkle root mismatch`);
     const signed = verifyEd25519Signature(checkpointSigningBytes(checkpoint), checkpoint.signature, publicKeyPem);
     if (!signed) errors.push(`checkpoint ${checkpoint.throughSeq} signature mismatch`);
-  }
-  if (entries.length > 0 && checkpoints.length > 0) {
-    const tip = checkpoints[checkpoints.length - 1];
-    if (tip.throughSeq !== entries[entries.length - 1].seq) errors.push("tip checkpoint does not cover the log head");
-  }
+  });
+  const tip = order.at(-1)?.checkpoint;
+  const headEntry = bySeq.at(-1);
+  if (headEntry && tip && tip.throughSeq !== headEntry.seq) errors.push("tip checkpoint does not cover the log head");
   return {
     ok: errors.length === 0,
     errors,
     entries: entries.length,
     checkpoints: checkpoints.length,
-    head: entries.at(-1)?.hash ?? null,
-    merkleRoot: checkpoints.at(-1)?.merkleRoot ?? null,
+    head: headEntry?.hash ?? null,
+    merkleRoot: tip?.merkleRoot ?? null,
   };
 }
 
