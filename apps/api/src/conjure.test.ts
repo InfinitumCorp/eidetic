@@ -59,3 +59,16 @@ describe("@conjure", () => {
     expect(res.status).toBe(403);
   });
 });
+
+describe("@conjure calls are bounded", () => {
+  it("gives up on a Conjure that never answers, and refuses an oversized answer", async () => {
+    const hanging = ((_url: string, init: RequestInit) =>
+      new Promise((_resolve, reject) => init.signal?.addEventListener("abort", () => reject(init.signal?.reason)))) as unknown as typeof fetch;
+    const slow = createConjure({ url: "https://conjure.test", key: "cjp_eidetic_x", fetch: hanging, requestTimeoutMs: 50 });
+    await expect(slow.get("pr_1")).rejects.toMatchObject({ name: "ConjureApiError", status: 504 });
+
+    const huge = (async () => new Response("x".repeat(1_000_001))) as unknown as typeof fetch;
+    const big = createConjure({ url: "https://conjure.test", key: "cjp_eidetic_x", fetch: huge });
+    await expect(big.get("pr_1")).rejects.toMatchObject({ name: "ConjureApiError", status: 502 });
+  });
+});
