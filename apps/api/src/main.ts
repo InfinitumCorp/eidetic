@@ -9,6 +9,7 @@ import { searchRoutesFromEnv } from "./search/search.mjs";
 import { readEnv } from "./env.js";
 import { createPool } from "./pg/pool.js";
 import { createPgRuntime, waitForDatabase } from "./runtime.js";
+import { installGracefulShutdown } from "./shutdown.js";
 
 const env = readEnv();
 const pool = createPool(env.databaseUrl);
@@ -71,6 +72,8 @@ const app = createApp({
   },
 });
 
-serve({ fetch: app.fetch, port: env.port, hostname: "0.0.0.0" }, (info) => {
+const server = serve({ fetch: app.fetch, port: env.port, hostname: "0.0.0.0" }, (info) => {
   console.log(JSON.stringify({ level: "info", product: PRODUCT, company: COMPANY, mil: MIL_PRODUCT, port: info.port }));
 });
+// docker stop sends SIGTERM: finish in-flight requests (so their audit entries commit), then close the pool.
+installGracefulShutdown({ server, pool });
