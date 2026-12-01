@@ -54,6 +54,18 @@ describe("hash-chained audit log", () => {
     expect(verifyChain(tampered, await repository.checkpoints(), "missing-public-key").ok).toBe(false);
   });
 
+  it("reads a time window oldest first, whether or not the store can do it in place", async () => {
+    const repository = new MemoryAuditRepository();
+    const log = new AuditLog(repository);
+    for (const minute of [0, 1, 2]) {
+      await log.record({ actorId: "actor-admin", action: "enroll", recordedAt: `2026-11-07T12:0${minute}:00.000Z`, attestation: attestation(`e${minute}`) });
+    }
+    expect((await log.since("2026-11-07T12:01:00.000Z")).map((entry) => entry.seq)).toEqual([2, 3]);
+    expect(await log.since("2026-11-07T13:00:00.000Z")).toEqual([]);
+    const windowed = Object.assign(repository, { since: async (at: string) => (await repository.list()).filter((entry) => entry.recordedAt >= at && entry.seq !== 3) });
+    expect((await new AuditLog(windowed).since("2026-11-07T12:01:00.000Z")).map((entry) => entry.seq)).toEqual([2]);
+  });
+
   it("refuses to append a biometric payload", async () => {
     const repository = new MemoryAuditRepository();
     const log = new AuditLog(repository);

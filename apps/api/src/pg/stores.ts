@@ -69,6 +69,11 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
       const entries = rows.slice(0, query.limit);
       return { entries, nextBefore: rows.length > query.limit ? (entries.at(-1)?.seq ?? null) : null };
     },
+    async since(recordedAt) {
+      // recorded_at is ISO-8601 UTC text written by the API, so text order is time order.
+      const result = await sql.query("SELECT * FROM audit_entries WHERE recorded_at >= $1 ORDER BY seq ASC", [recordedAt]);
+      return result.rows.map(mapAudit);
+    },
     async checkpoints() {
       const result = await sql.query("SELECT * FROM audit_checkpoints ORDER BY through_seq ASC");
       return result.rows.map(mapCheckpoint);

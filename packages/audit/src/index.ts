@@ -90,6 +90,8 @@ export interface AuditRepository {
   list(): Promise<AuditEntry[]>;
   /** Optional: a store that can page in place. Without it the log pages over list(). */
   page?(query: AuditPageQuery): Promise<AuditPage>;
+  /** Optional: entries recorded at or after an ISO time, oldest first. Without it the log filters list(). */
+  since?(recordedAt: string): Promise<AuditEntry[]>;
   checkpoints(): Promise<MerkleCheckpoint[]>;
   sealBlank(throughSeq: number, signature: string): Promise<void>;
 }
@@ -349,5 +351,11 @@ export class AuditLog {
   async page(query: AuditPageQuery): Promise<AuditPage> {
     if (this.repository.page) return this.repository.page(query);
     return pageEntries(await this.repository.list(), query);
+  }
+
+  /** Entries recorded at or after `recordedAt` (an ISO time), oldest first. */
+  async since(recordedAt: string): Promise<AuditEntry[]> {
+    if (this.repository.since) return this.repository.since(recordedAt);
+    return (await this.repository.list()).filter((entry) => entry.recordedAt >= recordedAt);
   }
 }

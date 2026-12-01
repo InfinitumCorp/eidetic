@@ -1040,7 +1040,8 @@ export class EideticService {
     }
     const window = Math.min(Math.max(Math.trunc(hours), 1), 24 * 90);
     const since = new Date(this.deps.now().getTime() - window * 60 * 60 * 1000).toISOString();
-    const entries = (await this.deps.repos.audit.list()).filter((entry) => entry.recordedAt >= since);
+    // Only the window is read, so the figures cost the same on day one and in year three.
+    const entries = await this.deps.repos.audit.since(since);
     const purposes = new Map<string, { ran: number; refused: number }>();
     const codes = new Map<string, number>();
     const searches = { total: 0, ran: 0, refused: 0 };

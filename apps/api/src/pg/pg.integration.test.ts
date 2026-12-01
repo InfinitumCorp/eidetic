@@ -174,5 +174,15 @@ describe.skipIf(!live)("postgres pipeline", () => {
     });
     expect(decidedQueue[0]).toEqual({ ...(await runtime.service.getReview(raced.reviewId)), notes: undefined, selectedCid: undefined, candidates: undefined });
     expect(await runtime.service.listReviews("pending")).toEqual([]);
+
+    // Usage figures read only their window, through the recorded_at index, and match a filter over the whole log.
+    const everything = await runtime.service.listAudit();
+    const cut = everything[Math.floor(everything.length / 2)].recordedAt;
+    expect((await runtime.repos.audit.since(cut)).map((entry) => entry.seq)).toEqual(
+      everything.filter((entry) => entry.recordedAt >= cut).map((entry) => entry.seq),
+    );
+    expect(await runtime.repos.audit.since(new Date(Date.now() + 60_000).toISOString())).toEqual([]);
+    const indexes = await pool.query("SELECT indexname FROM pg_indexes WHERE tablename = 'audit_entries'");
+    expect(indexes.rows.map((row) => row.indexname)).toContain("audit_entries_recorded_idx");
   });
 });
