@@ -592,7 +592,7 @@ export class EideticService {
       expiresAt: until,
     });
     await this.deps.fides.pushPreference(receipt);
-    const checkpoint = await this.deps.transaction(async (tx) => {
+    const stored = this.deps.transaction(async (tx) => {
       await tx.consents.insert({
         id: this.deps.ids.id("con"),
         cid,
@@ -622,6 +622,13 @@ export class EideticService {
         },
       });
       return recorded.checkpoint;
+    });
+    // Fides took the renewal before it was stored. If storing fails, the grant still in force is the earlier one:
+    // send that one again so Fides matches the local ledger. Best effort; the local ledger is authoritative.
+    const checkpoint = await stored.catch(async (error: unknown) => {
+      const previous = buildConsentReceipt({ cid, purposeCode, datasetIds: current.datasetIds, legalBasis: current.legalBasis, status: "granted", at: current.grantedAt, expiresAt: current.expiresAt });
+      await this.deps.fides.pushPreference(previous).catch(() => undefined);
+      throw error;
     });
     await this.submit(checkpoint);
     return this.subjectView(cid);
