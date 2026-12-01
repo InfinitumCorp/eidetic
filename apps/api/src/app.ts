@@ -437,7 +437,7 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
   });
   app.get("/v1/reviews/:id", async (c) => {
     const actor = c.get("actor");
-    const review = await deps.service.getReview(c.req.param("id"));
+    const review = await deps.service.getReview(c.req.param("id"), actor.role);
     if (actor.role === "operator" && review.searchedBy.id !== actor.id) {
       throw new EideticError("NOT_FOUND", "That review is not on the desk.", 404, false);
     }

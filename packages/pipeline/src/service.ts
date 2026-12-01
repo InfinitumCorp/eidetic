@@ -1127,12 +1127,21 @@ export class EideticService {
       .sort((left, right) => (left.createdAt < right.createdAt ? 1 : left.createdAt > right.createdAt ? -1 : 0));
   }
 
-  async getReview(reviewId: string): Promise<ReviewDetail> {
+  /**
+   * One review with its candidates. A reviewer's notes are stored as written; anyone who is not a reviewer, admin or
+   * auditor (an operator reading the outcome of their own search) gets them through the same redactor as the audit log.
+   */
+  async getReview(reviewId: string, viewer?: Role): Promise<ReviewDetail> {
     const summary = await this.reviewSummary(reviewId);
     if (!summary) throw new EideticError("NOT_FOUND", "That review is not on the desk.", 404, false);
     const review = await this.deps.repos.reviews.get(reviewId);
     const candidates = await this.candidateViews(summary.searchId);
-    return { ...summary, notes: review?.notes ?? null, selectedCid: review?.selectedCid ?? null, candidates };
+    let notes = review?.notes ?? null;
+    if (notes !== null && viewer === "operator") {
+      const redacted = this.deps.redactor.redact(notes);
+      notes = redacted.length > 0 ? redacted : "[redacted]";
+    }
+    return { ...summary, notes, selectedCid: review?.selectedCid ?? null, candidates };
   }
 
   /**
