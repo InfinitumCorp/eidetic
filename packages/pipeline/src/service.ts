@@ -350,6 +350,11 @@ export class EideticService {
     const subject = await this.deps.repos.subjects.get(cid);
     if (!subject) throw new EideticError("NOT_FOUND", "No enrolled subject uses that CID.", 404, false);
     const active = await this.deps.repos.templates.activeForCid(cid);
+    // A repeat (a double click, a retried request) records nothing new. A withdrawn subject that somehow still has
+    // a live template is not a repeat: that template is purged and audited below.
+    if (subject.status === "withdrawn" && !active) {
+      throw new EideticError("CONSENT_WITHDRAWN", "This subject already withdrew all consent.", 409, false);
+    }
     if (active) await this.deps.matcher.purge(active.storeKey);
     const now = this.deps.now().toISOString();
     const checkpoint = await this.deps.transaction(async (tx) => {
