@@ -1,6 +1,4 @@
 {
-  "{0} Audit hash {1}.": "{0} Prüf‑Hash {1}.",
-  "{0} No new match was run.": "{0} Keine neue Übereinstimmung wurde durchgeführt.",
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Ein Score ist ein Beweis. Die Entscheidung liegt bei Ihnen. Hier wird erst dann eine Übereinstimmung, wenn ein Prüfer sie aufzeichnet.",
   "ÆTHER{0}": "ÆTHER{0}",
   "Base": "Basis",
@@ -54,7 +52,6 @@
   "Waiting for a person": "Warten auf eine Person",
   "Why are you confirming, rejecting, or leaving this inconclusive?": "Warum bestätigen, ablehnen oder unverbindlich lassen?",
   "{0} (local dev)": "{0} (local dev)",
-  "{0} {1} candidate(s) are waiting for a reviewer.": "{0} {1} Kandidat(en) warten auf einen Prüfer.",
   "Avery Quinn (synthetic)": "Avery Quinn (synthetisch)",
   "Casey Morgan (synthetic)": "Casey Morgan (synthetisch)",
   "Choose a probe image first.": "Wählen Sie zuerst ein Suchbild.",
@@ -286,5 +283,21 @@
   "Waiting under a minute": "Wartet seit unter einer Minute",
   "Waiting {0} min": "Wartet seit {0} Min.",
   "Waiting {0} h": "Wartet seit {0} Std.",
-  "Waiting {0} d": "Wartet seit {0} T."
+  "Waiting {0} d": "Wartet seit {0} T.",
+  "A renewal has to run past the current expiry.": "Eine Verlängerung muss über das aktuelle Ablaufdatum hinausgehen.",
+  "Audit log exported as a signed document. This attestation has no biometric payload.": "Audit-Protokoll als signiertes Dokument exportiert. Diese Bescheinigung enthält keine biometrischen Daten.",
+  "Consent renewed until {0}. Same datasets and legal basis. This attestation has no biometric payload.": "Zustimmung verlängert bis {0}. Gleiche Datensätze und Rechtsgrundlage. Diese Bescheinigung enthält keine biometrischen Daten.",
+  "Consent renewed with no expiry. Same datasets and legal basis. This attestation has no biometric payload.": "Zustimmung ohne Ablaufdatum verlängert. Gleiche Datensätze und Rechtsgrundlage. Diese Bescheinigung enthält keine biometrischen Daten.",
+  "Only an admin can record a consent renewal.": "Nur ein Admin kann eine Verlängerung der Zustimmung erfassen.",
+  "Purpose {0} no longer allows legal basis {1}.": "Zweck {0} erlaubt die Rechtsgrundlage {1} nicht mehr.",
+  "Purpose {0} no longer covers every dataset in this consent.": "Zweck {0} deckt nicht mehr alle Datensätze dieser Zustimmung ab.",
+  "Search failed in the matcher. No result was produced. Try again later.": "Die Suche ist im Abgleich fehlgeschlagen. Es wurde kein Ergebnis erzeugt. Versuchen Sie es später erneut.",
+  "Subject record updated and a new template sealed under existing consent. No new consent receipt.": "Datensatz der Person aktualisiert und neue Vorlage unter bestehender Zustimmung versiegelt. Keine neue Zustimmungsquittung.",
+  "Subject record updated under existing consent. No new consent receipt.": "Datensatz der Person unter bestehender Zustimmung aktualisiert. Keine neue Zustimmungsquittung.",
+  "The new expiry is not a valid date.": "Das neue Ablaufdatum ist kein gültiges Datum.",
+  "This consent does not expire, so there is nothing to renew.": "Diese Zustimmung läuft nicht ab, es gibt also nichts zu verlängern.",
+  "This subject withdrew all consent. Record a new enrollment instead.": "Diese Person hat jede Zustimmung widerrufen. Erfassen Sie stattdessen eine neue Registrierung.",
+  "This subject's consent changed while enrolling. Nothing was recorded. Try again.": "Die Zustimmung dieser Person hat sich während der Registrierung geändert. Nichts wurde erfasst. Versuchen Sie es erneut.",
+  "This subject's template was purged. Record a new enrollment instead.": "Die Vorlage dieser Person wurde gelöscht. Erfassen Sie stattdessen eine neue Registrierung.",
+  "Usage figures are for admins and auditors.": "Nutzungszahlen sind für Admins und Auditoren."
 }

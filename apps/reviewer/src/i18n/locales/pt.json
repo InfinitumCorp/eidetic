@@ -1,6 +1,4 @@
 {
-  "{0} Audit hash {1}.": "{0} Hash de auditoria {1}.",
-  "{0} No new match was run.": "{0} Nenhuma nova correspondência foi executada.",
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Uma pontuação é evidência. A decisão é sua. Nada aqui se tornará uma correspondência até que um revisor a registre.",
   "ÆTHER{0}": "ÆTHER{0}",
   "Base": "Base",
@@ -54,7 +52,6 @@
   "Waiting for a person": "Aguardando por uma pessoa",
   "Why are you confirming, rejecting, or leaving this inconclusive?": "Por que você está confirmando, rejeitando ou deixando isso inconclusivo?",
   "{0} (local dev)": "{0} (local dev)",
-  "{0} {1} candidate(s) are waiting for a reviewer.": "{0} {1} candidato(s) aguardando um revisor.",
   "Avery Quinn (synthetic)": "Avery Quinn (sintético)",
   "Casey Morgan (synthetic)": "Casey Morgan (sintético)",
   "Choose a probe image first.": "Escolha primeiro uma imagem de consulta.",
@@ -286,5 +283,21 @@
   "Waiting under a minute": "Aguardando há menos de um minuto",
   "Waiting {0} min": "Aguardando há {0} min",
   "Waiting {0} h": "Aguardando há {0} h",
-  "Waiting {0} d": "Aguardando há {0} d"
+  "Waiting {0} d": "Aguardando há {0} d",
+  "A renewal has to run past the current expiry.": "A renovação tem de ir além do vencimento atual.",
+  "Audit log exported as a signed document. This attestation has no biometric payload.": "Registro de auditoria exportado como documento assinado. Este atestado não contém dados biométricos.",
+  "Consent renewed until {0}. Same datasets and legal basis. This attestation has no biometric payload.": "Consentimento renovado até {0}. Mesmos conjuntos de dados e base legal. Este atestado não contém dados biométricos.",
+  "Consent renewed with no expiry. Same datasets and legal basis. This attestation has no biometric payload.": "Consentimento renovado sem vencimento. Mesmos conjuntos de dados e base legal. Este atestado não contém dados biométricos.",
+  "Only an admin can record a consent renewal.": "Somente um administrador pode registrar a renovação de um consentimento.",
+  "Purpose {0} no longer allows legal basis {1}.": "O propósito {0} não permite mais a base legal {1}.",
+  "Purpose {0} no longer covers every dataset in this consent.": "O propósito {0} não abrange mais todos os conjuntos de dados deste consentimento.",
+  "Search failed in the matcher. No result was produced. Try again later.": "A busca falhou no comparador. Nenhum resultado foi produzido. Tente novamente mais tarde.",
+  "Subject record updated and a new template sealed under existing consent. No new consent receipt.": "Registro do titular atualizado e novo modelo selado sob o consentimento existente. Nenhum novo recibo de consentimento.",
+  "Subject record updated under existing consent. No new consent receipt.": "Registro do titular atualizado sob o consentimento existente. Nenhum novo recibo de consentimento.",
+  "The new expiry is not a valid date.": "O novo vencimento não é uma data válida.",
+  "This consent does not expire, so there is nothing to renew.": "Este consentimento não vence, então não há nada para renovar.",
+  "This subject withdrew all consent. Record a new enrollment instead.": "Este titular retirou todo o consentimento. Registre uma nova inscrição em vez disso.",
+  "This subject's consent changed while enrolling. Nothing was recorded. Try again.": "O consentimento deste titular mudou durante a inscrição. Nada foi registrado. Tente novamente.",
+  "This subject's template was purged. Record a new enrollment instead.": "O modelo deste titular foi excluído. Registre uma nova inscrição em vez disso.",
+  "Usage figures are for admins and auditors.": "Os números de uso são para administradores e auditores."
 }

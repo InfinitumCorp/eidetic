@@ -1,7 +1,8 @@
 // © Infinitum Corporation®. All rights reserved.
 
 import { describe, expect, it } from "vitest";
-import { syntheticFixture } from "@eidetic/matcher";
+import { EideticError } from "@eidetic/contracts";
+import { MemoryBiometricStore, MockMatcher, syntheticFixture, type MatcherAdapter } from "@eidetic/matcher";
 import { createMemoryRuntime } from "./runtime.js";
 import { DEMO_ACTORS, seedReferenceData } from "./seed.js";
 
@@ -115,5 +116,47 @@ describe("per-actor search limit", () => {
       const { search } = await desk(limit);
       for (let i = 0; i < 5; i += 1) expect((await search()).matchRan).toBe(true);
     }
+  });
+});
+
+describe("a search that fails in the matcher", () => {
+  it("is audited and counts towards the hour", async () => {
+    const store = new MemoryBiometricStore();
+    const real = new MockMatcher(store);
+    let failWith: Error | null = null;
+    const matcher: MatcherAdapter = {
+      model: real.model,
+      assess: (image) => real.assess(image),
+      enroll: (image) => real.enroll(image),
+      purge: (ref) => real.purge(ref),
+      match: (request) => (failWith ? Promise.reject(failWith) : real.match(request)),
+    };
+    const runtime = createMemoryRuntime({ matcher, searchLimitPerHour: 2 });
+    await seedReferenceData(runtime.repos, { demoMode: true });
+    const admin = (await runtime.repos.actors.get(DEMO_ACTORS[0].id))!;
+    const operator = (await runtime.repos.actors.get(DEMO_ACTORS[1].id))!;
+    await runtime.service.enroll({
+      actor: admin,
+      cid: "cid://infinitum/fixture-avery-quinn",
+      displayName: "Avery Quinn",
+      image: syntheticFixture("avery-quinn"),
+      legalBasis: "consent",
+      purposes: [{ purposeCode: "record_reconciliation", datasetIds: ["workforce_records"] }],
+    });
+    const search = () =>
+      runtime.service.search({ actor: operator, purposeCode: "record_reconciliation", legalBasis: "consent", datasetId: "workforce_records", edition: "business", image: syntheticFixture("avery-quinn") });
+
+    failWith = new Error("sidecar connection refused at 10.0.0.9");
+    await expect(search()).rejects.toMatchObject({ code: "MATCHER_UNAVAILABLE", httpStatus: 502, matchRan: false });
+    failWith = new EideticError("CAPTURE_REJECTED", "YuNet did not find a face.", 422, false);
+    await expect(search()).rejects.toMatchObject({ code: "CAPTURE_REJECTED", httpStatus: 422 });
+    failWith = null;
+    await expect(search()).rejects.toMatchObject({ code: "RATE_LIMITED" });
+
+    const denied = (await searchesOf(runtime.service)).filter((entry) => entry.attestation.outcome === "denied");
+    expect(denied.map((entry) => entry.attestation.code)).toEqual(["MATCHER_UNAVAILABLE", "CAPTURE_REJECTED", "RATE_LIMITED"]);
+    // The raw error (which may name an internal host) stays out of the audit log.
+    expect(JSON.stringify(denied)).not.toContain("10.0.0.9");
+    expect((await runtime.service.verifyAudit()).ok).toBe(true);
   });
 });

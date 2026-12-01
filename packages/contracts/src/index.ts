@@ -46,6 +46,7 @@ export const DENIAL_CODES = [
   "POLICY_UNAVAILABLE",
   "VALIDATION",
   "RATE_LIMITED",
+  "MATCHER_UNAVAILABLE",
 ] as const;
 export type DenialCode = (typeof DENIAL_CODES)[number];
 

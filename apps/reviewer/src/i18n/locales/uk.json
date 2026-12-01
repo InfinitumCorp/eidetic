@@ -1,6 +1,4 @@
 {
-  "{0} Audit hash {1}.": "{0} Аудит хеш {1}.",
-  "{0} No new match was run.": "{0} Нових збігів не виконано.",
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Оцінка — це доказ. Решення за вами. Жодне з цього не стане збігом, доки оглядач його не зафіксує.",
   "ÆTHER{0}": "ÆTHER{0}",
   "Base": "База",
@@ -54,7 +52,6 @@
   "Waiting for a person": "Очікування особи",
   "Why are you confirming, rejecting, or leaving this inconclusive?": "Чому ви підтверджуєте, відхиляєте або залишаєте це невизначеним?",
   "{0} (local dev)": "{0} (local dev)",
-  "{0} {1} candidate(s) are waiting for a reviewer.": "{0} Кандидатів, що очікують переглядача: {1}.",
   "Avery Quinn (synthetic)": "Avery Quinn (синтетичний)",
   "Casey Morgan (synthetic)": "Casey Morgan (синтетичний)",
   "Choose a probe image first.": "Спочатку виберіть зображення для пошуку.",
@@ -286,5 +283,21 @@
   "Waiting under a minute": "Чекає менше хвилини",
   "Waiting {0} min": "Чекає {0} хв",
   "Waiting {0} h": "Чекає {0} год",
-  "Waiting {0} d": "Чекає {0} дн."
+  "Waiting {0} d": "Чекає {0} дн.",
+  "A renewal has to run past the current expiry.": "Подовження має діяти довше за поточний строк.",
+  "Audit log exported as a signed document. This attestation has no biometric payload.": "Журнал аудиту вивантажено як підписаний документ. У цьому записі немає біометричних даних.",
+  "Consent renewed until {0}. Same datasets and legal basis. This attestation has no biometric payload.": "Згоду подовжено до {0}. Ті самі набори даних і правова підстава. У цьому записі немає біометричних даних.",
+  "Consent renewed with no expiry. Same datasets and legal basis. This attestation has no biometric payload.": "Згоду подовжено без строку дії. Ті самі набори даних і правова підстава. У цьому записі немає біометричних даних.",
+  "Only an admin can record a consent renewal.": "Лише адміністратор може записати подовження згоди.",
+  "Purpose {0} no longer allows legal basis {1}.": "Мета {0} більше не допускає правову підставу {1}.",
+  "Purpose {0} no longer covers every dataset in this consent.": "Мета {0} більше не охоплює всі набори даних цієї згоди.",
+  "Search failed in the matcher. No result was produced. Try again later.": "Пошук не вдався в модулі зіставлення. Результату немає. Спробуйте пізніше.",
+  "Subject record updated and a new template sealed under existing consent. No new consent receipt.": "Запис суб'єкта оновлено, новий шаблон запечатано за чинною згодою. Нової квитанції згоди немає.",
+  "Subject record updated under existing consent. No new consent receipt.": "Запис суб'єкта оновлено за чинною згодою. Нової квитанції згоди немає.",
+  "The new expiry is not a valid date.": "Новий строк дії — недійсна дата.",
+  "This consent does not expire, so there is nothing to renew.": "Ця згода не має строку дії, тож подовжувати нічого.",
+  "This subject withdrew all consent. Record a new enrollment instead.": "Цей суб'єкт відкликав усі згоди. Натомість запишіть нову реєстрацію.",
+  "This subject's consent changed while enrolling. Nothing was recorded. Try again.": "Згода цього суб'єкта змінилася під час реєстрації. Нічого не записано. Спробуйте ще раз.",
+  "This subject's template was purged. Record a new enrollment instead.": "Шаблон цього суб'єкта видалено. Натомість запишіть нову реєстрацію.",
+  "Usage figures are for admins and auditors.": "Статистика використання доступна адміністраторам і аудиторам."
 }

@@ -1,6 +1,4 @@
 {
-  "{0} Audit hash {1}.": "{0} تجزئة التدقيق {1}.",
-  "{0} No new match was run.": "{0} لم يتم تشغيل أي تطابق جديد.",
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "النقاط هي دليل. القرار لك. لا يصبح شيء هنا تطابقًا حتى يسجله المراجع.",
   "ÆTHER{0}": "ÆTHER{0}",
   "Base": "قاعدة",
@@ -54,7 +52,6 @@
   "Waiting for a person": "في انتظار شخص",
   "Why are you confirming, rejecting, or leaving this inconclusive?": "لماذا تؤكد أو ترفض أو تترك هذا غير حاسم؟",
   "{0} (local dev)": "{0} (local dev)",
-  "{0} {1} candidate(s) are waiting for a reviewer.": "{0} عدد المرشحين بانتظار مراجع: {1}.",
   "Avery Quinn (synthetic)": "Avery Quinn (اصطناعي)",
   "Casey Morgan (synthetic)": "Casey Morgan (اصطناعي)",
   "Choose a probe image first.": "اختر صورة البحث أولًا.",
@@ -286,5 +283,21 @@
   "Waiting under a minute": "بانتظار أقل من دقيقة",
   "Waiting {0} min": "بانتظار منذ {0} دقيقة",
   "Waiting {0} h": "بانتظار منذ {0} ساعة",
-  "Waiting {0} d": "بانتظار منذ {0} يوم"
+  "Waiting {0} d": "بانتظار منذ {0} يوم",
+  "A renewal has to run past the current expiry.": "يجب أن يمتد التجديد إلى ما بعد تاريخ الانتهاء الحالي.",
+  "Audit log exported as a signed document. This attestation has no biometric payload.": "تم تصدير سجل التدقيق كمستند موقّع. لا تحتوي هذه الشهادة على بيانات بيومترية.",
+  "Consent renewed until {0}. Same datasets and legal basis. This attestation has no biometric payload.": "تم تجديد الموافقة حتى {0}. نفس مجموعات البيانات والأساس القانوني. لا تحتوي هذه الشهادة على بيانات بيومترية.",
+  "Consent renewed with no expiry. Same datasets and legal basis. This attestation has no biometric payload.": "تم تجديد الموافقة دون تاريخ انتهاء. نفس مجموعات البيانات والأساس القانوني. لا تحتوي هذه الشهادة على بيانات بيومترية.",
+  "Only an admin can record a consent renewal.": "يمكن للمسؤول فقط تسجيل تجديد الموافقة.",
+  "Purpose {0} no longer allows legal basis {1}.": "الهدف {0} لم يعد يسمح بالأساس القانوني {1}.",
+  "Purpose {0} no longer covers every dataset in this consent.": "الهدف {0} لم يعد يشمل كل مجموعات البيانات في هذه الموافقة.",
+  "Search failed in the matcher. No result was produced. Try again later.": "فشل البحث في أداة المطابقة. لم تُنتَج أي نتيجة. حاول مرة أخرى لاحقًا.",
+  "Subject record updated and a new template sealed under existing consent. No new consent receipt.": "تم تحديث سجل الشخص وختم قالب جديد بموجب الموافقة الحالية. لا يوجد إيصال موافقة جديد.",
+  "Subject record updated under existing consent. No new consent receipt.": "تم تحديث سجل الشخص بموجب الموافقة الحالية. لا يوجد إيصال موافقة جديد.",
+  "The new expiry is not a valid date.": "تاريخ الانتهاء الجديد ليس تاريخًا صالحًا.",
+  "This consent does not expire, so there is nothing to renew.": "هذه الموافقة لا تنتهي، لذا لا يوجد ما يُجدَّد.",
+  "This subject withdrew all consent. Record a new enrollment instead.": "سحب هذا الشخص كل موافقاته. سجّل تسجيلًا جديدًا بدلًا من ذلك.",
+  "This subject's consent changed while enrolling. Nothing was recorded. Try again.": "تغيّرت موافقة هذا الشخص أثناء التسجيل. لم يُسجَّل شيء. حاول مرة أخرى.",
+  "This subject's template was purged. Record a new enrollment instead.": "تم مسح قالب هذا الشخص. سجّل تسجيلًا جديدًا بدلًا من ذلك.",
+  "Usage figures are for admins and auditors.": "أرقام الاستخدام مخصّصة للمسؤولين والمدققين."
 }

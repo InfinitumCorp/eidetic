@@ -491,7 +491,7 @@ export class EideticService {
           purposeCode,
           ...(last ? { sealedStorePurged: true } : {}),
           message: last
-            ? "Consent for the last live purpose withdrawn. Sealed templates were purged. This attestation has no biometric payload."
+            ? "Consent for the last purpose withdrawn. Sealed templates were purged. This attestation has no biometric payload."
             : "Consent withdrawn for one purpose. Other consents and the sealed template stay. This attestation has no biometric payload.",
         },
       });
@@ -809,16 +809,29 @@ export class EideticService {
       await this.recordDenial(input, "CAPTURE_REJECTED", message);
       throw new EideticError("CAPTURE_REJECTED", message, 422, false);
     }
-    const report = await this.deps.matcher.match({
-      probe: input.image,
-      gallery: gallerySubjects.map((subject) => ({
-        cid: subject.cid,
-        templateRef: byCid.get(subject.cid)!.storeKey,
-        recordAttributes: subject.recordAttributes,
-      })),
-      topK: 3,
-      recordHints: hints,
-    });
+    let report: Awaited<ReturnType<MatcherAdapter["match"]>>;
+    try {
+      report = await this.deps.matcher.match({
+        probe: input.image,
+        gallery: gallerySubjects.map((subject) => ({
+          cid: subject.cid,
+          templateRef: byCid.get(subject.cid)!.storeKey,
+          recordAttributes: subject.recordAttributes,
+        })),
+        topK: 3,
+        recordHints: hints,
+      });
+    } catch (error) {
+      // The matcher can fail after policy allowed the search (no face found, a sidecar down). That attempt is still
+      // audited and still counts towards the hourly limit, so failing calls are neither invisible nor unlimited.
+      const known = error instanceof EideticError;
+      const code: DenialCode = known ? (error as EideticError).code : "MATCHER_UNAVAILABLE";
+      // A known refusal keeps its own message, so the desks translate it as they already do.
+      const message = known ? clipMessage((error as EideticError).message) : "Search failed in the matcher. No result was produced. Try again later.";
+      await this.recordDenial(input, code, message);
+      if (known) throw error;
+      throw new EideticError("MATCHER_UNAVAILABLE", message, 502, false);
+    }
     const names = new Map(gallerySubjects.map((subject) => [subject.cid, subject.displayName]));
     const now = this.deps.now().toISOString();
     const searchId = this.deps.ids.id("sch");
