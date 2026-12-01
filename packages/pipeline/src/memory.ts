@@ -45,7 +45,7 @@ export class MemoryDatabase {
         },
       },
       purposes: {
-        get: async (code) => this.purposes.find((item) => item.code === code) ?? null,
+        get: async (code) => clone(this.purposes.find((item) => item.code === code)),
         list: async () => this.purposes.map((item) => structuredClone(item)),
         upsert: async (purpose) => {
           const index = this.purposes.findIndex((item) => item.code === purpose.code);
@@ -54,7 +54,8 @@ export class MemoryDatabase {
         },
       },
       subjects: {
-        get: async (cid) => this.subjects.find((item) => item.cid === cid) ?? null,
+        get: async (cid) => clone(this.subjects.find((item) => item.cid === cid)),
+        lock: async (cid) => clone(this.subjects.find((item) => item.cid === cid)),
         list: async () => this.subjects.map((item) => structuredClone(item)),
         insert: async (subject) => {
           this.subjects.push(subject);
@@ -116,7 +117,7 @@ export class MemoryDatabase {
         insert: async (search) => {
           this.searches.push(search);
         },
-        get: async (id) => this.searches.find((item) => item.id === id) ?? null,
+        get: async (id) => clone(this.searches.find((item) => item.id === id)),
         markDecided: async (id) => {
           const search = this.searches.find((item) => item.id === id);
           if (!search) throw new Error("search missing");
@@ -143,7 +144,7 @@ export class MemoryDatabase {
         insert: async (review) => {
           this.reviews.push(review);
         },
-        get: async (id) => this.reviews.find((item) => item.id === id) ?? null,
+        get: async (id) => clone(this.reviews.find((item) => item.id === id)),
         list: async (status) => this.reviews.filter((item) => !status || item.status === status).map((item) => structuredClone(item)),
         listQueue: async (status) => {
           const rows = [];
@@ -187,9 +188,34 @@ export class MemoryDatabase {
     };
   }
 
+  /** The tail of the transaction queue. Transactions run one at a time, like rows held under a Postgres lock. */
+  private transactions: Promise<unknown> = Promise.resolve();
+
+  /**
+   * Run `fn` as a transaction: if it throws, every table is put back as it was, the way Postgres rolls back.
+   * Transactions run one after another, so a rollback never undoes another transaction's writes.
+   */
   transaction<T>(fn: (repos: Repositories) => Promise<T>): Promise<T> {
-    return fn(this.repos);
+    const run = this.transactions.then(async () => {
+      const snapshot = this.tables().map((table) => structuredClone(table));
+      try {
+        return await fn(this.repos);
+      } catch (error) {
+        this.tables().forEach((table, index) => table.splice(0, table.length, ...(snapshot[index] as never[])));
+        throw error;
+      }
+    });
+    this.transactions = run.catch(() => undefined);
+    return run;
   }
+
+  private tables(): unknown[][] {
+    return [this.actors, this.purposes, this.subjects, this.consents, this.templates, this.searches, this.candidates, this.reviews, this.bias, this.auditEntries, this.checkpoints];
+  }
+}
+
+function clone<T>(item: T | undefined): T | null {
+  return item === undefined ? null : structuredClone(item);
 }
 
 function publicActor(actor: Actor & { tokenHash: string }): Actor {

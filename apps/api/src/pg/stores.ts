@@ -139,6 +139,10 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
         const result = await sql.query("SELECT * FROM subjects WHERE cid = $1", [cid]);
         return result.rows[0] ? mapSubject(result.rows[0]) : null;
       },
+      async lock(cid) {
+        const result = await sql.query("SELECT * FROM subjects WHERE cid = $1 FOR UPDATE", [cid]);
+        return result.rows[0] ? mapSubject(result.rows[0]) : null;
+      },
       async list() {
         const result = await sql.query("SELECT * FROM subjects ORDER BY enrolled_at ASC");
         return result.rows.map(mapSubject);

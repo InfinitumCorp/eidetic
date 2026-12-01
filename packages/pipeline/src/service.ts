@@ -194,8 +194,26 @@ export interface SearchInput {
 export class EideticService {
   /** The tail of each account's search queue, while a search limit is set. See search(). */
   private readonly searchQueues = new Map<string, Promise<unknown>>();
+  /** The tail of each subject's queue of consent changes (enroll, withdraw, renew). See bySubject(). */
+  private readonly subjectQueues = new Map<string, Promise<unknown>>();
 
   constructor(private readonly deps: ServiceDeps) {}
+
+  /**
+   * Run consent changes for one subject one after another inside this process, so a withdrawal and an enrollment
+   * (or two withdrawals) cannot both act on the same stale read. Across API instances the transaction's
+   * subjects.lock() does the same job.
+   */
+  private bySubject<T>(cid: string, fn: () => Promise<T>): Promise<T> {
+    const previous = this.subjectQueues.get(cid) ?? Promise.resolve();
+    const run = previous.then(fn, fn);
+    const tail = run.catch(() => undefined);
+    this.subjectQueues.set(cid, tail);
+    void tail.then(() => {
+      if (this.subjectQueues.get(cid) === tail) this.subjectQueues.delete(cid);
+    });
+    return run;
+  }
 
   async enroll(input: {
     actor: Actor;
@@ -216,6 +234,15 @@ export class EideticService {
     if (!CID_PATTERN.test(cid)) {
       throw new EideticError("VALIDATION", "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.", 422, false);
     }
+    return this.bySubject(cid, () => this.enrollSubject(input, cid, displayName, attributes));
+  }
+
+  private async enrollSubject(
+    input: Parameters<EideticService["enroll"]>[0],
+    cid: string,
+    displayName: string,
+    attributes: Record<string, string>,
+  ): ReturnType<EideticService["enroll"]> {
     for (const requested of input.purposes) {
       const purpose = await this.requirePurpose(requested.purposeCode);
       if (!purpose.legalBases.includes(input.legalBasis)) {
@@ -272,6 +299,13 @@ export class EideticService {
       for (const item of receipts) await this.deps.fides.pushPreference(item.receipt);
 
       const checkpoint = await this.deps.transaction(async (tx) => {
+        // Re-read under the subject's lock. If a withdrawal or another enrollment landed since the reads above,
+        // refuse rather than write over it: a withdrawal must never be silently undone.
+        const locked = await tx.subjects.lock(cid);
+        const lockedTemplate = locked ? await tx.templates.activeForCid(cid) : null;
+        if ((locked?.status ?? null) !== (existing?.status ?? null) || (lockedTemplate?.id ?? null) !== (existingTemplate?.id ?? null)) {
+          throw new EideticError("CONSENT_WITHDRAWN", "This subject's consent changed while enrolling. Nothing was recorded. Try again.", 409, false);
+        }
         const subject = {
           cid,
           displayName,
@@ -327,6 +361,33 @@ export class EideticService {
           });
           last = recorded.checkpoint;
         }
+        // No new consent, but the record changed (name, attributes, a new template, or a withdrawn subject made
+        // active again): that is still a change to a person's data, so it is audited.
+        const changed =
+          created !== null ||
+          !existing ||
+          existing.status !== "active" ||
+          existing.displayName !== displayName ||
+          JSON.stringify(existing.recordAttributes ?? {}) !== JSON.stringify(attributes ?? {});
+        if (receipts.length === 0 && changed) {
+          const recorded = await tx.audit.record({
+            actorId: input.actor.id,
+            action: "enroll",
+            recordedAt: now,
+            attestation: {
+              outcome: "recorded",
+              matchRan: false,
+              subjectCid: cid,
+              legalBasis: input.legalBasis,
+              sealedStorePurged: false,
+              ...(created ? { model: `${this.deps.matcher.model.name}@${this.deps.matcher.model.version}` } : {}),
+              message: created
+                ? "Subject record updated and a new template sealed under existing consent. No new consent receipt."
+                : "Subject record updated under existing consent. No new consent receipt.",
+            },
+          });
+          last = recorded.checkpoint;
+        }
         return last;
       });
       if (checkpoint) await this.submit(checkpoint);
@@ -347,17 +408,25 @@ export class EideticService {
 
   async withdraw(actor: Actor, cid: string): Promise<SubjectView> {
     this.requireRole(actor, "admin", "Only an admin can record a consent withdrawal.");
-    const subject = await this.deps.repos.subjects.get(cid);
-    if (!subject) throw new EideticError("NOT_FOUND", "No enrolled subject uses that CID.", 404, false);
-    const active = await this.deps.repos.templates.activeForCid(cid);
-    // A repeat (a double click, a retried request) records nothing new. A withdrawn subject that somehow still has
-    // a live template is not a repeat: that template is purged and audited below.
-    if (subject.status === "withdrawn" && !active) {
-      throw new EideticError("CONSENT_WITHDRAWN", "This subject already withdrew all consent.", 409, false);
-    }
-    if (active) await this.deps.matcher.purge(active.storeKey);
+    return this.bySubject(cid, () => this.withdrawSubject(actor, cid));
+  }
+
+  private async withdrawSubject(actor: Actor, cid: string): Promise<SubjectView> {
     const now = this.deps.now().toISOString();
+    // Read and decide under the subject's lock, so a second withdrawal (a double click, a retry, another instance)
+    // waits for the first and then sees it.
     const checkpoint = await this.deps.transaction(async (tx) => {
+      const subject = await tx.subjects.lock(cid);
+      if (!subject) throw new EideticError("NOT_FOUND", "No enrolled subject uses that CID.", 404, false);
+      const active = await tx.templates.activeForCid(cid);
+      // A repeat records nothing new. A withdrawn subject that somehow still has a live template is not a repeat:
+      // that template is purged and audited below.
+      if (subject.status === "withdrawn" && !active) {
+        throw new EideticError("CONSENT_WITHDRAWN", "This subject already withdrew all consent.", 409, false);
+      }
+      // Purged before the commit: if the commit then fails, the template is gone and the row still points at it,
+      // which fails closed (no match can use it).
+      if (active) await this.deps.matcher.purge(active.storeKey);
       await tx.subjects.update({ ...subject, status: "withdrawn", withdrawnAt: subject.withdrawnAt ?? now });
       await tx.consents.withdrawAll(cid, now);
       await tx.templates.markPurged(cid, now);
@@ -386,21 +455,26 @@ export class EideticService {
    */
   async withdrawPurpose(actor: Actor, cid: string, purposeCode: string): Promise<SubjectView> {
     this.requireRole(actor, "admin", "Only an admin can record a consent withdrawal.");
-    const subject = await this.deps.repos.subjects.get(cid);
-    if (!subject) throw new EideticError("NOT_FOUND", "No enrolled subject uses that CID.", 404, false);
-    if (subject.status !== "active") {
-      throw new EideticError("CONSENT_WITHDRAWN", "This subject already withdrew all consent.", 409, false);
-    }
-    const consents = await this.deps.repos.consents.listForSubject(cid);
-    if (!consents.some((consent) => consent.purposeCode === purposeCode && consent.status === "granted")) {
-      throw new EideticError("NOT_FOUND", "This subject has no granted consent for that purpose.", 404, false);
-    }
-    const remaining = consents.filter((consent) => consent.purposeCode !== purposeCode && consent.status === "granted");
-    const last = remaining.length === 0;
-    const template = last ? await this.deps.repos.templates.activeForCid(cid) : null;
-    if (template) await this.deps.matcher.purge(template.storeKey);
+    return this.bySubject(cid, () => this.withdrawOnePurpose(actor, cid, purposeCode));
+  }
+
+  private async withdrawOnePurpose(actor: Actor, cid: string, purposeCode: string): Promise<SubjectView> {
     const now = this.deps.now().toISOString();
     const checkpoint = await this.deps.transaction(async (tx) => {
+      const subject = await tx.subjects.lock(cid);
+      if (!subject) throw new EideticError("NOT_FOUND", "No enrolled subject uses that CID.", 404, false);
+      if (subject.status !== "active") {
+        throw new EideticError("CONSENT_WITHDRAWN", "This subject already withdrew all consent.", 409, false);
+      }
+      const consents = await tx.consents.listForSubject(cid);
+      if (!consents.some((consent) => consent.purposeCode === purposeCode && consent.status === "granted")) {
+        throw new EideticError("NOT_FOUND", "This subject has no granted consent for that purpose.", 404, false);
+      }
+      // Only live grants keep the template. A grant that has expired covers nothing, so withdrawing the last live
+      // purpose is a full withdrawal even when expired grants are still on file.
+      const last = !consents.some((consent) => consent.purposeCode !== purposeCode && consentIsLive(consent, now));
+      const template = last ? await tx.templates.activeForCid(cid) : null;
+      if (template) await this.deps.matcher.purge(template.storeKey);
       await tx.consents.withdrawPurpose(cid, purposeCode, now);
       if (last) {
         await tx.subjects.update({ ...subject, status: "withdrawn", withdrawnAt: subject.withdrawnAt ?? now });
@@ -417,7 +491,7 @@ export class EideticService {
           purposeCode,
           ...(last ? { sealedStorePurged: true } : {}),
           message: last
-            ? "Consent for the last purpose withdrawn. Sealed templates were purged. This attestation has no biometric payload."
+            ? "Consent for the last live purpose withdrawn. Sealed templates were purged. This attestation has no biometric payload."
             : "Consent withdrawn for one purpose. Other consents and the sealed template stay. This attestation has no biometric payload.",
         },
       });
@@ -434,6 +508,10 @@ export class EideticService {
    */
   async renewConsent(actor: Actor, cid: string, purposeCode: string, expiresAt: string | null): Promise<SubjectView> {
     this.requireRole(actor, "admin", "Only an admin can record a consent renewal.");
+    return this.bySubject(cid, () => this.renewOneConsent(actor, cid, purposeCode, expiresAt));
+  }
+
+  private async renewOneConsent(actor: Actor, cid: string, purposeCode: string, expiresAt: string | null): Promise<SubjectView> {
     const subject = await this.deps.repos.subjects.get(cid);
     if (!subject) throw new EideticError("NOT_FOUND", "No enrolled subject uses that CID.", 404, false);
     if (subject.status !== "active") {

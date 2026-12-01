@@ -28,6 +28,11 @@ export interface PurposeRepository {
 
 export interface SubjectRepository {
   get(cid: string): Promise<SubjectRecord | null>;
+  /**
+   * Inside a transaction: read the subject and hold it until commit (Postgres SELECT ... FOR UPDATE), so two API
+   * instances cannot enroll, withdraw or renew the same person at once on stale reads.
+   */
+  lock(cid: string): Promise<SubjectRecord | null>;
   list(): Promise<SubjectRecord[]>;
   insert(subject: SubjectRecord): Promise<void>;
   update(subject: SubjectRecord): Promise<void>;
