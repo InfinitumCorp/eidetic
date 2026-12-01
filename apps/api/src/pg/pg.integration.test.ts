@@ -185,5 +185,23 @@ describe.skipIf(!live)("postgres pipeline", () => {
     expect(await runtime.repos.audit.since(new Date(Date.now() + 60_000).toISOString())).toEqual([]);
     const indexes = await pool.query("SELECT indexname FROM pg_indexes WHERE tablename = 'audit_entries'");
     expect(indexes.rows.map((row) => row.indexname)).toContain("audit_entries_recorded_idx");
+
+    // Two API instances withdraw the same person at once: the subject row lock lets one record it, the other sees it.
+    const other = await createPgRuntime(env, pool);
+    const blake = "cid://infinitum/fixture-blake-two-instances";
+    await runtime.service.enroll({
+      actor: admin,
+      cid: blake,
+      displayName: "Blake Two",
+      image: syntheticFixture("blake-two"),
+      legalBasis: "consent",
+      purposes: [{ purposeCode: "record_reconciliation", datasetIds: ["workforce_records"] }],
+    });
+    const twoWithdrawals = await Promise.allSettled([runtime.service.withdraw(admin, blake), other.service.withdraw(admin, blake)]);
+    expect(twoWithdrawals.map((outcome) => outcome.status).sort()).toEqual(["fulfilled", "rejected"]);
+    expect((twoWithdrawals.find((outcome) => outcome.status === "rejected") as PromiseRejectedResult).reason).toMatchObject({ code: "CONSENT_WITHDRAWN" });
+    const withdrawals = (await runtime.service.listAudit()).filter((entry) => entry.action === "withdraw" && entry.attestation.subjectCid === blake);
+    expect(withdrawals).toHaveLength(1);
+    expect((await runtime.service.verifyAudit()).ok).toBe(true);
   });
 });
