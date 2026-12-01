@@ -41,7 +41,14 @@ export const signIn = () => window.CumulusID?.signIn();
 export const createCumulusId = () => window.CumulusID?.create();
 export const signOut = () => window.CumulusID?.signOut();
 
-/** The signed-in Cumulus ID profile, kept current with the "cumulus-id" window event. */
+/** How often the desk re-reads the sign-in. The account bar drops an expired token but sends no event for it. */
+export const SESSION_CHECK_MS = 30_000;
+
+/**
+ * The signed-in Cumulus ID profile, kept current with the "cumulus-id" window event. The bar sends no event when a
+ * token expires, so the hook also re-reads on a timer and when the tab comes back into view: an expired sign-in
+ * then shows as signed out instead of every call failing with the old token.
+ */
 export function useCumulusId(): { profile: CidProfile | null; token: string | null } {
   const read = () => ({
     profile: devBearer ? { cid: devBearer, username: `${devBearer} (local dev)` } : (window.CumulusID?.profile() ?? null),
@@ -50,9 +57,23 @@ export function useCumulusId(): { profile: CidProfile | null; token: string | nu
   const [state, setState] = useState(read);
   useEffect(() => {
     const update = () => setState(read());
+    // Only a changed sign-in re-renders the desk.
+    const check = () => {
+      const next = read();
+      setState((current) => (current.token === next.token && current.profile?.cid === next.profile?.cid ? current : next));
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") check();
+    };
     window.addEventListener("cumulus-id", update);
+    document.addEventListener("visibilitychange", onVisible);
+    const timer = window.setInterval(check, SESSION_CHECK_MS);
     update();
-    return () => window.removeEventListener("cumulus-id", update);
+    return () => {
+      window.removeEventListener("cumulus-id", update);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.clearInterval(timer);
+    };
   }, []);
   return state;
 }
