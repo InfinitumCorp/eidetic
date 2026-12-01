@@ -2,7 +2,7 @@
 
 import type { MerkleCheckpoint, TrillianCheckpointPort } from "@eidetic/audit";
 import { evaluateFairness, evaluateFixtureFairness, type EvaluationCase, type FairnessReport } from "@eidetic/bias";
-import { buildConsentReceipt, type FidesConsentPort } from "@eidetic/consent";
+import { buildConsentReceipt, type ConsentReceiptCredential, type FidesConsentPort } from "@eidetic/consent";
 import {
   CID_PATTERN,
   CODE_PATTERN,
@@ -16,6 +16,7 @@ import {
   consentIsLive,
   type Actor,
   type AuditAttestation,
+  type ConsentGrant,
   type DenialCode,
   type Edition,
   type EvidenceItem,
@@ -270,6 +271,7 @@ export class EideticService {
     const existingTemplate = existing ? await this.deps.repos.templates.activeForCid(cid) : null;
     const needTemplate = !existing || existing.status === "withdrawn" || !existingTemplate;
     let created: { templateRef: string; quality: number } | null = null;
+    const pushed: ConsentReceiptCredential[] = [];
     try {
       if (needTemplate) created = await this.deps.matcher.enroll(input.image);
       const now = enrolledAt.toISOString();
@@ -296,7 +298,12 @@ export class EideticService {
         });
         return { requested, hash: receipt.proof.payloadHash, receipt };
       });
-      for (const item of receipts) await this.deps.fides.pushPreference(item.receipt);
+      // Fides hears of a grant before it is stored, so a Fides refusal stops the enrollment. If the store then
+      // fails, the grants Fides already took are withdrawn there again (see the catch below).
+      for (const item of receipts) {
+        await this.deps.fides.pushPreference(item.receipt);
+        pushed.push(item.receipt);
+      }
 
       const checkpoint = await this.deps.transaction(async (tx) => {
         // Re-read under the subject's lock. If a withdrawal or another enrollment landed since the reads above,
@@ -402,7 +409,30 @@ export class EideticService {
       };
     } catch (error) {
       if (created) await this.deps.matcher.purge(created.templateRef);
+      await this.tellFidesWithdrawn(
+        pushed.map((receipt) => ({ cid, ...receipt.credentialSubject })),
+        this.deps.now().toISOString(),
+      );
       throw error;
+    }
+  }
+
+  /**
+   * Tell Fides that grants were withdrawn. The local consent ledger is authoritative and a withdrawal always
+   * stands, so a Fides failure is logged (without the subject) and does not undo it.
+   */
+  private async tellFidesWithdrawn(
+    grants: Array<{ cid: string; purposeCode: string; datasetIds: string[]; legalBasis: LegalBasis }>,
+    at: string,
+  ): Promise<void> {
+    for (const grant of grants) {
+      try {
+        await this.deps.fides.pushPreference(
+          buildConsentReceipt({ cid: grant.cid, purposeCode: grant.purposeCode, datasetIds: grant.datasetIds, legalBasis: grant.legalBasis, status: "withdrawn", at }),
+        );
+      } catch (error) {
+        console.error(JSON.stringify({ level: "warn", msg: "fides withdrawal not delivered", purposeCode: grant.purposeCode, error: error instanceof Error ? error.name : "unknown" }));
+      }
     }
   }
 
@@ -413,6 +443,7 @@ export class EideticService {
 
   private async withdrawSubject(actor: Actor, cid: string): Promise<SubjectView> {
     const now = this.deps.now().toISOString();
+    let withdrawn: ConsentGrant[] = [];
     // Read and decide under the subject's lock, so a second withdrawal (a double click, a retry, another instance)
     // waits for the first and then sees it.
     const checkpoint = await this.deps.transaction(async (tx) => {
@@ -428,6 +459,7 @@ export class EideticService {
       // which fails closed (no match can use it).
       if (active) await this.deps.matcher.purge(active.storeKey);
       await tx.subjects.update({ ...subject, status: "withdrawn", withdrawnAt: subject.withdrawnAt ?? now });
+      withdrawn = (await tx.consents.listForSubject(cid)).filter((consent) => consent.status === "granted");
       await tx.consents.withdrawAll(cid, now);
       await tx.templates.markPurged(cid, now);
       const recorded = await tx.audit.record({
@@ -445,6 +477,7 @@ export class EideticService {
       return recorded.checkpoint;
     });
     await this.submit(checkpoint);
+    await this.tellFidesWithdrawn(withdrawn, now);
     return this.subjectView(cid);
   }
 
@@ -460,6 +493,7 @@ export class EideticService {
 
   private async withdrawOnePurpose(actor: Actor, cid: string, purposeCode: string): Promise<SubjectView> {
     const now = this.deps.now().toISOString();
+    let withdrawn: ConsentGrant[] = [];
     const checkpoint = await this.deps.transaction(async (tx) => {
       const subject = await tx.subjects.lock(cid);
       if (!subject) throw new EideticError("NOT_FOUND", "No enrolled subject uses that CID.", 404, false);
@@ -475,6 +509,7 @@ export class EideticService {
       const last = !consents.some((consent) => consent.purposeCode !== purposeCode && consentIsLive(consent, now));
       const template = last ? await tx.templates.activeForCid(cid) : null;
       if (template) await this.deps.matcher.purge(template.storeKey);
+      withdrawn = consents.filter((consent) => consent.purposeCode === purposeCode && consent.status === "granted");
       await tx.consents.withdrawPurpose(cid, purposeCode, now);
       if (last) {
         await tx.subjects.update({ ...subject, status: "withdrawn", withdrawnAt: subject.withdrawnAt ?? now });
@@ -498,6 +533,7 @@ export class EideticService {
       return recorded.checkpoint;
     });
     await this.submit(checkpoint);
+    await this.tellFidesWithdrawn(withdrawn, now);
     return this.subjectView(cid);
   }
 

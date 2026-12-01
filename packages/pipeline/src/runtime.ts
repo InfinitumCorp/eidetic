@@ -2,7 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { LocalTrillianCheckpointPort } from "@eidetic/audit";
-import { LocalFidesConsentPort } from "@eidetic/consent";
+import { LocalFidesConsentPort, type FidesConsentPort } from "@eidetic/consent";
 import { LocalPatternRedactor, type TextRedactor } from "@eidetic/contracts";
 import { MemoryBiometricStore, MockMatcher, type MatcherAdapter } from "@eidetic/matcher";
 import { LocalPolicyDecider, type PolicyDecider } from "@eidetic/policy";
@@ -25,6 +25,7 @@ export function createMemoryRuntime(options: {
   redactor?: TextRedactor;
   annotatePolicy?: NonNullable<ConstructorParameters<typeof EideticService>[0]["annotatePolicy"]>;
   searchLimitPerHour?: number;
+  fides?: FidesConsentPort;
 } = {}): { db: MemoryDatabase; repos: Repositories; service: EideticService; matcher: MatcherAdapter } {
   const db = new MemoryDatabase();
   const matcher = options.matcher ?? new MockMatcher(new MemoryBiometricStore());
@@ -34,7 +35,7 @@ export function createMemoryRuntime(options: {
     matcher,
     policy: options.policy ?? new LocalPolicyDecider(),
     redactor: options.redactor ?? new LocalPatternRedactor(),
-    fides: new LocalFidesConsentPort(),
+    fides: options.fides ?? new LocalFidesConsentPort(),
     trillian: new LocalTrillianCheckpointPort(),
     milEnabled: options.milEnabled ?? false,
     now: options.now ?? (() => new Date("2026-11-07T12:00:00.000Z")),

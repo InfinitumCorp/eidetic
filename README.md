@@ -248,7 +248,7 @@ Leave the URLs unset unless that service is actually running beside this API.
 | `OPENCV_MEDIAPIPE_URL` | Optional capture-quality sidecar. When this is unset, `CAPTURE_PROVIDER=opencv-mediapipe` runs MediaPipe in a local Python process | [MediaPipe Face Detector](https://developers.google.com/edge/mediapipe/solutions/vision/face_detector) |
 | `OPA_URL` | External purpose, legal-basis, and consent decision. Embedded rules run when this is unset | [Open Policy Agent](https://www.openpolicyagent.org/) |
 | `KEYCLOAK_ISSUER` | Optional machine-to-machine tokens. People sign in with Cumulus ID | [Keycloak](https://www.keycloak.org/) |
-| `FIDES_URL` | Export of a consent receipt. Local consent stays authoritative | [Fides](https://github.com/ethyca/fides) |
+| `FIDES_URL` | Export of each consent receipt: grants and renewals (a Fides refusal stops them), and withdrawals after they are stored (a Fides failure is logged and the withdrawal stands). Local consent stays authoritative | [Fides](https://github.com/ethyca/fides) |
 | `PRESIDIO_URL` | Recognized, not proxied. Local pattern redaction stays on so notes are not shipped out | [Presidio](https://github.com/microsoft/presidio) |
 | Fairlearn | Metric names match `demographic_parity_difference` and `equalized_odds_difference`. The Python library is not called | [Fairlearn](https://fairlearn.org/) |
 | Trillian | Checkpoint port returns `not_configured` | [Trillian](https://github.com/google/trillian) |
