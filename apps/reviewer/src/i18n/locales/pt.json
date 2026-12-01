@@ -299,5 +299,6 @@
   "This subject withdrew all consent. Record a new enrollment instead.": "Este titular retirou todo o consentimento. Registre uma nova inscrição em vez disso.",
   "This subject's consent changed while enrolling. Nothing was recorded. Try again.": "O consentimento deste titular mudou durante a inscrição. Nada foi registrado. Tente novamente.",
   "This subject's template was purged. Record a new enrollment instead.": "O modelo deste titular foi excluído. Registre uma nova inscrição em vez disso.",
-  "Usage figures are for admins and auditors.": "Os números de uso são para administradores e auditores."
+  "Usage figures are for admins and auditors.": "Os números de uso são para administradores e auditores.",
+  "Text was sent to {0}. The text itself is not kept in this log.": "Foi enviado texto para {0}. O texto em si não é guardado neste registo."
 }

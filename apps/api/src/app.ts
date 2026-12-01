@@ -292,6 +292,11 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
     return next();
   });
 
+  // Text the actor sends to an outside assistant is audited (who and where; never the text) before it leaves,
+  // so the assistants are not an unrecorded way out of the desk.
+  const auditAssistant = (c: { get: (key: "actor") => Actor }, assistant: "@scalvs" | "@search" | "@conjure") =>
+    deps.service.recordAssistantCall(c.get("actor"), assistant);
+
   // Who is signed in, and with which role. The desks use it to show the right controls.
   app.get("/v1/me", (c) => c.json({ actor: c.get("actor"), demoMode: deps.demoMode }));
 
@@ -301,6 +306,7 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
     if (deps.milEnabled) {
       return c.json({ error: { code: "CONJURE_UNAVAILABLE", message: "@conjure is not available on MIL deployments.", matchRan: false, requestId: c.get("requestId") } }, 403);
     }
+    if (deps.conjure && c.req.method === "POST") await auditAssistant(c, "@conjure");
     const res = deps.conjure ? await deps.conjure(c.req.raw, { user: c.get("actor").id }) : null;
     return res ?? c.json({ error: { code: "CONJURE_UNAVAILABLE", message: "@conjure is not configured here.", matchRan: false, requestId: c.get("requestId") } }, 503);
   });
@@ -311,6 +317,7 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
     if (deps.milEnabled) {
       return c.json({ error: { code: "SCALVS_UNAVAILABLE", message: "@scalvs is not available on MIL deployments.", matchRan: false, requestId: c.get("requestId") } }, 403);
     }
+    if (deps.openclaw && c.req.method === "POST") await auditAssistant(c, "@scalvs");
     const res = deps.openclaw ? await deps.openclaw(c.req.raw, { user: c.get("actor").id }) : null;
     return res ?? c.json({ error: { code: "SCALVS_UNAVAILABLE", message: "@scalvs is not configured here.", matchRan: false, requestId: c.get("requestId") } }, 503);
   });
@@ -321,6 +328,7 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
     if (deps.milEnabled) {
       return c.json({ error: { code: "SEARCH_UNAVAILABLE", message: "@search is not available on MIL deployments.", matchRan: false, requestId: c.get("requestId") } }, 403);
     }
+    if (deps.search && c.req.method === "POST") await auditAssistant(c, "@search");
     const res = deps.search ? await deps.search(c.req.raw, { user: c.get("actor").id }) : null;
     return res ?? c.json({ error: { code: "SEARCH_UNAVAILABLE", message: "@search is not configured here.", matchRan: false, requestId: c.get("requestId") } }, 503);
   });

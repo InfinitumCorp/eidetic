@@ -301,7 +301,8 @@ export default {
   "This subject withdrew all consent. Record a new enrollment instead.": "This subject withdrew all consent. Record a new enrollment instead.",
   "This subject's consent changed while enrolling. Nothing was recorded. Try again.": "This subject's consent changed while enrolling. Nothing was recorded. Try again.",
   "This subject's template was purged. Record a new enrollment instead.": "This subject's template was purged. Record a new enrollment instead.",
-  "Usage figures are for admins and auditors.": "Usage figures are for admins and auditors."
+  "Usage figures are for admins and auditors.": "Usage figures are for admins and auditors.",
+  "Text was sent to {0}. The text itself is not kept in this log.": "Text was sent to {0}. The text itself is not kept in this log."
  },
  "ru": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Оценка – это доказательство. Решение за вами. Здесь ничего не становится совпадением, пока рецензент не зафиксирует его.",
@@ -604,7 +605,8 @@ export default {
   "This subject withdrew all consent. Record a new enrollment instead.": "Этот субъект отозвал все согласия. Вместо этого запишите новую регистрацию.",
   "This subject's consent changed while enrolling. Nothing was recorded. Try again.": "Согласие этого субъекта изменилось во время регистрации. Ничего не записано. Повторите попытку.",
   "This subject's template was purged. Record a new enrollment instead.": "Шаблон этого субъекта удалён. Вместо этого запишите новую регистрацию.",
-  "Usage figures are for admins and auditors.": "Статистика использования доступна администраторам и аудиторам."
+  "Usage figures are for admins and auditors.": "Статистика использования доступна администраторам и аудиторам.",
+  "Text was sent to {0}. The text itself is not kept in this log.": "Текст отправлен в {0}. Сам текст в этом журнале не хранится."
  },
  "uk": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Оцінка — це доказ. Решення за вами. Жодне з цього не стане збігом, доки оглядач його не зафіксує.",
@@ -907,7 +909,8 @@ export default {
   "This subject withdrew all consent. Record a new enrollment instead.": "Цей суб'єкт відкликав усі згоди. Натомість запишіть нову реєстрацію.",
   "This subject's consent changed while enrolling. Nothing was recorded. Try again.": "Згода цього суб'єкта змінилася під час реєстрації. Нічого не записано. Спробуйте ще раз.",
   "This subject's template was purged. Record a new enrollment instead.": "Шаблон цього суб'єкта видалено. Натомість запишіть нову реєстрацію.",
-  "Usage figures are for admins and auditors.": "Статистика використання доступна адміністраторам і аудиторам."
+  "Usage figures are for admins and auditors.": "Статистика використання доступна адміністраторам і аудиторам.",
+  "Text was sent to {0}. The text itself is not kept in this log.": "Текст надіслано до {0}. Сам текст у цьому журналі не зберігається."
  },
  "es": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Una puntuación es evidencia. La decisión es tuya. Nada aquí se convierte en una coincidencia hasta que un revisor lo registre.",
@@ -1210,7 +1213,8 @@ export default {
   "This subject withdrew all consent. Record a new enrollment instead.": "Este sujeto retiró todo su consentimiento. Registre una nueva inscripción en su lugar.",
   "This subject's consent changed while enrolling. Nothing was recorded. Try again.": "El consentimiento de este sujeto cambió durante la inscripción. No se registró nada. Inténtelo de nuevo.",
   "This subject's template was purged. Record a new enrollment instead.": "La plantilla de este sujeto fue eliminada. Registre una nueva inscripción en su lugar.",
-  "Usage figures are for admins and auditors.": "Las cifras de uso son para administradores y auditores."
+  "Usage figures are for admins and auditors.": "Las cifras de uso son para administradores y auditores.",
+  "Text was sent to {0}. The text itself is not kept in this log.": "Se envió texto a {0}. El texto en sí no se guarda en este registro."
  },
  "fr": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Un score est une preuve. La décision vous appartient. Rien ici ne devient un rapprochement jusqu'à ce qu'un examinateur l'enregistre.",
@@ -1513,7 +1517,8 @@ export default {
   "This subject withdrew all consent. Record a new enrollment instead.": "Cette personne a retiré tout son consentement. Enregistrez plutôt une nouvelle inscription.",
   "This subject's consent changed while enrolling. Nothing was recorded. Try again.": "Le consentement de cette personne a changé pendant l'inscription. Rien n'a été enregistré. Réessayez.",
   "This subject's template was purged. Record a new enrollment instead.": "Le modèle de cette personne a été purgé. Enregistrez plutôt une nouvelle inscription.",
-  "Usage figures are for admins and auditors.": "Les chiffres d'utilisation sont réservés aux administrateurs et aux auditeurs."
+  "Usage figures are for admins and auditors.": "Les chiffres d'utilisation sont réservés aux administrateurs et aux auditeurs.",
+  "Text was sent to {0}. The text itself is not kept in this log.": "Du texte a été envoyé à {0}. Le texte lui-même n’est pas conservé dans ce journal."
  },
  "de": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Ein Score ist ein Beweis. Die Entscheidung liegt bei Ihnen. Hier wird erst dann eine Übereinstimmung, wenn ein Prüfer sie aufzeichnet.",
@@ -1816,7 +1821,8 @@ export default {
   "This subject withdrew all consent. Record a new enrollment instead.": "Diese Person hat jede Zustimmung widerrufen. Erfassen Sie stattdessen eine neue Registrierung.",
   "This subject's consent changed while enrolling. Nothing was recorded. Try again.": "Die Zustimmung dieser Person hat sich während der Registrierung geändert. Nichts wurde erfasst. Versuchen Sie es erneut.",
   "This subject's template was purged. Record a new enrollment instead.": "Die Vorlage dieser Person wurde gelöscht. Erfassen Sie stattdessen eine neue Registrierung.",
-  "Usage figures are for admins and auditors.": "Nutzungszahlen sind für Admins und Auditoren."
+  "Usage figures are for admins and auditors.": "Nutzungszahlen sind für Admins und Auditoren.",
+  "Text was sent to {0}. The text itself is not kept in this log.": "Text wurde an {0} gesendet. Der Text selbst wird in diesem Protokoll nicht gespeichert."
  },
  "pt": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Uma pontuação é evidência. A decisão é sua. Nada aqui se tornará uma correspondência até que um revisor a registre.",
@@ -2119,7 +2125,8 @@ export default {
   "This subject withdrew all consent. Record a new enrollment instead.": "Este titular retirou todo o consentimento. Registre uma nova inscrição em vez disso.",
   "This subject's consent changed while enrolling. Nothing was recorded. Try again.": "O consentimento deste titular mudou durante a inscrição. Nada foi registrado. Tente novamente.",
   "This subject's template was purged. Record a new enrollment instead.": "O modelo deste titular foi excluído. Registre uma nova inscrição em vez disso.",
-  "Usage figures are for admins and auditors.": "Os números de uso são para administradores e auditores."
+  "Usage figures are for admins and auditors.": "Os números de uso são para administradores e auditores.",
+  "Text was sent to {0}. The text itself is not kept in this log.": "Foi enviado texto para {0}. O texto em si não é guardado neste registo."
  },
  "zh": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "评分是证据。决定权在您手中。直到审核员记录之前，这里不会产生匹配。",
@@ -2422,7 +2429,8 @@ export default {
   "This subject withdrew all consent. Record a new enrollment instead.": "此主体已撤回全部同意。请改为记录新的登记。",
   "This subject's consent changed while enrolling. Nothing was recorded. Try again.": "登记期间此主体的同意发生了变化。未记录任何内容。请重试。",
   "This subject's template was purged. Record a new enrollment instead.": "此主体的模板已被删除。请改为记录新的登记。",
-  "Usage figures are for admins and auditors.": "使用统计仅供管理员和审计员查看。"
+  "Usage figures are for admins and auditors.": "使用统计仅供管理员和审计员查看。",
+  "Text was sent to {0}. The text itself is not kept in this log.": "已将文本发送至 {0}。此日志不保存文本本身。"
  },
  "ar": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "النقاط هي دليل. القرار لك. لا يصبح شيء هنا تطابقًا حتى يسجله المراجع.",
@@ -2725,6 +2733,7 @@ export default {
   "This subject withdrew all consent. Record a new enrollment instead.": "سحب هذا الشخص كل موافقاته. سجّل تسجيلًا جديدًا بدلًا من ذلك.",
   "This subject's consent changed while enrolling. Nothing was recorded. Try again.": "تغيّرت موافقة هذا الشخص أثناء التسجيل. لم يُسجَّل شيء. حاول مرة أخرى.",
   "This subject's template was purged. Record a new enrollment instead.": "تم مسح قالب هذا الشخص. سجّل تسجيلًا جديدًا بدلًا من ذلك.",
-  "Usage figures are for admins and auditors.": "أرقام الاستخدام مخصّصة للمسؤولين والمدققين."
+  "Usage figures are for admins and auditors.": "أرقام الاستخدام مخصّصة للمسؤولين والمدققين.",
+  "Text was sent to {0}. The text itself is not kept in this log.": "تم إرسال نص إلى {0}. لا يُحفظ النص نفسه في هذا السجل."
  }
 };

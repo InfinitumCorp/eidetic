@@ -373,5 +373,6 @@
   "This subject's consent changed while enrolling. Nothing was recorded. Try again.": "Le consentement de cette personne a changé pendant l'inscription. Rien n'a été enregistré. Réessayez.",
   "This subject's template was purged. Record a new enrollment instead.": "Le modèle de cette personne a été purgé. Enregistrez plutôt une nouvelle inscription.",
   "Usage figures are for admins and auditors.": "Les chiffres d'utilisation sont réservés aux administrateurs et aux auditeurs.",
-  "Usage window": "Période d'utilisation"
+  "Usage window": "Période d'utilisation",
+  "Text was sent to {0}. The text itself is not kept in this log.": "Du texte a été envoyé à {0}. Le texte lui-même n’est pas conservé dans ce journal."
 }

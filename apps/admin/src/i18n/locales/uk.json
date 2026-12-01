@@ -373,5 +373,6 @@
   "This subject's consent changed while enrolling. Nothing was recorded. Try again.": "Згода цього суб'єкта змінилася під час реєстрації. Нічого не записано. Спробуйте ще раз.",
   "This subject's template was purged. Record a new enrollment instead.": "Шаблон цього суб'єкта видалено. Натомість запишіть нову реєстрацію.",
   "Usage figures are for admins and auditors.": "Статистика використання доступна адміністраторам і аудиторам.",
-  "Usage window": "Період використання"
+  "Usage window": "Період використання",
+  "Text was sent to {0}. The text itself is not kept in this log.": "Текст надіслано до {0}. Сам текст у цьому журналі не зберігається."
 }

@@ -299,5 +299,6 @@
   "This subject withdrew all consent. Record a new enrollment instead.": "Этот субъект отозвал все согласия. Вместо этого запишите новую регистрацию.",
   "This subject's consent changed while enrolling. Nothing was recorded. Try again.": "Согласие этого субъекта изменилось во время регистрации. Ничего не записано. Повторите попытку.",
   "This subject's template was purged. Record a new enrollment instead.": "Шаблон этого субъекта удалён. Вместо этого запишите новую регистрацию.",
-  "Usage figures are for admins and auditors.": "Статистика использования доступна администраторам и аудиторам."
+  "Usage figures are for admins and auditors.": "Статистика использования доступна администраторам и аудиторам.",
+  "Text was sent to {0}. The text itself is not kept in this log.": "Текст отправлен в {0}. Сам текст в этом журнале не хранится."
 }

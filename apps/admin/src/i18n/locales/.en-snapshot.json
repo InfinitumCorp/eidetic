@@ -373,5 +373,6 @@
   "This subject's consent changed while enrolling. Nothing was recorded. Try again.": "This subject's consent changed while enrolling. Nothing was recorded. Try again.",
   "This subject's template was purged. Record a new enrollment instead.": "This subject's template was purged. Record a new enrollment instead.",
   "Usage figures are for admins and auditors.": "Usage figures are for admins and auditors.",
-  "Usage window": "Usage window"
+  "Usage window": "Usage window",
+  "Text was sent to {0}. The text itself is not kept in this log.": "Text was sent to {0}. The text itself is not kept in this log."
 }

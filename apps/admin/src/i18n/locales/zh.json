@@ -373,5 +373,6 @@
   "This subject's consent changed while enrolling. Nothing was recorded. Try again.": "登记期间此主体的同意发生了变化。未记录任何内容。请重试。",
   "This subject's template was purged. Record a new enrollment instead.": "此主体的模板已被删除。请改为记录新的登记。",
   "Usage figures are for admins and auditors.": "使用统计仅供管理员和审计员查看。",
-  "Usage window": "使用时段"
+  "Usage window": "使用时段",
+  "Text was sent to {0}. The text itself is not kept in this log.": "已将文本发送至 {0}。此日志不保存文本本身。"
 }

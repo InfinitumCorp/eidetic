@@ -1174,6 +1174,29 @@ export class EideticService {
   }
 
   /**
+   * Record that text was handed to an outside assistant (@scalvs, @search, @conjure). Only who sent it and where:
+   * the text itself is not kept, so the log cannot become a copy of what was sent.
+   */
+  async recordAssistantCall(actor: Actor, assistant: "@scalvs" | "@search" | "@conjure"): Promise<void> {
+    const now = this.deps.now().toISOString();
+    const checkpoint = await this.deps.transaction(async (tx) => {
+      const recorded = await tx.audit.record({
+        actorId: actor.id,
+        action: "assistant_call",
+        recordedAt: now,
+        attestation: {
+          outcome: "recorded",
+          matchRan: false,
+          code: assistant,
+          message: `Text was sent to ${assistant}. The text itself is not kept in this log.`,
+        },
+      });
+      return recorded.checkpoint;
+    });
+    await this.submit(checkpoint);
+  }
+
+  /**
    * How the desk was used over the last `hours`: searches that ran or were refused (by purpose and by refusal
    * code), review decisions, and the open review queue. Read from the audit log, so it counts what was recorded.
    */

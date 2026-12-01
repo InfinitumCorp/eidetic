@@ -373,5 +373,6 @@
   "This subject's consent changed while enrolling. Nothing was recorded. Try again.": "تغيّرت موافقة هذا الشخص أثناء التسجيل. لم يُسجَّل شيء. حاول مرة أخرى.",
   "This subject's template was purged. Record a new enrollment instead.": "تم مسح قالب هذا الشخص. سجّل تسجيلًا جديدًا بدلًا من ذلك.",
   "Usage figures are for admins and auditors.": "أرقام الاستخدام مخصّصة للمسؤولين والمدققين.",
-  "Usage window": "فترة الاستخدام"
+  "Usage window": "فترة الاستخدام",
+  "Text was sent to {0}. The text itself is not kept in this log.": "تم إرسال نص إلى {0}. لا يُحفظ النص نفسه في هذا السجل."
 }

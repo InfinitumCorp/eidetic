@@ -375,7 +375,8 @@ export default {
   "This subject's consent changed while enrolling. Nothing was recorded. Try again.": "This subject's consent changed while enrolling. Nothing was recorded. Try again.",
   "This subject's template was purged. Record a new enrollment instead.": "This subject's template was purged. Record a new enrollment instead.",
   "Usage figures are for admins and auditors.": "Usage figures are for admins and auditors.",
-  "Usage window": "Usage window"
+  "Usage window": "Usage window",
+  "Text was sent to {0}. The text itself is not kept in this log.": "Text was sent to {0}. The text itself is not kept in this log."
  },
  "ru": {
   ". Military workflows are not implemented.": ". Военные рабочие процессы не реализованы.",
@@ -752,7 +753,8 @@ export default {
   "This subject's consent changed while enrolling. Nothing was recorded. Try again.": "Согласие этого субъекта изменилось во время регистрации. Ничего не записано. Повторите попытку.",
   "This subject's template was purged. Record a new enrollment instead.": "Шаблон этого субъекта удалён. Вместо этого запишите новую регистрацию.",
   "Usage figures are for admins and auditors.": "Статистика использования доступна администраторам и аудиторам.",
-  "Usage window": "Период использования"
+  "Usage window": "Период использования",
+  "Text was sent to {0}. The text itself is not kept in this log.": "Текст отправлен в {0}. Сам текст в этом журнале не хранится."
  },
  "uk": {
   ". Military workflows are not implemented.": ". Військові робочі процеси не реалізовано.",
@@ -1129,7 +1131,8 @@ export default {
   "This subject's consent changed while enrolling. Nothing was recorded. Try again.": "Згода цього суб'єкта змінилася під час реєстрації. Нічого не записано. Спробуйте ще раз.",
   "This subject's template was purged. Record a new enrollment instead.": "Шаблон цього суб'єкта видалено. Натомість запишіть нову реєстрацію.",
   "Usage figures are for admins and auditors.": "Статистика використання доступна адміністраторам і аудиторам.",
-  "Usage window": "Період використання"
+  "Usage window": "Період використання",
+  "Text was sent to {0}. The text itself is not kept in this log.": "Текст надіслано до {0}. Сам текст у цьому журналі не зберігається."
  },
  "es": {
   ". Military workflows are not implemented.": ". Los flujos de trabajo militares no están implementados.",
@@ -1506,7 +1509,8 @@ export default {
   "This subject's consent changed while enrolling. Nothing was recorded. Try again.": "El consentimiento de este sujeto cambió durante la inscripción. No se registró nada. Inténtelo de nuevo.",
   "This subject's template was purged. Record a new enrollment instead.": "La plantilla de este sujeto fue eliminada. Registre una nueva inscripción en su lugar.",
   "Usage figures are for admins and auditors.": "Las cifras de uso son para administradores y auditores.",
-  "Usage window": "Periodo de uso"
+  "Usage window": "Periodo de uso",
+  "Text was sent to {0}. The text itself is not kept in this log.": "Se envió texto a {0}. El texto en sí no se guarda en este registro."
  },
  "fr": {
   ". Military workflows are not implemented.": ". Les flux de travail militaires ne sont pas implémentés.",
@@ -1883,7 +1887,8 @@ export default {
   "This subject's consent changed while enrolling. Nothing was recorded. Try again.": "Le consentement de cette personne a changé pendant l'inscription. Rien n'a été enregistré. Réessayez.",
   "This subject's template was purged. Record a new enrollment instead.": "Le modèle de cette personne a été purgé. Enregistrez plutôt une nouvelle inscription.",
   "Usage figures are for admins and auditors.": "Les chiffres d'utilisation sont réservés aux administrateurs et aux auditeurs.",
-  "Usage window": "Période d'utilisation"
+  "Usage window": "Période d'utilisation",
+  "Text was sent to {0}. The text itself is not kept in this log.": "Du texte a été envoyé à {0}. Le texte lui-même n’est pas conservé dans ce journal."
  },
  "de": {
   ". Military workflows are not implemented.": ". Militär-Workflows sind nicht implementiert.",
@@ -2260,7 +2265,8 @@ export default {
   "This subject's consent changed while enrolling. Nothing was recorded. Try again.": "Die Zustimmung dieser Person hat sich während der Registrierung geändert. Nichts wurde erfasst. Versuchen Sie es erneut.",
   "This subject's template was purged. Record a new enrollment instead.": "Die Vorlage dieser Person wurde gelöscht. Erfassen Sie stattdessen eine neue Registrierung.",
   "Usage figures are for admins and auditors.": "Nutzungszahlen sind für Admins und Auditoren.",
-  "Usage window": "Nutzungszeitraum"
+  "Usage window": "Nutzungszeitraum",
+  "Text was sent to {0}. The text itself is not kept in this log.": "Text wurde an {0} gesendet. Der Text selbst wird in diesem Protokoll nicht gespeichert."
  },
  "pt": {
   ". Military workflows are not implemented.": ". Fluxos de trabalho militares não estão implementados.",
@@ -2637,7 +2643,8 @@ export default {
   "This subject's consent changed while enrolling. Nothing was recorded. Try again.": "O consentimento deste titular mudou durante a inscrição. Nada foi registrado. Tente novamente.",
   "This subject's template was purged. Record a new enrollment instead.": "O modelo deste titular foi excluído. Registre uma nova inscrição em vez disso.",
   "Usage figures are for admins and auditors.": "Os números de uso são para administradores e auditores.",
-  "Usage window": "Período de uso"
+  "Usage window": "Período de uso",
+  "Text was sent to {0}. The text itself is not kept in this log.": "Foi enviado texto para {0}. O texto em si não é guardado neste registo."
  },
  "zh": {
   ". Military workflows are not implemented.": "未实现军事工作流。",
@@ -3014,7 +3021,8 @@ export default {
   "This subject's consent changed while enrolling. Nothing was recorded. Try again.": "登记期间此主体的同意发生了变化。未记录任何内容。请重试。",
   "This subject's template was purged. Record a new enrollment instead.": "此主体的模板已被删除。请改为记录新的登记。",
   "Usage figures are for admins and auditors.": "使用统计仅供管理员和审计员查看。",
-  "Usage window": "使用时段"
+  "Usage window": "使用时段",
+  "Text was sent to {0}. The text itself is not kept in this log.": "已将文本发送至 {0}。此日志不保存文本本身。"
  },
  "ar": {
   ". Military workflows are not implemented.": ". لم يتم تنفيذ سير عمل عسكري.",
@@ -3391,6 +3399,7 @@ export default {
   "This subject's consent changed while enrolling. Nothing was recorded. Try again.": "تغيّرت موافقة هذا الشخص أثناء التسجيل. لم يُسجَّل شيء. حاول مرة أخرى.",
   "This subject's template was purged. Record a new enrollment instead.": "تم مسح قالب هذا الشخص. سجّل تسجيلًا جديدًا بدلًا من ذلك.",
   "Usage figures are for admins and auditors.": "أرقام الاستخدام مخصّصة للمسؤولين والمدققين.",
-  "Usage window": "فترة الاستخدام"
+  "Usage window": "فترة الاستخدام",
+  "Text was sent to {0}. The text itself is not kept in this log.": "تم إرسال نص إلى {0}. لا يُحفظ النص نفسه في هذا السجل."
  }
 };
