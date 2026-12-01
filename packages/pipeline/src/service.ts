@@ -179,7 +179,22 @@ interface ServiceDeps {
   searchLimitPerHour?: number;
 }
 
+export interface SearchInput {
+  actor: Actor;
+  purposeCode: string;
+  legalBasis: LegalBasis;
+  datasetId: string;
+  edition: Edition;
+  image: Uint8Array;
+  subjectCid?: string;
+  recordHints?: Record<string, string>;
+  routing?: { ip?: string; domain?: string };
+}
+
 export class EideticService {
+  /** The tail of each account's search queue, while a search limit is set. See search(). */
+  private readonly searchQueues = new Map<string, Promise<unknown>>();
+
   constructor(private readonly deps: ServiceDeps) {}
 
   async enroll(input: {
@@ -640,17 +655,26 @@ export class EideticService {
     return purpose;
   }
 
-  async search(input: {
-    actor: Actor;
-    purposeCode: string;
-    legalBasis: LegalBasis;
-    datasetId: string;
-    edition: Edition;
-    image: Uint8Array;
-    subjectCid?: string;
-    recordHints?: Record<string, string>;
-    routing?: { ip?: string; domain?: string };
-  }): Promise<SearchResult> {
+  async search(input: SearchInput): Promise<SearchResult> {
+    if ((this.deps.searchLimitPerHour ?? 0) <= 0) return this.runSearch(input);
+    // The limit is counted from stored searches, so searches one account starts at the same moment would all pass
+    // the count before any of them is stored. One account's searches run one at a time; other accounts are not held
+    // up. This holds per API process: with N instances an account can go at most N-1 searches over.
+    const key = input.actor.id;
+    const previous = this.searchQueues.get(key) ?? Promise.resolve();
+    const run = previous.then(
+      () => this.runSearch(input),
+      () => this.runSearch(input),
+    );
+    const tail = run.catch(() => undefined);
+    this.searchQueues.set(key, tail);
+    void tail.then(() => {
+      if (this.searchQueues.get(key) === tail) this.searchQueues.delete(key);
+    });
+    return run;
+  }
+
+  private async runSearch(input: SearchInput): Promise<SearchResult> {
     const hints = assertRecordAttributes(input.recordHints);
     await this.enforceSearchLimit(input);
     if (!input.purposeCode.trim()) {

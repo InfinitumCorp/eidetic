@@ -56,6 +56,17 @@ describe("per-actor search limit", () => {
     expect((await search()).matchRan).toBe(true);
   });
 
+  it("holds the limit when one account fires many searches at once", async () => {
+    const { service, search } = await desk(3);
+    const outcomes = await Promise.allSettled(Array.from({ length: 8 }, () => search()));
+    const ran = outcomes.filter((outcome) => outcome.status === "fulfilled");
+    const refused = outcomes.filter((outcome): outcome is PromiseRejectedResult => outcome.status === "rejected");
+    expect(ran).toHaveLength(3);
+    expect(refused.map((outcome) => (outcome.reason as { code?: string }).code)).toEqual(Array(5).fill("RATE_LIMITED"));
+    expect((await searchesOf(service)).filter((entry) => entry.attestation.outcome === "allowed")).toHaveLength(3);
+    expect((await service.verifyAudit()).ok).toBe(true);
+  });
+
   it("counts each actor separately", async () => {
     const { search, admin } = await desk(1);
     await search();
