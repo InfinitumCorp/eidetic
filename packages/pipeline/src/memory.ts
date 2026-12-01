@@ -124,8 +124,9 @@ export class MemoryDatabase {
         },
         countSince: async (actorId, since) => {
           const mine = this.searches.filter((item) => item.actorId === actorId && item.createdAt >= since);
-          const rateLimited = mine.filter((item) => item.denialCode === "RATE_LIMITED").length;
-          return { counted: mine.length - rateLimited, rateLimited };
+          const counted = mine.filter((item) => item.denialCode !== "RATE_LIMITED");
+          const oldestCountedAt = counted.reduce<string | null>((oldest, item) => (oldest === null || item.createdAt < oldest ? item.createdAt : oldest), null);
+          return { counted: counted.length, rateLimited: mine.length - counted.length, oldestCountedAt };
         },
       },
       candidates: {

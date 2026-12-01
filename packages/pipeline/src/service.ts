@@ -1249,11 +1249,6 @@ export class EideticService {
   }
 
   /**
-   * A per-actor ceiling on searches in a rolling hour, so one account cannot sweep the gallery.
-   * Counted from the searches table, so it holds across restarts and API instances.
-   * Only the first refusal in a window is audited, so a flood of refused calls cannot flood the log.
-   */
-  /**
    * How many searches this account has left in the rolling hour. `limit` is null when no limit is set.
    * Refused attempts count too, the same way the limit counts them.
    */
@@ -1265,6 +1260,12 @@ export class EideticService {
     return { limit, used: recent.counted, remaining: Math.max(0, limit - recent.counted), windowMinutes: 60 };
   }
 
+  /**
+   * A per-actor ceiling on searches in a rolling hour, so one account cannot sweep the gallery.
+   * Counted from the searches table, so it holds across restarts and API instances.
+   * Only the first refusal in a window is audited, so a flood of refused calls cannot flood the log.
+   * The refusal says when the oldest counted search leaves the window (Retry-After on the HTTP reply).
+   */
   private async enforceSearchLimit(input: {
     actor: Actor;
     purposeCode: string;
@@ -1280,7 +1281,12 @@ export class EideticService {
     if (recent.counted < limit) return;
     const message = `Search refused. This account reached ${limit} searches in the last hour. The match did not run. Try again later.`;
     if (recent.rateLimited === 0) await this.recordDenial(input, "RATE_LIMITED", message);
-    throw new EideticError("RATE_LIMITED", message, 429, false);
+    const error = new EideticError("RATE_LIMITED", message, 429, false);
+    // The window includes its start, so the oldest search stops counting just after it is a full hour old:
+    // the first whole second after that. At least 1, at most the window plus a second, so clock skew still gives a sane wait.
+    const freesAt = recent.oldestCountedAt ? Date.parse(recent.oldestCountedAt) + 60 * 60 * 1000 : NaN;
+    error.retryAfterSeconds = Number.isFinite(freesAt) ? Math.min(3601, Math.max(1, Math.floor((freesAt - this.deps.now().getTime()) / 1000) + 1)) : 3601;
+    throw error;
   }
 
   private async recordDenial(

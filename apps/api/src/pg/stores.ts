@@ -271,12 +271,14 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
       async countSince(actorId, since) {
         const result = await sql.query(
           `SELECT count(*) FILTER (WHERE denial_code IS DISTINCT FROM 'RATE_LIMITED')::int AS counted,
-                  count(*) FILTER (WHERE denial_code = 'RATE_LIMITED')::int AS rate_limited
+                  count(*) FILTER (WHERE denial_code = 'RATE_LIMITED')::int AS rate_limited,
+                  (extract(epoch FROM min(created_at) FILTER (WHERE denial_code IS DISTINCT FROM 'RATE_LIMITED')) * 1000)::float8 AS oldest_ms
            FROM searches WHERE actor_id = $1 AND created_at >= $2`,
           [actorId, since],
         );
         const row = result.rows[0] ?? {};
-        return { counted: Number(row.counted ?? 0), rateLimited: Number(row.rate_limited ?? 0) };
+        const oldestCountedAt = row.oldest_ms == null ? null : new Date(Math.floor(Number(row.oldest_ms))).toISOString();
+        return { counted: Number(row.counted ?? 0), rateLimited: Number(row.rate_limited ?? 0), oldestCountedAt };
       },
     },
     candidates: {

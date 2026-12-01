@@ -6,8 +6,8 @@ import { createMemoryRuntime, seedReferenceData } from "@eidetic/pipeline";
 import { createApp, MAX_BODY_BYTES } from "./app.js";
 import { readAllowedOrigins } from "./env.js";
 
-async function testApp(allowedOrigins?: string[]) {
-  const runtime = createMemoryRuntime();
+async function testApp(allowedOrigins?: string[], searchLimitPerHour?: number) {
+  const runtime = createMemoryRuntime({ searchLimitPerHour });
   await seedReferenceData(runtime.repos, { demoMode: true });
   return createApp({
     service: runtime.service,
@@ -33,6 +33,24 @@ describe("HTTP hardening", () => {
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
     expect(res.headers.get("x-frame-options")).toBe("SAMEORIGIN");
     expect(res.headers.get("cache-control")).toBe("no-store");
+  });
+
+  it("tells a rate-limited caller when to retry", async () => {
+    const app = await testApp(undefined, 1);
+    const search = () =>
+      app.request("/v1/searches", {
+        method: "POST",
+        headers: { authorization: "Bearer dev-operator", "content-type": "application/json" },
+        body: JSON.stringify({ purposeCode: "record_reconciliation", legalBasis: "consent", datasetId: "workforce_records", fixtureId: "avery-quinn" }),
+      });
+    // The first search is refused for want of consent, and still counts towards the hour.
+    expect((await search()).status).toBe(403);
+    const refused = await search();
+    expect(refused.status).toBe(429);
+    const wait = Number(refused.headers.get("retry-after"));
+    expect(wait).toBeGreaterThan(3500);
+    expect(wait).toBeLessThanOrEqual(3601);
+    expect((await refused.json()).error).toMatchObject({ code: "RATE_LIMITED", matchRan: false });
   });
 
   it("refuses a body over the limit before reading it as JSON", async () => {

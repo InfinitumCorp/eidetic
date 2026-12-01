@@ -499,6 +499,7 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
 
   app.onError((error, c) => {
     if (error instanceof EideticError) {
+      if (error.retryAfterSeconds !== undefined) c.header("Retry-After", String(error.retryAfterSeconds));
       return c.json(
         { error: { code: error.code, message: error.message, matchRan: error.matchRan, requestId: c.get("requestId") } },
         errorStatus(error.httpStatus),

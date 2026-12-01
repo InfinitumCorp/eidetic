@@ -51,6 +51,8 @@ export type DenialCode = (typeof DENIAL_CODES)[number];
 
 export class EideticError extends Error {
   readonly name = "EideticError";
+  /** Set on a refusal that clears with time (RATE_LIMITED). The API sends it as Retry-After. */
+  retryAfterSeconds?: number;
 
   constructor(
     readonly code: DenialCode,

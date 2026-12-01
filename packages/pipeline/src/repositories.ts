@@ -55,7 +55,11 @@ export interface SearchRepository {
   get(id: string): Promise<SearchRecord | null>;
   markDecided(id: string): Promise<void>;
   /** Searches this actor started at or after `since`: those that counted, and those refused for the rate limit. */
-  countSince(actorId: string, since: string): Promise<{ counted: number; rateLimited: number }>;
+  /**
+   * This actor's searches created at or after `since`. `counted` leaves out RATE_LIMITED refusals; `oldestCountedAt`
+   * is the ISO time of the oldest search that counts, or null when none does.
+   */
+  countSince(actorId: string, since: string): Promise<{ counted: number; rateLimited: number; oldestCountedAt: string | null }>;
 }
 
 export interface CandidateRepository {

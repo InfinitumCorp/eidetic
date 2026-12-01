@@ -56,6 +56,21 @@ describe("per-actor search limit", () => {
     expect((await search()).matchRan).toBe(true);
   });
 
+  it("says how long until the oldest counted search leaves the hour", async () => {
+    const { search, advance } = await desk(3);
+    await search();
+    advance(10 * 60 * 1000);
+    await search();
+    advance(10 * 60 * 1000);
+    await search();
+    // Now 12:20; the 12:00 search is still in the window at exactly 13:00:00, and out of it a second later.
+    await expect(search()).rejects.toMatchObject({ code: "RATE_LIMITED", retryAfterSeconds: 40 * 60 + 1 });
+    advance(40 * 60 * 1000);
+    await expect(search()).rejects.toMatchObject({ code: "RATE_LIMITED", retryAfterSeconds: 1 });
+    advance(1000);
+    expect((await search()).matchRan).toBe(true);
+  });
+
   it("holds the limit when one account fires many searches at once", async () => {
     const { service, search } = await desk(3);
     const outcomes = await Promise.allSettled(Array.from({ length: 8 }, () => search()));
