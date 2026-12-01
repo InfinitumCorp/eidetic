@@ -144,10 +144,12 @@ export class MemoryDatabase {
         },
         get: async (id) => this.reviews.find((item) => item.id === id) ?? null,
         list: async (status) => this.reviews.filter((item) => !status || item.status === status).map((item) => structuredClone(item)),
-        save: async (review) => {
+        recordDecision: async (review) => {
           const index = this.reviews.findIndex((item) => item.id === review.id);
           if (index === -1) throw new Error("review missing");
+          if (this.reviews[index].status !== "pending") return false;
           this.reviews[index] = review;
+          return true;
         },
       },
       bias: {

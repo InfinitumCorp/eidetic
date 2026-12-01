@@ -1,0 +1,66 @@
+// © Infinitum Corporation®. All rights reserved.
+//
+// Graceful stop for the API process. On SIGTERM (docker stop, a redeploy) or SIGINT the server stops taking new
+// connections, lets in-flight requests finish so their audit entries commit, then closes the database pool. A stuck
+// request cannot hold the process past `timeoutMs`; transactions that never committed roll back in PostgreSQL.
+
+export interface ClosableServer {
+  close(callback?: (error?: Error) => void): unknown;
+  /** Node's http.Server has it: drop idle keep-alive sockets so close() is not held open by them. */
+  closeIdleConnections?: () => void;
+}
+
+export interface ShutdownOptions {
+  server: ClosableServer;
+  pool: { end(): Promise<void> };
+  timeoutMs?: number;
+  log?: (line: Record<string, unknown>) => void;
+  exit?: (code: number) => void;
+  /** Where signal handlers are registered. Defaults to the process. */
+  on?: (signal: NodeJS.Signals, handler: () => void) => void;
+  signals?: NodeJS.Signals[];
+}
+
+/** Registers the signal handlers and returns the stop function itself, so tests can call it directly. */
+export function installGracefulShutdown(options: ShutdownOptions): (signal: string) => Promise<void> {
+  const timeoutMs = options.timeoutMs ?? 10_000;
+  const log = options.log ?? ((line) => console.log(JSON.stringify(line)));
+  const exit = options.exit ?? ((code) => process.exit(code));
+  const on = options.on ?? ((signal, handler) => process.once(signal, handler));
+  let stopping: Promise<void> | null = null;
+
+  const stop = (signal: string): Promise<void> => {
+    if (stopping) return stopping;
+    log({ level: "info", msg: "shutdown", signal });
+    const timer = setTimeout(() => {
+      log({ level: "error", msg: "shutdown timed out; in-flight requests were cut off", timeoutMs });
+      exit(1);
+    }, timeoutMs);
+    timer.unref?.();
+    stopping = (async () => {
+      let code = 0;
+      try {
+        await new Promise<void>((resolve, reject) => {
+          options.server.close((error) => (error ? reject(error) : resolve()));
+          options.server.closeIdleConnections?.();
+        });
+      } catch (error) {
+        code = 1;
+        log({ level: "error", msg: "server close failed", name: (error as Error).name });
+      }
+      try {
+        await options.pool.end();
+      } catch (error) {
+        code = 1;
+        log({ level: "error", msg: "database pool close failed", name: (error as Error).name });
+      }
+      clearTimeout(timer);
+      log({ level: "info", msg: "stopped", code });
+      exit(code);
+    })();
+    return stopping;
+  };
+
+  for (const signal of options.signals ?? ["SIGTERM", "SIGINT"]) on(signal, () => void stop(signal));
+  return stop;
+}

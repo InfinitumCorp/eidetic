@@ -23,13 +23,14 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
   const audit: AuditRepository = {
     async append(build) {
       await sql.query("SELECT id FROM audit_lock WHERE id = 1 FOR UPDATE");
-      const listed = await sql.query("SELECT * FROM audit_entries ORDER BY seq ASC");
-      const entries = listed.rows.map(mapAudit);
-      const last = entries.at(-1) ?? null;
+      // The next entry needs the head and every leaf hash for its checkpoint, not the attestations.
+      const listed = await sql.query("SELECT seq, hash FROM audit_entries ORDER BY seq ASC");
+      const chain = listed.rows.map((row: Record<string, unknown>) => ({ seq: numberValue(row.seq), hash: text(row, "hash") }));
+      const last = chain.at(-1) ?? null;
       const built = await build({
         last,
         nextSeq: (last?.seq ?? 0) + 1,
-        hashes: entries.map((entry) => entry.hash),
+        hashes: chain.map((entry) => entry.hash),
       });
       await sql.query(
         `INSERT INTO audit_entries (seq, recorded_at, actor_id, action, attestation, payload_hash, prev_hash, hash)
@@ -306,13 +307,16 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
           : await sql.query("SELECT * FROM reviews ORDER BY created_at DESC");
         return result.rows.map(mapReview);
       },
-      async save(review) {
-        await sql.query(
+      async recordDecision(review) {
+        // The status guard makes a second, concurrent decision update nothing: under READ COMMITTED the later
+        // UPDATE waits for the first to commit, then re-checks the row and finds it decided.
+        const result = await sql.query(
           `UPDATE reviews
            SET status = $2, decision = $3, selected_cid = $4, notes = $5, reviewer_id = $6, decided_at = $7
-           WHERE id = $1`,
+           WHERE id = $1 AND status = 'pending'`,
           [review.id, review.status, review.decision, review.selectedCid, review.notes, review.reviewerId, review.decidedAt],
         );
+        return (result.rowCount ?? 0) === 1;
       },
     },
     bias: {

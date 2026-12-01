@@ -130,5 +130,30 @@ describe.skipIf(!live)("postgres pipeline", () => {
     expect(full.status).toBe("withdrawn");
     expect(full.template.present).toBe(false);
     expect((await runtime.service.verifyAudit()).ok).toBe(true);
+
+    // Two reviewers decide the same review at once: the row guard lets exactly one win, and only it is audited.
+    await runtime.repos.actors.insert({ id: "actor-reviewer-2", displayName: "Second Reviewer", role: "reviewer", tokenHash: "it-reviewer-2" });
+    const second = await runtime.repos.actors.get("actor-reviewer-2");
+    if (!second) throw new Error("second reviewer missing");
+    const raced = await runtime.service.search({
+      actor: operator,
+      purposeCode: "record_reconciliation",
+      legalBasis: "consent",
+      datasetId: "workforce_records",
+      edition: "business",
+      image: syntheticFixture("avery-quinn"),
+    });
+    const outcomes = await Promise.allSettled([
+      runtime.service.decide({ actor: reviewer, reviewId: raced.reviewId, decision: "reject", notes: "First reviewer rejects this one." }),
+      runtime.service.decide({ actor: second, reviewId: raced.reviewId, decision: "inconclusive", notes: "Second reviewer cannot call it." }),
+    ]);
+    expect(outcomes.filter((outcome) => outcome.status === "fulfilled")).toHaveLength(1);
+    const lost = outcomes.find((outcome): outcome is PromiseRejectedResult => outcome.status === "rejected");
+    expect((lost?.reason as { code?: string }).code).toBe("REVIEW_ALREADY_DECIDED");
+    const racedEntries = (await runtime.service.listAudit()).filter(
+      (entry) => entry.action === "review" && entry.attestation.reviewId === raced.reviewId,
+    );
+    expect(racedEntries).toHaveLength(1);
+    expect((await runtime.service.verifyAudit()).ok).toBe(true);
   });
 });
