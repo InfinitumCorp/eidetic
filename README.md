@@ -35,7 +35,7 @@ flowchart LR
 1. **Authorize.** `authorizeSearch` checks edition, purpose, role, legal basis, and dataset. Out-of-policy requests are stored as denials and the matcher is not called.
 2. **Match.** The default adapter is `mock-statistical`. It scores synthetic fixtures inside the process and returns confidence, evidence, and alternatives. Embeddings never leave the matcher.
 3. **Review.** A pending review is created even when confidence is high. The person who ran the search cannot decide it. Confirm, reject, and inconclusive are human outcomes.
-4. **Record.** Entries are hash-chained. Each append stores a Merkle checkpoint and an HMAC-SHA256 signature over that checkpoint. PostgreSQL triggers reject updates and deletes. `pnpm audit:verify` checks the chain and the signatures. `GET /v1/audit` returns the log a page at a time, newest first: `?limit=` (1 to 500, default 50), `?before=<seq>` from the previous page's `nextBefore`, and `?action=` to filter. `pnpm audit:export` writes a JSON file that is sealed again on the way out, so a biometric field cannot ride along. Admins and auditors can also take the same signed export from the purpose desk (**Download signed export**, `GET /v1/audit/export`); taking it is audited as `audit_export`. The optional Trillian port is not configured.
+4. **Record.** Entries are hash-chained. Each append stores a Merkle checkpoint and an Ed25519 signature over that checkpoint. PostgreSQL triggers reject updates and deletes. `pnpm audit:verify` checks the chain and the signatures. `GET /v1/audit` returns the log a page at a time, newest first: `?limit=` (1 to 500, default 50), `?before=<seq>` from the previous page's `nextBefore`, and `?action=` to filter. `pnpm audit:export` writes a JSON file that is sealed again on the way out, so a biometric field cannot ride along. Admins and auditors can also take the same signed export from the purpose desk (**Download signed export**, `GET /v1/audit/export`); taking it is audited as `audit_export`. The optional Trillian port is not configured.
 
 ## Consent and threat model
 
@@ -207,10 +207,11 @@ Machines can still use [Keycloak](https://www.keycloak.org/) client tokens: with
 ```bash
 pnpm audit:verify
 pnpm audit:export -- --out audit-export.json
-pnpm audit:verify -- --file audit-export.json
+pnpm audit:public-key > eidetic-audit-public.pem
+pnpm audit:verify -- --file audit-export.json --key eidetic-audit-public.pem
 ```
 
-Checkpoints are signed with Ed25519. Verifiers need the public key, which is included in the export. Set `AUDIT_SIGNER=openbao` with `OPENBAO_ADDR`, `OPENBAO_TOKEN`, and an Ed25519 Transit key (`OPENBAO_TRANSIT_KEY`) to sign in [OpenBao](https://github.com/openbao/openbao) (MPL-2.0). Otherwise set `AUDIT_ED25519_KEY_PATH` or `AUDIT_ED25519_PRIVATE_KEY`. Demo mode writes `data/audit-ed25519.pem` when no key is configured. `DEMO_MODE=false` refuses to start without OpenBao or an explicit key, and it also refuses to start without Keycloak. The old HMAC development key is not accepted.
+Checkpoints are signed with Ed25519. The export carries the public key, but checking a file against the key inside it only shows the file is self-consistent: anyone who rewrites it can re-sign it with their own key. An auditor keeps the deployment key from `pnpm audit:public-key` and passes it with `--key`; without `--key` the command warns and reports `"keyPinned": false`. The export file is written readable by its owner only. Set `AUDIT_SIGNER=openbao` with `OPENBAO_ADDR`, `OPENBAO_TOKEN`, and an Ed25519 Transit key (`OPENBAO_TRANSIT_KEY`) to sign in [OpenBao](https://github.com/openbao/openbao) (MPL-2.0). Otherwise set `AUDIT_ED25519_KEY_PATH` or `AUDIT_ED25519_PRIVATE_KEY`. Demo mode writes `data/audit-ed25519.pem` when no key is configured. `DEMO_MODE=false` refuses to start without OpenBao or an explicit key, and without at least one Cumulus ID in `CID_ADMINS`. The old HMAC development key is not accepted.
 
 ## Fixture fairness
 

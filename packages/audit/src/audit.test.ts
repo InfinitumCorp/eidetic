@@ -68,6 +68,23 @@ describe("hash-chained audit log", () => {
     expect(repository.entries).toHaveLength(0);
   });
 
+  it("only proves who signed an export when the verifier key is pinned", async () => {
+    const real = new AuditLog(new MemoryAuditRepository());
+    await real.record({ actorId: "actor-admin", action: "withdraw", recordedAt: "2026-11-07T12:00:00.000Z", attestation: attestation("withdrawn") });
+    const deploymentKey = (await real.export()).publicKeyPem;
+    // A rewritten history, signed with someone else's key and carrying that key: self-consistent.
+    const forger = new AuditLog(new MemoryAuditRepository());
+    await forger.record({ actorId: "actor-admin", action: "enroll", recordedAt: "2026-11-07T12:00:00.000Z", attestation: attestation("rewritten") });
+    const forged = await forger.export();
+    expect(verifyExportDocument(forged).ok).toBe(true);
+    const pinned = verifyExportDocument(forged, { publicKeyPem: deploymentKey });
+    expect(pinned.ok).toBe(false);
+    expect(pinned.errors).toContain("checkpoint 1 signature mismatch");
+    // Stripping the embedded key does not help a forger either: the pinned key is what checks the signatures.
+    expect(verifyExportDocument({ ...forged, publicKeyPem: deploymentKey }, { publicKeyPem: deploymentKey }).ok).toBe(false);
+    expect(verifyExportDocument(await real.export(), { publicKeyPem: deploymentKey }).ok).toBe(true);
+  });
+
   it("signs checkpoints and refuses biometric keys in an export", async () => {
     const repository = new MemoryAuditRepository();
     const log = new AuditLog(repository);

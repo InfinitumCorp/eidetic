@@ -12,12 +12,28 @@ const args = process.argv.slice(2);
 const command = args[0];
 const fileAt = args.indexOf("--file");
 const outAt = args.indexOf("--out");
+const keyAt = args.indexOf("--key");
 const env = readEnv();
+
+// The deployment's audit public key, for an auditor to keep and pin later with --key. Needs the signer, not the database.
+if (command === "public-key") {
+  process.stdout.write(`${(await resolveAuditSigner(env).publicKeyPem()).trim()}\n`);
+  process.exit(0);
+}
 
 if (command === "verify" && fileAt >= 0) {
   const document = JSON.parse(readFileSync(args[fileAt + 1] ?? "", "utf8")) as unknown;
-  const result = verifyExportDocument(document);
-  console.log(JSON.stringify(result, null, 2));
+  // Without --key the export is checked against the key it carries, which proves it is self-consistent, not who
+  // signed it: anyone who edits the file can re-sign it and embed their own key. Pin the deployment's key.
+  const pinned = keyAt >= 0 ? readFileSync(args[keyAt + 1] ?? "", "utf8") : undefined;
+  const result = verifyExportDocument(document, { publicKeyPem: pinned });
+  if (!pinned) {
+    console.error(
+      "warning: no --key given. This checks the export against the public key inside it, so it does not prove who signed it. " +
+        "Pin the deployment key: pnpm audit:verify -- --file <export.json> --key <public.pem> (get it with pnpm audit:public-key).",
+    );
+  }
+  console.log(JSON.stringify({ ...result, keyPinned: Boolean(pinned) }, null, 2));
   process.exit(result.ok ? 0 : 1);
 }
 
@@ -28,7 +44,8 @@ const repos = createRepositories(asSql(pool), resolveAuditSigner(env));
 if (command === "export") {
   const payload = await repos.audit.export();
   const target = outAt >= 0 ? (args[outAt + 1] ?? "audit-export.json") : "audit-export.json";
-  writeFileSync(target, `${JSON.stringify(payload, null, 2)}\n`);
+  // The export names subjects by CID and carries redacted review notes: readable by the owner only.
+  writeFileSync(target, `${JSON.stringify(payload, null, 2)}\n`, { mode: 0o600 });
   console.log(JSON.stringify({ ok: true, entries: payload.entries.length, out: target }));
   await pool.end();
   process.exit(0);
@@ -45,6 +62,6 @@ if (command === "verify") {
   process.exit(result.ok ? 0 : 1);
 }
 
-console.error("Usage: audit-cli.ts verify [--file export.json] | export [--out file.json]");
+console.error("Usage: audit-cli.ts verify [--file export.json [--key public.pem]] | export [--out file.json] | public-key");
 await pool.end();
 process.exit(2);
