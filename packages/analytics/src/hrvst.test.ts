@@ -5,6 +5,7 @@ import { runInNewContext } from "node:vm";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   HRVST_APP_ID,
+  clearEideticHrvst,
   eideticUsageEvent,
   eideticUsageProps,
   hrvstEndpoint,
@@ -19,14 +20,18 @@ const read = (path: string) => readFileSync(new URL(path, root), "utf8");
 const COLLECTOR = read("packages/analytics/vendor/hrvst-usage.js");
 
 /** Load HRVST's collector into a fake page, the way /hrvst-usage.js loads in a desk. */
-function loadCollector(token: string | null) {
+function loadCollector(initialToken: string | null) {
+  let token = initialToken;
+  const listeners: Record<string, Array<() => void>> = {};
   const calls: Array<{ url: string; body: { app?: string; events?: Array<{ name: string; props?: Record<string, unknown> }> } }> = [];
   const timers: Array<() => void> = [];
   const fetch = async (url: string, init: { body?: string }) => {
     calls.push({ url, body: init.body ? JSON.parse(init.body) : {} });
     return { ok: true, json: async () => ({}) };
   };
-  const window: Record<string, unknown> = { addEventListener: () => {} };
+  const window: Record<string, unknown> = {
+    addEventListener: (type: string, fn: () => void) => (listeners[type] ??= []).push(fn),
+  };
   const document = { addEventListener: () => {}, visibilityState: "visible" };
   runInNewContext(COLLECTOR, {
     window,
@@ -39,6 +44,11 @@ function loadCollector(token: string | null) {
   return {
     calls,
     token: () => token,
+    /** The account bar changing the sign-in: a new token, or null for signed out. */
+    signIn: (next: string | null) => {
+      token = next;
+      for (const fn of listeners["cumulus-id"] ?? []) fn();
+    },
     flush: async () => {
       await new Promise((r) => setImmediate(r));
       for (const fn of timers.splice(0)) fn();
@@ -193,5 +203,21 @@ describe("collection through HRVST's collector", () => {
     trackEideticApiCall("POST", "/v1/purposes", true);
     await page.flush();
     expect(page.calls).toHaveLength(0);
+  });
+
+  it("drops actions not yet sent when the operator signs out, so the next operator never sends them", async () => {
+    const page = loadCollector("operator-a");
+    initEideticHrvst("review-desk", page.token, "https://hrvst.example/v1/usage");
+    trackEideticApiCall("POST", "/v1/reviews/rev_1/decide", true);
+    page.signIn(null); // operator A signs out before the batch timer fires
+    page.signIn("operator-b");
+    trackEideticApiCall("GET", "/v1/reviews", true);
+    await page.flush();
+    const names = page.calls.filter((c) => c.url.endsWith("/events")).flatMap((c) => c.body.events?.map((e) => e.name) ?? []);
+    expect(names).toEqual(["review.queue_open"]);
+  });
+
+  it("clearEideticHrvst is safe before collection starts", () => {
+    expect(() => clearEideticHrvst()).not.toThrow();
   });
 });

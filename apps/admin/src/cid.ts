@@ -8,6 +8,7 @@
 // API) skips Cumulus ID. It is ignored in production builds.
 
 import { useEffect, useState } from "react";
+import { clearEideticHrvst } from "@eidetic/analytics";
 
 export interface CidProfile {
   cid: string;
@@ -39,7 +40,11 @@ export const cidToken = (): string | null => devBearer ?? window.CumulusID?.toke
 
 export const signIn = () => window.CumulusID?.signIn();
 export const createCumulusId = () => window.CumulusID?.create();
-export const signOut = () => window.CumulusID?.signOut();
+export const signOut = () => {
+  // Desk actions not yet sent to HRVST belong to this operator; never send them under the next sign-in.
+  clearEideticHrvst();
+  window.CumulusID?.signOut();
+};
 
 /** How often the desk re-reads the sign-in. The account bar drops an expired token but sends no event for it. */
 export const SESSION_CHECK_MS = 30_000;

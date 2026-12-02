@@ -25,6 +25,8 @@ interface HrvstTracker {
   track(name: string, props?: Record<string, unknown>): void;
   enable(): Promise<boolean>;
   isEnabled(): boolean;
+  /** Drop events not yet sent. Present in HRVST's collector since its erase/sign-out handling. */
+  clear?(): void;
 }
 
 interface HrvstUsageGlobal {
@@ -106,7 +108,17 @@ export function initEideticHrvst(desk: EideticHrvstDesk, token: () => string | n
   if (!endpoint || !usage || typeof usage.init !== "function") return false;
   tracker = usage.init({ app: HRVST_APP_ID, endpoint, token });
   deskName = desk;
+  // A desk computer is shared between operators. When the sign-in goes away (the account bar's own sign-out button
+  // sends "cumulus-id"), events still waiting are dropped, so they are never sent under the next operator's token.
+  window.addEventListener("cumulus-id", () => {
+    if (!token()) clearEideticHrvst();
+  });
   return true;
+}
+
+/** Drop desk actions not yet sent to HRVST. Called on sign-out. Collection carries on with the next action. */
+export function clearEideticHrvst(): void {
+  tracker?.clear?.();
 }
 
 /** Report one desk action by name. Unknown or malformed names are ignored by the collector. */
