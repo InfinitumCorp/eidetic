@@ -8,6 +8,8 @@ import { EideticError, type EvidenceItem } from "@eidetic/contracts";
 import { DEFAULT_MEDIAPIPE_MODEL_PATH, LocalOpenCvMediaPipeQualityGate, pythonMediaPipeSignals } from "./opencv-mediapipe.js";
 import { OpenCvZooMatcher, pythonOpenCvZooInference, type ZooInference } from "./opencv-zoo.js";
 
+export { SealedBiometricStore, parseTemplateKey, templateKeyId, type TemplateSealing } from "./sealed-store.js";
+
 export interface MatcherModel {
   name: string;
   version: string;
@@ -356,8 +358,9 @@ export class FilesystemBiometricStore implements BiometricStore {
 
   async put(key: string, bytes: Uint8Array): Promise<void> {
     const full = this.resolve(key);
-    await mkdir(path.dirname(full), { recursive: true });
-    await writeFile(full, bytes);
+    // Owner-only: the directory and each template file. The API runs as its own user and nothing else reads them.
+    await mkdir(path.dirname(full), { recursive: true, mode: 0o700 });
+    await writeFile(full, bytes, { mode: 0o600 });
   }
 
   async get(key: string): Promise<Uint8Array> {

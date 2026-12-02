@@ -6,7 +6,7 @@ import { LocalTrillianCheckpointPort } from "@eidetic/audit";
 import { HttpFidesConsentPort, LocalFidesConsentPort } from "@eidetic/consent";
 import { LocalPatternRedactor, sha256Hex, type Actor } from "@eidetic/contracts";
 import { verifyKeycloakAccessToken } from "@eidetic/policy";
-import { FilesystemBiometricStore, createMatcher } from "@eidetic/matcher";
+import { FilesystemBiometricStore, SealedBiometricStore, createMatcher } from "@eidetic/matcher";
 import {
   EideticService,
   createIdFactory,
@@ -19,7 +19,7 @@ import { createGeoRouting, type GeoRoutingService } from "./geo-routing.js";
 import { migrate } from "./pg/migrate.js";
 import { asSql, createPool } from "./pg/pool.js";
 import { createRepositories, withTransaction } from "./pg/stores.js";
-import { resolveAuditSigner } from "./startup.js";
+import { resolveAuditSigner, resolveTemplateSealing } from "./startup.js";
 import { cidActorSeeds, createCidVerifier, unverifiedIssuer, type CidProfile } from "./cid.js";
 
 /** An actor, a verified Cumulus ID with no ei·det·ic™ role, or nobody. */
@@ -52,7 +52,8 @@ export async function createPgRuntime(env: Env, pool = createPool(env.databaseUr
     matcher: createMatcher({
       mode: env.matcherMode,
       captureProvider: env.captureProvider,
-      store: new FilesystemBiometricStore(env.biometricStorePath),
+      // Templates are sealed (AES-256-GCM) before they reach the disk.
+      store: new SealedBiometricStore(new FilesystemBiometricStore(env.biometricStorePath), resolveTemplateSealing(env)),
       licenseAccepted: env.insightfaceLicenseAccepted,
       insightfaceUrl: env.insightfaceUrl,
       opencvMediapipeUrl: env.opencvMediapipeUrl,

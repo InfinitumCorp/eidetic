@@ -15,6 +15,7 @@
     "audit:export": "pnpm --filter @eidetic/api audit:export",
     "audit:public-key": "pnpm --filter @eidetic/api audit:public-key",
     "consent:sweep": "pnpm --filter @eidetic/api consent:sweep",
+    "templates:reseal": "pnpm --filter @eidetic/api templates:reseal",
     "matcher:fetch-models": "tsx scripts/fetch-opencv-zoo-models.ts",
     "geo:fetch": "tsx scripts/fetch-geo-dat.ts",
     "openapi": "tsx scripts/openapi.ts",

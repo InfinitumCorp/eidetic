@@ -16,6 +16,7 @@ Start from `deploy/production.env.example`. Never commit real values.
 
 - [ ] `DEMO_MODE=false`. The image sets `NODE_ENV=production` and refuses to start in demo mode.
 - [ ] Audit signing: OpenBao Transit (`AUDIT_SIGNER=openbao`, plus `OPENBAO_ADDR`, `OPENBAO_TOKEN` and `OPENBAO_TRANSIT_KEY`), or an Ed25519 key file (`openssl genpkey -algorithm ed25519`). The API refuses to start without one.
+- [ ] Template sealing: `TEMPLATE_SEALING_KEY` (`openssl rand -base64 32`), or `TEMPLATE_SEALING_KEY_PATH` pointing at a mounted secret holding it. Biometric templates are encrypted at rest with it. The API refuses to start without one. Keep a copy outside the deployment: without the key no stored template can be read again, and every person would have to re-enroll.
 - [ ] After the signing key is set, run `pnpm audit:public-key` and keep the printed public key somewhere separate from the deployment. Auditors verify exports against it with `pnpm audit:verify -- --file <export.json> --key <public.pem>`.
 - [ ] `CID_ADMINS` holds at least one Cumulus ID. Add `CID_REVIEWERS`, `CID_OPERATORS` and `CID_AUDITORS` as people join.
 - [ ] `DATABASE_URL` points at the production database. Outside demo mode the API refuses to start without it, before it touches any database.

@@ -2,7 +2,7 @@
 # Boot the API the way production does and check three things:
 #   1. With NODE_ENV=production and DEMO_MODE left unset, it refuses to start.
 #   2. Without DATABASE_URL it refuses at once, before waiting for or migrating any database.
-#   3. With DEMO_MODE=false, an Ed25519 audit key and a Cumulus ID admin, it serves /v1/health out of demo mode.
+#   3. With DEMO_MODE=false, an Ed25519 audit key, a template sealing key and a Cumulus ID admin, it serves /v1/health out of demo mode.
 # Needs DATABASE_URL pointing at a disposable Postgres database.
 set -eu
 : "${DATABASE_URL:?set DATABASE_URL to a disposable Postgres database}"
@@ -20,6 +20,8 @@ grep -q "Set DEMO_MODE=false for production" "$work/refuse.log" || { echo "FAIL:
 echo "   ok: refused"
 
 openssl genpkey -algorithm ed25519 -out "$work/audit.pem"
+TEMPLATE_SEALING_KEY="$(openssl rand -base64 32)"
+export TEMPLATE_SEALING_KEY
 
 echo "2. Production settings without DATABASE_URL must refuse before touching any database"
 if env -u DATABASE_URL NODE_ENV=production DEMO_MODE=false PORT="$PORT" BIOMETRIC_STORE_PATH="$work/templates" \
