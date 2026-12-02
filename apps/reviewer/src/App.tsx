@@ -3,6 +3,7 @@ import { FirmSuite } from "./firm/FirmSuite";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Badge, Button, Card, CardContent, Label, RavenMark, Textarea } from "@eidetic/ui";
+import { trackEideticApiCall } from "@eidetic/analytics";
 import { CidAccount, CidSignIn } from "./CidSignIn";
 import { OperatorSearch } from "./OperatorSearch";
 import { useCumulusId } from "./cid";
@@ -69,6 +70,7 @@ async function api<T>(path: string, token: string, init?: RequestInit): Promise<
     },
   });
   const body = await response.json().catch(() => ({}));
+  trackEideticApiCall(init?.method, path, response.ok);
   // The issuer no longer accepts this sign-in (revoked, or expired before the account bar noticed). Tell the desk, so
   // it shows the sign-in card instead of failing every call with the old token.
   if (response.status === 401) window.dispatchEvent(new CustomEvent(UNAUTHENTICATED, { detail: body?.error?.message }));

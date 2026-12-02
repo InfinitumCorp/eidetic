@@ -5,9 +5,12 @@ import ReactDOM from "react-dom/client";
 import { App } from "./App";
 import "./index.css";
 import "./i18n/start.js";
-import { initEideticAmplitude } from "@eidetic/analytics";
+import { initEideticAmplitude, initEideticHrvst } from "@eidetic/analytics";
+import { cidToken } from "./cid";
 
 initEideticAmplitude("review-desk");
+// HRVST usage collection (the operator's desk actions only); off unless VITE_HRVST_USAGE_URL is set.
+initEideticHrvst("review-desk", cidToken);
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
