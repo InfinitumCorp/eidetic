@@ -25,7 +25,7 @@ deny contains "PURPOSE_UNKNOWN" if {
 
 # Same list and fields as OUT_OF_SCOPE_PATTERN in packages/contracts (a test keeps them equal): the purpose code,
 # its title and the dataset id, case-insensitive.
-out_of_scope := ["social", "scrape", "osint", "mass", "surveil", "stalk", "clearance", "military", "weapon", "plate", "alpr", "camera_net", "watchlist", "police", "law_enforcement", "law enforcement", "army", "targeting", "defense", "defence"]
+out_of_scope := ["social", "scrape", "osint", "mass", "surveil", "stalk", "clearance", "military", "weapon", "plate", "alpr", "camera_net", "watchlist", "police", "law_enforcement", "law enforcement", "army", "targeting", "defense", "defence", "border"]
 
 deny contains "FORBIDDEN" if {
   input.purpose != null

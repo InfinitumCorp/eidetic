@@ -374,7 +374,26 @@ export function assertRecordAttributes(record: Record<string, string> | undefine
 }
 
 export const CODE_PATTERN = /^[a-z][a-z0-9_]{2,64}$/;
-export const OUT_OF_SCOPE_PATTERN = /social|scrape|osint|mass|surveil|stalk|clearance|military|weapon|plate|alpr|camera_net|watchlist|police|law_enforcement|law enforcement|army|targeting|defense|defence/i;
+export const OUT_OF_SCOPE_PATTERN = /social|scrape|osint|mass|surveil|stalk|clearance|military|weapon|plate|alpr|camera_net|watchlist|police|law_enforcement|law enforcement|army|targeting|defense|defence|border/i;
+
+/** Cyrillic and Greek letters that look like Latin ones, so "pоlice" with a Cyrillic о cannot slip past the scope check. */
+const LOOK_ALIKES: Record<string, string> = {
+  а: "a", в: "b", е: "e", к: "k", м: "m", н: "h", о: "o", р: "p", с: "c", т: "t", у: "y", х: "x", і: "i", ј: "j", ѕ: "s", ԁ: "d", ӏ: "l",
+  α: "a", β: "b", ε: "e", η: "n", ι: "i", κ: "k", ν: "v", ο: "o", ρ: "p", τ: "t", υ: "u", χ: "x",
+};
+
+/**
+ * True when text names a use outside civilian and business consent-based work. The text is NFKC-normalized,
+ * stripped of zero-width characters and folded from look-alike letters first, so lookalike spellings are caught.
+ */
+export function isOutOfScope(text: string): boolean {
+  const folded = text
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[​-‍⁠﻿­]/g, "")
+    .replace(/[^\x00-\x7f]/g, (char) => LOOK_ALIKES[char] ?? char);
+  return OUT_OF_SCOPE_PATTERN.test(folded);
+}
 export const CID_PATTERN = /^cid:\/\/infinitum\/[a-z0-9-]{3,80}$/;
 
 export function isDenialCode(value: unknown): value is DenialCode {

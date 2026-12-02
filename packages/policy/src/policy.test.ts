@@ -134,6 +134,14 @@ describe("authorizeSearch", () => {
     }
   });
 
+  it("refuses border purposes and look-alike spellings of refused words", () => {
+    // Cyrillic о and е, a zero-width space, and full-width letters.
+    for (const title of ["Border crossing check", "Pоlice lookup", "Wеapon permits", "Sur​veillance feed", "Ｍｉｌｉｔａｒｙ roster"]) {
+      expect(authorizeSearch(input({ purpose: { ...purpose, title } }))).toMatchObject({ allow: false, code: "FORBIDDEN" });
+    }
+    expect(authorizeSearch(input({ purpose: { ...purpose, title: "Сверка записей сотрудников" } }))).toEqual({ allow: true });
+  });
+
   it("reads the refusal code OPA returns, and fails closed on a reply that is not JSON", async () => {
     const reply = (body: string) => () => Promise.resolve(new Response(body, { status: 200 }));
     const coded = new OpaPolicyDecider("http://opa.local", reply(JSON.stringify({ result: { allow: false, deny: ["CONSENT_EXPIRED"], code: "CONSENT_EXPIRED" } })));

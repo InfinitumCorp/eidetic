@@ -9,7 +9,7 @@ import {
   EideticError,
   LEGAL_BASES,
   LocalPatternRedactor,
-  OUT_OF_SCOPE_PATTERN,
+  isOutOfScope,
   ROLES,
   assertRecordAttributes,
   clipMessage,
@@ -784,10 +784,10 @@ export class EideticService {
       throw new EideticError("VALIDATION", "Purpose roles and legal bases must use the known sets.", 422, false);
     }
     if (
-      OUT_OF_SCOPE_PATTERN.test(purpose.code) ||
-      OUT_OF_SCOPE_PATTERN.test(purpose.title) ||
-      OUT_OF_SCOPE_PATTERN.test(purpose.description) ||
-      purpose.datasetIds.some((datasetId) => OUT_OF_SCOPE_PATTERN.test(datasetId))
+      isOutOfScope(purpose.code) ||
+      isOutOfScope(purpose.title) ||
+      isOutOfScope(purpose.description) ||
+      purpose.datasetIds.some((datasetId) => isOutOfScope(datasetId))
     ) {
       throw new EideticError("FORBIDDEN", "That purpose is outside civilian and business consent-based use.", 403, false);
     }

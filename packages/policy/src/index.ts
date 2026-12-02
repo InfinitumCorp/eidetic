@@ -1,8 +1,8 @@
 // © Infinitum Corporation®. All rights reserved.
 
 import {
-  OUT_OF_SCOPE_PATTERN,
   isDenialCode,
+  isOutOfScope,
   type Actor,
   type DenialCode,
   type Edition,
@@ -61,9 +61,9 @@ export function authorizeSearch(input: PolicyInput): PolicyDecision {
     );
   }
   if (
-    OUT_OF_SCOPE_PATTERN.test(input.purpose.code) ||
-    OUT_OF_SCOPE_PATTERN.test(input.purpose.title) ||
-    OUT_OF_SCOPE_PATTERN.test(input.datasetId)
+    isOutOfScope(input.purpose.code) ||
+    isOutOfScope(input.purpose.title) ||
+    isOutOfScope(input.datasetId)
   ) {
     return deny(
       "FORBIDDEN",
