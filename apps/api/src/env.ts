@@ -90,7 +90,7 @@ export function readEnv(): Env {
   if (captureProvider !== "local" && captureProvider !== "opencv-mediapipe") {
     throw new Error("CAPTURE_PROVIDER must be local or opencv-mediapipe");
   }
-  const auditSigner = process.env.AUDIT_SIGNER === "openbao" ? "openbao" : "env";
+  const auditSigner = readAuditSigner(process.env.AUDIT_SIGNER);
   return {
     port: readPort(process.env.PORT),
     databaseUrl: emptyToUndefined(process.env.DATABASE_URL) ?? "postgres://eidetic:eidetic@127.0.0.1:5432/eidetic",
@@ -99,17 +99,17 @@ export function readEnv(): Env {
     matcherMode,
     captureProvider,
     opencvZooModelDir: resolveStorePath(process.env.OPENCV_ZOO_MODEL_DIR ?? "data/models/opencv-zoo"),
-    milEnabled: process.env.MIL_ENABLED === "true",
-    demoMode: process.env.DEMO_MODE !== "false",
-    geoEnabled: process.env.INFINITUM_GEO_ENABLED === "true",
+    milEnabled: readFlag("MIL_ENABLED", process.env.MIL_ENABLED, false),
+    demoMode: readFlag("DEMO_MODE", process.env.DEMO_MODE, true),
+    geoEnabled: readFlag("INFINITUM_GEO_ENABLED", process.env.INFINITUM_GEO_ENABLED, false),
     geoDataDir: resolveStorePath(process.env.GEO_DATA_DIR ?? "data/geo"),
     geoSettingsPath: resolveStorePath(process.env.GEO_SETTINGS_PATH ?? "data/settings.json"),
-    insightfaceLicenseAccepted: process.env.INSIGHTFACE_LICENSE_ACCEPTED === "true",
+    insightfaceLicenseAccepted: readFlag("INSIGHTFACE_LICENSE_ACCEPTED", process.env.INSIGHTFACE_LICENSE_ACCEPTED, false),
     insightfaceUrl: emptyToUndefined(process.env.INSIGHTFACE_URL),
     opencvMediapipeUrl: emptyToUndefined(process.env.OPENCV_MEDIAPIPE_URL),
     opencvMediapipeModelPath: resolveStorePath(process.env.OPENCV_MEDIAPIPE_MODEL_PATH ?? "data/models/mediapipe/blaze_face_short_range.tflite"),
     opencvMediapipePython: process.env.OPENCV_MEDIAPIPE_PYTHON?.trim() || "python3",
-    allowOperatorCaptures: process.env.EIDETIC_ALLOW_OPERATOR_CAPTURES === "true",
+    allowOperatorCaptures: readFlag("EIDETIC_ALLOW_OPERATOR_CAPTURES", process.env.EIDETIC_ALLOW_OPERATOR_CAPTURES, false),
     auditSigner,
     openbaoAddr: emptyToUndefined(process.env.OPENBAO_ADDR),
     openbaoToken: emptyToUndefined(process.env.OPENBAO_TOKEN),
@@ -129,11 +129,32 @@ export function readEnv(): Env {
     keycloakAudience: emptyToUndefined(process.env.KEYCLOAK_AUDIENCE),
     keycloakJwksUrl: emptyToUndefined(process.env.KEYCLOAK_JWKS_URL),
     cid: readCidConfig(process.env),
-    devBearer: process.env.EIDETIC_DEV_BEARER === "true",
+    devBearer: readFlag("EIDETIC_DEV_BEARER", process.env.EIDETIC_DEV_BEARER, false),
     migrationsDir: process.env.MIGRATIONS_DIR ?? findMigrations(),
     searchLimitPerHour: readSearchLimit(process.env.SEARCH_LIMIT_PER_HOUR),
     allowedOrigins: readAllowedOrigins(process.env.ALLOWED_ORIGINS),
   };
+}
+
+/**
+ * An on/off setting: true or false, in any case, with stray spaces ignored; unset or blank means `fallback`. Anything
+ * else stops the start. DEMO_MODE used to be "on unless exactly false", so DEMO_MODE=False or 0 started a demo with
+ * seeded users, local keys and no production checks wherever NODE_ENV was not set to production.
+ */
+export function readFlag(name: string, value: string | undefined, fallback: boolean): boolean {
+  const trimmed = value?.trim().toLowerCase();
+  if (!trimmed) return fallback;
+  if (trimmed === "true") return true;
+  if (trimmed === "false") return false;
+  throw new Error(`${name} must be true or false.`);
+}
+
+/** env (a key file or variable) by default, or openbao. A misspelt signer stops the start instead of meaning env. */
+export function readAuditSigner(value: string | undefined): "env" | "openbao" {
+  const trimmed = value?.trim().toLowerCase();
+  if (!trimmed || trimmed === "env") return "env";
+  if (trimmed === "openbao") return "openbao";
+  throw new Error("AUDIT_SIGNER must be env or openbao.");
 }
 
 export function readPort(value: string | undefined): number {
