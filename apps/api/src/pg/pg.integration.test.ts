@@ -76,9 +76,14 @@ describe.skipIf(!live)("postgres pipeline", () => {
       reviewId: search.reviewId,
       decision: "confirm",
       selectedCid: "cid://infinitum/fixture-avery-quinn",
-      notes: "Postgres round trip confirmed by a person.",
+      // Long enough to be cut for the audit log, with an emoji right where the cut falls: the jsonb insert must not
+      // receive half of it.
+      notes: `${"Postgres round trip confirmed by a person".padEnd(496, " ok")}\u{1F600} and more after the cut.`,
     });
     expect((await runtime.service.verifyAudit()).ok).toBe(true);
+    const confirmed = (await runtime.service.pageAudit({ action: "review", limit: 1 })).entries[0];
+    expect(confirmed.attestation.notes?.endsWith(" ok...") || confirmed.attestation.notes?.endsWith("...")).toBe(true);
+    expect(confirmed.attestation.notes).not.toContain("\u{1F600}");
     const all = await runtime.service.listAudit();
     const newest = await runtime.service.pageAudit({ limit: 1 });
     expect(newest.entries.map((entry) => entry.seq)).toEqual([all.at(-1)?.seq]);

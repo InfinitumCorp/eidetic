@@ -10,6 +10,7 @@ import {
   CONTACT_EMAIL,
   CONTACT_PHONE,
   EideticError,
+  isWellFormedJson,
   MIL_PRODUCT,
   PRODUCT,
   type Actor,
@@ -567,11 +568,16 @@ function errorStatus(status: number): 400 | 401 | 403 | 404 | 409 | 422 | 429 | 
 }
 
 async function readJson(c: { req: { json: () => Promise<unknown> } }): Promise<unknown> {
+  let body: unknown;
   try {
-    return await c.req.json();
+    body = await c.req.json();
   } catch {
     throw new EideticError("VALIDATION", "Request body must be JSON.", 422, false);
   }
+  // A lone surrogate ("\ud83d" with no pair) parses, but it is not text: written into an audit attestation it makes
+  // Postgres refuse the jsonb insert and the request fail with a 500. Refuse it here, as malformed JSON.
+  if (!isWellFormedJson(body)) throw new EideticError("VALIDATION", "Request body must be JSON.", 422, false);
+  return body;
 }
 
 function parse<T>(schema: z.ZodType<T>, body: unknown): T {

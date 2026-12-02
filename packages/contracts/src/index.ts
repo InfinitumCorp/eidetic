@@ -400,6 +400,24 @@ export function isDenialCode(value: unknown): value is DenialCode {
   return typeof value === "string" && (DENIAL_CODES as readonly string[]).includes(value);
 }
 
+/**
+ * At most 500 UTF-16 units. The cut never splits a surrogate pair: half an emoji is a lone surrogate, which
+ * JSON.stringify writes as an escape that Postgres refuses in a jsonb column, failing the audit insert.
+ */
 export function clipMessage(message: string): string {
-  return message.length > 500 ? `${message.slice(0, 497)}...` : message;
+  if (message.length <= 500) return message;
+  const cut = /[\uD800-\uDBFF]/.test(message[496]) ? 496 : 497;
+  return `${message.slice(0, cut)}...`;
+}
+
+const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+
+/** True when every string (and key) in a parsed JSON value is well-formed Unicode, with no lone surrogate. */
+export function isWellFormedJson(value: unknown): boolean {
+  if (typeof value === "string") return !LONE_SURROGATE.test(value);
+  if (Array.isArray(value)) return value.every(isWellFormedJson);
+  if (value && typeof value === "object") {
+    return Object.entries(value).every(([key, item]) => !LONE_SURROGATE.test(key) && isWellFormedJson(item));
+  }
+  return true;
 }

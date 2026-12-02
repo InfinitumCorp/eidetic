@@ -64,6 +64,21 @@ describe("HTTP hardening", () => {
     expect((await res.json()).error).toMatchObject({ code: "VALIDATION", matchRan: false });
   });
 
+  it("refuses a body with a lone surrogate as malformed JSON, before anything is recorded", async () => {
+    const app = await testApp();
+    // Written by hand: JSON.stringify would escape it the same way, and JSON.parse turns it back into half an emoji.
+    const body = '{"code":"half_emoji_purpose","title":"Half \\ud83d","description":"A purpose with a broken title.","edition":"business","legalBases":["consent"],"datasetIds":["workforce_records"],"allowedRoles":["operator"]}';
+    const res = await app.request("/v1/purposes", {
+      method: "POST",
+      headers: { authorization: "Bearer dev-admin", "content-type": "application/json" },
+      body,
+    });
+    expect(res.status).toBe(422);
+    expect((await res.json()).error).toMatchObject({ code: "VALIDATION", message: "Request body must be JSON." });
+    const purposes = (await (await app.request("/v1/purposes", { headers: { authorization: "Bearer dev-admin" } })).json()) as { purposes: { code: string }[] };
+    expect(purposes.purposes.some((purpose) => purpose.code === "half_emoji_purpose")).toBe(false);
+  });
+
   it("allows only the configured browser origins", async () => {
     const app = await testApp(["https://desk.example.com"]);
     const allowed = await app.request("/v1/health", { headers: { origin: "https://desk.example.com" } });
