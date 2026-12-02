@@ -52,6 +52,14 @@ const ROUTES: ReadonlyArray<readonly [method: string, pattern: RegExp, event: st
   ["POST", /^\/v1\/settings\/geo-routing$/, "settings.geo_routing_save"],
   ["PUT", /^\/v1\/settings\/geo-routing$/, "settings.geo_routing_save"],
   ["GET", /^\/v1\/stats\/usage$/, "usage.view"],
+  // The operator's search is reported as the act of searching only: never the probe image, purpose, dataset,
+  // subject, candidates or scores (the path holds none of them, and props are not taken from the call).
+  ["POST", /^\/v1\/searches$/, "search.run"],
+  ["GET", /^\/v1\/searches\/allowance$/, "search.allowance_view"],
+  ["GET", /^\/v1\/subjects$/, "subject.list_view"],
+  ["GET", /^\/v1\/purposes$/, "purpose.list_view"],
+  ["POST", /^\/v1\/consents\/sweep$/, "consent.sweep"],
+  ["POST", /^\/v1\/bias\/evaluations$/, "bias.evaluate"],
 ];
 
 /** The HRVST event for one successful desk API call, or null when the call is not one we report. */

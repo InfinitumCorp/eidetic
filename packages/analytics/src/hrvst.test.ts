@@ -98,6 +98,17 @@ describe("desk action → HRVST event", () => {
     expect(eideticUsageEvent("GET", "/v1/audit?limit=20&action=consent.recorded")).toBe("audit.view");
   });
 
+  it("reports the operator's search, sweep and bias runs by name only", () => {
+    expect(eideticUsageEvent("POST", "/v1/searches")).toBe("search.run");
+    expect(eideticUsageEvent("GET", "/v1/searches/allowance")).toBe("search.allowance_view");
+    expect(eideticUsageEvent("GET", "/v1/subjects")).toBe("subject.list_view");
+    expect(eideticUsageEvent("GET", "/v1/purposes")).toBe("purpose.list_view");
+    expect(eideticUsageEvent("POST", "/v1/consents/sweep")).toBe("consent.sweep");
+    expect(eideticUsageEvent("POST", "/v1/bias/evaluations")).toBe("bias.evaluate");
+    // A bias report is read by release id; that is not in the table.
+    expect(eideticUsageEvent("GET", "/v1/bias/evaluations/rel-1")).toBeNull();
+  });
+
   it("sends nothing for calls not in the table", () => {
     expect(eideticUsageEvent("GET", "/v1/health")).toBeNull();
     expect(eideticUsageEvent("POST", "/v1/match")).toBeNull();
