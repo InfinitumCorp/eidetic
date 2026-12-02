@@ -6,6 +6,7 @@
 
 import { useEffect, useState } from "react";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from "@eidetic/ui";
+import { trackEideticBilling } from "@eidetic/analytics";
 import { cidToken } from "./cid";
 
 const REVENUE_URL = String(import.meta.env.VITE_REVENUE_URL || "https://infinitum-revenue.infinitumcorp.workers.dev").replace(/\/+$/, "");
@@ -67,7 +68,10 @@ export function Billing({ signedIn }: { signedIn: boolean }) {
   useEffect(() => {
     if (!signedIn) return setCurrent(null);
     revenue<{ products: Entitlement[] }>("/v1/me/entitlements")
-      .then((e) => setCurrent(e.products.find((p) => p.product === PRODUCT) ?? null))
+      .then((e) => {
+        setCurrent(e.products.find((p) => p.product === PRODUCT) ?? null);
+        trackEideticBilling("billing.plan_view");
+      })
       .catch((e: Error) => setError(e.message));
   }, [signedIn]);
 
@@ -76,6 +80,8 @@ export function Billing({ signedIn }: { signedIn: boolean }) {
     setError(null);
     try {
       const { url } = await revenue<{ url: string }>(path, { method: "POST", body: JSON.stringify({ ...payload, returnUrl: returnUrl() }) });
+      // Sent with keepalive by the collector when the page leaves for Stripe.
+      trackEideticBilling(key === "portal" ? "billing.portal_open" : "billing.checkout_start");
       window.location.assign(url);
     } catch (e) {
       setError((e as Error).message);

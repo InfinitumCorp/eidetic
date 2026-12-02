@@ -13,6 +13,7 @@ import {
   resetEideticHrvstForTests,
   trackEidetic,
   trackEideticApiCall,
+  trackEideticBilling,
 } from "./hrvst";
 
 const root = new URL("../../../", import.meta.url);
@@ -200,8 +201,10 @@ describe("collection through HRVST's collector", () => {
     expect(page.calls.some((c) => c.url === "https://hrvst.example/v1/usage/consents")).toBe(true);
     const batch = page.calls.find((c) => c.url === "https://hrvst.example/v1/usage/events");
     expect(batch?.body.app).toBe(HRVST_APP_ID);
-    expect(batch?.body.events?.map((e) => e.name)).toEqual(["review.decide", "review.decide"]);
-    for (const event of batch?.body.events ?? []) expect(event.props).toEqual({ desk: "review" });
+    expect(batch?.body.events?.map((e) => e.name)).toEqual(["app.open", "review.decide", "review.decide"]);
+    const [open, ...actions] = batch?.body.events ?? [];
+    expect(open?.props).toEqual({ platform: "web", desk: "review" });
+    for (const event of actions) expect(event.props).toEqual({ desk: "review" });
     const sent = JSON.stringify(page.calls);
     expect(sent).not.toContain("rev_secret");
     expect(sent).not.toContain("cid:ada");
@@ -226,6 +229,26 @@ describe("collection through HRVST's collector", () => {
     await page.flush();
     const names = page.calls.filter((c) => c.url.endsWith("/events")).flatMap((c) => c.body.events?.map((e) => e.name) ?? []);
     expect(names).toEqual(["review.queue_open"]);
+  });
+
+  it("reports billing actions by name only, never the plan or the Stripe URL", async () => {
+    const page = loadCollector("cid-token");
+    initEideticHrvst("purpose-desk", page.token, "https://hrvst.example/v1/usage");
+    trackEideticBilling("billing.plan_view");
+    trackEideticBilling("billing.checkout_start");
+    trackEideticBilling("billing.portal_open");
+    await page.flush();
+    const events = page.calls.filter((c) => c.url.endsWith("/events")).flatMap((c) => c.body.events ?? []);
+    expect(events.map((e) => e.name)).toEqual(["app.open", "billing.plan_view", "billing.checkout_start", "billing.portal_open"]);
+    for (const event of events.slice(1)) expect(event.props).toEqual({ desk: "purpose" });
+  });
+
+  it("billing sends nothing when HRVST is not set", async () => {
+    const page = loadCollector("cid-token");
+    initEideticHrvst("purpose-desk", page.token, "");
+    trackEideticBilling("billing.checkout_start");
+    await page.flush();
+    expect(page.calls).toHaveLength(0);
   });
 
   it("clearEideticHrvst is safe before collection starts", () => {

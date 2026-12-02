@@ -61,5 +61,6 @@ export {
   initEideticHrvst,
   trackEidetic,
   trackEideticApiCall,
+  trackEideticBilling,
 } from "./hrvst";
-export type { EideticHrvstDesk } from "./hrvst";
+export type { EideticBillingAction, EideticHrvstDesk } from "./hrvst";

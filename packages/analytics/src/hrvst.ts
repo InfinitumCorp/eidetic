@@ -116,6 +116,8 @@ export function initEideticHrvst(desk: EideticHrvstDesk, token: () => string | n
   if (!endpoint || !usage || typeof usage.init !== "function") return false;
   tracker = usage.init({ app: HRVST_APP_ID, endpoint, token });
   deskName = desk;
+  // As HRVST's own app does: one app.open per desk load, with the platform. Held until a Cumulus ID token is present.
+  trackEidetic("app.open", { platform: "web" });
   // A desk computer is shared between operators. When the sign-in goes away (the account bar's own sign-out button
   // sends "cumulus-id"), events still waiting are dropped, so they are never sent under the next operator's token.
   window.addEventListener("cumulus-id", () => {
@@ -134,6 +136,14 @@ export function trackEidetic(event: string, props?: Record<string, unknown>): vo
   if (!tracker) return;
   const clean = eideticUsageProps({ ...props, desk: deskName === "review-desk" ? "review" : "purpose" });
   tracker.track(event, clean);
+}
+
+/** Billing actions on the Infinitum revenue API (another origin, so outside the desk route table). Names only. */
+export type EideticBillingAction = "billing.plan_view" | "billing.checkout_start" | "billing.portal_open";
+
+/** Report a successful billing action by name: never the plan id, price, Stripe URL or entitlement. */
+export function trackEideticBilling(action: EideticBillingAction): void {
+  trackEidetic(action);
 }
 
 /** Report a successful desk API call, if it is one in the route table. */
