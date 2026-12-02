@@ -1,7 +1,7 @@
 // © Infinitum Corporation®. All rights reserved.
 import { FirmSuite } from "./firm/FirmSuite";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Input, Label, RavenMark } from "@eidetic/ui";
 import { CidAccount, CidSignIn } from "./CidSignIn";
 import { cidToken, useCumulusId } from "./cid";
@@ -135,6 +135,10 @@ export function App() {
   const [entries, setEntries] = useState<AuditEntry[]>([]);
   const [olderThan, setOlderThan] = useState<number | null>(null);
   const [auditAction, setAuditAction] = useState("");
+  // Audit pages arrive out of order (a first load, a filter change, "load older"): only the newest request's page is
+  // shown, so an unfiltered page never lands under a filter. The ref holds the filter the newest request used.
+  const auditRequest = useRef(0);
+  const auditActionRef = useRef("");
   const [verify, setVerify] = useState<string>("Audit chain has not been checked this session.");
   const [swept, setSwept] = useState<string | null>(null);
   const [ledgerFilter, setLedgerFilter] = useState("");
@@ -156,16 +160,17 @@ export function App() {
   async function reload() {
     // Each list loads on its own: one failed call (a timeout, a role refusal) must not blank the others.
     // The first failure is still reported.
+    const auditTicket = ++auditRequest.current;
     const [purposeBody, subjectBody, auditBody, seamBody, editionBody] = await Promise.allSettled([
       api<{ purposes: Purpose[] }>("/v1/purposes"),
       api<{ subjects: SubjectView[] }>("/v1/subjects"),
-      api<{ entries: AuditEntry[]; nextBefore: number | null }>(auditPath(auditAction, 8)),
+      api<{ entries: AuditEntry[]; nextBefore: number | null }>(auditPath(auditActionRef.current, 8)),
       api<{ seams: Seam[] }>("/v1/seams"),
       api<{ mil: { enabled: boolean; workflows: string; product: string } }>("/v1/edition"),
     ]);
     if (purposeBody.status === "fulfilled") setPurposes(purposeBody.value.purposes ?? []);
     if (subjectBody.status === "fulfilled") setSubjects(subjectBody.value.subjects ?? []);
-    if (auditBody.status === "fulfilled") {
+    if (auditBody.status === "fulfilled" && auditTicket === auditRequest.current) {
       setEntries(auditBody.value.entries ?? []);
       setOlderThan(auditBody.value.nextBefore ?? null);
     }
@@ -225,7 +230,11 @@ export function App() {
 
   async function enroll(event: FormEvent) {
     event.preventDefault();
-    if (form.purposeCodes.length === 0) {
+    // Only purposes the form still offers: a default or ticked purpose that was retired since has no box to untick.
+    const offered = form.purposeCodes.filter((code) =>
+      purposes.some((purpose) => purpose.code === code && purpose.active && purpose.legalBases.includes("consent")),
+    );
+    if (offered.length === 0) {
       setError("Choose at least one purpose the person is consenting to.");
       return;
     }
@@ -240,7 +249,7 @@ export function App() {
           displayName: form.displayName,
           legalBasis: "consent",
           // One grant per purpose, each covering the datasets that purpose was published with.
-          purposes: form.purposeCodes.map((purposeCode) => ({
+          purposes: offered.map((purposeCode) => ({
             purposeCode,
             datasetIds: purposes.find((purpose) => purpose.code === purposeCode)?.datasetIds ?? [],
             expiresAt,
@@ -299,6 +308,8 @@ export function App() {
       await reload();
     } catch (reason) {
       setError((reason as Error).message);
+      // A refusal usually means the record changed elsewhere (another admin withdrew it): show it as it now stands.
+      void reload().catch(() => undefined);
     } finally {
       setBusy(false);
     }
@@ -315,6 +326,8 @@ export function App() {
       await reload();
     } catch (reason) {
       setError((reason as Error).message);
+      // A refusal usually means the record changed elsewhere (another admin withdrew it): show it as it now stands.
+      void reload().catch(() => undefined);
     } finally {
       setBusy(false);
     }
@@ -341,6 +354,8 @@ export function App() {
       await reload();
     } catch (reason) {
       setError((reason as Error).message);
+      // A refusal usually means the record changed elsewhere (another admin withdrew it): show it as it now stands.
+      void reload().catch(() => undefined);
     } finally {
       setBusy(false);
     }
@@ -349,10 +364,13 @@ export function App() {
   // Show only one kind of audit entry. The API filters, so paging stays exact.
   async function filterAudit(action: string) {
     setAuditAction(action);
+    auditActionRef.current = action;
+    const ticket = ++auditRequest.current;
     setBusy(true);
     setError(null);
     try {
       const page = await api<{ entries: AuditEntry[]; nextBefore: number | null }>(auditPath(action, 8));
+      if (ticket !== auditRequest.current) return;
       setEntries(page.entries);
       setOlderThan(page.nextBefore);
     } catch (reason) {
@@ -364,9 +382,11 @@ export function App() {
 
   async function loadOlder() {
     if (olderThan === null) return;
+    const ticket = ++auditRequest.current;
     setBusy(true);
     try {
-      const page = await api<{ entries: AuditEntry[]; nextBefore: number | null }>(`${auditPath(auditAction, 20)}&before=${olderThan}`);
+      const page = await api<{ entries: AuditEntry[]; nextBefore: number | null }>(`${auditPath(auditActionRef.current, 20)}&before=${olderThan}`);
+      if (ticket !== auditRequest.current) return;
       setEntries((current) => [...current, ...page.entries]);
       setOlderThan(page.nextBefore);
     } catch (reason) {
