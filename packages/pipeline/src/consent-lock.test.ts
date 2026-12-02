@@ -62,7 +62,7 @@ async function twoInstances(
   });
   const operator = (await db.repos.actors.get("actor-operator"))!;
   const reviewer = (await db.repos.actors.get("actor-reviewer"))!;
-  return { db, first, second, admin, operator, reviewer, sent, advanceTo: (iso: string) => void (clock = new Date(iso)) };
+  return { db, matcher, first, second, admin, operator, reviewer, sent, advanceTo: (iso: string) => void (clock = new Date(iso)) };
 }
 
 describe("consent decisions under the subject lock", () => {
@@ -131,5 +131,24 @@ describe("consent decisions under the subject lock", () => {
     await expect(
       first.decide({ actor: reviewer, reviewId: search.reviewId, decision: "reject", notes: "Subject withdrew; closing." }),
     ).resolves.toMatchObject({ finalDecision: "reject", selectedCid: null });
+  });
+
+  it("a search reply shows a withdrawal that landed while the match ran", async () => {
+    const { matcher, first, second, admin, operator } = await twoInstances();
+    const match = matcher.match.bind(matcher);
+    matcher.match = async (request) => {
+      const report = await match(request);
+      await second.withdraw(admin, AVERY);
+      return report;
+    };
+    const search = await first.search({
+      actor: operator,
+      purposeCode: "record_reconciliation",
+      legalBasis: "consent",
+      datasetId: "workforce_records",
+      edition: "business",
+      image: syntheticFixture("avery-quinn"),
+    });
+    expect(search.candidates.find((candidate) => candidate.cid === AVERY)?.consentStatus).toBe("withdrawn");
   });
 });

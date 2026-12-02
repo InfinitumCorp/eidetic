@@ -981,6 +981,13 @@ export class EideticService {
       });
     });
     await this.submit(persisted.checkpoint);
+    // Consent is read again for the reply: a withdrawal that landed while the match ran shows here at once, the same
+    // way the review desk shows it.
+    const consentAt = this.deps.now().toISOString();
+    const consentStatus = new Map<string, CandidateConsent>();
+    for (const candidate of report.candidates) {
+      consentStatus.set(candidate.cid, await this.candidateConsent(candidate.cid, input, consentAt));
+    }
     return {
       searchId,
       reviewId,
@@ -996,7 +1003,7 @@ export class EideticService {
         confidence: candidate.confidence,
         rank: candidate.rank,
         evidence: candidate.evidence,
-        consentStatus: "granted" as const,
+        consentStatus: consentStatus.get(candidate.cid) ?? "withdrawn",
       })),
       audit: receipt(persisted),
     };
