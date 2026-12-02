@@ -10,6 +10,7 @@ import {
   CONTACT_EMAIL,
   CONTACT_PHONE,
   EideticError,
+  isStorableText,
   isWellFormedJson,
   MIL_PRODUCT,
   PRODUCT,
@@ -249,6 +250,17 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
         c.json({ error: { code: "VALIDATION", message: "Request body is larger than 1MB.", matchRan: false, requestId: c.get("requestId") } }, 413),
     }),
   );
+  // A path or query that decodes to text PostgreSQL cannot store (a NUL from %00) would fail the store read as a 500.
+  // Nothing can be stored under such a name, so the request is refused before any store sees it.
+  app.use("/v1/*", async (c, next) => {
+    if (!isStorableUrl(c.req.url)) {
+      return c.json(
+        { error: { code: "VALIDATION", message: "The request address has a character that cannot be stored.", matchRan: false, requestId: c.get("requestId") } },
+        422,
+      );
+    }
+    return next();
+  });
   // Subject, review and audit responses must not sit in browser or proxy caches.
   app.use("/v1/*", async (c, next) => {
     await next();
@@ -578,6 +590,22 @@ async function readJson(c: { req: { json: () => Promise<unknown> } }): Promise<u
   // Postgres refuse the jsonb insert and the request fail with a 500. Refuse it here, as malformed JSON.
   if (!isWellFormedJson(body)) throw new EideticError("VALIDATION", "Request body must be JSON.", 422, false);
   return body;
+}
+
+/** False when the decoded path, or a decoded query name or value, holds text that cannot be stored. */
+function isStorableUrl(raw: string): boolean {
+  const url = new URL(raw);
+  let path = url.pathname;
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    // Not valid percent-encoding: the router keeps such a segment as it was sent, so check it as sent.
+  }
+  if (!isStorableText(path)) return false;
+  for (const [name, value] of url.searchParams) {
+    if (!isStorableText(name) || !isStorableText(value)) return false;
+  }
+  return true;
 }
 
 function parse<T>(schema: z.ZodType<T>, body: unknown): T {

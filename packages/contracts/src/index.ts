@@ -412,14 +412,23 @@ export function clipMessage(message: string): string {
   return `${message.slice(0, cut)}...`;
 }
 
-const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+/**
+ * Text PostgreSQL cannot store: a lone surrogate (half an emoji) is not Unicode, and NUL is refused by both text and
+ * jsonb columns. Either one, written into a record or an audit attestation, failed the request as a 500.
+ */
+const UNSTORABLE_TEXT = /\u0000|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 
-/** True when every string (and key) in a parsed JSON value is well-formed Unicode, with no lone surrogate. */
+/** True when a string can be stored as text: well-formed Unicode with no lone surrogate and no NUL. */
+export function isStorableText(value: string): boolean {
+  return !UNSTORABLE_TEXT.test(value);
+}
+
+/** True when every string (and key) in a parsed JSON value is storable text: no lone surrogate and no NUL. */
 export function isWellFormedJson(value: unknown): boolean {
-  if (typeof value === "string") return !LONE_SURROGATE.test(value);
+  if (typeof value === "string") return isStorableText(value);
   if (Array.isArray(value)) return value.every(isWellFormedJson);
   if (value && typeof value === "object") {
-    return Object.entries(value).every(([key, item]) => !LONE_SURROGATE.test(key) && isWellFormedJson(item));
+    return Object.entries(value).every(([key, item]) => isStorableText(key) && isWellFormedJson(item));
   }
   return true;
 }
