@@ -54,7 +54,11 @@ export async function seedReferenceData(
   repos: Repositories,
   options: { demoMode: boolean; actors?: ActorSeed[] },
 ): Promise<void> {
-  for (const purpose of DEFAULT_PURPOSES) await repos.purposes.upsert(purpose);
+  // Defaults are added only when missing. A purpose an admin retired or narrowed stays that way across restarts:
+  // writing the default over it would bring it back active, and without an audit entry.
+  for (const purpose of DEFAULT_PURPOSES) {
+    if (!(await repos.purposes.get(purpose.code))) await repos.purposes.upsert(purpose);
+  }
   const actors = options.demoMode ? [...DEMO_ACTORS, ...(options.actors ?? [])] : (options.actors ?? []);
   if (actors.length === 0) {
     throw new Error("No actors to seed. Set CID_ADMINS to the Cumulus IDs that run ei·det·ic™, or DEMO_MODE=true for local demo data.");
