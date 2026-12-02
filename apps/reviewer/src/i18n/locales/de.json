@@ -305,5 +305,6 @@
   "A template sealing key must be 32 bytes.": "Ein Schlüssel zum Versiegeln von Vorlagen muss 32 Byte lang sein.",
   "Search refused. The subject withdrew consent. The match did not run.": "Suche abgelehnt. Die betroffene Person hat die Einwilligung widerrufen. Der Abgleich wurde nicht ausgeführt.",
   "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Suche abgelehnt. Die Einwilligung der betroffenen Person für diesen Zweck ist abgelaufen. Der Abgleich wurde nicht ausgeführt.",
-  "Only an admin or an auditor can verify the audit log.": "Nur ein Administrator oder ein Prüfer kann das Audit-Protokoll verifizieren."
+  "Only an admin or an auditor can verify the audit log.": "Nur ein Administrator oder ein Prüfer kann das Audit-Protokoll verifizieren.",
+  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Bestätigung abgelehnt. Der Zweck dieser Suche deckt ihren Datensatz oder ihre Rechtsgrundlage nicht mehr ab."
 }

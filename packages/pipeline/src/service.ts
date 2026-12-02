@@ -1076,6 +1076,38 @@ export class EideticService {
     // so the review can still be closed.
     if (input.decision === "confirm") {
       const purpose = await this.deps.repos.purposes.get(search.purposeCode);
+      // The same holds for a purpose edited after the search so that it no longer covers the search's dataset or
+      // legal basis: under the purpose as it now stands, that search could not run, so it cannot name anyone.
+      const narrowed = purpose?.active
+        ? !purpose.datasetIds.includes(search.datasetId)
+          ? "DATASET_OUT_OF_SCOPE"
+          : !purpose.legalBases.includes(search.legalBasis)
+            ? "LEGAL_BASIS_REJECTED"
+            : null
+        : null;
+      if (narrowed) {
+        const message = "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.";
+        const checkpoint = await this.deps.transaction(async (tx) => {
+          const recorded = await tx.audit.record({
+            actorId: input.actor.id,
+            action: "review",
+            recordedAt: this.deps.now().toISOString(),
+            attestation: {
+              outcome: "denied",
+              matchRan: false,
+              code: narrowed,
+              searchId: search.id,
+              reviewId: review.id,
+              purposeCode: search.purposeCode,
+              datasetId: search.datasetId,
+              message,
+            },
+          });
+          return recorded.checkpoint;
+        });
+        await this.submit(checkpoint);
+        throw new EideticError(narrowed, message, 403, false);
+      }
       if (!purpose?.active) {
         const message = "Confirmation refused. The purpose behind this search was retired before a person confirmed the match.";
         const checkpoint = await this.deps.transaction(async (tx) => {

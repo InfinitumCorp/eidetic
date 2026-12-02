@@ -306,7 +306,8 @@ export default {
   "A template sealing key must be 32 bytes.": "A template sealing key must be 32 bytes.",
   "Search refused. The subject withdrew consent. The match did not run.": "Search refused. The subject withdrew consent. The match did not run.",
   "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Search refused. The subject's consent for this purpose has expired. The match did not run.",
-  "Only an admin or an auditor can verify the audit log.": "Only an admin or an auditor can verify the audit log."
+  "Only an admin or an auditor can verify the audit log.": "Only an admin or an auditor can verify the audit log.",
+  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis."
  },
  "ru": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Оценка – это доказательство. Решение за вами. Здесь ничего не становится совпадением, пока рецензент не зафиксирует его.",
@@ -615,7 +616,8 @@ export default {
   "A template sealing key must be 32 bytes.": "Ключ запечатывания шаблонов должен иметь длину 32 байта.",
   "Search refused. The subject withdrew consent. The match did not run.": "Поиск отклонён. Субъект отозвал согласие. Сопоставление не выполнялось.",
   "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Поиск отклонён. Согласие субъекта на эту цель истекло. Сопоставление не выполнялось.",
-  "Only an admin or an auditor can verify the audit log.": "Проверять журнал аудита может только администратор или аудитор."
+  "Only an admin or an auditor can verify the audit log.": "Проверять журнал аудита может только администратор или аудитор.",
+  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Подтверждение отклонено. Цель этого поиска больше не охватывает его набор данных или правовое основание."
  },
  "uk": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Оцінка — це доказ. Решення за вами. Жодне з цього не стане збігом, доки оглядач його не зафіксує.",
@@ -924,7 +926,8 @@ export default {
   "A template sealing key must be 32 bytes.": "Ключ запечатування шаблонів має мати довжину 32 байти.",
   "Search refused. The subject withdrew consent. The match did not run.": "Пошук відхилено. Суб’єкт відкликав згоду. Зіставлення не виконувалося.",
   "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Пошук відхилено. Згода суб’єкта на цю ціль сплила. Зіставлення не виконувалося.",
-  "Only an admin or an auditor can verify the audit log.": "Перевіряти журнал аудиту може лише адміністратор або аудитор."
+  "Only an admin or an auditor can verify the audit log.": "Перевіряти журнал аудиту може лише адміністратор або аудитор.",
+  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Підтвердження відхилено. Ціль цього пошуку більше не охоплює його набір даних або правову підставу."
  },
  "es": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Una puntuación es evidencia. La decisión es tuya. Nada aquí se convierte en una coincidencia hasta que un revisor lo registre.",
@@ -1233,7 +1236,8 @@ export default {
   "A template sealing key must be 32 bytes.": "Una clave de sellado de plantillas debe tener 32 bytes.",
   "Search refused. The subject withdrew consent. The match did not run.": "Búsqueda rechazada. La persona retiró su consentimiento. No se ejecutó la comparación.",
   "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Búsqueda rechazada. El consentimiento de la persona para este propósito ha caducado. No se ejecutó la comparación.",
-  "Only an admin or an auditor can verify the audit log.": "Solo un administrador o un auditor puede verificar el registro de auditoría."
+  "Only an admin or an auditor can verify the audit log.": "Solo un administrador o un auditor puede verificar el registro de auditoría.",
+  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Confirmación rechazada. El propósito de esta búsqueda ya no abarca su conjunto de datos o su base jurídica."
  },
  "fr": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Un score est une preuve. La décision vous appartient. Rien ici ne devient un rapprochement jusqu'à ce qu'un examinateur l'enregistre.",
@@ -1542,7 +1546,8 @@ export default {
   "A template sealing key must be 32 bytes.": "Une clé de scellement des gabarits doit faire 32 octets.",
   "Search refused. The subject withdrew consent. The match did not run.": "Recherche refusée. La personne a retiré son consentement. Le rapprochement n’a pas été exécuté.",
   "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Recherche refusée. Le consentement de la personne pour cette finalité a expiré. Le rapprochement n’a pas été exécuté.",
-  "Only an admin or an auditor can verify the audit log.": "Seul un administrateur ou un auditeur peut vérifier le journal d’audit."
+  "Only an admin or an auditor can verify the audit log.": "Seul un administrateur ou un auditeur peut vérifier le journal d’audit.",
+  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Confirmation refusée. La finalité de cette recherche ne couvre plus son jeu de données ou sa base juridique."
  },
  "de": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Ein Score ist ein Beweis. Die Entscheidung liegt bei Ihnen. Hier wird erst dann eine Übereinstimmung, wenn ein Prüfer sie aufzeichnet.",
@@ -1851,7 +1856,8 @@ export default {
   "A template sealing key must be 32 bytes.": "Ein Schlüssel zum Versiegeln von Vorlagen muss 32 Byte lang sein.",
   "Search refused. The subject withdrew consent. The match did not run.": "Suche abgelehnt. Die betroffene Person hat die Einwilligung widerrufen. Der Abgleich wurde nicht ausgeführt.",
   "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Suche abgelehnt. Die Einwilligung der betroffenen Person für diesen Zweck ist abgelaufen. Der Abgleich wurde nicht ausgeführt.",
-  "Only an admin or an auditor can verify the audit log.": "Nur ein Administrator oder ein Prüfer kann das Audit-Protokoll verifizieren."
+  "Only an admin or an auditor can verify the audit log.": "Nur ein Administrator oder ein Prüfer kann das Audit-Protokoll verifizieren.",
+  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Bestätigung abgelehnt. Der Zweck dieser Suche deckt ihren Datensatz oder ihre Rechtsgrundlage nicht mehr ab."
  },
  "pt": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Uma pontuação é evidência. A decisão é sua. Nada aqui se tornará uma correspondência até que um revisor a registre.",
@@ -2160,7 +2166,8 @@ export default {
   "A template sealing key must be 32 bytes.": "Uma chave de selagem de modelos deve ter 32 bytes.",
   "Search refused. The subject withdrew consent. The match did not run.": "Pesquisa recusada. O titular retirou o consentimento. A comparação não foi executada.",
   "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Pesquisa recusada. O consentimento do titular para este propósito expirou. A comparação não foi executada.",
-  "Only an admin or an auditor can verify the audit log.": "Apenas um administrador ou um auditor pode verificar o registro de auditoria."
+  "Only an admin or an auditor can verify the audit log.": "Apenas um administrador ou um auditor pode verificar o registro de auditoria.",
+  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Confirmação recusada. O propósito desta pesquisa já não abrange o seu conjunto de dados ou a sua base legal."
  },
  "zh": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "评分是证据。决定权在您手中。直到审核员记录之前，这里不会产生匹配。",
@@ -2469,7 +2476,8 @@ export default {
   "A template sealing key must be 32 bytes.": "模板封存密钥必须为 32 字节。",
   "Search refused. The subject withdrew consent. The match did not run.": "搜索被拒绝。该主体已撤回同意。未执行匹配。",
   "Search refused. The subject's consent for this purpose has expired. The match did not run.": "搜索被拒绝。该主体对此用途的同意已过期。未执行匹配。",
-  "Only an admin or an auditor can verify the audit log.": "只有管理员或审计员可以验证审计日志。"
+  "Only an admin or an auditor can verify the audit log.": "只有管理员或审计员可以验证审计日志。",
+  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "确认被拒绝。此搜索所依据的用途已不再涵盖其数据集或法律依据。"
  },
  "ar": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "النقاط هي دليل. القرار لك. لا يصبح شيء هنا تطابقًا حتى يسجله المراجع.",
@@ -2778,6 +2786,7 @@ export default {
   "A template sealing key must be 32 bytes.": "يجب أن يكون مفتاح ختم القوالب بطول 32 بايتًا.",
   "Search refused. The subject withdrew consent. The match did not run.": "رُفض البحث. سحب صاحب البيانات موافقته. لم تُجرَ المطابقة.",
   "Search refused. The subject's consent for this purpose has expired. The match did not run.": "رُفض البحث. انتهت موافقة صاحب البيانات على هذا الغرض. لم تُجرَ المطابقة.",
-  "Only an admin or an auditor can verify the audit log.": "لا يمكن التحقق من سجل التدقيق إلا للمسؤول أو المدقق."
+  "Only an admin or an auditor can verify the audit log.": "لا يمكن التحقق من سجل التدقيق إلا للمسؤول أو المدقق.",
+  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "رُفض التأكيد. لم يعد الغرض الذي يستند إليه هذا البحث يشمل مجموعة بياناته أو أساسه القانوني."
  }
 };

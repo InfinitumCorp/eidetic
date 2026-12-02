@@ -305,5 +305,6 @@
   "A template sealing key must be 32 bytes.": "Une clé de scellement des gabarits doit faire 32 octets.",
   "Search refused. The subject withdrew consent. The match did not run.": "Recherche refusée. La personne a retiré son consentement. Le rapprochement n’a pas été exécuté.",
   "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Recherche refusée. Le consentement de la personne pour cette finalité a expiré. Le rapprochement n’a pas été exécuté.",
-  "Only an admin or an auditor can verify the audit log.": "Seul un administrateur ou un auditeur peut vérifier le journal d’audit."
+  "Only an admin or an auditor can verify the audit log.": "Seul un administrateur ou un auditeur peut vérifier le journal d’audit.",
+  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Confirmation refusée. La finalité de cette recherche ne couvre plus son jeu de données ou sa base juridique."
 }

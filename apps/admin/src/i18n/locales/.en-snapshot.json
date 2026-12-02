@@ -378,5 +378,6 @@
   "A template sealing key must be 32 bytes.": "A template sealing key must be 32 bytes.",
   "Search refused. The subject withdrew consent. The match did not run.": "Search refused. The subject withdrew consent. The match did not run.",
   "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Search refused. The subject's consent for this purpose has expired. The match did not run.",
-  "Only an admin or an auditor can verify the audit log.": "Only an admin or an auditor can verify the audit log."
+  "Only an admin or an auditor can verify the audit log.": "Only an admin or an auditor can verify the audit log.",
+  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis."
 }
