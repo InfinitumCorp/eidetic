@@ -8,3 +8,7 @@ Android gate: this repo has no Android target (no Gradle project or manifest), s
 - `scripts/prod-boot-check.sh` passes against a UTF8 Postgres 16 (refuses demo mode, refuses without DATABASE_URL, boots with demoMode false).
 - Audit log: added a regression test that a log with its newest entries cut off, a deleted middle entry, or reordered entries fails verification (`packages/audit/src/audit.test.ts`). Full suite: 296 tests pass, typecheck and `pnpm build` clean. Android gate: no Android target in this repo.
 - Policy: unit test that expired consent is denied with CONSENT_EXPIRED before any match (`packages/policy/src/policy.test.ts`).
+
+## 2026-12-03 (restart round)
+- Baseline re-verified from a clean worktree: typecheck clean, 297 tests pass (27 skipped Postgres-only), `pnpm build` (both desks) passes, `pnpm audit --prod` reports no known vulnerabilities.
+- Reviewed the withdrawal, consent, CID auth (cached, 8s timeout, failures cached briefly), error handler, body limit and CORS paths for gaps: none found that need a code change. Android gate: no Android target in this repo.
