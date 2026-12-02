@@ -1603,12 +1603,24 @@ export class EideticService {
     if (actor.role !== role) throw new EideticError("FORBIDDEN", message, 403, false);
   }
 
+  /**
+   * Mirror a checkpoint to the transparency log. It is called after the change and its signed checkpoint have
+   * committed, so a failure here must not undo or report failure for that change: an enrollment's catch would
+   * otherwise purge a template the database still points at. The failure is logged (no subject) and the
+   * checkpoint stays in the signed local log, which verify and export read.
+   */
   private async submit(checkpoint: MerkleCheckpoint): Promise<void> {
-    await this.deps.trillian.submit({
-      merkleRoot: checkpoint.merkleRoot,
-      leafCount: checkpoint.leafCount,
-      throughSeq: checkpoint.throughSeq,
-    });
+    try {
+      await this.deps.trillian.submit({
+        merkleRoot: checkpoint.merkleRoot,
+        leafCount: checkpoint.leafCount,
+        throughSeq: checkpoint.throughSeq,
+      });
+    } catch (error) {
+      console.error(
+        JSON.stringify({ level: "warn", msg: "checkpoint not mirrored to the transparency log", throughSeq: checkpoint.throughSeq, error: error instanceof Error ? error.name : "unknown" }),
+      );
+    }
   }
 }
 
