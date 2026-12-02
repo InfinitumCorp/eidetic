@@ -7,6 +7,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { syntheticFixture } from "@eidetic/matcher";
 import { readEnv } from "../env.js";
 import { createPgRuntime } from "../runtime.js";
+import { migrate } from "./migrate.js";
 
 const url = process.env.DATABASE_URL_TEST ?? "postgres://eidetic:eidetic@127.0.0.1:5432/eidetic_test";
 
@@ -41,6 +42,10 @@ describe.skipIf(!live)("postgres pipeline", () => {
     env.demoMode = true;
     env.migrationsDir = path.resolve(process.cwd(), "apps/api/migrations");
     env.biometricStorePath = path.join(os.tmpdir(), "eidetic-it-templates");
+    // Two instances booting at once: the advisory lock serializes them and every migration applies once.
+    await Promise.all([migrate(pool, env.migrationsDir), migrate(pool, env.migrationsDir)]);
+    const applied = await pool.query("SELECT id FROM schema_migrations");
+    expect(new Set(applied.rows.map((row) => row.id)).size).toBe(applied.rowCount);
     const runtime = await createPgRuntime(env, pool);
     const admin = await runtime.repos.actors.get("actor-admin");
     const operator = await runtime.repos.actors.get("actor-operator");
@@ -64,7 +69,8 @@ describe.skipIf(!live)("postgres pipeline", () => {
     });
     expect(search.finalDecision).toBeNull();
     const recent = await runtime.repos.searches.countSince(operator.id, new Date(Date.now() - 60 * 60 * 1000).toISOString());
-    expect(recent).toEqual({ counted: 1, rateLimited: 0 });
+    expect(recent).toMatchObject({ counted: 1, rateLimited: 0 });
+    expect(Date.parse(recent.oldestCountedAt ?? "")).toBeGreaterThan(Date.now() - 60 * 60 * 1000);
     await runtime.service.decide({
       actor: reviewer,
       reviewId: search.reviewId,
@@ -154,6 +160,48 @@ describe.skipIf(!live)("postgres pipeline", () => {
       (entry) => entry.action === "review" && entry.attestation.reviewId === raced.reviewId,
     );
     expect(racedEntries).toHaveLength(1);
+    expect((await runtime.service.verifyAudit()).ok).toBe(true);
+
+    // The review queue comes from one joined read and carries the same summary fields.
+    const decidedQueue = await runtime.service.listReviews("decided");
+    expect(decidedQueue.map((review) => review.reviewId)).toEqual([raced.reviewId, search.reviewId]);
+    expect(decidedQueue[0]).toMatchObject({
+      status: "decided",
+      purposeCode: "record_reconciliation",
+      datasetId: "workforce_records",
+      topCid: "cid://infinitum/fixture-avery-quinn",
+      subjectName: "Avery Quinn",
+      searchedBy: { id: operator.id, displayName: operator.displayName },
+    });
+    expect(decidedQueue[0]).toEqual({ ...(await runtime.service.getReview(raced.reviewId)), notes: undefined, selectedCid: undefined, candidates: undefined });
+    expect(await runtime.service.listReviews("pending")).toEqual([]);
+
+    // Usage figures read only their window, through the recorded_at index, and match a filter over the whole log.
+    const everything = await runtime.service.listAudit();
+    const cut = everything[Math.floor(everything.length / 2)].recordedAt;
+    expect((await runtime.repos.audit.since(cut)).map((entry) => entry.seq)).toEqual(
+      everything.filter((entry) => entry.recordedAt >= cut).map((entry) => entry.seq),
+    );
+    expect(await runtime.repos.audit.since(new Date(Date.now() + 60_000).toISOString())).toEqual([]);
+    const indexes = await pool.query("SELECT indexname FROM pg_indexes WHERE tablename = 'audit_entries'");
+    expect(indexes.rows.map((row) => row.indexname)).toContain("audit_entries_recorded_idx");
+
+    // Two API instances withdraw the same person at once: the subject row lock lets one record it, the other sees it.
+    const other = await createPgRuntime(env, pool);
+    const blake = "cid://infinitum/fixture-blake-two-instances";
+    await runtime.service.enroll({
+      actor: admin,
+      cid: blake,
+      displayName: "Blake Two",
+      image: syntheticFixture("blake-two"),
+      legalBasis: "consent",
+      purposes: [{ purposeCode: "record_reconciliation", datasetIds: ["workforce_records"] }],
+    });
+    const twoWithdrawals = await Promise.allSettled([runtime.service.withdraw(admin, blake), other.service.withdraw(admin, blake)]);
+    expect(twoWithdrawals.map((outcome) => outcome.status).sort()).toEqual(["fulfilled", "rejected"]);
+    expect((twoWithdrawals.find((outcome) => outcome.status === "rejected") as PromiseRejectedResult).reason).toMatchObject({ code: "CONSENT_WITHDRAWN" });
+    const withdrawals = (await runtime.service.listAudit()).filter((entry) => entry.action === "withdraw" && entry.attestation.subjectCid === blake);
+    expect(withdrawals).toHaveLength(1);
     expect((await runtime.service.verifyAudit()).ok).toBe(true);
   });
 });

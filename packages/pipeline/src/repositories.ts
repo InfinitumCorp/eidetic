@@ -28,6 +28,11 @@ export interface PurposeRepository {
 
 export interface SubjectRepository {
   get(cid: string): Promise<SubjectRecord | null>;
+  /**
+   * Inside a transaction: read the subject and hold it until commit (Postgres SELECT ... FOR UPDATE), so two API
+   * instances cannot enroll, withdraw or renew the same person at once on stale reads.
+   */
+  lock(cid: string): Promise<SubjectRecord | null>;
   list(): Promise<SubjectRecord[]>;
   insert(subject: SubjectRecord): Promise<void>;
   update(subject: SubjectRecord): Promise<void>;
@@ -55,7 +60,11 @@ export interface SearchRepository {
   get(id: string): Promise<SearchRecord | null>;
   markDecided(id: string): Promise<void>;
   /** Searches this actor started at or after `since`: those that counted, and those refused for the rate limit. */
-  countSince(actorId: string, since: string): Promise<{ counted: number; rateLimited: number }>;
+  /**
+   * This actor's searches created at or after `since`. `counted` leaves out RATE_LIMITED refusals; `oldestCountedAt`
+   * is the ISO time of the oldest search that counts, or null when none does.
+   */
+  countSince(actorId: string, since: string): Promise<{ counted: number; rateLimited: number; oldestCountedAt: string | null }>;
 }
 
 export interface CandidateRepository {
@@ -63,10 +72,20 @@ export interface CandidateRepository {
   listForSearch(searchId: string): Promise<StoredCandidate[]>;
 }
 
+/** One row of the review queue: the review, its search, the rank-1 candidate and who searched, read together. */
+export interface ReviewQueueRow {
+  review: ReviewRecord;
+  search: SearchRecord;
+  top: { cid: string; confidence: number; subjectName: string | null } | null;
+  searchedByName: string | null;
+}
+
 export interface ReviewRepository {
   insert(review: ReviewRecord): Promise<void>;
   get(id: string): Promise<ReviewRecord | null>;
   list(status?: "pending" | "decided"): Promise<ReviewRecord[]>;
+  /** The queue newest first, in one read instead of several queries per review. */
+  listQueue(status?: "pending" | "decided"): Promise<ReviewQueueRow[]>;
   /**
    * Store a human decision on a review that is still pending. Returns false, and changes nothing, when the review
    * was already decided, so two reviewers deciding at once cannot both win.

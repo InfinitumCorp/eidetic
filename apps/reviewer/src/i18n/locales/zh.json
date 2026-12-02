@@ -1,6 +1,4 @@
 {
-  "{0} Audit hash {1}.": "{0} 审计哈希 {1}。",
-  "{0} No new match was run.": "{0} 未运行新的匹配。",
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "评分是证据。决定权在您手中。直到审核员记录之前，这里不会产生匹配。",
   "ÆTHER{0}": "ÆTHER{0}",
   "Base": "基础",
@@ -54,7 +52,6 @@
   "Waiting for a person": "等待人员",
   "Why are you confirming, rejecting, or leaving this inconclusive?": "您为何确认、拒绝或将其保持不确定？",
   "{0} (local dev)": "{0} (local dev)",
-  "{0} {1} candidate(s) are waiting for a reviewer.": "{0} 有 {1} 个候选人等待审查员处理。",
   "Avery Quinn (synthetic)": "Avery Quinn（合成）",
   "Casey Morgan (synthetic)": "Casey Morgan（合成）",
   "Choose a probe image first.": "请先选择查询图像。",
@@ -286,5 +283,22 @@
   "Waiting under a minute": "等待不到 1 分钟",
   "Waiting {0} min": "已等待 {0} 分钟",
   "Waiting {0} h": "已等待 {0} 小时",
-  "Waiting {0} d": "已等待 {0} 天"
+  "Waiting {0} d": "已等待 {0} 天",
+  "A renewal has to run past the current expiry.": "续期必须晚于当前到期时间。",
+  "Audit log exported as a signed document. This attestation has no biometric payload.": "审计日志已导出为签名文档。此证明不含生物特征数据。",
+  "Consent renewed until {0}. Same datasets and legal basis. This attestation has no biometric payload.": "同意已续期至 {0}。数据集和法律依据不变。此证明不含生物特征数据。",
+  "Consent renewed with no expiry. Same datasets and legal basis. This attestation has no biometric payload.": "同意已续期，无到期时间。数据集和法律依据不变。此证明不含生物特征数据。",
+  "Only an admin can record a consent renewal.": "只有管理员可以记录同意续期。",
+  "Purpose {0} no longer allows legal basis {1}.": "用途 {0} 不再允许法律依据 {1}。",
+  "Purpose {0} no longer covers every dataset in this consent.": "用途 {0} 不再涵盖此同意中的所有数据集。",
+  "Search failed in the matcher. No result was produced. Try again later.": "匹配器中的搜索失败。未产生结果。请稍后重试。",
+  "Subject record updated and a new template sealed under existing consent. No new consent receipt.": "已按现有同意更新主体记录并密封新模板。没有新的同意回执。",
+  "Subject record updated under existing consent. No new consent receipt.": "已按现有同意更新主体记录。没有新的同意回执。",
+  "The new expiry is not a valid date.": "新的到期时间不是有效日期。",
+  "This consent does not expire, so there is nothing to renew.": "此同意没有到期时间，因此无需续期。",
+  "This subject withdrew all consent. Record a new enrollment instead.": "此主体已撤回全部同意。请改为记录新的登记。",
+  "This subject's consent changed while enrolling. Nothing was recorded. Try again.": "登记期间此主体的同意发生了变化。未记录任何内容。请重试。",
+  "This subject's template was purged. Record a new enrollment instead.": "此主体的模板已被删除。请改为记录新的登记。",
+  "Usage figures are for admins and auditors.": "使用统计仅供管理员和审计员查看。",
+  "Text was sent to {0}. The text itself is not kept in this log.": "已将文本发送至 {0}。此日志不保存文本本身。"
 }

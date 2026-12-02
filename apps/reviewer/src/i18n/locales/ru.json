@@ -1,6 +1,4 @@
 {
-  "{0} Audit hash {1}.": "{0} Хеш аудита {1}.",
-  "{0} No new match was run.": "{0} Новое сопоставление не выполнено.",
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Оценка – это доказательство. Решение за вами. Здесь ничего не становится совпадением, пока рецензент не зафиксирует его.",
   "ÆTHER{0}": "ÆTHER{0}",
   "Base": "База",
@@ -54,7 +52,6 @@
   "Waiting for a person": "Ожидание человека",
   "Why are you confirming, rejecting, or leaving this inconclusive?": "Почему подтверждаете, отклоняете или оставляете без решения?",
   "{0} (local dev)": "{0} (local dev)",
-  "{0} {1} candidate(s) are waiting for a reviewer.": "{0} Кандидатов, ожидающих рецензента: {1}.",
   "Avery Quinn (synthetic)": "Avery Quinn (синтетический)",
   "Casey Morgan (synthetic)": "Casey Morgan (синтетический)",
   "Choose a probe image first.": "Сначала выберите изображение для поиска.",
@@ -286,5 +283,22 @@
   "Waiting under a minute": "Ждёт меньше минуты",
   "Waiting {0} min": "Ждёт {0} мин",
   "Waiting {0} h": "Ждёт {0} ч",
-  "Waiting {0} d": "Ждёт {0} дн."
+  "Waiting {0} d": "Ждёт {0} дн.",
+  "A renewal has to run past the current expiry.": "Продление должно действовать дольше текущего срока.",
+  "Audit log exported as a signed document. This attestation has no biometric payload.": "Журнал аудита выгружен как подписанный документ. В этой записи нет биометрических данных.",
+  "Consent renewed until {0}. Same datasets and legal basis. This attestation has no biometric payload.": "Согласие продлено до {0}. Те же наборы данных и правовое основание. В этой записи нет биометрических данных.",
+  "Consent renewed with no expiry. Same datasets and legal basis. This attestation has no biometric payload.": "Согласие продлено без срока действия. Те же наборы данных и правовое основание. В этой записи нет биометрических данных.",
+  "Only an admin can record a consent renewal.": "Только администратор может записать продление согласия.",
+  "Purpose {0} no longer allows legal basis {1}.": "Цель {0} больше не допускает правовое основание {1}.",
+  "Purpose {0} no longer covers every dataset in this consent.": "Цель {0} больше не охватывает все наборы данных этого согласия.",
+  "Search failed in the matcher. No result was produced. Try again later.": "Поиск не удался в модуле сопоставления. Результат не получен. Повторите попытку позже.",
+  "Subject record updated and a new template sealed under existing consent. No new consent receipt.": "Запись субъекта обновлена, новый шаблон запечатан по действующему согласию. Новой квитанции согласия нет.",
+  "Subject record updated under existing consent. No new consent receipt.": "Запись субъекта обновлена по действующему согласию. Новой квитанции согласия нет.",
+  "The new expiry is not a valid date.": "Новый срок действия — недопустимая дата.",
+  "This consent does not expire, so there is nothing to renew.": "У этого согласия нет срока действия, продлевать нечего.",
+  "This subject withdrew all consent. Record a new enrollment instead.": "Этот субъект отозвал все согласия. Вместо этого запишите новую регистрацию.",
+  "This subject's consent changed while enrolling. Nothing was recorded. Try again.": "Согласие этого субъекта изменилось во время регистрации. Ничего не записано. Повторите попытку.",
+  "This subject's template was purged. Record a new enrollment instead.": "Шаблон этого субъекта удалён. Вместо этого запишите новую регистрацию.",
+  "Usage figures are for admins and auditors.": "Статистика использования доступна администраторам и аудиторам.",
+  "Text was sent to {0}. The text itself is not kept in this log.": "Текст отправлен в {0}. Сам текст в этом журнале не хранится."
 }

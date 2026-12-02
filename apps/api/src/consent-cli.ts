@@ -14,7 +14,8 @@ export const SWEEP_ACTOR: Actor = { id: "system:consent-sweep", displayName: "Sc
 const runtime = await createPgRuntime(readEnv());
 try {
   const result = await runtime.service.sweepLapsedConsent(SWEEP_ACTOR);
-  console.log(JSON.stringify({ ok: true, checkedAt: result.checkedAt, purged: result.purged.length, cids: result.purged.map((item) => item.cid) }));
+  // Subject CIDs stay out of process and cron logs. Each purge is named in the audit log; these seqs point at them.
+  console.log(JSON.stringify({ ok: true, checkedAt: result.checkedAt, purged: result.purged.length, auditSeqs: result.purged.map((item) => item.seq) }));
 } finally {
   await runtime.pool.end();
 }

@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { sha256Hex } from "@eidetic/contracts";
 import { createMemoryRuntime, seedReferenceData } from "@eidetic/pipeline";
 import { createApp } from "./app.js";
-import { createSearch, createSearchRoutes } from "./search/search.mjs";
+import { addressIsPublic, createCrawler, createSearch, createSearchRoutes, isPublicUrl } from "./search/search.mjs";
 
 const pages = (async (url: string) =>
   url.endsWith("/robots.txt")
@@ -60,5 +60,31 @@ describe("@search", () => {
   it("is off when not configured and on MIL deployments", async () => {
     expect((await ask(await testApp({ connected: false }), "@search x")).status).toBe(503);
     expect((await ask(await testApp({ milEnabled: true }), "@search x")).status).toBe(403);
+  });
+});
+
+describe("@search page fetching stays off the internal network", () => {
+  it("refuses internal names by their text", () => {
+    for (const url of ["http://localhost./x", "http://openbao/", "http://metadata/computeMetadata", "http://10.0.0.5/", "http://[::1]/", "http://2130706433/"]) {
+      expect(isPublicUrl(url), url).toBe(false);
+    }
+    expect(isPublicUrl("https://doc.example/consent")).toBe(true);
+    expect([addressIsPublic("169.254.169.254"), addressIsPublic("10.1.2.3"), addressIsPublic("::1"), addressIsPublic("93.184.216.34")]).toEqual([false, false, false, true]);
+  });
+
+  it("refuses a public-looking name that resolves inward, on every redirect hop, and never follows robots.txt redirects", async () => {
+    const asked: string[] = [];
+    const fetchImpl = (async (url: string, init?: RequestInit) => {
+      asked.push(`${url} ${init?.redirect ?? ""}`);
+      if (url.endsWith("/robots.txt")) return new Response("", { status: 302, headers: { location: "http://inward.example/robots.txt" } });
+      if (url.startsWith("https://outer.example/")) return new Response("", { status: 302, headers: { location: "http://inward.example/latest/meta-data/" } });
+      return new Response("<title>Doc</title><article>public text</article>", { headers: { "content-type": "text/html" } });
+    }) as unknown as typeof fetch;
+    const resolve = async (host: string) => (host === "inward.example" ? ["169.254.169.254"] : ["93.184.216.34"]);
+    const crawl = createCrawler({ fetch: fetchImpl, resolve });
+    expect(await crawl("https://outer.example/page")).toBeNull();
+    expect(asked.some((line) => line.startsWith("http://inward.example/latest"))).toBe(false);
+    expect(asked.filter((line) => line.includes("/robots.txt")).every((line) => line.endsWith("manual"))).toBe(true);
+    expect((await crawl("https://public.example/doc"))?.title).toBe("Doc");
   });
 });

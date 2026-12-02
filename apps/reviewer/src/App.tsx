@@ -1,7 +1,7 @@
 // © Infinitum Corporation®. All rights reserved.
 import { FirmSuite } from "./firm/FirmSuite";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Badge, Button, Card, CardContent, Label, RavenMark, Textarea } from "@eidetic/ui";
 import { CidAccount, CidSignIn } from "./CidSignIn";
 import { OperatorSearch } from "./OperatorSearch";
@@ -94,6 +94,11 @@ export function App() {
   const [receipt, setReceipt] = useState<{ message: string; hash: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  // Responses can arrive out of order. Only the newest queue request, and only the review still selected, may
+  // update the desk, so a slow answer for an earlier filter or review never replaces the one on screen.
+  const queueRequest = useRef(0);
+  const selectedRef = useRef<string | null>(null);
+  selectedRef.current = selectedId;
 
   // Keep the "waiting" times current without reloading the queue.
   useEffect(() => {
@@ -113,9 +118,11 @@ export function App() {
   }, []);
 
   async function loadQueue(nextFilter = filter) {
-    const body = await api<{ reviews: ReviewSummary[] }>(`/v1/reviews?status=${nextFilter}`, token);
-    setQueue(body.reviews);
-    return body.reviews;
+    const request = ++queueRequest.current;
+    const body = await api<{ reviews?: ReviewSummary[] }>(`/v1/reviews?status=${nextFilter}`, token);
+    const reviews = Array.isArray(body.reviews) ? body.reviews : [];
+    if (request === queueRequest.current) setQueue(reviews);
+    return reviews;
   }
 
   useEffect(() => {
@@ -137,14 +144,21 @@ export function App() {
 
   useEffect(() => {
     if (!selectedId || !me) return;
+    let current = true;
     api<ReviewDetail>(`/v1/reviews/${selectedId}`, token)
       .then((body) => {
+        if (!current) return;
         setDetail(body);
         setSelectedCid(body.candidates.find((candidate) => !candidate.consentStatus || candidate.consentStatus === "granted")?.cid ?? null);
         setNotes("");
         setReceipt(null);
       })
-      .catch((reason: ApiError) => setError(reason.message));
+      .catch((reason: ApiError) => {
+        if (current) setError(reason.message);
+      });
+    return () => {
+      current = false;
+    };
   }, [selectedId, me]);
 
   async function seed() {
@@ -153,8 +167,7 @@ export function App() {
     try {
       const seeded = await api<{ reviewId: string }>("/v1/demo/seed", token, { method: "POST", body: "{}" });
       setFilter("pending");
-      const reviews = await api<{ reviews: ReviewSummary[] }>("/v1/reviews?status=pending", token);
-      setQueue(reviews.reviews);
+      await loadQueue("pending");
       setSelectedId(seeded.reviewId);
     } catch (reason) {
       setError((reason as ApiError).message);
@@ -176,10 +189,11 @@ export function App() {
           ...(decision === "confirm" && selectedCid ? { selectedCid } : {}),
         }),
       });
-      setReceipt({ message: result.message, hash: result.audit.hash });
+      if (selectedRef.current === detail.reviewId) setReceipt({ message: result.message, hash: result.audit.hash });
       await loadQueue();
       const refreshed = await api<ReviewDetail>(`/v1/reviews/${detail.reviewId}`, token);
-      setDetail(refreshed);
+      // The reviewer may have opened another review while this one was saving. Leave that one on screen.
+      if (selectedRef.current === refreshed.reviewId) setDetail(refreshed);
     } catch (reason) {
       const apiError = reason as ApiError;
       setError(apiError.matchRan === false ? { text: apiError.message, note: "No new match was run." } : apiError.message);
@@ -196,7 +210,9 @@ export function App() {
     setSelectedId(reviewId);
   }
 
-  const canDecide = me?.role === "reviewer" && detail?.status === "pending" && detail.searchedBy.id !== me.id;
+  // Until the newly selected review has loaded, the panel still shows the previous one: no decision until they match.
+  const canDecide =
+    me?.role === "reviewer" && detail?.status === "pending" && detail.reviewId === selectedId && detail.searchedBy.id !== me.id;
   // The API wants a note of at least 8 characters, and a selected candidate to confirm. Say so before the click.
   const NOTE_MIN = 8;
   const noteShort = Math.max(0, NOTE_MIN - notes.trim().length);

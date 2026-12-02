@@ -54,6 +54,31 @@ describe("hash-chained audit log", () => {
     expect(verifyChain(tampered, await repository.checkpoints(), "missing-public-key").ok).toBe(false);
   });
 
+  it("reads a time window oldest first, whether or not the store can do it in place", async () => {
+    const repository = new MemoryAuditRepository();
+    const log = new AuditLog(repository);
+    for (const minute of [0, 1, 2]) {
+      await log.record({ actorId: "actor-admin", action: "enroll", recordedAt: `2026-11-07T12:0${minute}:00.000Z`, attestation: attestation(`e${minute}`) });
+    }
+    expect((await log.since("2026-11-07T12:01:00.000Z")).map((entry) => entry.seq)).toEqual([2, 3]);
+    expect(await log.since("2026-11-07T13:00:00.000Z")).toEqual([]);
+    const windowed = Object.assign(repository, { since: async (at: string) => (await repository.list()).filter((entry) => entry.recordedAt >= at && entry.seq !== 3) });
+    expect((await new AuditLog(windowed).since("2026-11-07T12:01:00.000Z")).map((entry) => entry.seq)).toEqual([2]);
+  });
+
+  it("fails a rewritten log whose checkpoints were all removed", async () => {
+    const repository = new MemoryAuditRepository();
+    const log = new AuditLog(repository);
+    await log.record({ actorId: "actor-admin", action: "enroll", recordedAt: "2026-11-07T12:00:00.000Z", attestation: attestation("enrolled") });
+    await log.record({ actorId: "actor-admin", action: "withdraw", recordedAt: "2026-11-07T12:01:00.000Z", attestation: attestation("withdrawn") });
+    const entries = await repository.list();
+    const proof = verifyChain(entries, [], "missing-public-key");
+    expect(proof.ok).toBe(false);
+    expect(proof.errors).toContain("no signed checkpoint covers the log head");
+    // An empty log is still a valid (empty) log: a new deployment verifies before anything is recorded.
+    expect(verifyChain([], [], "missing-public-key").ok).toBe(true);
+  });
+
   it("refuses to append a biometric payload", async () => {
     const repository = new MemoryAuditRepository();
     const log = new AuditLog(repository);
@@ -66,6 +91,23 @@ describe("hash-chained audit log", () => {
       }),
     ).rejects.toThrow(/DoNotLog/);
     expect(repository.entries).toHaveLength(0);
+  });
+
+  it("only proves who signed an export when the verifier key is pinned", async () => {
+    const real = new AuditLog(new MemoryAuditRepository());
+    await real.record({ actorId: "actor-admin", action: "withdraw", recordedAt: "2026-11-07T12:00:00.000Z", attestation: attestation("withdrawn") });
+    const deploymentKey = (await real.export()).publicKeyPem;
+    // A rewritten history, signed with someone else's key and carrying that key: self-consistent.
+    const forger = new AuditLog(new MemoryAuditRepository());
+    await forger.record({ actorId: "actor-admin", action: "enroll", recordedAt: "2026-11-07T12:00:00.000Z", attestation: attestation("rewritten") });
+    const forged = await forger.export();
+    expect(verifyExportDocument(forged).ok).toBe(true);
+    const pinned = verifyExportDocument(forged, { publicKeyPem: deploymentKey });
+    expect(pinned.ok).toBe(false);
+    expect(pinned.errors).toContain("checkpoint 1 signature mismatch");
+    // Stripping the embedded key does not help a forger either: the pinned key is what checks the signatures.
+    expect(verifyExportDocument({ ...forged, publicKeyPem: deploymentKey }, { publicKeyPem: deploymentKey }).ok).toBe(false);
+    expect(verifyExportDocument(await real.export(), { publicKeyPem: deploymentKey }).ok).toBe(true);
   });
 
   it("signs checkpoints and refuses biometric keys in an export", async () => {

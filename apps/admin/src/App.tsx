@@ -154,20 +154,30 @@ export function App() {
   const [form, setForm] = useState({ displayName: "Avery Quinn", fixtureId: "avery-quinn", purposeCodes: ["record_reconciliation"] as string[], validDays: "0" });
 
   async function reload() {
-    const [purposeBody, subjectBody, auditBody, seamBody, editionBody] = await Promise.all([
+    // Each list loads on its own: one failed call (a timeout, a role refusal) must not blank the others.
+    // The first failure is still reported.
+    const [purposeBody, subjectBody, auditBody, seamBody, editionBody] = await Promise.allSettled([
       api<{ purposes: Purpose[] }>("/v1/purposes"),
       api<{ subjects: SubjectView[] }>("/v1/subjects"),
       api<{ entries: AuditEntry[]; nextBefore: number | null }>(auditPath(auditAction, 8)),
       api<{ seams: Seam[] }>("/v1/seams"),
       api<{ mil: { enabled: boolean; workflows: string; product: string } }>("/v1/edition"),
     ]);
-    setPurposes(purposeBody.purposes);
-    setSubjects(subjectBody.subjects);
-    setEntries(auditBody.entries);
-    setOlderThan(auditBody.nextBefore);
-    setSeams(seamBody.seams);
-    setMilEnabled(editionBody.mil.enabled);
-    setEdition(`${editionBody.mil.product} flag ${editionBody.mil.enabled ? "on" : "off"} · ${editionBody.mil.workflows}`);
+    if (purposeBody.status === "fulfilled") setPurposes(purposeBody.value.purposes ?? []);
+    if (subjectBody.status === "fulfilled") setSubjects(subjectBody.value.subjects ?? []);
+    if (auditBody.status === "fulfilled") {
+      setEntries(auditBody.value.entries ?? []);
+      setOlderThan(auditBody.value.nextBefore ?? null);
+    }
+    if (seamBody.status === "fulfilled") setSeams(seamBody.value.seams ?? []);
+    if (editionBody.status === "fulfilled" && editionBody.value.mil) {
+      const mil = editionBody.value.mil;
+      setMilEnabled(mil.enabled);
+      setEdition(`${mil.product} flag ${mil.enabled ? "on" : "off"} · ${mil.workflows}`);
+    }
+    const failed = [purposeBody, subjectBody, auditBody, seamBody, editionBody].find(
+      (result): result is PromiseRejectedResult => result.status === "rejected",
+    );
     // Pending reviews per purpose, so retiring a purpose can say what it leaves stranded.
     try {
       const pending = await api<{ reviews: Array<{ purposeCode: string }> }>("/v1/reviews?status=pending");
@@ -182,6 +192,7 @@ export function App() {
     } catch {
       setGeoRouting({ geoRouting: false, processOptIn: false, active: false, identityMatch: false });
     }
+    if (failed) throw failed.reason;
   }
 
   useEffect(() => {

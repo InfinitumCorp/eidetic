@@ -69,6 +69,11 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
       const entries = rows.slice(0, query.limit);
       return { entries, nextBefore: rows.length > query.limit ? (entries.at(-1)?.seq ?? null) : null };
     },
+    async since(recordedAt) {
+      // recorded_at is ISO-8601 UTC text written by the API, so text order is time order.
+      const result = await sql.query("SELECT * FROM audit_entries WHERE recorded_at >= $1 ORDER BY seq ASC", [recordedAt]);
+      return result.rows.map(mapAudit);
+    },
     async checkpoints() {
       const result = await sql.query("SELECT * FROM audit_checkpoints ORDER BY through_seq ASC");
       return result.rows.map(mapCheckpoint);
@@ -132,6 +137,10 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
     subjects: {
       async get(cid) {
         const result = await sql.query("SELECT * FROM subjects WHERE cid = $1", [cid]);
+        return result.rows[0] ? mapSubject(result.rows[0]) : null;
+      },
+      async lock(cid) {
+        const result = await sql.query("SELECT * FROM subjects WHERE cid = $1 FOR UPDATE", [cid]);
         return result.rows[0] ? mapSubject(result.rows[0]) : null;
       },
       async list() {
@@ -266,12 +275,14 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
       async countSince(actorId, since) {
         const result = await sql.query(
           `SELECT count(*) FILTER (WHERE denial_code IS DISTINCT FROM 'RATE_LIMITED')::int AS counted,
-                  count(*) FILTER (WHERE denial_code = 'RATE_LIMITED')::int AS rate_limited
+                  count(*) FILTER (WHERE denial_code = 'RATE_LIMITED')::int AS rate_limited,
+                  (extract(epoch FROM min(created_at) FILTER (WHERE denial_code IS DISTINCT FROM 'RATE_LIMITED')) * 1000)::float8 AS oldest_ms
            FROM searches WHERE actor_id = $1 AND created_at >= $2`,
           [actorId, since],
         );
         const row = result.rows[0] ?? {};
-        return { counted: Number(row.counted ?? 0), rateLimited: Number(row.rate_limited ?? 0) };
+        const oldestCountedAt = row.oldest_ms == null ? null : new Date(Math.floor(Number(row.oldest_ms))).toISOString();
+        return { counted: Number(row.counted ?? 0), rateLimited: Number(row.rate_limited ?? 0), oldestCountedAt };
       },
     },
     candidates: {
@@ -306,6 +317,44 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
           ? await sql.query("SELECT * FROM reviews WHERE status = $1 ORDER BY created_at DESC", [status])
           : await sql.query("SELECT * FROM reviews ORDER BY created_at DESC");
         return result.rows.map(mapReview);
+      },
+      async listQueue(status) {
+        // Review, search, rank-1 candidate, that subject's name and the searcher's name in one read.
+        const result = await sql.query(
+          `SELECT r.*,
+                  s.id AS s_id, s.actor_id AS s_actor_id, s.purpose_code AS s_purpose_code, s.legal_basis AS s_legal_basis,
+                  s.dataset_id AS s_dataset_id, s.edition AS s_edition, s.subject_cid AS s_subject_cid, s.status AS s_status,
+                  s.denial_code AS s_denial_code, s.model_name AS s_model_name, s.model_version AS s_model_version,
+                  s.created_at AS s_created_at,
+                  c.cid AS top_cid, c.confidence AS top_confidence,
+                  sub.display_name AS top_subject_name,
+                  a.display_name AS searched_by_name
+           FROM reviews r
+           JOIN searches s ON s.id = r.search_id
+           LEFT JOIN match_candidates c ON c.search_id = s.id AND c.rank = 1
+           LEFT JOIN subjects sub ON sub.cid = c.cid
+           LEFT JOIN actors a ON a.id = s.actor_id
+           WHERE ($1::text IS NULL OR r.status = $1)
+           ORDER BY r.created_at DESC, s.created_at DESC, r.id DESC`,
+          [status ?? null],
+        );
+        return result.rows.map((row) => {
+          const search: Record<string, unknown> = {};
+          for (const [key, value] of Object.entries(row)) if (key.startsWith("s_")) search[key.slice(2)] = value;
+          return {
+            review: mapReview(row),
+            search: mapSearch(search),
+            top:
+              typeof row.top_cid === "string"
+                ? {
+                    cid: row.top_cid,
+                    confidence: numberValue(row.top_confidence),
+                    subjectName: typeof row.top_subject_name === "string" ? row.top_subject_name : null,
+                  }
+                : null,
+            searchedByName: typeof row.searched_by_name === "string" ? row.searched_by_name : null,
+          };
+        });
       },
       async recordDecision(review) {
         // The status guard makes a second, concurrent decision update nothing: under READ COMMITTED the later

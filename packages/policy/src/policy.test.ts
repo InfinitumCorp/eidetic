@@ -1,7 +1,7 @@
 // © Infinitum Corporation®. All rights reserved.
 
 import { describe, expect, it } from "vitest";
-import type { Actor, PurposeDefinition } from "@eidetic/contracts";
+import { OUT_OF_SCOPE_PATTERN, type Actor, type PurposeDefinition } from "@eidetic/contracts";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import {
@@ -130,5 +130,14 @@ describe("authorizeSearch", () => {
       expect(at).toBeGreaterThan(-1);
       cursor = at + code.length;
     }
+  });
+
+  it("refuses the same out-of-scope words in the Rego bundle as the embedded policy", () => {
+    const rego = readFileSync(path.resolve(process.cwd(), "deploy/opa/eidetic.rego"), "utf8");
+    const list = /out_of_scope := \[([^\]]*)\]/.exec(rego)?.[1] ?? "";
+    const needles = [...list.matchAll(/"([^"]+)"/g)].map((match) => match[1]);
+    expect(needles.join("|")).toBe(OUT_OF_SCOPE_PATTERN.source);
+    expect(OUT_OF_SCOPE_PATTERN.flags).toContain("i");
+    expect(rego).toMatch(/contains\(lower\(field\), needle\)/);
   });
 });

@@ -40,6 +40,19 @@ async function desk() {
   return { service: runtime.service, admin, operator, search };
 }
 
+describe("withdrawing all consent", () => {
+  it("records one withdrawal; a repeat is refused and writes nothing", async () => {
+    const { service, admin } = await desk();
+    const first = await service.withdraw(admin, AVERY);
+    expect(first.status).toBe("withdrawn");
+    expect(first.template.present).toBe(false);
+    const before = (await service.listAudit()).length;
+    await expect(service.withdraw(admin, AVERY)).rejects.toMatchObject({ code: "CONSENT_WITHDRAWN", httpStatus: 409 });
+    expect((await service.listAudit()).length).toBe(before);
+    expect((await service.listAudit()).filter((entry) => entry.action === "withdraw")).toHaveLength(1);
+  });
+});
+
 describe("withdrawing consent for one purpose", () => {
   it("stops that purpose and keeps the others and the template", async () => {
     const { service, admin, search } = await desk();

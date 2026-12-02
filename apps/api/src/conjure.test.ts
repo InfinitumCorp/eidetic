@@ -14,8 +14,11 @@ const fakeConjure = (async (_url: string, init: RequestInit) => {
   return new Response(JSON.stringify({ ...p, status: "done", round: 2, report: { outcome: "Clears.", probability: 0.64, confidence: "medium", forecast: "", drivers: [], signals: [], assumptions: [] } }));
 }) as unknown as typeof fetch;
 
+let lastRuntime: ReturnType<typeof createMemoryRuntime>;
+
 async function testApp(milEnabled = false) {
   const runtime = createMemoryRuntime();
+  lastRuntime = runtime;
   await seedReferenceData(runtime.repos, { demoMode: true });
   const conjure = createConjureRoutes({ conjure: createConjure({ url: "https://conjure.test", key: "cjp_eidetic_x", fetch: fakeConjure }), secret: "cjp_eidetic_x", prefix: "/v1/conjure", source: "eidetic" });
   return createApp({
@@ -53,9 +56,33 @@ describe("@conjure", () => {
     expect(live.text).toMatch(/64% likely that the backlog clears/);
   });
 
+  it("audits who sent text to @conjure, without the text", async () => {
+    const app = await testApp();
+    const H = { authorization: `Bearer ${TOKEN}`, "content-type": "application/json" };
+    await app.request("/v1/conjure", { method: "POST", headers: H, body: JSON.stringify({ text: "@conjure will Avery Quinn pass review?" }) });
+    const calls = (await lastRuntime.service.listAudit()).filter((entry) => entry.action === "assistant_call");
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({ actorId: "actor-operator", attestation: { code: "@conjure", matchRan: false } });
+    expect(JSON.stringify(calls[0])).not.toContain("Avery");
+    expect((await lastRuntime.service.verifyAudit()).ok).toBe(true);
+  });
+
   it("is off on MIL deployments", async () => {
     const app = await testApp(true);
     const res = await app.request("/v1/conjure", { method: "POST", headers: { authorization: `Bearer ${TOKEN}`, "content-type": "application/json" }, body: JSON.stringify({ text: "@conjure q?" }) });
     expect(res.status).toBe(403);
+  });
+});
+
+describe("@conjure calls are bounded", () => {
+  it("gives up on a Conjure that never answers, and refuses an oversized answer", async () => {
+    const hanging = ((_url: string, init: RequestInit) =>
+      new Promise((_resolve, reject) => init.signal?.addEventListener("abort", () => reject(init.signal?.reason)))) as unknown as typeof fetch;
+    const slow = createConjure({ url: "https://conjure.test", key: "cjp_eidetic_x", fetch: hanging, requestTimeoutMs: 50 });
+    await expect(slow.get("pr_1")).rejects.toMatchObject({ name: "ConjureApiError", status: 504 });
+
+    const huge = (async () => new Response("x".repeat(1_000_001))) as unknown as typeof fetch;
+    const big = createConjure({ url: "https://conjure.test", key: "cjp_eidetic_x", fetch: huge });
+    await expect(big.get("pr_1")).rejects.toMatchObject({ name: "ConjureApiError", status: 502 });
   });
 });

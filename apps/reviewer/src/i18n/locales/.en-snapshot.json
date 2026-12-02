@@ -1,6 +1,4 @@
 {
-  "{0} Audit hash {1}.": "{0} Audit hash {1}.",
-  "{0} No new match was run.": "{0} No new match was run.",
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.",
   "ÆTHER{0}": "ÆTHER{0}",
   "Base": "Base",
@@ -54,7 +52,6 @@
   "Waiting for a person": "Waiting for a person",
   "Why are you confirming, rejecting, or leaving this inconclusive?": "Why are you confirming, rejecting, or leaving this inconclusive?",
   "{0} (local dev)": "{0} (local dev)",
-  "{0} {1} candidate(s) are waiting for a reviewer.": "{0} {1} candidate(s) are waiting for a reviewer.",
   "Avery Quinn (synthetic)": "Avery Quinn (synthetic)",
   "Casey Morgan (synthetic)": "Casey Morgan (synthetic)",
   "Choose a probe image first.": "Choose a probe image first.",
@@ -286,5 +283,22 @@
   "Waiting under a minute": "Waiting under a minute",
   "Waiting {0} min": "Waiting {0} min",
   "Waiting {0} h": "Waiting {0} h",
-  "Waiting {0} d": "Waiting {0} d"
+  "Waiting {0} d": "Waiting {0} d",
+  "A renewal has to run past the current expiry.": "A renewal has to run past the current expiry.",
+  "Audit log exported as a signed document. This attestation has no biometric payload.": "Audit log exported as a signed document. This attestation has no biometric payload.",
+  "Consent renewed until {0}. Same datasets and legal basis. This attestation has no biometric payload.": "Consent renewed until {0}. Same datasets and legal basis. This attestation has no biometric payload.",
+  "Consent renewed with no expiry. Same datasets and legal basis. This attestation has no biometric payload.": "Consent renewed with no expiry. Same datasets and legal basis. This attestation has no biometric payload.",
+  "Only an admin can record a consent renewal.": "Only an admin can record a consent renewal.",
+  "Purpose {0} no longer allows legal basis {1}.": "Purpose {0} no longer allows legal basis {1}.",
+  "Purpose {0} no longer covers every dataset in this consent.": "Purpose {0} no longer covers every dataset in this consent.",
+  "Search failed in the matcher. No result was produced. Try again later.": "Search failed in the matcher. No result was produced. Try again later.",
+  "Subject record updated and a new template sealed under existing consent. No new consent receipt.": "Subject record updated and a new template sealed under existing consent. No new consent receipt.",
+  "Subject record updated under existing consent. No new consent receipt.": "Subject record updated under existing consent. No new consent receipt.",
+  "The new expiry is not a valid date.": "The new expiry is not a valid date.",
+  "This consent does not expire, so there is nothing to renew.": "This consent does not expire, so there is nothing to renew.",
+  "This subject withdrew all consent. Record a new enrollment instead.": "This subject withdrew all consent. Record a new enrollment instead.",
+  "This subject's consent changed while enrolling. Nothing was recorded. Try again.": "This subject's consent changed while enrolling. Nothing was recorded. Try again.",
+  "This subject's template was purged. Record a new enrollment instead.": "This subject's template was purged. Record a new enrollment instead.",
+  "Usage figures are for admins and auditors.": "Usage figures are for admins and auditors.",
+  "Text was sent to {0}. The text itself is not kept in this log.": "Text was sent to {0}. The text itself is not kept in this log."
 }

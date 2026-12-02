@@ -65,3 +65,16 @@ describe("one human decision per review", () => {
     expect(entries.at(-1)?.action).toBe("audit_export");
   });
 });
+
+describe("review notes", () => {
+  it("are shown as written to reviewers and redacted for the operator who ran the search", async () => {
+    const { service, admin, operator, reviewer } = await desk();
+    const { reviewId } = await seedSyntheticQueue(service, { admin, operator });
+    await service.decide({ actor: reviewer, reviewId, decision: "reject", notes: "Called the badge office at avery@example.com, no match." });
+    expect((await service.getReview(reviewId, "reviewer")).notes).toContain("avery@example.com");
+    expect((await service.getReview(reviewId, "auditor")).notes).toContain("avery@example.com");
+    const seen = (await service.getReview(reviewId, "operator")).notes;
+    expect(seen).not.toContain("avery@example.com");
+    expect(seen).toContain("[redacted-email]");
+  });
+});

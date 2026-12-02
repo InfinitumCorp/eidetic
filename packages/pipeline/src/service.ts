@@ -2,7 +2,7 @@
 
 import type { MerkleCheckpoint, TrillianCheckpointPort } from "@eidetic/audit";
 import { evaluateFairness, evaluateFixtureFairness, type EvaluationCase, type FairnessReport } from "@eidetic/bias";
-import { buildConsentReceipt, type FidesConsentPort } from "@eidetic/consent";
+import { buildConsentReceipt, type ConsentReceiptCredential, type FidesConsentPort } from "@eidetic/consent";
 import {
   CID_PATTERN,
   CODE_PATTERN,
@@ -16,6 +16,7 @@ import {
   consentIsLive,
   type Actor,
   type AuditAttestation,
+  type ConsentGrant,
   type DenialCode,
   type Edition,
   type EvidenceItem,
@@ -179,8 +180,41 @@ interface ServiceDeps {
   searchLimitPerHour?: number;
 }
 
+export interface SearchInput {
+  actor: Actor;
+  purposeCode: string;
+  legalBasis: LegalBasis;
+  datasetId: string;
+  edition: Edition;
+  image: Uint8Array;
+  subjectCid?: string;
+  recordHints?: Record<string, string>;
+  routing?: { ip?: string; domain?: string };
+}
+
 export class EideticService {
+  /** The tail of each account's search queue, while a search limit is set. See search(). */
+  private readonly searchQueues = new Map<string, Promise<unknown>>();
+  /** The tail of each subject's queue of consent changes (enroll, withdraw, renew). See bySubject(). */
+  private readonly subjectQueues = new Map<string, Promise<unknown>>();
+
   constructor(private readonly deps: ServiceDeps) {}
+
+  /**
+   * Run consent changes for one subject one after another inside this process, so a withdrawal and an enrollment
+   * (or two withdrawals) cannot both act on the same stale read. Across API instances the transaction's
+   * subjects.lock() does the same job.
+   */
+  private bySubject<T>(cid: string, fn: () => Promise<T>): Promise<T> {
+    const previous = this.subjectQueues.get(cid) ?? Promise.resolve();
+    const run = previous.then(fn, fn);
+    const tail = run.catch(() => undefined);
+    this.subjectQueues.set(cid, tail);
+    void tail.then(() => {
+      if (this.subjectQueues.get(cid) === tail) this.subjectQueues.delete(cid);
+    });
+    return run;
+  }
 
   async enroll(input: {
     actor: Actor;
@@ -201,6 +235,15 @@ export class EideticService {
     if (!CID_PATTERN.test(cid)) {
       throw new EideticError("VALIDATION", "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.", 422, false);
     }
+    return this.bySubject(cid, () => this.enrollSubject(input, cid, displayName, attributes));
+  }
+
+  private async enrollSubject(
+    input: Parameters<EideticService["enroll"]>[0],
+    cid: string,
+    displayName: string,
+    attributes: Record<string, string>,
+  ): ReturnType<EideticService["enroll"]> {
     for (const requested of input.purposes) {
       const purpose = await this.requirePurpose(requested.purposeCode);
       if (!purpose.legalBases.includes(input.legalBasis)) {
@@ -228,6 +271,7 @@ export class EideticService {
     const existingTemplate = existing ? await this.deps.repos.templates.activeForCid(cid) : null;
     const needTemplate = !existing || existing.status === "withdrawn" || !existingTemplate;
     let created: { templateRef: string; quality: number } | null = null;
+    const pushed: ConsentReceiptCredential[] = [];
     try {
       if (needTemplate) created = await this.deps.matcher.enroll(input.image);
       const now = enrolledAt.toISOString();
@@ -254,9 +298,21 @@ export class EideticService {
         });
         return { requested, hash: receipt.proof.payloadHash, receipt };
       });
-      for (const item of receipts) await this.deps.fides.pushPreference(item.receipt);
+      // Fides hears of a grant before it is stored, so a Fides refusal stops the enrollment. If the store then
+      // fails, the grants Fides already took are withdrawn there again (see the catch below).
+      for (const item of receipts) {
+        await this.deps.fides.pushPreference(item.receipt);
+        pushed.push(item.receipt);
+      }
 
       const checkpoint = await this.deps.transaction(async (tx) => {
+        // Re-read under the subject's lock. If a withdrawal or another enrollment landed since the reads above,
+        // refuse rather than write over it: a withdrawal must never be silently undone.
+        const locked = await tx.subjects.lock(cid);
+        const lockedTemplate = locked ? await tx.templates.activeForCid(cid) : null;
+        if ((locked?.status ?? null) !== (existing?.status ?? null) || (lockedTemplate?.id ?? null) !== (existingTemplate?.id ?? null)) {
+          throw new EideticError("CONSENT_WITHDRAWN", "This subject's consent changed while enrolling. Nothing was recorded. Try again.", 409, false);
+        }
         const subject = {
           cid,
           displayName,
@@ -312,6 +368,33 @@ export class EideticService {
           });
           last = recorded.checkpoint;
         }
+        // No new consent, but the record changed (name, attributes, a new template, or a withdrawn subject made
+        // active again): that is still a change to a person's data, so it is audited.
+        const changed =
+          created !== null ||
+          !existing ||
+          existing.status !== "active" ||
+          existing.displayName !== displayName ||
+          JSON.stringify(existing.recordAttributes ?? {}) !== JSON.stringify(attributes ?? {});
+        if (receipts.length === 0 && changed) {
+          const recorded = await tx.audit.record({
+            actorId: input.actor.id,
+            action: "enroll",
+            recordedAt: now,
+            attestation: {
+              outcome: "recorded",
+              matchRan: false,
+              subjectCid: cid,
+              legalBasis: input.legalBasis,
+              sealedStorePurged: false,
+              ...(created ? { model: `${this.deps.matcher.model.name}@${this.deps.matcher.model.version}` } : {}),
+              message: created
+                ? "Subject record updated and a new template sealed under existing consent. No new consent receipt."
+                : "Subject record updated under existing consent. No new consent receipt.",
+            },
+          });
+          last = recorded.checkpoint;
+        }
         return last;
       });
       if (checkpoint) await this.submit(checkpoint);
@@ -326,19 +409,57 @@ export class EideticService {
       };
     } catch (error) {
       if (created) await this.deps.matcher.purge(created.templateRef);
+      await this.tellFidesWithdrawn(
+        pushed.map((receipt) => ({ cid, ...receipt.credentialSubject })),
+        this.deps.now().toISOString(),
+      );
       throw error;
+    }
+  }
+
+  /**
+   * Tell Fides that grants were withdrawn. The local consent ledger is authoritative and a withdrawal always
+   * stands, so a Fides failure is logged (without the subject) and does not undo it.
+   */
+  private async tellFidesWithdrawn(
+    grants: Array<{ cid: string; purposeCode: string; datasetIds: string[]; legalBasis: LegalBasis }>,
+    at: string,
+  ): Promise<void> {
+    for (const grant of grants) {
+      try {
+        await this.deps.fides.pushPreference(
+          buildConsentReceipt({ cid: grant.cid, purposeCode: grant.purposeCode, datasetIds: grant.datasetIds, legalBasis: grant.legalBasis, status: "withdrawn", at }),
+        );
+      } catch (error) {
+        console.error(JSON.stringify({ level: "warn", msg: "fides withdrawal not delivered", purposeCode: grant.purposeCode, error: error instanceof Error ? error.name : "unknown" }));
+      }
     }
   }
 
   async withdraw(actor: Actor, cid: string): Promise<SubjectView> {
     this.requireRole(actor, "admin", "Only an admin can record a consent withdrawal.");
-    const subject = await this.deps.repos.subjects.get(cid);
-    if (!subject) throw new EideticError("NOT_FOUND", "No enrolled subject uses that CID.", 404, false);
-    const active = await this.deps.repos.templates.activeForCid(cid);
-    if (active) await this.deps.matcher.purge(active.storeKey);
+    return this.bySubject(cid, () => this.withdrawSubject(actor, cid));
+  }
+
+  private async withdrawSubject(actor: Actor, cid: string): Promise<SubjectView> {
     const now = this.deps.now().toISOString();
+    let withdrawn: ConsentGrant[] = [];
+    // Read and decide under the subject's lock, so a second withdrawal (a double click, a retry, another instance)
+    // waits for the first and then sees it.
     const checkpoint = await this.deps.transaction(async (tx) => {
+      const subject = await tx.subjects.lock(cid);
+      if (!subject) throw new EideticError("NOT_FOUND", "No enrolled subject uses that CID.", 404, false);
+      const active = await tx.templates.activeForCid(cid);
+      // A repeat records nothing new. A withdrawn subject that somehow still has a live template is not a repeat:
+      // that template is purged and audited below.
+      if (subject.status === "withdrawn" && !active) {
+        throw new EideticError("CONSENT_WITHDRAWN", "This subject already withdrew all consent.", 409, false);
+      }
+      // Purged before the commit: if the commit then fails, the template is gone and the row still points at it,
+      // which fails closed (no match can use it).
+      if (active) await this.deps.matcher.purge(active.storeKey);
       await tx.subjects.update({ ...subject, status: "withdrawn", withdrawnAt: subject.withdrawnAt ?? now });
+      withdrawn = (await tx.consents.listForSubject(cid)).filter((consent) => consent.status === "granted");
       await tx.consents.withdrawAll(cid, now);
       await tx.templates.markPurged(cid, now);
       const recorded = await tx.audit.record({
@@ -356,6 +477,7 @@ export class EideticService {
       return recorded.checkpoint;
     });
     await this.submit(checkpoint);
+    await this.tellFidesWithdrawn(withdrawn, now);
     return this.subjectView(cid);
   }
 
@@ -366,21 +488,28 @@ export class EideticService {
    */
   async withdrawPurpose(actor: Actor, cid: string, purposeCode: string): Promise<SubjectView> {
     this.requireRole(actor, "admin", "Only an admin can record a consent withdrawal.");
-    const subject = await this.deps.repos.subjects.get(cid);
-    if (!subject) throw new EideticError("NOT_FOUND", "No enrolled subject uses that CID.", 404, false);
-    if (subject.status !== "active") {
-      throw new EideticError("CONSENT_WITHDRAWN", "This subject already withdrew all consent.", 409, false);
-    }
-    const consents = await this.deps.repos.consents.listForSubject(cid);
-    if (!consents.some((consent) => consent.purposeCode === purposeCode && consent.status === "granted")) {
-      throw new EideticError("NOT_FOUND", "This subject has no granted consent for that purpose.", 404, false);
-    }
-    const remaining = consents.filter((consent) => consent.purposeCode !== purposeCode && consent.status === "granted");
-    const last = remaining.length === 0;
-    const template = last ? await this.deps.repos.templates.activeForCid(cid) : null;
-    if (template) await this.deps.matcher.purge(template.storeKey);
+    return this.bySubject(cid, () => this.withdrawOnePurpose(actor, cid, purposeCode));
+  }
+
+  private async withdrawOnePurpose(actor: Actor, cid: string, purposeCode: string): Promise<SubjectView> {
     const now = this.deps.now().toISOString();
+    let withdrawn: ConsentGrant[] = [];
     const checkpoint = await this.deps.transaction(async (tx) => {
+      const subject = await tx.subjects.lock(cid);
+      if (!subject) throw new EideticError("NOT_FOUND", "No enrolled subject uses that CID.", 404, false);
+      if (subject.status !== "active") {
+        throw new EideticError("CONSENT_WITHDRAWN", "This subject already withdrew all consent.", 409, false);
+      }
+      const consents = await tx.consents.listForSubject(cid);
+      if (!consents.some((consent) => consent.purposeCode === purposeCode && consent.status === "granted")) {
+        throw new EideticError("NOT_FOUND", "This subject has no granted consent for that purpose.", 404, false);
+      }
+      // Only live grants keep the template. A grant that has expired covers nothing, so withdrawing the last live
+      // purpose is a full withdrawal even when expired grants are still on file.
+      const last = !consents.some((consent) => consent.purposeCode !== purposeCode && consentIsLive(consent, now));
+      const template = last ? await tx.templates.activeForCid(cid) : null;
+      if (template) await this.deps.matcher.purge(template.storeKey);
+      withdrawn = consents.filter((consent) => consent.purposeCode === purposeCode && consent.status === "granted");
       await tx.consents.withdrawPurpose(cid, purposeCode, now);
       if (last) {
         await tx.subjects.update({ ...subject, status: "withdrawn", withdrawnAt: subject.withdrawnAt ?? now });
@@ -404,6 +533,7 @@ export class EideticService {
       return recorded.checkpoint;
     });
     await this.submit(checkpoint);
+    await this.tellFidesWithdrawn(withdrawn, now);
     return this.subjectView(cid);
   }
 
@@ -414,6 +544,10 @@ export class EideticService {
    */
   async renewConsent(actor: Actor, cid: string, purposeCode: string, expiresAt: string | null): Promise<SubjectView> {
     this.requireRole(actor, "admin", "Only an admin can record a consent renewal.");
+    return this.bySubject(cid, () => this.renewOneConsent(actor, cid, purposeCode, expiresAt));
+  }
+
+  private async renewOneConsent(actor: Actor, cid: string, purposeCode: string, expiresAt: string | null): Promise<SubjectView> {
     const subject = await this.deps.repos.subjects.get(cid);
     if (!subject) throw new EideticError("NOT_FOUND", "No enrolled subject uses that CID.", 404, false);
     if (subject.status !== "active") {
@@ -458,7 +592,7 @@ export class EideticService {
       expiresAt: until,
     });
     await this.deps.fides.pushPreference(receipt);
-    const checkpoint = await this.deps.transaction(async (tx) => {
+    const stored = this.deps.transaction(async (tx) => {
       await tx.consents.insert({
         id: this.deps.ids.id("con"),
         cid,
@@ -488,6 +622,13 @@ export class EideticService {
         },
       });
       return recorded.checkpoint;
+    });
+    // Fides took the renewal before it was stored. If storing fails, the grant still in force is the earlier one:
+    // send that one again so Fides matches the local ledger. Best effort; the local ledger is authoritative.
+    const checkpoint = await stored.catch(async (error: unknown) => {
+      const previous = buildConsentReceipt({ cid, purposeCode, datasetIds: current.datasetIds, legalBasis: current.legalBasis, status: "granted", at: current.grantedAt, expiresAt: current.expiresAt });
+      await this.deps.fides.pushPreference(previous).catch(() => undefined);
+      throw error;
     });
     await this.submit(checkpoint);
     return this.subjectView(cid);
@@ -640,17 +781,26 @@ export class EideticService {
     return purpose;
   }
 
-  async search(input: {
-    actor: Actor;
-    purposeCode: string;
-    legalBasis: LegalBasis;
-    datasetId: string;
-    edition: Edition;
-    image: Uint8Array;
-    subjectCid?: string;
-    recordHints?: Record<string, string>;
-    routing?: { ip?: string; domain?: string };
-  }): Promise<SearchResult> {
+  async search(input: SearchInput): Promise<SearchResult> {
+    if ((this.deps.searchLimitPerHour ?? 0) <= 0) return this.runSearch(input);
+    // The limit is counted from stored searches, so searches one account starts at the same moment would all pass
+    // the count before any of them is stored. One account's searches run one at a time; other accounts are not held
+    // up. This holds per API process: with N instances an account can go at most N-1 searches over.
+    const key = input.actor.id;
+    const previous = this.searchQueues.get(key) ?? Promise.resolve();
+    const run = previous.then(
+      () => this.runSearch(input),
+      () => this.runSearch(input),
+    );
+    const tail = run.catch(() => undefined);
+    this.searchQueues.set(key, tail);
+    void tail.then(() => {
+      if (this.searchQueues.get(key) === tail) this.searchQueues.delete(key);
+    });
+    return run;
+  }
+
+  private async runSearch(input: SearchInput): Promise<SearchResult> {
     const hints = assertRecordAttributes(input.recordHints);
     await this.enforceSearchLimit(input);
     if (!input.purposeCode.trim()) {
@@ -702,16 +852,29 @@ export class EideticService {
       await this.recordDenial(input, "CAPTURE_REJECTED", message);
       throw new EideticError("CAPTURE_REJECTED", message, 422, false);
     }
-    const report = await this.deps.matcher.match({
-      probe: input.image,
-      gallery: gallerySubjects.map((subject) => ({
-        cid: subject.cid,
-        templateRef: byCid.get(subject.cid)!.storeKey,
-        recordAttributes: subject.recordAttributes,
-      })),
-      topK: 3,
-      recordHints: hints,
-    });
+    let report: Awaited<ReturnType<MatcherAdapter["match"]>>;
+    try {
+      report = await this.deps.matcher.match({
+        probe: input.image,
+        gallery: gallerySubjects.map((subject) => ({
+          cid: subject.cid,
+          templateRef: byCid.get(subject.cid)!.storeKey,
+          recordAttributes: subject.recordAttributes,
+        })),
+        topK: 3,
+        recordHints: hints,
+      });
+    } catch (error) {
+      // The matcher can fail after policy allowed the search (no face found, a sidecar down). That attempt is still
+      // audited and still counts towards the hourly limit, so failing calls are neither invisible nor unlimited.
+      const known = error instanceof EideticError;
+      const code: DenialCode = known ? (error as EideticError).code : "MATCHER_UNAVAILABLE";
+      // A known refusal keeps its own message, so the desks translate it as they already do.
+      const message = known ? clipMessage((error as EideticError).message) : "Search failed in the matcher. No result was produced. Try again later.";
+      await this.recordDenial(input, code, message);
+      if (known) throw error;
+      throw new EideticError("MATCHER_UNAVAILABLE", message, 502, false);
+    }
     const names = new Map(gallerySubjects.map((subject) => [subject.cid, subject.displayName]));
     const now = this.deps.now().toISOString();
     const searchId = this.deps.ids.id("sch");
@@ -942,21 +1105,43 @@ export class EideticService {
   }
 
   async listReviews(status?: "pending" | "decided"): Promise<ReviewSummary[]> {
-    const reviews = await this.deps.repos.reviews.list(status);
-    const summaries: ReviewSummary[] = [];
-    for (const review of reviews) {
-      const detail = await this.reviewSummary(review.id);
-      if (detail) summaries.push(detail);
-    }
-    return summaries.sort((left, right) => (left.createdAt < right.createdAt ? 1 : -1));
+    const rows = await this.deps.repos.reviews.listQueue(status);
+    return rows
+      .map(({ review, search, top, searchedByName }) => ({
+        reviewId: review.id,
+        status: review.status,
+        decision: review.decision,
+        finalDecision: review.status === "decided" ? review.decision : null,
+        searchId: search.id,
+        purposeCode: search.purposeCode,
+        datasetId: search.datasetId,
+        legalBasis: search.legalBasis,
+        edition: search.edition,
+        createdAt: review.createdAt,
+        topConfidence: top?.confidence ?? null,
+        topCid: top?.cid ?? null,
+        subjectName: top?.subjectName ?? null,
+        searchedBy: { id: search.actorId, displayName: searchedByName ?? search.actorId },
+      }))
+      // Stable for equal timestamps: the store's own order (newest insert first) decides ties.
+      .sort((left, right) => (left.createdAt < right.createdAt ? 1 : left.createdAt > right.createdAt ? -1 : 0));
   }
 
-  async getReview(reviewId: string): Promise<ReviewDetail> {
+  /**
+   * One review with its candidates. A reviewer's notes are stored as written; anyone who is not a reviewer, admin or
+   * auditor (an operator reading the outcome of their own search) gets them through the same redactor as the audit log.
+   */
+  async getReview(reviewId: string, viewer?: Role): Promise<ReviewDetail> {
     const summary = await this.reviewSummary(reviewId);
     if (!summary) throw new EideticError("NOT_FOUND", "That review is not on the desk.", 404, false);
     const review = await this.deps.repos.reviews.get(reviewId);
     const candidates = await this.candidateViews(summary.searchId);
-    return { ...summary, notes: review?.notes ?? null, selectedCid: review?.selectedCid ?? null, candidates };
+    let notes = review?.notes ?? null;
+    if (notes !== null && viewer === "operator") {
+      const redacted = this.deps.redactor.redact(notes);
+      notes = redacted.length > 0 ? redacted : "[redacted]";
+    }
+    return { ...summary, notes, selectedCid: review?.selectedCid ?? null, candidates };
   }
 
   /**
@@ -989,6 +1174,29 @@ export class EideticService {
   }
 
   /**
+   * Record that text was handed to an outside assistant (@scalvs, @search, @conjure). Only who sent it and where:
+   * the text itself is not kept, so the log cannot become a copy of what was sent.
+   */
+  async recordAssistantCall(actor: Actor, assistant: "@scalvs" | "@search" | "@conjure"): Promise<void> {
+    const now = this.deps.now().toISOString();
+    const checkpoint = await this.deps.transaction(async (tx) => {
+      const recorded = await tx.audit.record({
+        actorId: actor.id,
+        action: "assistant_call",
+        recordedAt: now,
+        attestation: {
+          outcome: "recorded",
+          matchRan: false,
+          code: assistant,
+          message: `Text was sent to ${assistant}. The text itself is not kept in this log.`,
+        },
+      });
+      return recorded.checkpoint;
+    });
+    await this.submit(checkpoint);
+  }
+
+  /**
    * How the desk was used over the last `hours`: searches that ran or were refused (by purpose and by refusal
    * code), review decisions, and the open review queue. Read from the audit log, so it counts what was recorded.
    */
@@ -998,7 +1206,8 @@ export class EideticService {
     }
     const window = Math.min(Math.max(Math.trunc(hours), 1), 24 * 90);
     const since = new Date(this.deps.now().getTime() - window * 60 * 60 * 1000).toISOString();
-    const entries = (await this.deps.repos.audit.list()).filter((entry) => entry.recordedAt >= since);
+    // Only the window is read, so the figures cost the same on day one and in year three.
+    const entries = await this.deps.repos.audit.since(since);
     const purposes = new Map<string, { ran: number; refused: number }>();
     const codes = new Map<string, number>();
     const searches = { total: 0, ran: 0, refused: 0 };
@@ -1206,11 +1415,6 @@ export class EideticService {
   }
 
   /**
-   * A per-actor ceiling on searches in a rolling hour, so one account cannot sweep the gallery.
-   * Counted from the searches table, so it holds across restarts and API instances.
-   * Only the first refusal in a window is audited, so a flood of refused calls cannot flood the log.
-   */
-  /**
    * How many searches this account has left in the rolling hour. `limit` is null when no limit is set.
    * Refused attempts count too, the same way the limit counts them.
    */
@@ -1222,6 +1426,12 @@ export class EideticService {
     return { limit, used: recent.counted, remaining: Math.max(0, limit - recent.counted), windowMinutes: 60 };
   }
 
+  /**
+   * A per-actor ceiling on searches in a rolling hour, so one account cannot sweep the gallery.
+   * Counted from the searches table, so it holds across restarts and API instances.
+   * Only the first refusal in a window is audited, so a flood of refused calls cannot flood the log.
+   * The refusal says when the oldest counted search leaves the window (Retry-After on the HTTP reply).
+   */
   private async enforceSearchLimit(input: {
     actor: Actor;
     purposeCode: string;
@@ -1237,7 +1447,12 @@ export class EideticService {
     if (recent.counted < limit) return;
     const message = `Search refused. This account reached ${limit} searches in the last hour. The match did not run. Try again later.`;
     if (recent.rateLimited === 0) await this.recordDenial(input, "RATE_LIMITED", message);
-    throw new EideticError("RATE_LIMITED", message, 429, false);
+    const error = new EideticError("RATE_LIMITED", message, 429, false);
+    // The window includes its start, so the oldest search stops counting just after it is a full hour old:
+    // the first whole second after that. At least 1, at most the window plus a second, so clock skew still gives a sane wait.
+    const freesAt = recent.oldestCountedAt ? Date.parse(recent.oldestCountedAt) + 60 * 60 * 1000 : NaN;
+    error.retryAfterSeconds = Number.isFinite(freesAt) ? Math.min(3601, Math.max(1, Math.floor((freesAt - this.deps.now().getTime()) / 1000) + 1)) : 3601;
+    throw error;
   }
 
   private async recordDenial(

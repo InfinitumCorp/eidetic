@@ -34,7 +34,8 @@ export type AuditAction =
   | "subject_access"
   | "consent_lapsed"
   | "consent_renewed"
-  | "audit_export";
+  | "audit_export"
+  | "assistant_call";
 
 export interface AuditEntry {
   seq: number;
@@ -90,6 +91,8 @@ export interface AuditRepository {
   list(): Promise<AuditEntry[]>;
   /** Optional: a store that can page in place. Without it the log pages over list(). */
   page?(query: AuditPageQuery): Promise<AuditPage>;
+  /** Optional: entries recorded at or after an ISO time, oldest first. Without it the log filters list(). */
+  since?(recordedAt: string): Promise<AuditEntry[]>;
   checkpoints(): Promise<MerkleCheckpoint[]>;
   sealBlank(throughSeq: number, signature: string): Promise<void>;
 }
@@ -218,6 +221,9 @@ export function verifyChain(entries: AuditEntry[], checkpoints: MerkleCheckpoint
   });
   const tip = order.at(-1)?.checkpoint;
   const headEntry = bySeq.at(-1);
+  // Entry hashes carry no key, so anyone who can write the log can rewrite it and recompute the chain. Only a
+  // signed checkpoint over the head pins it: a log with entries and no checkpoint proves nothing and fails.
+  if (headEntry && !tip) errors.push("no signed checkpoint covers the log head");
   if (headEntry && tip && tip.throughSeq !== headEntry.seq) errors.push("tip checkpoint does not cover the log head");
   return {
     ok: errors.length === 0,
@@ -349,5 +355,11 @@ export class AuditLog {
   async page(query: AuditPageQuery): Promise<AuditPage> {
     if (this.repository.page) return this.repository.page(query);
     return pageEntries(await this.repository.list(), query);
+  }
+
+  /** Entries recorded at or after `recordedAt` (an ISO time), oldest first. */
+  async since(recordedAt: string): Promise<AuditEntry[]> {
+    if (this.repository.since) return this.repository.since(recordedAt);
+    return (await this.repository.list()).filter((entry) => entry.recordedAt >= recordedAt);
   }
 }

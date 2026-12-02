@@ -69,21 +69,35 @@ const sleep = (ms, signal) => new Promise((resolve, reject) => {
 });
 
 /**
- * @param {{ url: string, key: string, fetch?: typeof fetch, timeoutMs?: number, pollMs?: number }} options
+ * @param {{ url: string, key: string, fetch?: typeof fetch, timeoutMs?: number, pollMs?: number, requestTimeoutMs?: number }} options
+ *   timeoutMs bounds a whole wait for a forecast; requestTimeoutMs bounds each HTTP call to Conjure.
  */
-export function createConjure({ url, key, fetch: fetchImpl = globalThis.fetch, timeoutMs = 300_000, pollMs = 1500 } = {}) {
+/** The largest Conjure response read (characters). Forecasts are a few KB. */
+const MAX_RESPONSE_CHARS = 1_000_000;
+
+export function createConjure({ url, key, fetch: fetchImpl = globalThis.fetch, timeoutMs = 300_000, pollMs = 1500, requestTimeoutMs = 20_000 } = {}) {
   if (!url) throw new Error("createConjure: url is required (CONJURE_URL)");
   if (!key) throw new Error("createConjure: key is required (CONJURE_PRODUCT_KEY)");
   const base = String(url).replace(/\/+$/, "");
 
+  // Each call is bounded in time and size, so a slow or broken Conjure cannot hold API requests (or a graceful
+  // shutdown) open, or fill memory. A timeout or network failure is a ConjureApiError, answered as 502.
   async function call(method, path, body, signal) {
-    const res = await fetchImpl(`${base}${path}`, {
-      method,
-      headers: { authorization: `Bearer ${key}`, accept: "application/json", ...(body ? { "content-type": "application/json" } : {}) },
-      body: body ? JSON.stringify(body) : undefined,
-      signal,
-    });
-    const text = await res.text();
+    const limit = AbortSignal.timeout(requestTimeoutMs);
+    let res, text;
+    try {
+      res = await fetchImpl(`${base}${path}`, {
+        method,
+        headers: { authorization: `Bearer ${key}`, accept: "application/json", ...(body ? { "content-type": "application/json" } : {}) },
+        body: body ? JSON.stringify(body) : undefined,
+        signal: signal ? AbortSignal.any([signal, limit]) : limit,
+      });
+      text = await res.text();
+    } catch (err) {
+      if (signal?.aborted) throw err;
+      throw new ConjureApiError("Conjure did not answer in time.", 504, null);
+    }
+    if (text.length > MAX_RESPONSE_CHARS) throw new ConjureApiError("Conjure sent an answer that is too large.", 502, null);
     let data;
     try { data = text ? JSON.parse(text) : null; } catch { data = { error: text }; }
     if (!res.ok) throw new ConjureApiError(data?.error || `Conjure API ${res.status}`, res.status, data);
