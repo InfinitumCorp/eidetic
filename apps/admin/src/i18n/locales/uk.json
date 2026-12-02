@@ -378,5 +378,6 @@
   "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} має містити 32 випадкові байти в base64. Створіть його командою: openssl rand -base64 32",
   "A template sealing key must be 32 bytes.": "Ключ запечатування шаблонів має мати довжину 32 байти.",
   "Search refused. The subject withdrew consent. The match did not run.": "Пошук відхилено. Суб’єкт відкликав згоду. Зіставлення не виконувалося.",
-  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Пошук відхилено. Згода суб’єкта на цю ціль сплила. Зіставлення не виконувалося."
+  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Пошук відхилено. Згода суб’єкта на цю ціль сплила. Зіставлення не виконувалося.",
+  "Only an admin or an auditor can verify the audit log.": "Перевіряти журнал аудиту може лише адміністратор або аудитор."
 }

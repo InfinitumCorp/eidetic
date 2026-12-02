@@ -304,5 +304,6 @@
   "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "يجب أن يكون {0} مكونًا من 32 بايتًا عشوائيًا بترميز base64. أنشئه باستخدام: openssl rand -base64 32",
   "A template sealing key must be 32 bytes.": "يجب أن يكون مفتاح ختم القوالب بطول 32 بايتًا.",
   "Search refused. The subject withdrew consent. The match did not run.": "رُفض البحث. سحب صاحب البيانات موافقته. لم تُجرَ المطابقة.",
-  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "رُفض البحث. انتهت موافقة صاحب البيانات على هذا الغرض. لم تُجرَ المطابقة."
+  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "رُفض البحث. انتهت موافقة صاحب البيانات على هذا الغرض. لم تُجرَ المطابقة.",
+  "Only an admin or an auditor can verify the audit log.": "لا يمكن التحقق من سجل التدقيق إلا للمسؤول أو المدقق."
 }

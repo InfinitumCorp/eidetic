@@ -379,7 +379,8 @@ export default {
   "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32",
   "A template sealing key must be 32 bytes.": "A template sealing key must be 32 bytes.",
   "Search refused. The subject withdrew consent. The match did not run.": "Search refused. The subject withdrew consent. The match did not run.",
-  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Search refused. The subject's consent for this purpose has expired. The match did not run."
+  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Search refused. The subject's consent for this purpose has expired. The match did not run.",
+  "Only an admin or an auditor can verify the audit log.": "Only an admin or an auditor can verify the audit log."
  },
  "ru": {
   ". Military workflows are not implemented.": ". Военные рабочие процессы не реализованы.",
@@ -761,7 +762,8 @@ export default {
   "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} должен содержать 32 случайных байта в base64. Создайте его командой: openssl rand -base64 32",
   "A template sealing key must be 32 bytes.": "Ключ запечатывания шаблонов должен иметь длину 32 байта.",
   "Search refused. The subject withdrew consent. The match did not run.": "Поиск отклонён. Субъект отозвал согласие. Сопоставление не выполнялось.",
-  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Поиск отклонён. Согласие субъекта на эту цель истекло. Сопоставление не выполнялось."
+  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Поиск отклонён. Согласие субъекта на эту цель истекло. Сопоставление не выполнялось.",
+  "Only an admin or an auditor can verify the audit log.": "Проверять журнал аудита может только администратор или аудитор."
  },
  "uk": {
   ". Military workflows are not implemented.": ". Військові робочі процеси не реалізовано.",
@@ -1143,7 +1145,8 @@ export default {
   "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} має містити 32 випадкові байти в base64. Створіть його командою: openssl rand -base64 32",
   "A template sealing key must be 32 bytes.": "Ключ запечатування шаблонів має мати довжину 32 байти.",
   "Search refused. The subject withdrew consent. The match did not run.": "Пошук відхилено. Суб’єкт відкликав згоду. Зіставлення не виконувалося.",
-  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Пошук відхилено. Згода суб’єкта на цю ціль сплила. Зіставлення не виконувалося."
+  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Пошук відхилено. Згода суб’єкта на цю ціль сплила. Зіставлення не виконувалося.",
+  "Only an admin or an auditor can verify the audit log.": "Перевіряти журнал аудиту може лише адміністратор або аудитор."
  },
  "es": {
   ". Military workflows are not implemented.": ". Los flujos de trabajo militares no están implementados.",
@@ -1525,7 +1528,8 @@ export default {
   "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} debe contener 32 bytes aleatorios en base64. Genérelo con: openssl rand -base64 32",
   "A template sealing key must be 32 bytes.": "Una clave de sellado de plantillas debe tener 32 bytes.",
   "Search refused. The subject withdrew consent. The match did not run.": "Búsqueda rechazada. La persona retiró su consentimiento. No se ejecutó la comparación.",
-  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Búsqueda rechazada. El consentimiento de la persona para este propósito ha caducado. No se ejecutó la comparación."
+  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Búsqueda rechazada. El consentimiento de la persona para este propósito ha caducado. No se ejecutó la comparación.",
+  "Only an admin or an auditor can verify the audit log.": "Solo un administrador o un auditor puede verificar el registro de auditoría."
  },
  "fr": {
   ". Military workflows are not implemented.": ". Les flux de travail militaires ne sont pas implémentés.",
@@ -1907,7 +1911,8 @@ export default {
   "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} doit contenir 32 octets aléatoires en base64. Générez-la avec : openssl rand -base64 32",
   "A template sealing key must be 32 bytes.": "Une clé de scellement des gabarits doit faire 32 octets.",
   "Search refused. The subject withdrew consent. The match did not run.": "Recherche refusée. La personne a retiré son consentement. Le rapprochement n’a pas été exécuté.",
-  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Recherche refusée. Le consentement de la personne pour cette finalité a expiré. Le rapprochement n’a pas été exécuté."
+  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Recherche refusée. Le consentement de la personne pour cette finalité a expiré. Le rapprochement n’a pas été exécuté.",
+  "Only an admin or an auditor can verify the audit log.": "Seul un administrateur ou un auditeur peut vérifier le journal d’audit."
  },
  "de": {
   ". Military workflows are not implemented.": ". Militär-Workflows sind nicht implementiert.",
@@ -2289,7 +2294,8 @@ export default {
   "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} muss aus 32 zufälligen Bytes in Base64 bestehen. Erzeugen Sie ihn mit: openssl rand -base64 32",
   "A template sealing key must be 32 bytes.": "Ein Schlüssel zum Versiegeln von Vorlagen muss 32 Byte lang sein.",
   "Search refused. The subject withdrew consent. The match did not run.": "Suche abgelehnt. Die betroffene Person hat die Einwilligung widerrufen. Der Abgleich wurde nicht ausgeführt.",
-  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Suche abgelehnt. Die Einwilligung der betroffenen Person für diesen Zweck ist abgelaufen. Der Abgleich wurde nicht ausgeführt."
+  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Suche abgelehnt. Die Einwilligung der betroffenen Person für diesen Zweck ist abgelaufen. Der Abgleich wurde nicht ausgeführt.",
+  "Only an admin or an auditor can verify the audit log.": "Nur ein Administrator oder ein Prüfer kann das Audit-Protokoll verifizieren."
  },
  "pt": {
   ". Military workflows are not implemented.": ". Fluxos de trabalho militares não estão implementados.",
@@ -2671,7 +2677,8 @@ export default {
   "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} deve conter 32 bytes aleatórios em base64. Gere-a com: openssl rand -base64 32",
   "A template sealing key must be 32 bytes.": "Uma chave de selagem de modelos deve ter 32 bytes.",
   "Search refused. The subject withdrew consent. The match did not run.": "Pesquisa recusada. O titular retirou o consentimento. A comparação não foi executada.",
-  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Pesquisa recusada. O consentimento do titular para este propósito expirou. A comparação não foi executada."
+  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Pesquisa recusada. O consentimento do titular para este propósito expirou. A comparação não foi executada.",
+  "Only an admin or an auditor can verify the audit log.": "Apenas um administrador ou um auditor pode verificar o registro de auditoria."
  },
  "zh": {
   ". Military workflows are not implemented.": "未实现军事工作流。",
@@ -3053,7 +3060,8 @@ export default {
   "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} 必须是 base64 编码的 32 个随机字节。生成方法：openssl rand -base64 32",
   "A template sealing key must be 32 bytes.": "模板封存密钥必须为 32 字节。",
   "Search refused. The subject withdrew consent. The match did not run.": "搜索被拒绝。该主体已撤回同意。未执行匹配。",
-  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "搜索被拒绝。该主体对此用途的同意已过期。未执行匹配。"
+  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "搜索被拒绝。该主体对此用途的同意已过期。未执行匹配。",
+  "Only an admin or an auditor can verify the audit log.": "只有管理员或审计员可以验证审计日志。"
  },
  "ar": {
   ". Military workflows are not implemented.": ". لم يتم تنفيذ سير عمل عسكري.",
@@ -3435,6 +3443,7 @@ export default {
   "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "يجب أن يكون {0} مكونًا من 32 بايتًا عشوائيًا بترميز base64. أنشئه باستخدام: openssl rand -base64 32",
   "A template sealing key must be 32 bytes.": "يجب أن يكون مفتاح ختم القوالب بطول 32 بايتًا.",
   "Search refused. The subject withdrew consent. The match did not run.": "رُفض البحث. سحب صاحب البيانات موافقته. لم تُجرَ المطابقة.",
-  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "رُفض البحث. انتهت موافقة صاحب البيانات على هذا الغرض. لم تُجرَ المطابقة."
+  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "رُفض البحث. انتهت موافقة صاحب البيانات على هذا الغرض. لم تُجرَ المطابقة.",
+  "Only an admin or an auditor can verify the audit log.": "لا يمكن التحقق من سجل التدقيق إلا للمسؤول أو المدقق."
  }
 };

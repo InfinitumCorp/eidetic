@@ -303,5 +303,6 @@
   "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32",
   "A template sealing key must be 32 bytes.": "A template sealing key must be 32 bytes.",
   "Search refused. The subject withdrew consent. The match did not run.": "Search refused. The subject withdrew consent. The match did not run.",
-  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Search refused. The subject's consent for this purpose has expired. The match did not run."
+  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Search refused. The subject's consent for this purpose has expired. The match did not run.",
+  "Only an admin or an auditor can verify the audit log.": "Only an admin or an auditor can verify the audit log."
 }

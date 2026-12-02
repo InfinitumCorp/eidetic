@@ -378,5 +378,6 @@
   "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} 必须是 base64 编码的 32 个随机字节。生成方法：openssl rand -base64 32",
   "A template sealing key must be 32 bytes.": "模板封存密钥必须为 32 字节。",
   "Search refused. The subject withdrew consent. The match did not run.": "搜索被拒绝。该主体已撤回同意。未执行匹配。",
-  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "搜索被拒绝。该主体对此用途的同意已过期。未执行匹配。"
+  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "搜索被拒绝。该主体对此用途的同意已过期。未执行匹配。",
+  "Only an admin or an auditor can verify the audit log.": "只有管理员或审计员可以验证审计日志。"
 }

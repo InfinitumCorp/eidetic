@@ -304,5 +304,6 @@
   "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} debe contener 32 bytes aleatorios en base64. Genérelo con: openssl rand -base64 32",
   "A template sealing key must be 32 bytes.": "Una clave de sellado de plantillas debe tener 32 bytes.",
   "Search refused. The subject withdrew consent. The match did not run.": "Búsqueda rechazada. La persona retiró su consentimiento. No se ejecutó la comparación.",
-  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Búsqueda rechazada. El consentimiento de la persona para este propósito ha caducado. No se ejecutó la comparación."
+  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Búsqueda rechazada. El consentimiento de la persona para este propósito ha caducado. No se ejecutó la comparación.",
+  "Only an admin or an auditor can verify the audit log.": "Solo un administrador o un auditor puede verificar el registro de auditoría."
 }

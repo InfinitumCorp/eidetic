@@ -113,7 +113,7 @@ describe("HTTP pipeline", () => {
     expect(seed.status).toBe(201);
     const { reviewId } = (await seed.json()) as { reviewId: string };
 
-    for (const path of ["/v1/subjects", "/v1/audit"]) {
+    for (const path of ["/v1/subjects", "/v1/audit", "/v1/audit/verify"]) {
       expect((await app.request(path, as("dev-admin"))).status).toBe(200);
       expect((await app.request(path, as("dev-auditor"))).status).toBe(200);
       const operator = await app.request(path, as("dev-operator"));

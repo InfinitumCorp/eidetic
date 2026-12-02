@@ -378,5 +378,6 @@
   "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} deve conter 32 bytes aleatórios em base64. Gere-a com: openssl rand -base64 32",
   "A template sealing key must be 32 bytes.": "Uma chave de selagem de modelos deve ter 32 bytes.",
   "Search refused. The subject withdrew consent. The match did not run.": "Pesquisa recusada. O titular retirou o consentimento. A comparação não foi executada.",
-  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Pesquisa recusada. O consentimento do titular para este propósito expirou. A comparação não foi executada."
+  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Pesquisa recusada. O consentimento do titular para este propósito expirou. A comparação não foi executada.",
+  "Only an admin or an auditor can verify the audit log.": "Apenas um administrador ou um auditor pode verificar o registro de auditoria."
 }
