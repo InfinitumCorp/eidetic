@@ -54,3 +54,21 @@ jobs:
         env:
           DATABASE_URL: ${{ env.DATABASE_URL_TEST }}
         run: sh scripts/prod-boot-check.sh
+
+  images:
+    # The three production images build, and each desk's nginx config (filled in at start) passes nginx -t.
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f apps/api/Dockerfile -t eidetic-api .
+      - run: docker build -f apps/reviewer/Dockerfile -t eidetic-reviewer .
+      - run: docker build -f apps/admin/Dockerfile -t eidetic-admin .
+      - name: Desk configs render and pass nginx -t
+        run: |
+          for desk in reviewer admin; do
+            docker run --rm -e EIDETIC_API_UPSTREAM=127.0.0.1:43110 "eidetic-$desk" nginx -t
+            docker run --rm -e EIDETIC_API_UPSTREAM=127.0.0.1:43110 "eidetic-$desk" sh -c \
+              '/docker-entrypoint.d/20-envsubst-on-templates.sh >/dev/null && grep -q "proxy_pass http://127.0.0.1:43110;" /etc/nginx/conf.d/default.conf && ! grep -q "{EIDETIC_\|__REVENUE_ORIGIN__" /etc/nginx/conf.d/default.conf'
+          done
+          docker run --rm eidetic-admin cat /etc/nginx/templates/default.conf.template | grep -q "connect-src 'self' https://api2.amplitude.com https://api.amplitude.com https://infinitum-revenue.infinitumcorp.workers.dev;"

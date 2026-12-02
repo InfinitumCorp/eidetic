@@ -33,7 +33,13 @@ Start from `deploy/production.env.example`. Never commit real values.
 | `VITE_REVENUE_URL` | purpose desk | the Infinitum revenue worker |
 | `VITE_AMPLITUDE_API_KEY` | both | the bundled public key |
 
-If `VITE_REVENUE_URL` changes, update `connect-src` in `apps/admin/nginx.conf` to match.
+The purpose desk's CSP allows the origin of `VITE_REVENUE_URL` and no other revenue host. The image build writes it in, so the two always match.
+
+Each desk container also reads one setting when it starts:
+
+| Variable | Default | What it is |
+| --- | --- | --- |
+| `EIDETIC_API_UPSTREAM` | `api:43110` | Where the desk sends `/v1/`, as `host:port`. Set it when the API container is not reachable as `api`. |
 
 ## 5. Smoke test after deploy
 
