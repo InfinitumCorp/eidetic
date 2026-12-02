@@ -60,7 +60,26 @@ export interface AuditAppendContext {
   /** The head of the chain. Only its seq and hash are needed, so a store may load just those columns. */
   last: Pick<AuditEntry, "seq" | "hash"> | null;
   nextSeq: number;
-  hashes: string[];
+  /**
+   * The Merkle frontier stored with the head's checkpoint, so the next root costs a few hashes instead of a read of
+   * the whole log. Used only when it covers exactly the entries before `nextSeq`; otherwise `hashes` is needed.
+   */
+  frontier?: MerkleFrontier | null;
+  /** Every entry hash, oldest first. Optional when `frontier` covers the log. */
+  hashes?: string[];
+}
+
+/** The state of a MerkleAccumulator: the leaf count and one perfect-subtree root per set bit of it. */
+export interface MerkleFrontier {
+  size: number;
+  nodes: Array<string | null>;
+}
+
+/** What a store's append receives back from the log: the entry, its signed checkpoint and the frontier after it. */
+export interface AuditAppendResult {
+  entry: AuditEntry;
+  checkpoint: MerkleCheckpoint;
+  frontier: MerkleFrontier;
 }
 
 /** One page of the log, newest first. `beforeSeq` continues from the previous page's last entry. */
@@ -85,9 +104,7 @@ export function pageEntries(all: AuditEntry[], query: AuditPageQuery): AuditPage
 }
 
 export interface AuditRepository {
-  append(
-    build: (context: AuditAppendContext) => Promise<{ entry: AuditEntry; checkpoint: MerkleCheckpoint }>,
-  ): Promise<{ entry: AuditEntry; checkpoint: MerkleCheckpoint }>;
+  append(build: (context: AuditAppendContext) => Promise<AuditAppendResult>): Promise<{ entry: AuditEntry; checkpoint: MerkleCheckpoint }>;
   list(): Promise<AuditEntry[]>;
   /** Optional: a store that can page in place. Without it the log pages over list(). */
   page?(query: AuditPageQuery): Promise<AuditPage>;
@@ -133,8 +150,8 @@ export function merkleRoot(leaves: string[]): string {
  * per subtree size keeps each push and each root() logarithmic, so a whole log verifies in one pass.
  */
 export class MerkleAccumulator {
-  /** frontier[i] is the root of a perfect subtree of 2^i leaves, or undefined. Bits of the leaf count. */
-  private readonly frontier: Array<string | undefined> = [];
+  /** nodes[i] is the root of a perfect subtree of 2^i leaves, or undefined. Bits of the leaf count. */
+  private readonly nodes: Array<string | undefined> = [];
   private count = 0;
 
   get size(): number {
@@ -144,19 +161,44 @@ export class MerkleAccumulator {
   push(leaf: string): void {
     let carry = leaf;
     let level = 0;
-    while (this.frontier[level] !== undefined) {
-      carry = sha256Hex(this.frontier[level] + carry);
-      this.frontier[level] = undefined;
+    while (this.nodes[level] !== undefined) {
+      carry = sha256Hex(this.nodes[level] + carry);
+      this.nodes[level] = undefined;
       level += 1;
     }
-    this.frontier[level] = carry;
+    this.nodes[level] = carry;
     this.count += 1;
+  }
+
+  /** The accumulator's state, to store next to a checkpoint and restore with fromFrontier(). */
+  frontier(): MerkleFrontier {
+    return { size: this.count, nodes: this.nodes.map((node) => node ?? null) };
+  }
+
+  /**
+   * Rebuild an accumulator from a stored frontier. Returns null when the frontier is malformed (its nodes do not
+   * match the bits of its size, or a node is not a SHA-256 hex digest), so a damaged row falls back to the full log.
+   */
+  static fromFrontier(stored: unknown): MerkleAccumulator | null {
+    if (!stored || typeof stored !== "object") return null;
+    const { size, nodes } = stored as { size?: unknown; nodes?: unknown };
+    if (typeof size !== "number" || !Number.isSafeInteger(size) || size < 0 || !Array.isArray(nodes) || nodes.length > 64) return null;
+    const accumulator = new MerkleAccumulator();
+    for (let level = 0; level < Math.max(nodes.length, size.toString(2).length); level += 1) {
+      const node = nodes[level] ?? null;
+      const bit = Math.floor(size / 2 ** level) % 2 === 1;
+      if (bit !== (node !== null)) return null;
+      if (node !== null && (typeof node !== "string" || !/^[0-9a-f]{64}$/.test(node))) return null;
+      accumulator.nodes[level] = node ?? undefined;
+    }
+    accumulator.count = size;
+    return accumulator;
   }
 
   root(): string {
     if (this.count === 0) return merkleRoot([]);
     let acc: string | undefined;
-    for (const node of this.frontier) {
+    for (const node of this.nodes) {
       if (node === undefined) continue;
       acc = acc === undefined ? node : sha256Hex(node + acc);
     }
@@ -304,7 +346,7 @@ export class AuditLog {
     attestation: AuditAttestation;
   }): Promise<{ entry: AuditEntry; checkpoint: MerkleCheckpoint }> {
     const attestation = sealAttestation(input.attestation);
-    return this.repository.append(async ({ last, nextSeq, hashes }) => {
+    return this.repository.append(async ({ last, nextSeq, hashes, frontier }) => {
       const payloadHash = sha256Hex(canonicalJson(attestation));
       const prevHash = last?.hash ?? GENESIS;
       const core = {
@@ -316,15 +358,16 @@ export class AuditLog {
       };
       const hash = entryHash(prevHash, core);
       const entry: AuditEntry = { ...core, attestation, prevHash, hash };
-      const leaves = [...hashes, hash];
+      const accumulator = accumulatorFor(nextSeq - 1, frontier, hashes);
+      accumulator.push(hash);
       const unsigned = {
         throughSeq: nextSeq,
-        leafCount: leaves.length,
-        merkleRoot: merkleRoot(leaves),
+        leafCount: accumulator.size,
+        merkleRoot: accumulator.root(),
         computedAt: input.recordedAt,
       };
       const signature = await this.signer.sign(checkpointSigningBytes(unsigned));
-      return { entry, checkpoint: { ...unsigned, signature } };
+      return { entry, checkpoint: { ...unsigned, signature }, frontier: accumulator.frontier() };
     });
   }
 
@@ -362,4 +405,16 @@ export class AuditLog {
     if (this.repository.since) return this.repository.since(recordedAt);
     return (await this.repository.list()).filter((entry) => entry.recordedAt >= recordedAt);
   }
+}
+
+/** The accumulator over the `leafCount` entries before the next one: from the stored frontier when it fits, else from every hash. */
+function accumulatorFor(leafCount: number, frontier: MerkleFrontier | null | undefined, hashes: string[] | undefined): MerkleAccumulator {
+  const restored = frontier ? MerkleAccumulator.fromFrontier(frontier) : null;
+  if (restored && restored.size === leafCount) return restored;
+  if (!hashes || hashes.length !== leafCount) {
+    throw new Error(`audit append needs the ${leafCount} earlier entry hashes or a frontier that covers them`);
+  }
+  const accumulator = new MerkleAccumulator();
+  for (const leaf of hashes) accumulator.push(leaf);
+  return accumulator;
 }

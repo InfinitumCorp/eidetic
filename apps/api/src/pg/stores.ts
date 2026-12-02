@@ -1,7 +1,15 @@
 // © Infinitum Corporation®. All rights reserved.
 
 import type { Pool, PoolClient } from "pg";
-import { AuditLog, type AuditEntry, type AuditRepository, type CheckpointSigner, type MerkleCheckpoint } from "@eidetic/audit";
+import {
+  AuditLog,
+  MerkleAccumulator,
+  type AuditEntry,
+  type AuditRepository,
+  type CheckpointSigner,
+  type MerkleCheckpoint,
+  type MerkleFrontier,
+} from "@eidetic/audit";
 import type { FairnessReport } from "@eidetic/bias";
 import type {
   Actor,
@@ -23,14 +31,26 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
   const audit: AuditRepository = {
     async append(build) {
       await sql.query("SELECT id FROM audit_lock WHERE id = 1 FOR UPDATE");
-      // The next entry needs the head and every leaf hash for its checkpoint, not the attestations.
-      const listed = await sql.query("SELECT seq, hash FROM audit_entries ORDER BY seq ASC");
-      const chain = listed.rows.map((row: Record<string, unknown>) => ({ seq: numberValue(row.seq), hash: text(row, "hash") }));
-      const last = chain.at(-1) ?? null;
+      // The next entry needs the head and the Merkle frontier stored with the head's checkpoint. Only when that
+      // frontier is missing (a log written before migration 009) is every leaf hash read, once.
+      const head = await sql.query("SELECT seq, hash FROM audit_entries ORDER BY seq DESC LIMIT 1");
+      const last = head.rows[0] ? { seq: numberValue(head.rows[0].seq), hash: text(head.rows[0], "hash") } : null;
+      const tip = await sql.query("SELECT through_seq, frontier FROM audit_checkpoints ORDER BY through_seq DESC LIMIT 1");
+      const stored = tip.rows[0];
+      const candidate =
+        last && stored && numberValue(stored.through_seq) === last.seq && stored.frontier != null ? jsonValue(stored.frontier) : null;
+      // A frontier that does not parse, or does not cover exactly the entries so far, is ignored.
+      const frontier = candidate && MerkleAccumulator.fromFrontier(candidate)?.size === last?.seq ? (candidate as MerkleFrontier) : null;
+      let hashes: string[] | undefined;
+      if (last && !frontier) {
+        const listed = await sql.query("SELECT hash FROM audit_entries ORDER BY seq ASC");
+        hashes = listed.rows.map((row: Record<string, unknown>) => text(row, "hash"));
+      }
       const built = await build({
         last,
         nextSeq: (last?.seq ?? 0) + 1,
-        hashes: chain.map((entry) => entry.hash),
+        frontier: hashes ? null : frontier,
+        ...(hashes ? { hashes } : last ? {} : { hashes: [] }),
       });
       await sql.query(
         `INSERT INTO audit_entries (seq, recorded_at, actor_id, action, attestation, payload_hash, prev_hash, hash)
@@ -47,11 +67,18 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
         ],
       );
       await sql.query(
-        `INSERT INTO audit_checkpoints (through_seq, leaf_count, merkle_root, computed_at, signature)
-         VALUES ($1, $2, $3, $4, $5)`,
-        [built.checkpoint.throughSeq, built.checkpoint.leafCount, built.checkpoint.merkleRoot, built.checkpoint.computedAt, built.checkpoint.signature],
+        `INSERT INTO audit_checkpoints (through_seq, leaf_count, merkle_root, computed_at, signature, frontier)
+         VALUES ($1, $2, $3, $4, $5, $6::jsonb)`,
+        [
+          built.checkpoint.throughSeq,
+          built.checkpoint.leafCount,
+          built.checkpoint.merkleRoot,
+          built.checkpoint.computedAt,
+          built.checkpoint.signature,
+          JSON.stringify(built.frontier),
+        ],
       );
-      return built;
+      return { entry: built.entry, checkpoint: built.checkpoint };
     },
     async list() {
       const result = await sql.query("SELECT * FROM audit_entries ORDER BY seq ASC");

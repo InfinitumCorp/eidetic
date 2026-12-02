@@ -1,6 +1,6 @@
 // © Infinitum Corporation®. All rights reserved.
 
-import { AuditLog, type AuditEntry, type AuditRepository, type MerkleCheckpoint } from "@eidetic/audit";
+import { AuditLog, type AuditEntry, type AuditRepository, type MerkleCheckpoint, type MerkleFrontier } from "@eidetic/audit";
 import type { FairnessReport } from "@eidetic/bias";
 import { consentIsLive } from "@eidetic/contracts";
 import type {
@@ -27,6 +27,8 @@ export class MemoryDatabase {
   readonly bias: Array<{ releaseId: string; report: FairnessReport; createdAt: string }> = [];
   readonly auditEntries: AuditEntry[] = [];
   readonly checkpoints: MerkleCheckpoint[] = [];
+  /** The Merkle frontier after each checkpoint, as Postgres keeps it in audit_checkpoints.frontier. */
+  readonly checkpointFrontiers: MerkleFrontier[] = [];
   readonly repos: Repositories;
 
   constructor() {
@@ -210,7 +212,7 @@ export class MemoryDatabase {
   }
 
   private tables(): unknown[][] {
-    return [this.actors, this.purposes, this.subjects, this.consents, this.templates, this.searches, this.candidates, this.reviews, this.bias, this.auditEntries, this.checkpoints];
+    return [this.actors, this.purposes, this.subjects, this.consents, this.templates, this.searches, this.candidates, this.reviews, this.bias, this.auditEntries, this.checkpoints, this.checkpointFrontiers];
   }
 }
 
@@ -241,14 +243,19 @@ class MemoryAuditRepository implements AuditRepository {
   append(build: Parameters<AuditRepository["append"]>[0]) {
     const run = this.chain.then(async () => {
       const last = this.db.auditEntries.at(-1) ?? null;
+      // Like Postgres: the head checkpoint's frontier, and every hash only when that frontier is missing.
+      const frontier = this.db.checkpointFrontiers.at(-1) ?? null;
+      const covered = frontier !== null && frontier.size === this.db.auditEntries.length;
       const built = await build({
         last,
         nextSeq: (last?.seq ?? 0) + 1,
-        hashes: this.db.auditEntries.map((entry) => entry.hash),
+        frontier: covered ? structuredClone(frontier) : null,
+        ...(covered ? {} : { hashes: this.db.auditEntries.map((entry) => entry.hash) }),
       });
       this.db.auditEntries.push(built.entry);
       this.db.checkpoints.push(built.checkpoint);
-      return built;
+      this.db.checkpointFrontiers.push(built.frontier);
+      return { entry: built.entry, checkpoint: built.checkpoint };
     });
     this.chain = run.then(
       () => undefined,

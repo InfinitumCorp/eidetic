@@ -91,6 +91,20 @@ describe.skipIf(!live)("postgres pipeline", () => {
     expect(reviews.entries.every((entry) => entry.action === "review")).toBe(true);
     await expect(pool.query("UPDATE audit_entries SET actor_id = 'tampered'")).rejects.toThrow(/append-only/);
 
+    // Each checkpoint stores the Merkle frontier after it, and it cannot be changed afterwards.
+    const frontiers = await pool.query("SELECT through_seq, leaf_count, frontier FROM audit_checkpoints ORDER BY through_seq ASC");
+    expect(frontiers.rows.every((row) => row.frontier && row.frontier.size === Number(row.leaf_count))).toBe(true);
+    await expect(pool.query("UPDATE audit_checkpoints SET frontier = NULL")).rejects.toThrow(/append-only/);
+    // A log written before migration 009 has no frontier on its head: the next append reads every hash once and
+    // stores a frontier again, and the chain still verifies.
+    await pool.query("ALTER TABLE audit_checkpoints DISABLE TRIGGER audit_checkpoints_guard");
+    await pool.query("UPDATE audit_checkpoints SET frontier = NULL");
+    await pool.query("ALTER TABLE audit_checkpoints ENABLE TRIGGER audit_checkpoints_guard");
+    await runtime.service.exportAudit(admin);
+    const healed = await pool.query("SELECT leaf_count, frontier FROM audit_checkpoints ORDER BY through_seq DESC LIMIT 1");
+    expect(healed.rows[0].frontier.size).toBe(Number(healed.rows[0].leaf_count));
+    expect((await runtime.service.verifyAudit()).ok).toBe(true);
+
     // Consent expiry round trip: stored, read back, and honoured by the eligibility query.
     const jordan = "cid://infinitum/fixture-jordan-blake";
     const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
