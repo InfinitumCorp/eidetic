@@ -170,3 +170,13 @@ describe("authorizeSearch", () => {
     expect(rego).toMatch(/contains\(lower\(field\), needle\)/);
   });
 });
+
+describe("OPA timeouts", () => {
+  it("fails closed when OPA does not answer in time", async () => {
+    const hang = (_url: string, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => init?.signal?.addEventListener("abort", () => reject(init.signal?.reason)));
+    const decider = new OpaPolicyDecider("http://opa.internal:8181", hang, 20);
+    const decision = await decider.decide({} as never);
+    expect(decision).toMatchObject({ allow: false, code: "POLICY_UNAVAILABLE" });
+  });
+});

@@ -126,3 +126,12 @@ describe("OpenBao transit key versions", () => {
     await expect(signer.sign(new Uint8Array([1]))).rejects.toThrow(/signed with key v2, not v1/);
   });
 });
+
+describe("OpenBao timeouts", () => {
+  it("fails the sign instead of holding the audit lock when OpenBao hangs", async () => {
+    const hang = (_url: string, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => init?.signal?.addEventListener("abort", () => reject(init.signal?.reason)));
+    const signer = createOpenBaoTransitSigner({ address: "http://o:8200", token: "t", keyName: "eidetic-audit", fetchImpl: hang, timeoutMs: 20 });
+    await expect(signer.sign(new Uint8Array([1]))).rejects.toMatchObject({ name: "TimeoutError" });
+  });
+});

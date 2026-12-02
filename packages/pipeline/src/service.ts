@@ -882,7 +882,19 @@ export class EideticService {
       throw new EideticError(code, message, 403, false);
     }
 
-    const quality = await Promise.resolve(this.deps.matcher.assess(input.image));
+    let quality: Awaited<ReturnType<MatcherAdapter["assess"]>>;
+    try {
+      quality = await Promise.resolve(this.deps.matcher.assess(input.image));
+    } catch (error) {
+      // A capture-quality sidecar that is down or timed out fails the search the same way a matcher failure does:
+      // audited and counted, never an unrecorded 500.
+      const known = error instanceof EideticError;
+      const code: DenialCode = known ? (error as EideticError).code : "MATCHER_UNAVAILABLE";
+      const message = known ? clipMessage((error as EideticError).message) : "Search failed in the matcher. No result was produced. Try again later.";
+      await this.recordDenial(input, code, message);
+      if (known) throw error;
+      throw new EideticError("MATCHER_UNAVAILABLE", message, 502, false);
+    }
     if (!quality.accept) {
       const message = clipMessage(quality.reasons.join(" "));
       await this.recordDenial(input, "CAPTURE_REJECTED", message);

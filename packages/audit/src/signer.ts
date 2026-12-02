@@ -81,6 +81,11 @@ export function createOpenBaoTransitSigner(options: {
   keyName: string;
   keyVersion?: number;
   fetchImpl?: FetchLike;
+  /**
+   * How long one OpenBao call may take. Signing runs inside the audit append, which holds the log's lock, so a hung
+   * OpenBao would otherwise stall every write. A timed-out sign fails that change; nothing is written.
+   */
+  timeoutMs?: number;
 }): CheckpointSigner {
   const fetchImpl = options.fetchImpl ?? fetch;
   const base = options.address.replace(/\/$/, "");
@@ -92,6 +97,7 @@ export function createOpenBaoTransitSigner(options: {
       if (cachedPem) return cachedPem;
       const response = await fetchImpl(`${base}/v1/transit/keys/${options.keyName}`, {
         headers: { "X-Vault-Token": options.token },
+        signal: AbortSignal.timeout(options.timeoutMs ?? 10_000),
       });
       if (!response.ok) {
         throw new Error("OpenBao transit key lookup failed. The checkpoint was not signed.");
@@ -118,6 +124,7 @@ export function createOpenBaoTransitSigner(options: {
         method: "POST",
         headers: { "X-Vault-Token": options.token, "content-type": "application/json" },
         body: JSON.stringify({ input: Buffer.from(message).toString("base64"), key_version: pinnedVersion }),
+        signal: AbortSignal.timeout(options.timeoutMs ?? 10_000),
       });
       if (!response.ok) throw new Error("OpenBao transit sign failed. The checkpoint was not written.");
       const body = (await response.json()) as { data?: { signature?: string } };

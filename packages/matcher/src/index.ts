@@ -180,6 +180,13 @@ function refuseEmbeddingPayload(body: unknown): void {
   }
 }
 
+/**
+ * The longest a matcher or capture sidecar call may take. A sidecar that hangs would otherwise hold the search, and
+ * with it the operator's queue of searches, until the TCP connection gave up. A timed-out call fails like an
+ * unreachable sidecar: audited, and counted toward the hourly limit.
+ */
+export const SIDECAR_TIMEOUT_MS = 30_000;
+
 export class OpenCvMediaPipeQualityGate {
   readonly provider = "opencv-mediapipe" as const;
 
@@ -188,6 +195,8 @@ export class OpenCvMediaPipeQualityGate {
       endpoint?: string;
       fetchImpl?: FetchLike;
       allowOperatorCaptures?: boolean;
+      /** How long one sidecar call may take before it is abandoned. */
+      timeoutMs?: number;
     },
   ) {}
 
@@ -200,6 +209,7 @@ export class OpenCvMediaPipeQualityGate {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ op: "quality", syntheticFixture: readFixtureId(image) }),
+      signal: AbortSignal.timeout(this.options.timeoutMs ?? SIDECAR_TIMEOUT_MS),
     });
     if (!response.ok) {
       throw new EideticError("CAPTURE_REJECTED", "The OpenCV and MediaPipe sidecar refused the synthetic fixture.", 502, false);
@@ -225,6 +235,8 @@ export class InsightFaceSidecar implements MatcherAdapter {
       fetchImpl?: FetchLike;
       allowOperatorCaptures?: boolean;
       ids?: () => string;
+      /** How long one sidecar call may take before it is abandoned. */
+      timeoutMs?: number;
     },
   ) {}
 
@@ -301,6 +313,7 @@ export class InsightFaceSidecar implements MatcherAdapter {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(this.options.timeoutMs ?? SIDECAR_TIMEOUT_MS),
     });
     if (!response.ok) {
       throw new EideticError("BIOMETRIC_PAYLOAD_REFUSED", INSIGHTFACE_LICENSE_WARNING, 502, false);

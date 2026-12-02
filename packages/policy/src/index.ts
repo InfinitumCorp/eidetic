@@ -142,6 +142,8 @@ export class OpaPolicyDecider implements PolicyDecider {
   constructor(
     private readonly url: string,
     private readonly fetchImpl: FetchLike = fetch,
+    /** A decision that takes longer is treated as OPA unreachable: the search fails closed. */
+    private readonly timeoutMs = 5_000,
   ) {}
 
   private endpoint(): string {
@@ -157,6 +159,7 @@ export class OpaPolicyDecider implements PolicyDecider {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ input }),
+        signal: AbortSignal.timeout(this.timeoutMs),
       });
     } catch {
       return deny("POLICY_UNAVAILABLE", "OPA was unreachable. ei·det·ic™ failed closed and did not run a search.");

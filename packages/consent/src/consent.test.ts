@@ -51,3 +51,20 @@ describe("receipt hashing", () => {
     expect(twice.proof.payloadHash).toBe(once.proof.payloadHash);
   });
 });
+
+describe("Fides timeouts", () => {
+  it("gives up on a Fides that does not answer instead of holding the enrollment open", async () => {
+    const hang = (_url: string, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => init?.signal?.addEventListener("abort", () => reject(init.signal?.reason)));
+    const port = new HttpFidesConsentPort("http://fides.internal/api/v1/consent", hang, 20);
+    const receipt = buildConsentReceipt({
+      cid: "cid://infinitum/fixture-avery-quinn",
+      purposeCode: "record_reconciliation",
+      datasetIds: ["workforce_records"],
+      legalBasis: "consent",
+      status: "granted",
+      at: "2026-11-07T12:00:00.000Z",
+    });
+    await expect(port.pushPreference(receipt)).rejects.toMatchObject({ name: "TimeoutError" });
+  });
+});
