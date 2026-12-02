@@ -30,7 +30,7 @@ import {
 import type { MatcherAdapter } from "@eidetic/matcher";
 import { evaluateMilEdition } from "@eidetic/mil";
 import type { GeoRoutingAnnotation, PolicyDecider, PolicyDecision } from "@eidetic/policy";
-import type { Repositories } from "./repositories.js";
+import type { Repositories, ReviewQueueOptions } from "./repositories.js";
 
 export interface IdFactory {
   id: (prefix: string) => string;
@@ -410,12 +410,37 @@ export class EideticService {
         receipts: receipts.map((item) => ({ purposeCode: item.requested.purposeCode, receiptHash: item.hash })),
       };
     } catch (error) {
-      if (created) await this.deps.matcher.purge(created.templateRef);
+      // A COMMIT whose reply was lost (the connection dropped just then) may still have committed. Only undo what the
+      // database does not hold: deleting a template it points at would leave the person unmatchable, and telling Fides
+      // "withdrawn" would contradict the ledger. When the ledger cannot be read, clean up as before.
+      if (await this.enrollmentStands(cid, created?.templateRef ?? null, pushed, enrolledAt.toISOString())) throw error;
+      if (created) {
+        try {
+          await this.deps.matcher.purge(created.templateRef);
+        } catch (purgeError) {
+          // Fides still has to hear that its grants were not stored, and the caller gets the error that stopped them.
+          console.error(JSON.stringify({ level: "warn", msg: "unstored template not purged", error: purgeError instanceof Error ? purgeError.name : "unknown" }));
+        }
+      }
       await this.tellFidesWithdrawn(
         pushed.map((receipt) => ({ cid, ...receipt.credentialSubject })),
         this.deps.now().toISOString(),
       );
       throw error;
+    }
+  }
+
+  /** Whether this enrollment's writes are in the database after all: its new template pointer, or its new grants. */
+  private async enrollmentStands(cid: string, templateRef: string | null, pushed: ConsentReceiptCredential[], at: string): Promise<boolean> {
+    if (!templateRef && pushed.length === 0) return false;
+    try {
+      if (templateRef) return (await this.deps.repos.templates.activeForCid(cid))?.storeKey === templateRef;
+      const hashes = new Set(pushed.map((receipt) => receipt.proof.payloadHash));
+      return (await this.deps.repos.consents.listForSubject(cid)).some(
+        (consent) => consent.status === "granted" && consent.grantedAt === at && hashes.has(consent.receiptHash),
+      );
+    } catch {
+      return false;
     }
   }
 
@@ -511,8 +536,11 @@ export class EideticService {
       const last = !consents.some((consent) => consent.purposeCode !== purposeCode && consentIsLive(consent, now));
       const template = last ? await tx.templates.activeForCid(cid) : null;
       if (template) await this.deps.matcher.purge(template.storeKey);
-      withdrawn = consents.filter((consent) => consent.purposeCode === purposeCode && consent.status === "granted");
-      await tx.consents.withdrawPurpose(cid, purposeCode, now);
+      // A full withdrawal also withdraws expired grants still on file, so none of them can be renewed later and
+      // Fides hears about every one, the same as withdrawing the whole subject.
+      withdrawn = consents.filter((consent) => consent.status === "granted" && (last || consent.purposeCode === purposeCode));
+      if (last) await tx.consents.withdrawAll(cid, now);
+      else await tx.consents.withdrawPurpose(cid, purposeCode, now);
       if (last) {
         await tx.subjects.update({ ...subject, status: "withdrawn", withdrawnAt: subject.withdrawnAt ?? now });
         await tx.templates.markPurged(cid, now);
@@ -879,7 +907,19 @@ export class EideticService {
       throw new EideticError(code, message, 403, false);
     }
 
-    const quality = await Promise.resolve(this.deps.matcher.assess(input.image));
+    let quality: Awaited<ReturnType<MatcherAdapter["assess"]>>;
+    try {
+      quality = await Promise.resolve(this.deps.matcher.assess(input.image));
+    } catch (error) {
+      // A capture-quality sidecar that is down or timed out fails the search the same way a matcher failure does:
+      // audited and counted, never an unrecorded 500.
+      const known = error instanceof EideticError;
+      const code: DenialCode = known ? (error as EideticError).code : "MATCHER_UNAVAILABLE";
+      const message = known ? clipMessage((error as EideticError).message) : "Search failed in the matcher. No result was produced. Try again later.";
+      await this.recordDenial(input, code, message);
+      if (known) throw error;
+      throw new EideticError("MATCHER_UNAVAILABLE", message, 502, false);
+    }
     if (!quality.accept) {
       const message = clipMessage(quality.reasons.join(" "));
       await this.recordDenial(input, "CAPTURE_REJECTED", message);
@@ -1016,7 +1056,8 @@ export class EideticService {
     selectedCid?: string;
     notes: string;
   }): Promise<DecisionResult> {
-    if (input.actor.role !== "reviewer") {
+    // A machine token holding the reviewer role is still not a person: the decision that names someone stays human.
+    if (input.actor.role !== "reviewer" || input.actor.machine) {
       throw new EideticError("FORBIDDEN", "Only a reviewer can record a human decision.", 403, false);
     }
     if (input.notes.trim().length < 8 || input.notes.length > 2000) {
@@ -1036,6 +1077,38 @@ export class EideticService {
     // so the review can still be closed.
     if (input.decision === "confirm") {
       const purpose = await this.deps.repos.purposes.get(search.purposeCode);
+      // The same holds for a purpose edited after the search so that it no longer covers the search's dataset or
+      // legal basis: under the purpose as it now stands, that search could not run, so it cannot name anyone.
+      const narrowed = purpose?.active
+        ? !purpose.datasetIds.includes(search.datasetId)
+          ? "DATASET_OUT_OF_SCOPE"
+          : !purpose.legalBases.includes(search.legalBasis)
+            ? "LEGAL_BASIS_REJECTED"
+            : null
+        : null;
+      if (narrowed) {
+        const message = "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.";
+        const checkpoint = await this.deps.transaction(async (tx) => {
+          const recorded = await tx.audit.record({
+            actorId: input.actor.id,
+            action: "review",
+            recordedAt: this.deps.now().toISOString(),
+            attestation: {
+              outcome: "denied",
+              matchRan: false,
+              code: narrowed,
+              searchId: search.id,
+              reviewId: review.id,
+              purposeCode: search.purposeCode,
+              datasetId: search.datasetId,
+              message,
+            },
+          });
+          return recorded.checkpoint;
+        });
+        await this.submit(checkpoint);
+        throw new EideticError(narrowed, message, 403, false);
+      }
       if (!purpose?.active) {
         const message = "Confirmation refused. The purpose behind this search was retired before a person confirmed the match.";
         const checkpoint = await this.deps.transaction(async (tx) => {
@@ -1146,8 +1219,9 @@ export class EideticService {
     return subjects.map((subject) => toSubjectView(subject, consents.get(subject.cid) ?? [], templates.get(subject.cid) ?? null, at));
   }
 
-  async listReviews(status?: "pending" | "decided"): Promise<ReviewSummary[]> {
-    const rows = await this.deps.repos.reviews.listQueue(status);
+  /** Newest first. `searchedBy` keeps one actor's own searches; `limit` keeps the newest that many. */
+  async listReviews(status?: "pending" | "decided", options?: ReviewQueueOptions): Promise<ReviewSummary[]> {
+    const rows = await this.deps.repos.reviews.listQueue(status, options);
     return rows
       .map(({ review, search, top, searchedByName }) => ({
         reviewId: review.id,
@@ -1568,11 +1642,11 @@ export class EideticService {
     legalBasis: LegalBasis;
     datasetId: string;
     subjectCid?: string;
-  }): Promise<{ state: "granted" | "withdrawn" | "expired" | "missing" | "not_enrolled"; label?: string } | undefined> {
+  }): Promise<{ state: "granted" | "withdrawn" | "expired" | "missing" | "not_enrolled" } | undefined> {
     if (!input.subjectCid) return undefined;
     const subject = await this.deps.repos.subjects.get(input.subjectCid);
     if (!subject) return { state: "not_enrolled" };
-    if (subject.status === "withdrawn") return { state: "withdrawn", label: subject.displayName };
+    if (subject.status === "withdrawn") return { state: "withdrawn" };
     const consents = await this.deps.repos.consents.listForSubject(subject.cid);
     const at = this.deps.now().toISOString();
     const matching = consents.filter(
@@ -1582,10 +1656,10 @@ export class EideticService {
         consent.legalBasis === input.legalBasis &&
         consent.datasetIds.includes(input.datasetId),
     );
-    if (matching.some((consent) => consentIsLive(consent, at))) return { state: "granted", label: subject.displayName };
-    if (matching.length > 0) return { state: "expired", label: subject.displayName };
+    if (matching.some((consent) => consentIsLive(consent, at))) return { state: "granted" };
+    if (matching.length > 0) return { state: "expired" };
     const withdrawn = consents.some((consent) => consent.purposeCode === input.purposeCode && consent.status === "withdrawn");
-    return withdrawn ? { state: "withdrawn", label: subject.displayName } : { state: "missing", label: subject.displayName };
+    return withdrawn ? { state: "withdrawn" } : { state: "missing" };
   }
 
   private async requirePurpose(code: string): Promise<PurposeDefinition> {
@@ -1600,12 +1674,24 @@ export class EideticService {
     if (actor.role !== role) throw new EideticError("FORBIDDEN", message, 403, false);
   }
 
+  /**
+   * Mirror a checkpoint to the transparency log. It is called after the change and its signed checkpoint have
+   * committed, so a failure here must not undo or report failure for that change: an enrollment's catch would
+   * otherwise purge a template the database still points at. The failure is logged (no subject) and the
+   * checkpoint stays in the signed local log, which verify and export read.
+   */
   private async submit(checkpoint: MerkleCheckpoint): Promise<void> {
-    await this.deps.trillian.submit({
-      merkleRoot: checkpoint.merkleRoot,
-      leafCount: checkpoint.leafCount,
-      throughSeq: checkpoint.throughSeq,
-    });
+    try {
+      await this.deps.trillian.submit({
+        merkleRoot: checkpoint.merkleRoot,
+        leafCount: checkpoint.leafCount,
+        throughSeq: checkpoint.throughSeq,
+      });
+    } catch (error) {
+      console.error(
+        JSON.stringify({ level: "warn", msg: "checkpoint not mirrored to the transparency log", throughSeq: checkpoint.throughSeq, error: error instanceof Error ? error.name : "unknown" }),
+      );
+    }
   }
 }
 

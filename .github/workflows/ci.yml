@@ -47,6 +47,15 @@ jobs:
         run: |
           pnpm vitest run apps/api/src/pg/pg.integration.test.ts --reporter=default --reporter=json --outputFile.json=pg.json
           node -e 'const r=require("./pg.json"); if (r.numPassedTests<1 || r.numPendingTests>0) { console.error("Postgres integration test skipped or did not pass"); process.exit(1) }'
+      # The Rego bundle and the embedded decider must agree. The parity test skips itself without opa. Fail CI instead.
+      - uses: open-policy-agent/setup-opa@v2
+        with:
+          version: 1.23.0
+      - name: Rego bundle compiles and matches the embedded decider
+        run: |
+          opa check deploy/opa/eidetic.rego
+          pnpm vitest run packages/policy/src/rego-parity.test.ts --reporter=default --reporter=json --outputFile.json=rego.json
+          node -e 'const r=require("./rego.json"); if (r.numPassedTests<1 || r.numPendingTests>0) { console.error("Rego parity test skipped or did not pass"); process.exit(1) }'
       - run: pnpm build
       - run: pnpm demo
       # Boots the API with production settings: refuses a forgotten DEMO_MODE, serves health when configured.

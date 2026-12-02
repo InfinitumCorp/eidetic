@@ -51,7 +51,7 @@ export const ROUTES: RouteDoc[] = [
 
   { method: "post", path: "/v1/searches", tag: "Search and review", summary: "Run a consent-checked search. Results are unconfirmed until a reviewer decides. Audited.", body: "SearchRequest", status: 201 },
   { method: "get", path: "/v1/searches/allowance", tag: "Search and review", summary: "The caller's searches left this hour. A hint only; the limit is enforced on every search." },
-  { method: "get", path: "/v1/reviews", tag: "Search and review", summary: "Review queue. ?status=pending|decided. Operators see only their own searches." },
+  { method: "get", path: "/v1/reviews", tag: "Search and review", summary: "Review queue, newest first. The pending queue is whole; decided lists default to the newest 200 (?limit= up to 500). Operators see only their own searches.", query: "ReviewsQuery" },
   { method: "get", path: "/v1/reviews/:id", tag: "Search and review", summary: "One review with its candidates." },
   { method: "post", path: "/v1/reviews/:id/decide", tag: "Search and review", summary: "Record a reviewer's decision. The searcher cannot decide their own search. Audited.", roles: ["reviewer"], body: "DecisionRequest" },
 

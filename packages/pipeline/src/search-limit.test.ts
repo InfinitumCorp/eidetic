@@ -160,3 +160,38 @@ describe("a search that fails in the matcher", () => {
     expect((await runtime.service.verifyAudit()).ok).toBe(true);
   });
 });
+
+describe("a search whose capture-quality check fails", () => {
+  it("is audited as a matcher failure instead of an unrecorded 500", async () => {
+    const store = new MemoryBiometricStore();
+    const real = new MockMatcher(store);
+    let failAssess: Error | null = null;
+    const matcher: MatcherAdapter = {
+      model: real.model,
+      assess: (image) => (failAssess ? Promise.reject(failAssess) : real.assess(image)),
+      enroll: (image) => real.enroll(image),
+      purge: (ref) => real.purge(ref),
+      match: (request) => real.match(request),
+    };
+    const runtime = createMemoryRuntime({ matcher });
+    await seedReferenceData(runtime.repos, { demoMode: true });
+    const admin = (await runtime.repos.actors.get(DEMO_ACTORS[0].id))!;
+    const operator = (await runtime.repos.actors.get(DEMO_ACTORS[1].id))!;
+    await runtime.service.enroll({
+      actor: admin,
+      cid: "cid://infinitum/fixture-avery-quinn",
+      displayName: "Avery Quinn",
+      image: syntheticFixture("avery-quinn"),
+      legalBasis: "consent",
+      purposes: [{ purposeCode: "record_reconciliation", datasetIds: ["workforce_records"] }],
+    });
+    // The quality sidecar timed out (fetch rejects with a TimeoutError naming nothing useful).
+    failAssess = Object.assign(new Error("The operation was aborted due to timeout"), { name: "TimeoutError" });
+    await expect(
+      runtime.service.search({ actor: operator, purposeCode: "record_reconciliation", legalBasis: "consent", datasetId: "workforce_records", edition: "business", image: syntheticFixture("avery-quinn") }),
+    ).rejects.toMatchObject({ code: "MATCHER_UNAVAILABLE", httpStatus: 502, matchRan: false });
+    const denied = (await searchesOf(runtime.service)).filter((entry) => entry.attestation.outcome === "denied");
+    expect(denied.map((entry) => entry.attestation.code)).toEqual(["MATCHER_UNAVAILABLE"]);
+    expect((await runtime.service.verifyAudit()).ok).toBe(true);
+  });
+});

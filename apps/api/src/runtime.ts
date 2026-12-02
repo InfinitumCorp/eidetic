@@ -6,7 +6,7 @@ import { LocalTrillianCheckpointPort } from "@eidetic/audit";
 import { HttpFidesConsentPort, LocalFidesConsentPort } from "@eidetic/consent";
 import { LocalPatternRedactor, sha256Hex, type Actor } from "@eidetic/contracts";
 import { verifyKeycloakAccessToken } from "@eidetic/policy";
-import { FilesystemBiometricStore, createMatcher } from "@eidetic/matcher";
+import { FilesystemBiometricStore, SealedBiometricStore, createMatcher } from "@eidetic/matcher";
 import {
   EideticService,
   createIdFactory,
@@ -19,7 +19,7 @@ import { createGeoRouting, type GeoRoutingService } from "./geo-routing.js";
 import { migrate } from "./pg/migrate.js";
 import { asSql, createPool } from "./pg/pool.js";
 import { createRepositories, withTransaction } from "./pg/stores.js";
-import { resolveAuditSigner } from "./startup.js";
+import { resolveAuditSigner, resolveTemplateSealing } from "./startup.js";
 import { cidActorSeeds, createCidVerifier, unverifiedIssuer, type CidProfile } from "./cid.js";
 
 /** An actor, a verified Cumulus ID with no ei·det·ic™ role, or nobody. */
@@ -34,6 +34,7 @@ export interface RunningApi {
 }
 
 export async function createPgRuntime(env: Env, pool = createPool(env.databaseUrl)): Promise<RunningApi> {
+  await assertUtf8Database(pool, env.demoMode);
   await migrate(pool, env.migrationsDir);
   const signer = resolveAuditSigner(env);
   const repos = createRepositories(asSql(pool), signer);
@@ -52,7 +53,8 @@ export async function createPgRuntime(env: Env, pool = createPool(env.databaseUr
     matcher: createMatcher({
       mode: env.matcherMode,
       captureProvider: env.captureProvider,
-      store: new FilesystemBiometricStore(env.biometricStorePath),
+      // Templates are sealed (AES-256-GCM) before they reach the disk.
+      store: new SealedBiometricStore(new FilesystemBiometricStore(env.biometricStorePath), resolveTemplateSealing(env)),
       licenseAccepted: env.insightfaceLicenseAccepted,
       insightfaceUrl: env.insightfaceUrl,
       opencvMediapipeUrl: env.opencvMediapipeUrl,
@@ -94,7 +96,7 @@ export async function createPgRuntime(env: Env, pool = createPool(env.databaseUr
           audience: env.keycloakAudience!,
           jwks: env.keycloakJwksUrl ?? `${env.keycloakIssuer}/protocol/openid-connect/certs`,
         });
-        return verified ? { id: verified.subject, displayName: verified.subject, role: verified.role } : null;
+        return verified ? { id: verified.subject, displayName: verified.subject, role: verified.role, machine: true } : null;
       }
       // People: Cumulus ID, checked at the issuer, role from CID_ADMINS / CID_REVIEWERS / ...
       const cid = await verifyCid(token);
@@ -124,4 +126,19 @@ export async function waitForDatabase(pool: Pool): Promise<void> {
     }
   }
   throw last instanceof Error ? last : new Error("PostgreSQL did not become ready");
+}
+
+/**
+ * Names, notes and record attributes arrive in every desk language (Arabic, Chinese, Ukrainian...) and may carry
+ * emoji. A database created with a single-byte encoding (WIN1251, LATIN1, SQL_ASCII) refuses or mangles them, and a
+ * refused audit insert rolls the whole change back. Outside demo mode the API refuses to start on such a database;
+ * in demo mode it warns.
+ */
+export async function assertUtf8Database(pool: Pick<Pool, "query">, demoMode: boolean): Promise<void> {
+  const result = await pool.query("SELECT pg_encoding_to_char(encoding) AS encoding FROM pg_database WHERE datname = current_database()");
+  const encoding = String(result.rows[0]?.encoding ?? "unknown");
+  if (encoding === "UTF8") return;
+  const message = `The database encoding is ${encoding}, not UTF8. Text in other scripts and emoji cannot be stored. Create the database with ENCODING 'UTF8' (createdb -E UTF8 -T template0).`;
+  if (!demoMode) throw new Error(`DEMO_MODE is false. ${message}`);
+  console.log(JSON.stringify({ level: "warn", msg: message }));
 }

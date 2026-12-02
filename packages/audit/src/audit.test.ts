@@ -126,4 +126,25 @@ describe("hash-chained audit log", () => {
     expect(verifyExportDocument(swapped, { publicKeyPem: exported.publicKeyPem }).errors.join(" ")).toMatch(/pinned/);
     expect(() => exportAuditLog([{ ...repository.entries[0], attestation: { ...attestation("x"), embedding: [1] } as AuditEntry["attestation"] }], [], "not-a-key")).toThrow(/DoNotLog|refused/);
   });
+
+  it("verifies and exports a consistent snapshot when an append lands between its two reads", async () => {
+    const repository = new MemoryAuditRepository();
+    const log = new AuditLog(repository);
+    await log.record({ actorId: "actor-admin", action: "enroll", recordedAt: "2026-11-07T12:00:00.000Z", attestation: attestation("enrolled") });
+    // Another request appends right after the entries are read and before the checkpoints are.
+    const checkpoints = repository.checkpoints.bind(repository);
+    let raced = 0;
+    repository.checkpoints = async () => {
+      raced += 1;
+      await log.record({ actorId: "actor-admin", action: "purpose_upsert", recordedAt: `2026-11-07T12:0${raced}:30.000Z`, attestation: attestation("raced") });
+      return checkpoints();
+    };
+    const proof = await log.verify();
+    expect(proof.ok).toBe(true);
+    expect(proof.entries).toBe(1);
+    const document = await log.export();
+    expect(document.checkpoints.map((checkpoint) => checkpoint.throughSeq)).toEqual([1, 2]);
+    expect(document.entries.map((entry) => entry.seq)).toEqual([1, 2]);
+    expect(verifyExportDocument(document).ok).toBe(true);
+  });
 });

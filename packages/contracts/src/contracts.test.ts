@@ -5,6 +5,8 @@ import {
   LocalPatternRedactor,
   PresidioRedactor,
   canonicalJson,
+  clipMessage,
+  isWellFormedJson,
   classifyLogField,
   consentIsLive,
   sealAttestation,
@@ -79,5 +81,23 @@ describe("redaction, expiry and encoded payloads", () => {
     expect(sealAttestation({ ...base, notes: plain }).notes).toBe(plain);
     const twoHashes = `${"a".repeat(64)} ${"b".repeat(64)}`;
     expect(sealAttestation({ ...base, notes: twoHashes }).notes).toBe(twoHashes);
+  });
+});
+
+describe("text clipping and well-formed JSON", () => {
+  it("never cuts an emoji in half", () => {
+    const note = `${"a".repeat(496)}\u{1F600}${"b".repeat(20)}`;
+    const clipped = clipMessage(note);
+    expect(clipped).toBe(`${"a".repeat(496)}...`);
+    expect(isWellFormedJson(clipped)).toBe(true);
+    expect(clipMessage(`${"a".repeat(495)}\u{1F600}${"b".repeat(20)}`)).toBe(`${"a".repeat(495)}\u{1F600}...`);
+    expect(clipMessage("short")).toBe("short");
+  });
+
+  it("finds a lone surrogate anywhere in a parsed body", () => {
+    expect(isWellFormedJson({ notes: "ok \u{1F600}", list: ["x", 1, null], nested: { a: true } })).toBe(true);
+    expect(isWellFormedJson({ notes: "half \ud83d" })).toBe(false);
+    expect(isWellFormedJson({ list: ["\ude00"] })).toBe(false);
+    expect(isWellFormedJson({ ["\ud83d"]: "key" })).toBe(false);
   });
 });

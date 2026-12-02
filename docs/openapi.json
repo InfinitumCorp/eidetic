@@ -823,9 +823,29 @@
         "tags": [
           "Search and review"
         ],
-        "summary": "Review queue. ?status=pending|decided. Operators see only their own searches.",
+        "summary": "Review queue, newest first. The pending queue is whole; decided lists default to the newest 200 (?limit= up to 500). Operators see only their own searches.",
         "description": "Any signed-in role.",
         "operationId": "getV1Reviews",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -842,6 +862,9 @@
             "$ref": "#/components/responses/Error"
           },
           "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
             "$ref": "#/components/responses/Error"
           },
           "default": {
@@ -1966,6 +1989,19 @@
           "action": {
             "type": "string",
             "pattern": "^[a-z_]{1,40}$"
+          }
+        }
+      },
+      "ReviewsQuery": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
           }
         }
       },

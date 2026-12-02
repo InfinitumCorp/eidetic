@@ -34,6 +34,9 @@ services:
       - "43110:43110"
     volumes:
       - biometric:/data/templates
+      # The demo template sealing key and demo audit key live here, so a rebuilt container still opens the templates
+      # and verifies the chain it wrote before.
+      - apidata:/app/data
     depends_on:
       db:
         condition: service_healthy
@@ -58,3 +61,4 @@ services:
 
 volumes:
   biometric:
+  apidata:

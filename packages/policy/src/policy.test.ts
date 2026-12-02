@@ -90,11 +90,11 @@ describe("authorizeSearch", () => {
   });
 
   it("denies withdrawn consent inside the same gate as purpose", () => {
-    expect(authorizeSearch(input({ consent: { state: "withdrawn", label: "Jordan Blake" } }))).toMatchObject({
+    expect(authorizeSearch(input({ consent: { state: "withdrawn" } }))).toMatchObject({
       allow: false,
       code: "CONSENT_WITHDRAWN",
     });
-    expect(authorizeSearch(input({ consent: { state: "expired", label: "Jordan Blake" } }))).toMatchObject({
+    expect(authorizeSearch(input({ consent: { state: "expired" } }))).toMatchObject({
       allow: false,
       code: "CONSENT_EXPIRED",
     });
@@ -168,5 +168,15 @@ describe("authorizeSearch", () => {
     expect(needles.join("|")).toBe(OUT_OF_SCOPE_PATTERN.source);
     expect(OUT_OF_SCOPE_PATTERN.flags).toContain("i");
     expect(rego).toMatch(/contains\(lower\(field\), needle\)/);
+  });
+});
+
+describe("OPA timeouts", () => {
+  it("fails closed when OPA does not answer in time", async () => {
+    const hang = (_url: string, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => init?.signal?.addEventListener("abort", () => reject(init.signal?.reason)));
+    const decider = new OpaPolicyDecider("http://opa.internal:8181", hang, 20);
+    const decision = await decider.decide({} as never);
+    expect(decision).toMatchObject({ allow: false, code: "POLICY_UNAVAILABLE" });
   });
 });

@@ -84,12 +84,20 @@ export interface ReviewQueueRow {
   searchedByName: string | null;
 }
 
+export interface ReviewQueueOptions {
+  searchedBy?: string;
+  limit?: number;
+}
+
 export interface ReviewRepository {
   insert(review: ReviewRecord): Promise<void>;
   get(id: string): Promise<ReviewRecord | null>;
   list(status?: "pending" | "decided"): Promise<ReviewRecord[]>;
-  /** The queue newest first, in one read instead of several queries per review. */
-  listQueue(status?: "pending" | "decided"): Promise<ReviewQueueRow[]>;
+  /**
+   * The queue newest first, in one read instead of several queries per review. `searchedBy` keeps only reviews of
+   * searches that actor ran; `limit` keeps the newest that many.
+   */
+  listQueue(status?: "pending" | "decided", options?: ReviewQueueOptions): Promise<ReviewQueueRow[]>;
   /**
    * Store a human decision on a review that is still pending. Returns false, and changes nothing, when the review
    * was already decided, so two reviewers deciding at once cannot both win.

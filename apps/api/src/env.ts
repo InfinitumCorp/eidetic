@@ -27,6 +27,15 @@ export interface Env {
   openbaoAddr?: string;
   openbaoToken?: string;
   openbaoTransitKey: string;
+  /** The transit key version every checkpoint is signed with. Unset: the latest version when the API starts. */
+  openbaoTransitKeyVersion?: number;
+  /** TEMPLATE_SEALING_KEY: base64 AES-256 key that seals biometric templates at rest. Required outside demo mode. */
+  templateSealingKey?: string;
+  /** TEMPLATE_SEALING_KEY_PATH: a file holding that key, for a mounted secret. */
+  templateSealingKeyPath?: string;
+  /** TEMPLATE_SEALING_PREVIOUS_KEYS: comma-separated earlier keys, still read after a rotation. */
+  templateSealingPreviousKeys: string[];
+  demoTemplateKeyPath: string;
   auditPrivateKeyPem?: string;
   auditKeyPath?: string;
   demoKeyPath: string;
@@ -105,6 +114,11 @@ export function readEnv(): Env {
     openbaoAddr: emptyToUndefined(process.env.OPENBAO_ADDR),
     openbaoToken: emptyToUndefined(process.env.OPENBAO_TOKEN),
     openbaoTransitKey: process.env.OPENBAO_TRANSIT_KEY?.trim() || "eidetic-audit",
+    openbaoTransitKeyVersion: readKeyVersion(process.env.OPENBAO_TRANSIT_KEY_VERSION),
+    templateSealingKey: emptyToUndefined(process.env.TEMPLATE_SEALING_KEY),
+    templateSealingKeyPath: emptyToUndefined(process.env.TEMPLATE_SEALING_KEY_PATH),
+    templateSealingPreviousKeys: (process.env.TEMPLATE_SEALING_PREVIOUS_KEYS ?? "").split(",").map((item) => item.trim()).filter(Boolean),
+    demoTemplateKeyPath: resolveStorePath("data/template-sealing.key"),
     auditPrivateKeyPem: emptyToUndefined(process.env.AUDIT_ED25519_PRIVATE_KEY),
     auditKeyPath: emptyToUndefined(process.env.AUDIT_ED25519_KEY_PATH),
     demoKeyPath: resolveStorePath("data/audit-ed25519.pem"),
@@ -176,4 +190,11 @@ function findMigrations(): string {
     if (existsSync(candidate)) return candidate;
   }
   throw new Error("Could not find SQL migrations. Set MIGRATIONS_DIR.");
+}
+
+export function readKeyVersion(value: string | undefined): number | undefined {
+  const trimmed = value?.trim();
+  if (!trimmed) return undefined;
+  if (!/^[1-9][0-9]{0,5}$/.test(trimmed)) throw new Error("OPENBAO_TRANSIT_KEY_VERSION must be a positive whole number, such as 1.");
+  return Number(trimmed);
 }

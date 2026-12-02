@@ -76,9 +76,14 @@ describe.skipIf(!live)("postgres pipeline", () => {
       reviewId: search.reviewId,
       decision: "confirm",
       selectedCid: "cid://infinitum/fixture-avery-quinn",
-      notes: "Postgres round trip confirmed by a person.",
+      // Long enough to be cut for the audit log, with an emoji right where the cut falls: the jsonb insert must not
+      // receive half of it.
+      notes: `${"Postgres round trip confirmed by a person".padEnd(496, " ok")}\u{1F600} and more after the cut.`,
     });
     expect((await runtime.service.verifyAudit()).ok).toBe(true);
+    const confirmed = (await runtime.service.pageAudit({ action: "review", limit: 1 })).entries[0];
+    expect(confirmed.attestation.notes?.endsWith(" ok...") || confirmed.attestation.notes?.endsWith("...")).toBe(true);
+    expect(confirmed.attestation.notes).not.toContain("\u{1F600}");
     const all = await runtime.service.listAudit();
     const newest = await runtime.service.pageAudit({ limit: 1 });
     expect(newest.entries.map((entry) => entry.seq)).toEqual([all.at(-1)?.seq]);
@@ -212,6 +217,13 @@ describe.skipIf(!live)("postgres pipeline", () => {
     });
     expect(decidedQueue[0]).toEqual({ ...(await runtime.service.getReview(raced.reviewId)), notes: undefined, selectedCid: undefined, candidates: undefined });
     expect(await runtime.service.listReviews("pending")).toEqual([]);
+    // LIMIT and the searcher filter run in SQL.
+    expect((await runtime.service.listReviews("decided", { limit: 1 })).map((review) => review.reviewId)).toEqual([raced.reviewId]);
+    expect((await runtime.service.listReviews(undefined, { searchedBy: operator.id })).map((review) => review.reviewId)).toEqual([
+      raced.reviewId,
+      search.reviewId,
+    ]);
+    expect(await runtime.service.listReviews(undefined, { searchedBy: "actor-nobody" })).toEqual([]);
 
     // Usage figures read only their window, through the recorded_at index, and match a filter over the whole log.
     const everything = await runtime.service.listAudit();

@@ -10,6 +10,7 @@ import {
   CONTACT_EMAIL,
   CONTACT_PHONE,
   EideticError,
+  isWellFormedJson,
   MIL_PRODUCT,
   PRODUCT,
   type Actor,
@@ -131,6 +132,18 @@ const biasFixtureBody = z.object({
     .max(500),
 });
 
+/** How many decided reviews the queue lists when no ?limit= is given. */
+export const DEFAULT_REVIEW_PAGE = 200;
+
+const reviewsQuery = z.object({
+  // Any other status value lists every status, as it always has.
+  status: z
+    .string()
+    .optional()
+    .transform((value) => (value === "pending" || value === "decided" ? value : undefined)),
+  limit: z.coerce.number().int().min(1).max(500).optional(),
+});
+
 const auditQuery = z.object({
   limit: z.coerce.number().int().min(1).max(500).optional(),
   before: z.coerce.number().int().min(1).optional(),
@@ -150,6 +163,7 @@ export const REQUEST_SCHEMAS = {
   BiasEvaluationRequest: biasBody,
   BiasFixtureEvaluationRequest: biasFixtureBody,
   AuditQuery: auditQuery,
+  ReviewsQuery: reviewsQuery,
   RenewalRequest: renewBody,
   UsageQuery: usageQuery,
 };
@@ -435,13 +449,18 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
     return c.json(result, 201);
   });
 
+  // Newest first. ?status=pending|decided, ?limit= (1-500). The pending queue is whole unless a limit is asked for;
+  // decided and unfiltered lists default to the newest 200, so years of history are not read on every desk refresh.
   app.get("/v1/reviews", async (c) => {
-    const status = c.req.query("status");
-    const filter = status === "pending" || status === "decided" ? status : undefined;
+    const query = parse(reviewsQuery, c.req.query());
     const actor = c.get("actor");
-    const reviews = await deps.service.listReviews(filter);
+    const limit = query.limit ?? (query.status === "pending" ? undefined : DEFAULT_REVIEW_PAGE);
     // An operator sees only the reviews for searches they ran.
-    return c.json({ reviews: actor.role === "operator" ? reviews.filter((review) => review.searchedBy.id === actor.id) : reviews });
+    const reviews = await deps.service.listReviews(query.status, {
+      limit,
+      searchedBy: actor.role === "operator" ? actor.id : undefined,
+    });
+    return c.json({ reviews });
   });
   app.get("/v1/reviews/:id", async (c) => {
     const actor = c.get("actor");
@@ -463,7 +482,11 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
     const query = parse(auditQuery, c.req.query());
     return c.json(await deps.service.pageAudit({ limit: query.limit, beforeSeq: query.before, action: query.action }));
   });
-  app.get("/v1/audit/verify", async (c) => c.json(await deps.service.verifyAudit()));
+  // Re-verifies every entry and checkpoint, so it is as costly as the log is long: admins and auditors only.
+  app.get("/v1/audit/verify", async (c) => {
+    allow(c.get("actor"), ["admin", "auditor"], "Only an admin or an auditor can verify the audit log.");
+    return c.json(await deps.service.verifyAudit());
+  });
   // The whole log as a signed export, verifiable offline with `pnpm audit:verify -- --file`. The export is audited.
   app.get("/v1/audit/export", async (c) => {
     const document = await deps.service.exportAudit(c.get("actor"));
@@ -545,11 +568,16 @@ function errorStatus(status: number): 400 | 401 | 403 | 404 | 409 | 422 | 429 | 
 }
 
 async function readJson(c: { req: { json: () => Promise<unknown> } }): Promise<unknown> {
+  let body: unknown;
   try {
-    return await c.req.json();
+    body = await c.req.json();
   } catch {
     throw new EideticError("VALIDATION", "Request body must be JSON.", 422, false);
   }
+  // A lone surrogate ("\ud83d" with no pair) parses, but it is not text: written into an audit attestation it makes
+  // Postgres refuse the jsonb insert and the request fail with a 500. Refuse it here, as malformed JSON.
+  if (!isWellFormedJson(body)) throw new EideticError("VALIDATION", "Request body must be JSON.", 422, false);
+  return body;
 }
 
 function parse<T>(schema: z.ZodType<T>, body: unknown): T {

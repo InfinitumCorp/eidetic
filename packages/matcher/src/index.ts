@@ -2,11 +2,13 @@
 
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { EideticError, type EvidenceItem } from "@eidetic/contracts";
 import { DEFAULT_MEDIAPIPE_MODEL_PATH, LocalOpenCvMediaPipeQualityGate, pythonMediaPipeSignals } from "./opencv-mediapipe.js";
 import { OpenCvZooMatcher, pythonOpenCvZooInference, type ZooInference } from "./opencv-zoo.js";
+
+export { SealedBiometricStore, parseTemplateKey, templateKeyId, type TemplateSealing } from "./sealed-store.js";
 
 export interface MatcherModel {
   name: string;
@@ -178,6 +180,13 @@ function refuseEmbeddingPayload(body: unknown): void {
   }
 }
 
+/**
+ * The longest a matcher or capture sidecar call may take. A sidecar that hangs would otherwise hold the search, and
+ * with it the operator's queue of searches, until the TCP connection gave up. A timed-out call fails like an
+ * unreachable sidecar: audited, and counted toward the hourly limit.
+ */
+export const SIDECAR_TIMEOUT_MS = 30_000;
+
 export class OpenCvMediaPipeQualityGate {
   readonly provider = "opencv-mediapipe" as const;
 
@@ -186,6 +195,8 @@ export class OpenCvMediaPipeQualityGate {
       endpoint?: string;
       fetchImpl?: FetchLike;
       allowOperatorCaptures?: boolean;
+      /** How long one sidecar call may take before it is abandoned. */
+      timeoutMs?: number;
     },
   ) {}
 
@@ -198,6 +209,7 @@ export class OpenCvMediaPipeQualityGate {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ op: "quality", syntheticFixture: readFixtureId(image) }),
+      signal: AbortSignal.timeout(this.options.timeoutMs ?? SIDECAR_TIMEOUT_MS),
     });
     if (!response.ok) {
       throw new EideticError("CAPTURE_REJECTED", "The OpenCV and MediaPipe sidecar refused the synthetic fixture.", 502, false);
@@ -223,6 +235,8 @@ export class InsightFaceSidecar implements MatcherAdapter {
       fetchImpl?: FetchLike;
       allowOperatorCaptures?: boolean;
       ids?: () => string;
+      /** How long one sidecar call may take before it is abandoned. */
+      timeoutMs?: number;
     },
   ) {}
 
@@ -299,6 +313,7 @@ export class InsightFaceSidecar implements MatcherAdapter {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(this.options.timeoutMs ?? SIDECAR_TIMEOUT_MS),
     });
     if (!response.ok) {
       throw new EideticError("BIOMETRIC_PAYLOAD_REFUSED", INSIGHTFACE_LICENSE_WARNING, 502, false);
@@ -356,8 +371,18 @@ export class FilesystemBiometricStore implements BiometricStore {
 
   async put(key: string, bytes: Uint8Array): Promise<void> {
     const full = this.resolve(key);
-    await mkdir(path.dirname(full), { recursive: true });
-    await writeFile(full, bytes);
+    // Owner-only: the directory and each template file. The API runs as its own user and nothing else reads them.
+    await mkdir(path.dirname(full), { recursive: true, mode: 0o700 });
+    // Written beside the target and renamed over it, so a crash or a full disk mid-write never leaves a truncated
+    // template behind a live pointer. Re-sealing after a key rotation rewrites live templates this way.
+    const temporary = `${full}.${randomUUID()}.tmp`;
+    try {
+      await writeFile(temporary, bytes, { mode: 0o600 });
+      await rename(temporary, full);
+    } catch (error) {
+      await rm(temporary, { force: true }).catch(() => undefined);
+      throw error;
+    }
   }
 
   async get(key: string): Promise<Uint8Array> {

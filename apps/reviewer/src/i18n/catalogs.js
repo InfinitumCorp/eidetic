@@ -235,8 +235,6 @@ export default {
   "Reviewer recorded a human decision. The match score was not treated as a final decision.": "Reviewer recorded a human decision. The match score was not treated as a final decision.",
   "Sealed-template similarity {0} from {1}. The template stays inside the matcher.": "Sealed-template similarity {0} from {1}. The template stays inside the matcher.",
   "Search recorded. Results stay unconfirmed until a reviewer decides.": "Search recorded. Results stay unconfirmed until a reviewer decides.",
-  "Search refused. {0} withdrew consent. The match did not run.": "Search refused. {0} withdrew consent. The match did not run.",
-  "Search refused. {0}'s consent for this purpose has expired. The match did not run.": "Search refused. {0}'s consent for this purpose has expired. The match did not run.",
   "Search refused. A purpose is required. The match did not run.": "Search refused. A purpose is required. The match did not run.",
   "Search refused. Consented subjects have no active sealed template. The match did not run.": "Search refused. Consented subjects have no active sealed template. The match did not run.",
   "Search refused. Dataset {0} is outside purpose {1}. The match did not run.": "Search refused. Dataset {0} is outside purpose {1}. The match did not run.",
@@ -269,7 +267,6 @@ export default {
   "The person who ran the search cannot decide it.": "The person who ran the search cannot decide it.",
   "The request failed closed.": "The request failed closed.",
   "The search behind this review is missing.": "The search behind this review is missing.",
-  "The subject": "The subject",
   "The vision sidecar returned an embedding. ei·det·ic™ refuses to take that vector back across the adapter boundary.": "The vision sidecar returned an embedding. ei·det·ic™ refuses to take that vector back across the adapter boundary.",
   "This capture check accepts an EIDETIC-SYNTHETIC-v1 fixture or a synthetic portrait. Other photographs are refused unless EIDETIC_ALLOW_OPERATOR_CAPTURES=true. Public-figure biometrics are refused.": "This capture check accepts an EIDETIC-SYNTHETIC-v1 fixture or a synthetic portrait. Other photographs are refused unless EIDETIC_ALLOW_OPERATOR_CAPTURES=true. Public-figure biometrics are refused.",
   "This review already has a human decision.": "This review already has a human decision.",
@@ -304,7 +301,13 @@ export default {
   "Usage figures are for admins and auditors.": "Usage figures are for admins and auditors.",
   "Text was sent to {0}. The text itself is not kept in this log.": "Text was sent to {0}. The text itself is not kept in this log.",
   "This consent changed while renewing. Nothing was recorded. Try again.": "This consent changed while renewing. Nothing was recorded. Try again.",
-  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset."
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.",
+  "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32",
+  "A template sealing key must be 32 bytes.": "A template sealing key must be 32 bytes.",
+  "Search refused. The subject withdrew consent. The match did not run.": "Search refused. The subject withdrew consent. The match did not run.",
+  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Search refused. The subject's consent for this purpose has expired. The match did not run.",
+  "Only an admin or an auditor can verify the audit log.": "Only an admin or an auditor can verify the audit log.",
+  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis."
  },
  "ru": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Оценка – это доказательство. Решение за вами. Здесь ничего не становится совпадением, пока рецензент не зафиксирует его.",
@@ -541,8 +544,6 @@ export default {
   "Reviewer recorded a human decision. The match score was not treated as a final decision.": "Проверяющий записал решение человека. Оценка совпадения не считалась окончательным решением.",
   "Sealed-template similarity {0} from {1}. The template stays inside the matcher.": "Сходство запечатанного шаблона {0} от {1}. Шаблон остаётся внутри сопоставителя.",
   "Search recorded. Results stay unconfirmed until a reviewer decides.": "Поиск записан. Результаты остаются неподтверждёнными, пока проверяющий не примет решение.",
-  "Search refused. {0} withdrew consent. The match did not run.": "Поиск отклонён. Субъект {0} отозвал согласие. Сопоставление не выполнялось.",
-  "Search refused. {0}'s consent for this purpose has expired. The match did not run.": "Поиск отклонён. Согласие субъекта {0} на эту цель истекло. Сопоставление не выполнялось.",
   "Search refused. A purpose is required. The match did not run.": "Поиск отклонён. Требуется цель. Сопоставление не выполнялось.",
   "Search refused. Consented subjects have no active sealed template. The match did not run.": "Поиск отклонён. У субъектов с согласием нет активного запечатанного шаблона. Сопоставление не выполнялось.",
   "Search refused. Dataset {0} is outside purpose {1}. The match did not run.": "Поиск отклонён. Набор данных {0} вне цели {1}. Сопоставление не выполнялось.",
@@ -610,7 +611,13 @@ export default {
   "Usage figures are for admins and auditors.": "Статистика использования доступна администраторам и аудиторам.",
   "Text was sent to {0}. The text itself is not kept in this log.": "Текст отправлен в {0}. Сам текст в этом журнале не хранится.",
   "This consent changed while renewing. Nothing was recorded. Try again.": "Это согласие изменилось во время продления. Ничего не записано. Повторите попытку.",
-  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Слишком мало когорт для сравнения. Для прохождения нужны две когорты с ожидаемыми совпадениями и две с ожидаемыми несовпадениями. Не считайте этот релиз одобренным для нового набора данных."
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Слишком мало когорт для сравнения. Для прохождения нужны две когорты с ожидаемыми совпадениями и две с ожидаемыми несовпадениями. Не считайте этот релиз одобренным для нового набора данных.",
+  "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} должен содержать 32 случайных байта в base64. Создайте его командой: openssl rand -base64 32",
+  "A template sealing key must be 32 bytes.": "Ключ запечатывания шаблонов должен иметь длину 32 байта.",
+  "Search refused. The subject withdrew consent. The match did not run.": "Поиск отклонён. Субъект отозвал согласие. Сопоставление не выполнялось.",
+  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Поиск отклонён. Согласие субъекта на эту цель истекло. Сопоставление не выполнялось.",
+  "Only an admin or an auditor can verify the audit log.": "Проверять журнал аудита может только администратор или аудитор.",
+  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Подтверждение отклонено. Цель этого поиска больше не охватывает его набор данных или правовое основание."
  },
  "uk": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Оцінка — це доказ. Решення за вами. Жодне з цього не стане збігом, доки оглядач його не зафіксує.",
@@ -847,8 +854,6 @@ export default {
   "Reviewer recorded a human decision. The match score was not treated as a final decision.": "Перевіряльник записав рішення людини. Оцінку збігу не вважали остаточним рішенням.",
   "Sealed-template similarity {0} from {1}. The template stays inside the matcher.": "Схожість запечатаного шаблону {0} від {1}. Шаблон залишається всередині зіставника.",
   "Search recorded. Results stay unconfirmed until a reviewer decides.": "Пошук записано. Результати залишаються непідтвердженими, доки перевіряльник не ухвалить рішення.",
-  "Search refused. {0} withdrew consent. The match did not run.": "Пошук відхилено. Суб’єкт {0} відкликав згоду. Зіставлення не виконувалося.",
-  "Search refused. {0}'s consent for this purpose has expired. The match did not run.": "Пошук відхилено. Згода суб’єкта {0} на цю ціль сплила. Зіставлення не виконувалося.",
   "Search refused. A purpose is required. The match did not run.": "Пошук відхилено. Потрібна ціль. Зіставлення не виконувалося.",
   "Search refused. Consented subjects have no active sealed template. The match did not run.": "Пошук відхилено. Суб’єкти зі згодою не мають активного запечатаного шаблону. Зіставлення не виконувалося.",
   "Search refused. Dataset {0} is outside purpose {1}. The match did not run.": "Пошук відхилено. Набір даних {0} поза ціллю {1}. Зіставлення не виконувалося.",
@@ -916,7 +921,13 @@ export default {
   "Usage figures are for admins and auditors.": "Статистика використання доступна адміністраторам і аудиторам.",
   "Text was sent to {0}. The text itself is not kept in this log.": "Текст надіслано до {0}. Сам текст у цьому журналі не зберігається.",
   "This consent changed while renewing. Nothing was recorded. Try again.": "Ця згода змінилася під час продовження. Нічого не записано. Спробуйте ще раз.",
-  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Замало когорт для порівняння. Для проходження потрібні дві когорти з очікуваними збігами та дві з очікуваними незбігами. Не вважайте цей реліз схваленим для нового набору даних."
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Замало когорт для порівняння. Для проходження потрібні дві когорти з очікуваними збігами та дві з очікуваними незбігами. Не вважайте цей реліз схваленим для нового набору даних.",
+  "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} має містити 32 випадкові байти в base64. Створіть його командою: openssl rand -base64 32",
+  "A template sealing key must be 32 bytes.": "Ключ запечатування шаблонів має мати довжину 32 байти.",
+  "Search refused. The subject withdrew consent. The match did not run.": "Пошук відхилено. Суб’єкт відкликав згоду. Зіставлення не виконувалося.",
+  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Пошук відхилено. Згода суб’єкта на цю ціль сплила. Зіставлення не виконувалося.",
+  "Only an admin or an auditor can verify the audit log.": "Перевіряти журнал аудиту може лише адміністратор або аудитор.",
+  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Підтвердження відхилено. Ціль цього пошуку більше не охоплює його набір даних або правову підставу."
  },
  "es": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Una puntuación es evidencia. La decisión es tuya. Nada aquí se convierte en una coincidencia hasta que un revisor lo registre.",
@@ -1153,8 +1164,6 @@ export default {
   "Reviewer recorded a human decision. The match score was not treated as a final decision.": "Un revisor registró una decisión humana. La puntuación de coincidencia no se trató como decisión final.",
   "Sealed-template similarity {0} from {1}. The template stays inside the matcher.": "Similitud de plantilla sellada {0} de {1}. La plantilla permanece dentro del comparador.",
   "Search recorded. Results stay unconfirmed until a reviewer decides.": "Búsqueda registrada. Los resultados siguen sin confirmar hasta que un revisor decida.",
-  "Search refused. {0} withdrew consent. The match did not run.": "Búsqueda rechazada. {0} retiró su consentimiento. No se ejecutó la comparación.",
-  "Search refused. {0}'s consent for this purpose has expired. The match did not run.": "Búsqueda rechazada. El consentimiento de {0} para este propósito ha caducado. No se ejecutó la comparación.",
   "Search refused. A purpose is required. The match did not run.": "Búsqueda rechazada. Se requiere un propósito. No se ejecutó la comparación.",
   "Search refused. Consented subjects have no active sealed template. The match did not run.": "Búsqueda rechazada. Los sujetos con consentimiento no tienen una plantilla sellada activa. No se ejecutó la comparación.",
   "Search refused. Dataset {0} is outside purpose {1}. The match did not run.": "Búsqueda rechazada. El conjunto de datos {0} está fuera del propósito {1}. No se ejecutó la comparación.",
@@ -1222,7 +1231,13 @@ export default {
   "Usage figures are for admins and auditors.": "Las cifras de uso son para administradores y auditores.",
   "Text was sent to {0}. The text itself is not kept in this log.": "Se envió texto a {0}. El texto en sí no se guarda en este registro.",
   "This consent changed while renewing. Nothing was recorded. Try again.": "Este consentimiento cambió durante la renovación. No se registró nada. Inténtelo de nuevo.",
-  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Hay muy pocas cohortes para comparar. Para aprobar se necesitan dos cohortes con coincidencias esperadas y dos con no coincidencias esperadas. No considere esta versión aprobada para un nuevo conjunto de datos."
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Hay muy pocas cohortes para comparar. Para aprobar se necesitan dos cohortes con coincidencias esperadas y dos con no coincidencias esperadas. No considere esta versión aprobada para un nuevo conjunto de datos.",
+  "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} debe contener 32 bytes aleatorios en base64. Genérelo con: openssl rand -base64 32",
+  "A template sealing key must be 32 bytes.": "Una clave de sellado de plantillas debe tener 32 bytes.",
+  "Search refused. The subject withdrew consent. The match did not run.": "Búsqueda rechazada. La persona retiró su consentimiento. No se ejecutó la comparación.",
+  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Búsqueda rechazada. El consentimiento de la persona para este propósito ha caducado. No se ejecutó la comparación.",
+  "Only an admin or an auditor can verify the audit log.": "Solo un administrador o un auditor puede verificar el registro de auditoría.",
+  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Confirmación rechazada. El propósito de esta búsqueda ya no abarca su conjunto de datos o su base jurídica."
  },
  "fr": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Un score est une preuve. La décision vous appartient. Rien ici ne devient un rapprochement jusqu'à ce qu'un examinateur l'enregistre.",
@@ -1459,8 +1474,6 @@ export default {
   "Reviewer recorded a human decision. The match score was not treated as a final decision.": "Un examinateur a enregistré une décision humaine. Le score de rapprochement n’a pas été traité comme une décision finale.",
   "Sealed-template similarity {0} from {1}. The template stays inside the matcher.": "Similarité de modèle scellé {0} depuis {1}. Le modèle reste dans le comparateur.",
   "Search recorded. Results stay unconfirmed until a reviewer decides.": "Recherche enregistrée. Les résultats restent non confirmés jusqu’à ce qu’un examinateur décide.",
-  "Search refused. {0} withdrew consent. The match did not run.": "Recherche refusée. {0} a retiré son consentement. Le rapprochement n’a pas été exécuté.",
-  "Search refused. {0}'s consent for this purpose has expired. The match did not run.": "Recherche refusée. Le consentement de {0} pour cette finalité a expiré. Le rapprochement n’a pas été exécuté.",
   "Search refused. A purpose is required. The match did not run.": "Recherche refusée. Une finalité est requise. Le rapprochement n’a pas été exécuté.",
   "Search refused. Consented subjects have no active sealed template. The match did not run.": "Recherche refusée. Les sujets consentants n’ont aucun modèle scellé actif. Le rapprochement n’a pas été exécuté.",
   "Search refused. Dataset {0} is outside purpose {1}. The match did not run.": "Recherche refusée. Le jeu de données {0} est hors de la finalité {1}. Le rapprochement n’a pas été exécuté.",
@@ -1528,7 +1541,13 @@ export default {
   "Usage figures are for admins and auditors.": "Les chiffres d'utilisation sont réservés aux administrateurs et aux auditeurs.",
   "Text was sent to {0}. The text itself is not kept in this log.": "Du texte a été envoyé à {0}. Le texte lui-même n’est pas conservé dans ce journal.",
   "This consent changed while renewing. Nothing was recorded. Try again.": "Ce consentement a changé pendant le renouvellement. Rien n'a été enregistré. Réessayez.",
-  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Trop peu de cohortes pour comparer. Une validation demande deux cohortes avec des correspondances attendues et deux sans correspondance attendue. Ne considérez pas cette version comme validée pour un nouveau jeu de données."
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Trop peu de cohortes pour comparer. Une validation demande deux cohortes avec des correspondances attendues et deux sans correspondance attendue. Ne considérez pas cette version comme validée pour un nouveau jeu de données.",
+  "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} doit contenir 32 octets aléatoires en base64. Générez-la avec : openssl rand -base64 32",
+  "A template sealing key must be 32 bytes.": "Une clé de scellement des gabarits doit faire 32 octets.",
+  "Search refused. The subject withdrew consent. The match did not run.": "Recherche refusée. La personne a retiré son consentement. Le rapprochement n’a pas été exécuté.",
+  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Recherche refusée. Le consentement de la personne pour cette finalité a expiré. Le rapprochement n’a pas été exécuté.",
+  "Only an admin or an auditor can verify the audit log.": "Seul un administrateur ou un auditeur peut vérifier le journal d’audit.",
+  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Confirmation refusée. La finalité de cette recherche ne couvre plus son jeu de données ou sa base juridique."
  },
  "de": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Ein Score ist ein Beweis. Die Entscheidung liegt bei Ihnen. Hier wird erst dann eine Übereinstimmung, wenn ein Prüfer sie aufzeichnet.",
@@ -1765,8 +1784,6 @@ export default {
   "Reviewer recorded a human decision. The match score was not treated as a final decision.": "Ein Prüfer hat eine menschliche Entscheidung erfasst. Der Abgleichswert wurde nicht als endgültige Entscheidung behandelt.",
   "Sealed-template similarity {0} from {1}. The template stays inside the matcher.": "Ähnlichkeit versiegelter Templates {0} von {1}. Das Template bleibt im Matcher.",
   "Search recorded. Results stay unconfirmed until a reviewer decides.": "Suche erfasst. Ergebnisse bleiben unbestätigt, bis ein Prüfer entscheidet.",
-  "Search refused. {0} withdrew consent. The match did not run.": "Suche abgelehnt. {0} hat die Einwilligung widerrufen. Der Abgleich wurde nicht ausgeführt.",
-  "Search refused. {0}'s consent for this purpose has expired. The match did not run.": "Suche abgelehnt. Die Einwilligung von {0} für diesen Zweck ist abgelaufen. Der Abgleich wurde nicht ausgeführt.",
   "Search refused. A purpose is required. The match did not run.": "Suche abgelehnt. Ein Zweck ist erforderlich. Der Abgleich wurde nicht ausgeführt.",
   "Search refused. Consented subjects have no active sealed template. The match did not run.": "Suche abgelehnt. Eingewilligte betroffene Personen haben kein aktives versiegeltes Template. Der Abgleich wurde nicht ausgeführt.",
   "Search refused. Dataset {0} is outside purpose {1}. The match did not run.": "Suche abgelehnt. Datensatz {0} liegt außerhalb von Zweck {1}. Der Abgleich wurde nicht ausgeführt.",
@@ -1834,7 +1851,13 @@ export default {
   "Usage figures are for admins and auditors.": "Nutzungszahlen sind für Admins und Auditoren.",
   "Text was sent to {0}. The text itself is not kept in this log.": "Text wurde an {0} gesendet. Der Text selbst wird in diesem Protokoll nicht gespeichert.",
   "This consent changed while renewing. Nothing was recorded. Try again.": "Diese Zustimmung hat sich während der Verlängerung geändert. Nichts wurde erfasst. Versuchen Sie es erneut.",
-  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Zu wenige Kohorten für einen Vergleich. Zum Bestehen braucht es zwei Kohorten mit erwarteten Treffern und zwei mit erwarteten Nicht-Treffern. Diese Version gilt nicht als freigegeben für einen neuen Datensatz."
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Zu wenige Kohorten für einen Vergleich. Zum Bestehen braucht es zwei Kohorten mit erwarteten Treffern und zwei mit erwarteten Nicht-Treffern. Diese Version gilt nicht als freigegeben für einen neuen Datensatz.",
+  "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} muss aus 32 zufälligen Bytes in Base64 bestehen. Erzeugen Sie ihn mit: openssl rand -base64 32",
+  "A template sealing key must be 32 bytes.": "Ein Schlüssel zum Versiegeln von Vorlagen muss 32 Byte lang sein.",
+  "Search refused. The subject withdrew consent. The match did not run.": "Suche abgelehnt. Die betroffene Person hat die Einwilligung widerrufen. Der Abgleich wurde nicht ausgeführt.",
+  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Suche abgelehnt. Die Einwilligung der betroffenen Person für diesen Zweck ist abgelaufen. Der Abgleich wurde nicht ausgeführt.",
+  "Only an admin or an auditor can verify the audit log.": "Nur ein Administrator oder ein Prüfer kann das Audit-Protokoll verifizieren.",
+  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Bestätigung abgelehnt. Der Zweck dieser Suche deckt ihren Datensatz oder ihre Rechtsgrundlage nicht mehr ab."
  },
  "pt": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Uma pontuação é evidência. A decisão é sua. Nada aqui se tornará uma correspondência até que um revisor a registre.",
@@ -2071,8 +2094,6 @@ export default {
   "Reviewer recorded a human decision. The match score was not treated as a final decision.": "Um revisor registrou uma decisão humana. A pontuação de correspondência não foi tratada como decisão final.",
   "Sealed-template similarity {0} from {1}. The template stays inside the matcher.": "Similaridade de modelo selado {0} de {1}. O modelo permanece dentro do comparador.",
   "Search recorded. Results stay unconfirmed until a reviewer decides.": "Pesquisa registrada. Os resultados permanecem não confirmados até que um revisor decida.",
-  "Search refused. {0} withdrew consent. The match did not run.": "Pesquisa recusada. {0} retirou o consentimento. A comparação não foi executada.",
-  "Search refused. {0}'s consent for this purpose has expired. The match did not run.": "Pesquisa recusada. O consentimento de {0} para este propósito expirou. A comparação não foi executada.",
   "Search refused. A purpose is required. The match did not run.": "Pesquisa recusada. É necessário um propósito. A comparação não foi executada.",
   "Search refused. Consented subjects have no active sealed template. The match did not run.": "Pesquisa recusada. Os sujeitos com consentimento não têm um modelo selado ativo. A comparação não foi executada.",
   "Search refused. Dataset {0} is outside purpose {1}. The match did not run.": "Pesquisa recusada. O conjunto de dados {0} está fora do propósito {1}. A comparação não foi executada.",
@@ -2140,7 +2161,13 @@ export default {
   "Usage figures are for admins and auditors.": "Os números de uso são para administradores e auditores.",
   "Text was sent to {0}. The text itself is not kept in this log.": "Foi enviado texto para {0}. O texto em si não é guardado neste registo.",
   "This consent changed while renewing. Nothing was recorded. Try again.": "Este consentimento mudou durante a renovação. Nada foi registrado. Tente novamente.",
-  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Coortes insuficientes para comparar. Para aprovar, são necessárias duas coortes com correspondências esperadas e duas com não correspondências esperadas. Não considere esta versão aprovada para um novo conjunto de dados."
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Coortes insuficientes para comparar. Para aprovar, são necessárias duas coortes com correspondências esperadas e duas com não correspondências esperadas. Não considere esta versão aprovada para um novo conjunto de dados.",
+  "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} deve conter 32 bytes aleatórios em base64. Gere-a com: openssl rand -base64 32",
+  "A template sealing key must be 32 bytes.": "Uma chave de selagem de modelos deve ter 32 bytes.",
+  "Search refused. The subject withdrew consent. The match did not run.": "Pesquisa recusada. O titular retirou o consentimento. A comparação não foi executada.",
+  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Pesquisa recusada. O consentimento do titular para este propósito expirou. A comparação não foi executada.",
+  "Only an admin or an auditor can verify the audit log.": "Apenas um administrador ou um auditor pode verificar o registro de auditoria.",
+  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Confirmação recusada. O propósito desta pesquisa já não abrange o seu conjunto de dados ou a sua base legal."
  },
  "zh": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "评分是证据。决定权在您手中。直到审核员记录之前，这里不会产生匹配。",
@@ -2377,8 +2404,6 @@ export default {
   "Reviewer recorded a human decision. The match score was not treated as a final decision.": "审查员已记录人工决定。匹配分数未被视为最终决定。",
   "Sealed-template similarity {0} from {1}. The template stays inside the matcher.": "来自 {1} 的密封模板相似度为 {0}。模板保留在匹配器内。",
   "Search recorded. Results stay unconfirmed until a reviewer decides.": "搜索已记录。结果在审查员决定前保持未确认状态。",
-  "Search refused. {0} withdrew consent. The match did not run.": "搜索被拒绝。{0} 已撤回同意。未执行匹配。",
-  "Search refused. {0}'s consent for this purpose has expired. The match did not run.": "搜索被拒绝。{0} 对此用途的同意已过期。未执行匹配。",
   "Search refused. A purpose is required. The match did not run.": "搜索被拒绝。必须指定用途。未执行匹配。",
   "Search refused. Consented subjects have no active sealed template. The match did not run.": "搜索被拒绝。已同意的数据主体没有有效的密封模板。未执行匹配。",
   "Search refused. Dataset {0} is outside purpose {1}. The match did not run.": "搜索被拒绝。数据集 {0} 不在用途 {1} 范围内。未执行匹配。",
@@ -2446,7 +2471,13 @@ export default {
   "Usage figures are for admins and auditors.": "使用统计仅供管理员和审计员查看。",
   "Text was sent to {0}. The text itself is not kept in this log.": "已将文本发送至 {0}。此日志不保存文本本身。",
   "This consent changed while renewing. Nothing was recorded. Try again.": "续期期间此同意发生了变化。未记录任何内容。请重试。",
-  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "可比较的群组太少。通过需要两个含预期匹配的群组和两个含预期不匹配的群组。请勿将此版本视为已获准用于新数据集。"
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "可比较的群组太少。通过需要两个含预期匹配的群组和两个含预期不匹配的群组。请勿将此版本视为已获准用于新数据集。",
+  "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} 必须是 base64 编码的 32 个随机字节。生成方法：openssl rand -base64 32",
+  "A template sealing key must be 32 bytes.": "模板封存密钥必须为 32 字节。",
+  "Search refused. The subject withdrew consent. The match did not run.": "搜索被拒绝。该主体已撤回同意。未执行匹配。",
+  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "搜索被拒绝。该主体对此用途的同意已过期。未执行匹配。",
+  "Only an admin or an auditor can verify the audit log.": "只有管理员或审计员可以验证审计日志。",
+  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "确认被拒绝。此搜索所依据的用途已不再涵盖其数据集或法律依据。"
  },
  "ar": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "النقاط هي دليل. القرار لك. لا يصبح شيء هنا تطابقًا حتى يسجله المراجع.",
@@ -2683,8 +2714,6 @@ export default {
   "Reviewer recorded a human decision. The match score was not treated as a final decision.": "سجّل المراجِع قرارًا بشريًا. لم تُعامَل درجة المطابقة على أنها قرار نهائي.",
   "Sealed-template similarity {0} from {1}. The template stays inside the matcher.": "تشابه القالب المُغلق {0} من {1}. يبقى القالب داخل المطابِق.",
   "Search recorded. Results stay unconfirmed until a reviewer decides.": "سُجّل البحث. تبقى النتائج غير مؤكَّدة حتى يقرر مراجِع.",
-  "Search refused. {0} withdrew consent. The match did not run.": "رُفض البحث. سحب {0} موافقته. لم تُجرَ المطابقة.",
-  "Search refused. {0}'s consent for this purpose has expired. The match did not run.": "رُفض البحث. انتهت موافقة {0} على هذا الغرض. لم تُجرَ المطابقة.",
   "Search refused. A purpose is required. The match did not run.": "رُفض البحث. الغرض مطلوب. لم تُجرَ المطابقة.",
   "Search refused. Consented subjects have no active sealed template. The match did not run.": "رُفض البحث. لا يملك أصحاب البيانات الموافقون قالبًا مُغلقًا نشطًا. لم تُجرَ المطابقة.",
   "Search refused. Dataset {0} is outside purpose {1}. The match did not run.": "رُفض البحث. مجموعة البيانات {0} خارج الغرض {1}. لم تُجرَ المطابقة.",
@@ -2752,6 +2781,12 @@ export default {
   "Usage figures are for admins and auditors.": "أرقام الاستخدام مخصّصة للمسؤولين والمدققين.",
   "Text was sent to {0}. The text itself is not kept in this log.": "تم إرسال نص إلى {0}. لا يُحفظ النص نفسه في هذا السجل.",
   "This consent changed while renewing. Nothing was recorded. Try again.": "تغيّرت هذه الموافقة أثناء التجديد. لم يُسجَّل شيء. حاول مرة أخرى.",
-  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "عدد المجموعات قليل جدًا للمقارنة. يتطلب النجاح مجموعتين فيهما تطابقات متوقعة ومجموعتين فيهما عدم تطابق متوقع. لا تعامل هذا الإصدار على أنه مُعتمد لمجموعة بيانات جديدة."
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "عدد المجموعات قليل جدًا للمقارنة. يتطلب النجاح مجموعتين فيهما تطابقات متوقعة ومجموعتين فيهما عدم تطابق متوقع. لا تعامل هذا الإصدار على أنه مُعتمد لمجموعة بيانات جديدة.",
+  "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "يجب أن يكون {0} مكونًا من 32 بايتًا عشوائيًا بترميز base64. أنشئه باستخدام: openssl rand -base64 32",
+  "A template sealing key must be 32 bytes.": "يجب أن يكون مفتاح ختم القوالب بطول 32 بايتًا.",
+  "Search refused. The subject withdrew consent. The match did not run.": "رُفض البحث. سحب صاحب البيانات موافقته. لم تُجرَ المطابقة.",
+  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "رُفض البحث. انتهت موافقة صاحب البيانات على هذا الغرض. لم تُجرَ المطابقة.",
+  "Only an admin or an auditor can verify the audit log.": "لا يمكن التحقق من سجل التدقيق إلا للمسؤول أو المدقق.",
+  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "رُفض التأكيد. لم يعد الغرض الذي يستند إليه هذا البحث يشمل مجموعة بياناته أو أساسه القانوني."
  }
 };

@@ -5,17 +5,19 @@ What has to be true before ei·det·ic takes real people. Each item says who doe
 ## 1. Infrastructure (William)
 
 - [ ] Pick the host for three containers: `api`, `reviewer`, `admin`. Build each from its Dockerfile.
-- [ ] Provision PostgreSQL 16. The API runs its migrations at startup.
+- [ ] Provision PostgreSQL 16 with a UTF8 database (`createdb -E UTF8 -T template0 ...`; the official Docker image already is). The API runs its migrations at startup, and outside demo mode it refuses to start on any other encoding: names and notes in Arabic, Chinese or with emoji could not be stored.
 - [ ] Create a private volume for `BIOMETRIC_STORE_PATH`. Only the API container mounts it. The API runs as the unprivileged `node` user (uid 1000): a named Docker volume picks up that owner on first use, a bind-mounted host directory must be writable by uid 1000.
 - [ ] Give the API container at least 10 seconds to stop (the Docker default). On `docker stop` it finishes in-flight requests, so their audit entries commit, then closes its database connections.
 - [ ] Set up DNS and TLS for the two desk hostnames. The desks proxy `/v1/` to the API, so the API needs no public hostname.
+- [ ] Allow the purpose desk's production origin on the revenue worker (`VITE_REVENUE_URL`) for CORS. Until it does, **Plan and billing** shows "Plans could not be loaded." The rest of the desk works without it.
 
 ## 2. Secrets and settings (William)
 
 Start from `deploy/production.env.example`. Never commit real values.
 
 - [ ] `DEMO_MODE=false`. The image sets `NODE_ENV=production` and refuses to start in demo mode.
-- [ ] Audit signing: OpenBao Transit (`AUDIT_SIGNER=openbao`, plus `OPENBAO_ADDR`, `OPENBAO_TOKEN` and `OPENBAO_TRANSIT_KEY`), or an Ed25519 key file (`openssl genpkey -algorithm ed25519`). The API refuses to start without one.
+- [ ] Audit signing: OpenBao Transit (`AUDIT_SIGNER=openbao`, plus `OPENBAO_ADDR`, `OPENBAO_TOKEN` and `OPENBAO_TRANSIT_KEY`), or an Ed25519 key file (`openssl genpkey -algorithm ed25519`). The API refuses to start without one. Do not rotate the OpenBao Transit key once the log has entries: the log verifies against one key version (`OPENBAO_TRANSIT_KEY_VERSION` pins it).
+- [ ] Template sealing: `TEMPLATE_SEALING_KEY` (`openssl rand -base64 32`), or `TEMPLATE_SEALING_KEY_PATH` pointing at a mounted secret holding it. Biometric templates are encrypted at rest with it. The API refuses to start without one. Keep a copy outside the deployment: without the key no stored template can be read again, and every person would have to re-enroll.
 - [ ] After the signing key is set, run `pnpm audit:public-key` and keep the printed public key somewhere separate from the deployment. Auditors verify exports against it with `pnpm audit:verify -- --file <export.json> --key <public.pem>`.
 - [ ] `CID_ADMINS` holds at least one Cumulus ID. Add `CID_REVIEWERS`, `CID_OPERATORS` and `CID_AUDITORS` as people join.
 - [ ] `DATABASE_URL` points at the production database. Outside demo mode the API refuses to start without it, before it touches any database.

@@ -72,3 +72,30 @@ describe("a purpose retired after the search", () => {
     expect(decided.finalDecision).toBe("confirm");
   });
 });
+
+describe("a purpose narrowed after the search", () => {
+  it("refuses a confirmation once the search's dataset is no longer in the purpose, and audits it", async () => {
+    const { service, admin, reviewer, reviewId, purpose } = await desk();
+    const review = await service.getReview(reviewId);
+    await service.createPurpose(admin, { ...purpose, datasetIds: [...purpose.datasetIds.filter((id) => id !== review.datasetId), "visitor_log"] });
+    await expect(
+      service.decide({ actor: reviewer, reviewId, decision: "confirm", selectedCid: SYNTHETIC_SUBJECTS[0].cid, notes: "Confirming after the dataset was dropped." }),
+    ).rejects.toMatchObject({ code: "DATASET_OUT_OF_SCOPE", matchRan: false });
+    expect((await service.listAudit()).at(-1)?.attestation).toMatchObject({ outcome: "denied", code: "DATASET_OUT_OF_SCOPE", reviewId });
+    expect((await service.getReview(reviewId)).status).toBe("pending");
+    // Rejecting still closes it.
+    const decided = await service.decide({ actor: reviewer, reviewId, decision: "reject", notes: "Dataset dropped; closing without naming anyone." });
+    expect(decided.finalDecision).toBe("reject");
+    expect((await service.verifyAudit()).ok).toBe(true);
+  });
+
+  it("refuses a confirmation once the search's legal basis is no longer in the purpose", async () => {
+    const { service, admin, reviewer, reviewId, purpose } = await desk();
+    const review = await service.getReview(reviewId);
+    const others = (["consent", "contract", "legal_obligation"] as const).filter((basis) => basis !== review.legalBasis);
+    await service.createPurpose(admin, { ...purpose, legalBases: [others[0]] });
+    await expect(
+      service.decide({ actor: reviewer, reviewId, decision: "confirm", selectedCid: SYNTHETIC_SUBJECTS[0].cid, notes: "Confirming after the legal basis was dropped." }),
+    ).rejects.toMatchObject({ code: "LEGAL_BASIS_REJECTED", matchRan: false });
+  });
+});

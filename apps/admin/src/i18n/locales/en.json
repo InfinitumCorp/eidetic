@@ -305,8 +305,6 @@
   "Reviewer recorded a human decision. The match score was not treated as a final decision.": "Reviewer recorded a human decision. The match score was not treated as a final decision.",
   "Sealed-template similarity {0} from {1}. The template stays inside the matcher.": "Sealed-template similarity {0} from {1}. The template stays inside the matcher.",
   "Search recorded. Results stay unconfirmed until a reviewer decides.": "Search recorded. Results stay unconfirmed until a reviewer decides.",
-  "Search refused. {0} withdrew consent. The match did not run.": "Search refused. {0} withdrew consent. The match did not run.",
-  "Search refused. {0}'s consent for this purpose has expired. The match did not run.": "Search refused. {0}'s consent for this purpose has expired. The match did not run.",
   "Search refused. A purpose is required. The match did not run.": "Search refused. A purpose is required. The match did not run.",
   "Search refused. Consented subjects have no active sealed template. The match did not run.": "Search refused. Consented subjects have no active sealed template. The match did not run.",
   "Search refused. Dataset {0} is outside purpose {1}. The match did not run.": "Search refused. Dataset {0} is outside purpose {1}. The match did not run.",
@@ -339,7 +337,6 @@
   "The person who ran the search cannot decide it.": "The person who ran the search cannot decide it.",
   "The request failed closed.": "The request failed closed.",
   "The search behind this review is missing.": "The search behind this review is missing.",
-  "The subject": "The subject",
   "The vision sidecar returned an embedding. ei·det·ic™ refuses to take that vector back across the adapter boundary.": "The vision sidecar returned an embedding. ei·det·ic™ refuses to take that vector back across the adapter boundary.",
   "This capture check accepts an EIDETIC-SYNTHETIC-v1 fixture or a synthetic portrait. Other photographs are refused unless EIDETIC_ALLOW_OPERATOR_CAPTURES=true. Public-figure biometrics are refused.": "This capture check accepts an EIDETIC-SYNTHETIC-v1 fixture or a synthetic portrait. Other photographs are refused unless EIDETIC_ALLOW_OPERATOR_CAPTURES=true. Public-figure biometrics are refused.",
   "This review already has a human decision.": "This review already has a human decision.",
@@ -376,5 +373,11 @@
   "Usage window": "Usage window",
   "Text was sent to {0}. The text itself is not kept in this log.": "Text was sent to {0}. The text itself is not kept in this log.",
   "This consent changed while renewing. Nothing was recorded. Try again.": "This consent changed while renewing. Nothing was recorded. Try again.",
-  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset."
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.",
+  "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32",
+  "A template sealing key must be 32 bytes.": "A template sealing key must be 32 bytes.",
+  "Search refused. The subject withdrew consent. The match did not run.": "Search refused. The subject withdrew consent. The match did not run.",
+  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Search refused. The subject's consent for this purpose has expired. The match did not run.",
+  "Only an admin or an auditor can verify the audit log.": "Only an admin or an auditor can verify the audit log.",
+  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis."
 }

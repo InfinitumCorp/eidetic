@@ -2,12 +2,13 @@
 
 import { readFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { generateKeyPairSync } from "node:crypto";
+import { generateKeyPairSync, randomBytes } from "node:crypto";
 import {
   createEd25519SignerFromPem,
   createOpenBaoTransitSigner,
   type CheckpointSigner,
 } from "@eidetic/audit";
+import { parseTemplateKey, type TemplateSealing } from "@eidetic/matcher";
 import type { Env } from "./env.js";
 
 export function assertProductionConfig(env: Env): void {
@@ -33,6 +34,11 @@ export function assertProductionConfig(env: Env): void {
   if (![...env.cid.roles.values()].includes("admin")) {
     throw new Error("DEMO_MODE is false. People sign in with Cumulus ID: set CID_ADMINS (and CID_REVIEWERS, CID_OPERATORS, CID_AUDITORS) to their Cumulus IDs.");
   }
+  if (!env.templateSealingKey && !env.templateSealingKeyPath) {
+    throw new Error(
+      "DEMO_MODE is false. Set TEMPLATE_SEALING_KEY (or TEMPLATE_SEALING_KEY_PATH) so biometric templates are encrypted at rest. Make one with: openssl rand -base64 32",
+    );
+  }
   if (!env.databaseUrlSet) {
     throw new Error("DEMO_MODE is false. Set DATABASE_URL to the production database; the local default is not used outside demo mode.");
   }
@@ -48,6 +54,7 @@ export function resolveAuditSigner(env: Env): CheckpointSigner {
       address: env.openbaoAddr,
       token: env.openbaoToken,
       keyName: env.openbaoTransitKey,
+      keyVersion: env.openbaoTransitKeyVersion,
     });
   }
   if (env.auditPrivateKeyPem) return createEd25519SignerFromPem(env.auditPrivateKeyPem);
@@ -68,4 +75,35 @@ function loadOrCreateDemoKey(file: string): string {
   writeFileSync(file, pem, { mode: 0o600 });
   console.log(JSON.stringify({ level: "warn", msg: "Wrote a demo Ed25519 audit key. It is not for a shared deployment.", path: file }));
   return pem;
+}
+
+/**
+ * The key that seals biometric templates at rest, and the earlier keys still read after a rotation. Outside demo mode
+ * the key has to be configured and unsealed files are refused. In demo mode a local key is made once, and template
+ * files written before sealing existed can still be read.
+ */
+export function resolveTemplateSealing(env: Env): TemplateSealing {
+  assertProductionConfig(env);
+  let key: Buffer;
+  if (env.templateSealingKey) {
+    key = parseTemplateKey(env.templateSealingKey);
+  } else if (env.templateSealingKeyPath) {
+    if (!existsSync(env.templateSealingKeyPath)) throw new Error(`Template sealing key file not found at ${env.templateSealingKeyPath}.`);
+    key = parseTemplateKey(readFileSync(env.templateSealingKeyPath, "utf8"), "TEMPLATE_SEALING_KEY_PATH");
+  } else if (env.demoMode) {
+    key = parseTemplateKey(loadOrCreateDemoTemplateKey(env.demoTemplateKeyPath));
+  } else {
+    throw new Error("DEMO_MODE is false. Refusing to mint a development template sealing key.");
+  }
+  const previousKeys = env.templateSealingPreviousKeys.map((value) => parseTemplateKey(value, "TEMPLATE_SEALING_PREVIOUS_KEYS"));
+  return { key, previousKeys, allowPlaintext: env.demoMode };
+}
+
+function loadOrCreateDemoTemplateKey(file: string): string {
+  if (existsSync(file)) return readFileSync(file, "utf8");
+  mkdirSync(path.dirname(file), { recursive: true });
+  const value = randomBytes(32).toString("base64");
+  writeFileSync(file, `${value}\n`, { mode: 0o600 });
+  console.log(JSON.stringify({ level: "warn", msg: "Wrote a demo template sealing key. It is not for a shared deployment.", path: file }));
+  return value;
 }

@@ -85,6 +85,8 @@ export class HttpFidesConsentPort implements FidesConsentPort {
   constructor(
     private readonly url: string,
     private readonly fetchImpl: FetchLike = fetch,
+    /** A Fides call that takes longer fails like an unreachable Fides, instead of holding the enrollment open. */
+    private readonly timeoutMs = 10_000,
   ) {}
 
   async pushPreference(receipt: ConsentReceiptCredential): Promise<FidesPushResult> {
@@ -92,6 +94,7 @@ export class HttpFidesConsentPort implements FidesConsentPort {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(receipt),
+      signal: AbortSignal.timeout(this.timeoutMs),
     });
     if (!response.ok) {
       throw new EideticError(

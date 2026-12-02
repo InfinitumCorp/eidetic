@@ -305,8 +305,6 @@
   "Reviewer recorded a human decision. The match score was not treated as a final decision.": "Перевіряльник записав рішення людини. Оцінку збігу не вважали остаточним рішенням.",
   "Sealed-template similarity {0} from {1}. The template stays inside the matcher.": "Схожість запечатаного шаблону {0} від {1}. Шаблон залишається всередині зіставника.",
   "Search recorded. Results stay unconfirmed until a reviewer decides.": "Пошук записано. Результати залишаються непідтвердженими, доки перевіряльник не ухвалить рішення.",
-  "Search refused. {0} withdrew consent. The match did not run.": "Пошук відхилено. Суб’єкт {0} відкликав згоду. Зіставлення не виконувалося.",
-  "Search refused. {0}'s consent for this purpose has expired. The match did not run.": "Пошук відхилено. Згода суб’єкта {0} на цю ціль сплила. Зіставлення не виконувалося.",
   "Search refused. A purpose is required. The match did not run.": "Пошук відхилено. Потрібна ціль. Зіставлення не виконувалося.",
   "Search refused. Consented subjects have no active sealed template. The match did not run.": "Пошук відхилено. Суб’єкти зі згодою не мають активного запечатаного шаблону. Зіставлення не виконувалося.",
   "Search refused. Dataset {0} is outside purpose {1}. The match did not run.": "Пошук відхилено. Набір даних {0} поза ціллю {1}. Зіставлення не виконувалося.",
@@ -376,5 +374,11 @@
   "Usage window": "Період використання",
   "Text was sent to {0}. The text itself is not kept in this log.": "Текст надіслано до {0}. Сам текст у цьому журналі не зберігається.",
   "This consent changed while renewing. Nothing was recorded. Try again.": "Ця згода змінилася під час продовження. Нічого не записано. Спробуйте ще раз.",
-  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Замало когорт для порівняння. Для проходження потрібні дві когорти з очікуваними збігами та дві з очікуваними незбігами. Не вважайте цей реліз схваленим для нового набору даних."
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Замало когорт для порівняння. Для проходження потрібні дві когорти з очікуваними збігами та дві з очікуваними незбігами. Не вважайте цей реліз схваленим для нового набору даних.",
+  "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} має містити 32 випадкові байти в base64. Створіть його командою: openssl rand -base64 32",
+  "A template sealing key must be 32 bytes.": "Ключ запечатування шаблонів має мати довжину 32 байти.",
+  "Search refused. The subject withdrew consent. The match did not run.": "Пошук відхилено. Суб’єкт відкликав згоду. Зіставлення не виконувалося.",
+  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Пошук відхилено. Згода суб’єкта на цю ціль сплила. Зіставлення не виконувалося.",
+  "Only an admin or an auditor can verify the audit log.": "Перевіряти журнал аудиту може лише адміністратор або аудитор.",
+  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Підтвердження відхилено. Ціль цього пошуку більше не охоплює його набір даних або правову підставу."
 }

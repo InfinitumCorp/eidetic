@@ -1,9 +1,14 @@
 // © Infinitum Corporation®. All rights reserved.
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { readCidConfig } from "./cid.js";
 import { readEnv } from "./env.js";
-import { assertProductionConfig } from "./startup.js";
+import { randomBytes } from "node:crypto";
+import { mkdtempSync, readFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { assertProductionConfig, resolveTemplateSealing } from "./startup.js";
+import { assertUtf8Database } from "./runtime.js";
 
 describe("production startup guards", () => {
   it("refuses non-demo mode without an audit key and a Cumulus ID admin", () => {
@@ -22,6 +27,10 @@ describe("production startup guards", () => {
     env.cid = readCidConfig({ CID_REVIEWERS: "reviewer-cid" });
     expect(() => assertProductionConfig(env)).toThrow(/CID_ADMINS/);
     env.cid = readCidConfig({ CID_ADMINS: "admin-cid" });
+    env.templateSealingKey = undefined;
+    env.templateSealingKeyPath = undefined;
+    expect(() => assertProductionConfig(env)).toThrow(/TEMPLATE_SEALING_KEY/);
+    env.templateSealingKey = randomBytes(32).toString("base64");
     env.databaseUrlSet = false;
     expect(() => assertProductionConfig(env)).toThrow(/DATABASE_URL/);
     env.databaseUrlSet = true;
@@ -47,6 +56,65 @@ describe("production startup guards", () => {
       expect(() => assertProductionConfig(env)).not.toThrow();
     } finally {
       process.env.NODE_ENV = before;
+    }
+  });
+});
+
+describe("template sealing key", () => {
+  it("is required outside demo mode, refuses plaintext there, and reads previous keys", () => {
+    const env = readEnv();
+    env.demoMode = false;
+    env.devBearer = false;
+    env.auditSigner = "env";
+    env.auditPrivateKeyPem = "configured";
+    env.cid = readCidConfig({ CID_ADMINS: "admin-cid" });
+    env.databaseUrlSet = true;
+    const key = randomBytes(32);
+    const previous = randomBytes(32);
+    env.templateSealingKey = key.toString("base64");
+    env.templateSealingPreviousKeys = [previous.toString("base64")];
+    const sealing = resolveTemplateSealing(env);
+    expect(Buffer.from(sealing.key).equals(key)).toBe(true);
+    expect(sealing.previousKeys?.map((item) => Buffer.from(item).toString("hex"))).toEqual([previous.toString("hex")]);
+    expect(sealing.allowPlaintext).toBe(false);
+    env.templateSealingKey = "not-a-key";
+    expect(() => resolveTemplateSealing(env)).toThrow(/TEMPLATE_SEALING_KEY must be 32 random bytes/);
+    env.templateSealingKey = key.toString("base64");
+    env.templateSealingPreviousKeys = ["short"];
+    expect(() => resolveTemplateSealing(env)).toThrow(/TEMPLATE_SEALING_PREVIOUS_KEYS/);
+  });
+
+  it("makes a local key once in demo mode and keeps using it", () => {
+    const env = readEnv();
+    env.demoMode = true;
+    env.devBearer = false;
+    env.templateSealingKey = undefined;
+    env.templateSealingKeyPath = undefined;
+    env.templateSealingPreviousKeys = [];
+    env.demoTemplateKeyPath = path.join(mkdtempSync(path.join(os.tmpdir(), "eidetic-tkey-")), "template-sealing.key");
+    const first = resolveTemplateSealing(env);
+    const second = resolveTemplateSealing(env);
+    expect(Buffer.from(first.key).equals(Buffer.from(second.key))).toBe(true);
+    expect(readFileSync(env.demoTemplateKeyPath, "utf8").trim()).toBe(Buffer.from(first.key).toString("base64"));
+    expect(first.allowPlaintext).toBe(true);
+  });
+});
+
+describe("database encoding guard", () => {
+  const poolWith = (encoding: string) => ({ query: async () => ({ rows: [{ encoding }] }) }) as never;
+
+  it("accepts a UTF8 database", async () => {
+    await expect(assertUtf8Database(poolWith("UTF8"), false)).resolves.toBeUndefined();
+  });
+
+  it("refuses a single-byte database outside demo mode and only warns in demo mode", async () => {
+    await expect(assertUtf8Database(poolWith("WIN1251"), false)).rejects.toThrow(/WIN1251, not UTF8/);
+    const warn = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    try {
+      await expect(assertUtf8Database(poolWith("LATIN1"), true)).resolves.toBeUndefined();
+      expect(String(warn.mock.calls[0]?.[0])).toContain("LATIN1");
+    } finally {
+      warn.mockRestore();
     }
   });
 });
