@@ -5,8 +5,10 @@ import { runInNewContext } from "node:vm";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   HRVST_APP_ID,
+  HRVST_RESERVED_NAMESPACES,
   clearEideticHrvst,
   eideticUsageEvent,
+  eideticUsageEventNames,
   eideticUsageProps,
   hrvstEndpoint,
   initEideticHrvst,
@@ -100,14 +102,24 @@ describe("desk action → HRVST event", () => {
   });
 
   it("reports the operator's search, sweep and bias runs by name only", () => {
-    expect(eideticUsageEvent("POST", "/v1/searches")).toBe("search.run");
-    expect(eideticUsageEvent("GET", "/v1/searches/allowance")).toBe("search.allowance_view");
+    expect(eideticUsageEvent("POST", "/v1/searches")).toBe("identify.search");
+    expect(eideticUsageEvent("GET", "/v1/searches/allowance")).toBe("identify.allowance_view");
     expect(eideticUsageEvent("GET", "/v1/subjects")).toBe("subject.list_view");
     expect(eideticUsageEvent("GET", "/v1/purposes")).toBe("purpose.list_view");
     expect(eideticUsageEvent("POST", "/v1/consents/sweep")).toBe("consent.sweep");
     expect(eideticUsageEvent("POST", "/v1/bias/evaluations")).toBe("bias.evaluate");
     // A bias report is read by release id; that is not in the table.
     expect(eideticUsageEvent("GET", "/v1/bias/evaluations/rel-1")).toBeNull();
+  });
+
+  it("keeps every desk event out of HRVST's reserved catalog namespaces, so HRVST does not drop it", () => {
+    const names = [...eideticUsageEventNames(), "billing.plan_view", "billing.checkout_start", "billing.portal_open"];
+    expect(names.length).toBeGreaterThan(10);
+    for (const name of names) {
+      expect(HRVST_RESERVED_NAMESPACES.some((ns) => name.startsWith(ns)), name).toBe(false);
+      // HRVST's generic path keeps names of this shape only.
+      expect(name).toMatch(/^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/);
+    }
   });
 
   it("sends nothing for calls not in the table", () => {

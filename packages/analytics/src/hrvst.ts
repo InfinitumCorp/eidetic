@@ -54,13 +54,23 @@ const ROUTES: ReadonlyArray<readonly [method: string, pattern: RegExp, event: st
   ["GET", /^\/v1\/stats\/usage$/, "usage.view"],
   // The operator's search is reported as the act of searching only: never the probe image, purpose, dataset,
   // subject, candidates or scores (the path holds none of them, and props are not taken from the call).
-  ["POST", /^\/v1\/searches$/, "search.run"],
-  ["GET", /^\/v1\/searches\/allowance$/, "search.allowance_view"],
+  // Named outside HRVST's reserved catalog namespaces (app., screen., search., feature., exp., error., perf.,
+  // campaign.): HRVST drops an uncatalogued name there, and its search.submit schema wants a result count we never send.
+  ["POST", /^\/v1\/searches$/, "identify.search"],
+  ["GET", /^\/v1\/searches\/allowance$/, "identify.allowance_view"],
   ["GET", /^\/v1\/subjects$/, "subject.list_view"],
   ["GET", /^\/v1\/purposes$/, "purpose.list_view"],
   ["POST", /^\/v1\/consents\/sweep$/, "consent.sweep"],
   ["POST", /^\/v1\/bias\/evaluations$/, "bias.evaluate"],
 ];
+
+/** Every event name the route table can send, for checks against HRVST's catalog. */
+export function eideticUsageEventNames(): string[] {
+  return [...new Set(ROUTES.map(([, , event]) => event))];
+}
+
+/** HRVST's reserved namespaces (src/harvest-catalog.ts RESERVED): only catalogued events may use them. */
+export const HRVST_RESERVED_NAMESPACES = ["app.", "screen.", "search.", "feature.", "exp.", "error.", "perf.", "campaign."] as const;
 
 /** The HRVST event for one successful desk API call, or null when the call is not one we report. */
 export function eideticUsageEvent(method: string | undefined, path: string): string | null {

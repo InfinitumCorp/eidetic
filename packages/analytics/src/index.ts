@@ -54,8 +54,10 @@ export function initEideticAmplitude(pageName: EideticDesk): void {
 
 export {
   HRVST_APP_ID,
+  HRVST_RESERVED_NAMESPACES,
   clearEideticHrvst,
   eideticUsageEvent,
+  eideticUsageEventNames,
   eideticUsageProps,
   hrvstEndpoint,
   initEideticHrvst,
