@@ -16,7 +16,10 @@ import { EideticService } from "./service.js";
 const AVERY = "cid://infinitum/fixture-avery-quinn";
 
 /** Two API instances over one database and one sealed store, as in production with more than one replica. */
-async function twoInstances(onPush?: (receipt: ConsentReceiptCredential) => Promise<void>) {
+async function twoInstances(
+  onPush?: (receipt: ConsentReceiptCredential) => Promise<void>,
+  beforeFirstTransaction?: () => Promise<void>,
+) {
   let clock = new Date("2026-11-07T12:00:00.000Z");
   const db = new MemoryDatabase();
   const matcher = new MockMatcher(new MemoryBiometricStore());
@@ -29,10 +32,13 @@ async function twoInstances(onPush?: (receipt: ConsentReceiptCredential) => Prom
       return { status: "queued", authoritative: "local" };
     },
   };
-  const instance = () =>
+  const instance = (beforeTransaction?: () => Promise<void>) =>
     new EideticService({
       repos: db.repos,
-      transaction: (fn) => db.transaction(fn),
+      transaction: async (fn) => {
+        await beforeTransaction?.();
+        return db.transaction(fn);
+      },
       matcher,
       policy: new LocalPolicyDecider(),
       redactor: new LocalPatternRedactor(),
@@ -44,7 +50,7 @@ async function twoInstances(onPush?: (receipt: ConsentReceiptCredential) => Prom
     });
   await seedReferenceData(db.repos, { demoMode: true });
   const admin = (await db.repos.actors.get("actor-admin"))!;
-  const first = instance();
+  const first = instance(() => beforeFirstTransaction?.() ?? Promise.resolve());
   const second = instance();
   await first.enroll({
     actor: admin,
@@ -54,7 +60,9 @@ async function twoInstances(onPush?: (receipt: ConsentReceiptCredential) => Prom
     legalBasis: "consent",
     purposes: [{ purposeCode: "record_reconciliation", datasetIds: ["workforce_records"], expiresAt: "2026-11-08T00:00:00.000Z" }],
   });
-  return { db, first, second, admin, sent, advanceTo: (iso: string) => void (clock = new Date(iso)) };
+  const operator = (await db.repos.actors.get("actor-operator"))!;
+  const reviewer = (await db.repos.actors.get("actor-reviewer"))!;
+  return { db, first, second, admin, operator, reviewer, sent, advanceTo: (iso: string) => void (clock = new Date(iso)) };
 }
 
 describe("consent decisions under the subject lock", () => {
@@ -92,5 +100,36 @@ describe("consent decisions under the subject lock", () => {
     expect((await db.repos.subjects.get(AVERY))?.status).toBe("withdrawn");
     expect((await first.listAudit()).some((entry) => entry.action === "consent_renewed")).toBe(false);
     expect(sent.at(-1)).toMatchObject({ purposeCode: "record_reconciliation", status: "withdrawn" });
+  });
+
+  it("a confirmation refuses when another instance records a withdrawal just before it is written", async () => {
+    let hook: (() => Promise<unknown>) | null = null;
+    const { first, second, admin, operator, reviewer } = await twoInstances(undefined, async () => {
+      const run = hook;
+      hook = null;
+      await run?.();
+    });
+    const search = await first.search({
+      actor: operator,
+      purposeCode: "record_reconciliation",
+      legalBasis: "consent",
+      datasetId: "workforce_records",
+      edition: "business",
+      image: syntheticFixture("avery-quinn"),
+    });
+    // The confirm's first check passes; the withdrawal commits on the other instance before the decision is written.
+    hook = () => second.withdraw(admin, AVERY);
+    await expect(
+      first.decide({ actor: reviewer, reviewId: search.reviewId, decision: "confirm", selectedCid: AVERY, notes: "Badge photo matches the record." }),
+    ).rejects.toMatchObject({ code: "CONSENT_WITHDRAWN" });
+    const review = await first.getReview(search.reviewId);
+    expect(review).toMatchObject({ status: "pending", selectedCid: null });
+    const last = (await first.listAudit()).at(-1)!;
+    expect(last).toMatchObject({ action: "review", attestation: { outcome: "denied", code: "CONSENT_WITHDRAWN", subjectCid: AVERY } });
+    expect((await first.verifyAudit()).ok).toBe(true);
+    // The review can still be closed without naming anyone.
+    await expect(
+      first.decide({ actor: reviewer, reviewId: search.reviewId, decision: "reject", notes: "Subject withdrew; closing." }),
+    ).resolves.toMatchObject({ finalDecision: "reject", selectedCid: null });
   });
 });

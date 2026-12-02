@@ -1057,47 +1057,26 @@ export class EideticService {
       if (!input.selectedCid || !candidates.some((candidate) => candidate.cid === input.selectedCid)) {
         throw new EideticError("DECISION_INVALID", "Confirmation has to name one of the unconfirmed candidates.", 422, false);
       }
-      const subject = await this.deps.repos.subjects.get(input.selectedCid);
-      const consents = subject ? await this.deps.repos.consents.listForSubject(subject.cid) : [];
-      const at = this.deps.now().toISOString();
-      const covers = (consent: (typeof consents)[number]) =>
-        consent.purposeCode === search.purposeCode &&
-        consent.legalBasis === search.legalBasis &&
-        consent.datasetIds.includes(search.datasetId);
-      const stillGranted = subject?.status === "active" && consents.some((consent) => covers(consent) && consentIsLive(consent, at));
-      if (!stillGranted) {
-        const lapsed = subject?.status === "active" && consents.some((consent) => covers(consent) && consent.status === "granted");
-        const refusal: DenialCode = lapsed ? "CONSENT_EXPIRED" : "CONSENT_WITHDRAWN";
-        const message = lapsed
-          ? "Confirmation refused. The subject's consent expired before a person confirmed the match."
-          : "Confirmation refused. The subject withdrew consent before a person confirmed the match.";
-        const checkpoint = await this.deps.transaction(async (tx) => {
-          const recorded = await tx.audit.record({
-            actorId: input.actor.id,
-            action: "review",
-            recordedAt: this.deps.now().toISOString(),
-            attestation: {
-              outcome: "denied",
-              matchRan: false,
-              code: refusal,
-              searchId: search.id,
-              reviewId: review.id,
-              subjectCid: input.selectedCid,
-              message,
-            },
-          });
-          return recorded.checkpoint;
-        });
-        await this.submit(checkpoint);
-        throw new EideticError(refusal, message, 403, false);
-      }
+      const refusal = this.confirmRefusal(
+        await this.deps.repos.subjects.get(input.selectedCid),
+        await this.deps.repos.consents.listForSubject(input.selectedCid),
+        search,
+      );
+      if (refusal) await this.refuseConfirmation(input.actor, search.id, review.id, input.selectedCid, refusal);
     }
 
     const now = this.deps.now().toISOString();
     const redacted = this.deps.redactor.redact(input.notes.trim());
     const auditNotes = redacted.length > 0 ? clipMessage(redacted) : "[redacted]";
     const selectedCid = input.decision === "confirm" ? input.selectedCid ?? null : null;
+    let lateRefusal: "CONSENT_EXPIRED" | "CONSENT_WITHDRAWN" | null = null;
     const recorded = await this.deps.transaction(async (tx) => {
+      if (selectedCid) {
+        // Read the person's consent again under their lock: a withdrawal that landed since the check above (on
+        // another API instance) must stop the confirmation, and one arriving now waits until this decision commits.
+        lateRefusal = this.confirmRefusal(await tx.subjects.lock(selectedCid), await tx.consents.listForSubject(selectedCid), search);
+        if (lateRefusal) return null;
+      }
       const stored = await tx.reviews.recordDecision({
         ...review,
         status: "decided",
@@ -1126,6 +1105,9 @@ export class EideticService {
         },
       });
     });
+    if (!recorded) {
+      return this.refuseConfirmation(input.actor, search.id, review.id, selectedCid!, lateRefusal ?? "CONSENT_WITHDRAWN");
+    }
     await this.submit(recorded.checkpoint);
     return {
       reviewId: review.id,
@@ -1410,6 +1392,45 @@ export class EideticService {
       });
     }
     return views;
+  }
+
+  /** Why naming this person under this search's terms is refused, or null when their consent still covers it. */
+  private confirmRefusal(
+    subject: { status: "active" | "withdrawn" } | null,
+    consents: ConsentGrant[],
+    search: { purposeCode: string; legalBasis: LegalBasis; datasetId: string },
+  ): "CONSENT_EXPIRED" | "CONSENT_WITHDRAWN" | null {
+    const at = this.deps.now().toISOString();
+    const covers = (consent: ConsentGrant) =>
+      consent.purposeCode === search.purposeCode && consent.legalBasis === search.legalBasis && consent.datasetIds.includes(search.datasetId);
+    if (subject?.status === "active" && consents.some((consent) => covers(consent) && consentIsLive(consent, at))) return null;
+    const lapsed = subject?.status === "active" && consents.some((consent) => covers(consent) && consent.status === "granted");
+    return lapsed ? "CONSENT_EXPIRED" : "CONSENT_WITHDRAWN";
+  }
+
+  /** Audit a refused confirmation and throw it. The review stays pending, so it can still be rejected or closed. */
+  private async refuseConfirmation(
+    actor: Actor,
+    searchId: string,
+    reviewId: string,
+    cid: string,
+    refusal: "CONSENT_EXPIRED" | "CONSENT_WITHDRAWN",
+  ): Promise<never> {
+    const message =
+      refusal === "CONSENT_EXPIRED"
+        ? "Confirmation refused. The subject's consent expired before a person confirmed the match."
+        : "Confirmation refused. The subject withdrew consent before a person confirmed the match.";
+    const checkpoint = await this.deps.transaction(async (tx) => {
+      const recorded = await tx.audit.record({
+        actorId: actor.id,
+        action: "review",
+        recordedAt: this.deps.now().toISOString(),
+        attestation: { outcome: "denied", matchRan: false, code: refusal, searchId, reviewId, subjectCid: cid, message },
+      });
+      return recorded.checkpoint;
+    });
+    await this.submit(checkpoint);
+    throw new EideticError(refusal, message, 403, false);
   }
 
   /** Live consent for one candidate against the search it came from. Anything other than "granted" blocks confirmation. */
