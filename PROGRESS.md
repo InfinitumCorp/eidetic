@@ -12,3 +12,4 @@ Android gate: this repo has no Android target (no Gradle project or manifest), s
 ## 2026-12-03 (restart round)
 - Baseline re-verified from a clean worktree: typecheck clean, 297 tests pass (27 skipped Postgres-only), `pnpm build` (both desks) passes, `pnpm audit --prod` reports no known vulnerabilities.
 - Reviewed the withdrawal, consent, CID auth (cached, 8s timeout, failures cached briefly), error handler, body limit and CORS paths for gaps: none found that need a code change. Android gate: no Android target in this repo.
+- HTTP tests for the four routes that had none: consent sweep and fixture bias evaluation (admin only, 403 for operator/reviewer/auditor, 401 anonymous, malformed bodies 422), seams and site lookup (sign-in required; unknown asset 501). `apps/api/src/admin-routes.test.ts`. Android gate: no Android target in this repo.
