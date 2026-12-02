@@ -21,7 +21,7 @@ RUN pnpm --filter @eidetic/admin build
 # cannot drift apart; a URL that does not parse stops the build.
 RUN origin="$(node -e 'console.log(new URL(process.env.VITE_REVENUE_URL).origin)')" \
  && hrvst="$(node -e 'const u=process.env.VITE_HRVST_USAGE_URL; console.log(u ? new URL(u).origin : "")')" \
- && sed -e "s|__REVENUE_ORIGIN__|${origin}|" -e "s|__HRVST_ORIGIN__|${hrvst}|" apps/admin/nginx.conf > /app/nginx.conf.template \
+ && sed -e "s|__REVENUE_ORIGIN__|${origin}|" -e "s| __HRVST_ORIGIN__|${hrvst:+ $hrvst}|" apps/admin/nginx.conf > /app/nginx.conf.template \
  && ! grep -q -e __REVENUE_ORIGIN__ -e __HRVST_ORIGIN__ /app/nginx.conf.template
 
 FROM nginx:1.27-alpine
