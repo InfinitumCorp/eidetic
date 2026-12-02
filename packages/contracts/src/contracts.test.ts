@@ -6,6 +6,7 @@ import {
   PresidioRedactor,
   canonicalJson,
   classifyLogField,
+  consentIsLive,
   sealAttestation,
   sha256Hex,
 } from "./index.js";
@@ -44,5 +45,39 @@ describe("attestation sealing", () => {
     );
     expect(() => new PresidioRedactor().redact("hello")).toThrow(/Presidio is not configured/);
     expect(new PresidioRedactor((text) => text.replace("secret", "[x]")).redact("secret")).toBe("[x]");
+  });
+});
+
+describe("redaction, expiry and encoded payloads", () => {
+  it("redacts bracketed, international and unseparated phone numbers and ids, and leaves ordinary notes alone", () => {
+    const redactor = new LocalPatternRedactor();
+    expect(redactor.redact("call (202) 555-0147 or +7 916 123-45-67, ssn 123 45 6789 / 123456789")).toBe(
+      "call [redacted-phone] or [redacted-phone], ssn [redacted-id] / [redacted-id]",
+    );
+    expect(redactor.redact("+44 (20) 7946 0958, 2025550147, 1-800-555-0199")).toBe("[redacted-phone], [redacted-phone], [redacted-phone]");
+    const ordinary = "Badge B-999 checked on 2026-12-02 at 14:05, ticket 4711, room 12, score 0.87, version 1.2.3";
+    expect(redactor.redact(ordinary)).toBe(ordinary);
+  });
+
+  it("compares consent expiry as an instant, and treats an unreadable expiry as lapsed", () => {
+    const at = "2026-12-02T08:00:00.000Z";
+    expect(consentIsLive({ status: "granted", expiresAt: "2026-12-02T10:00:00+03:00" }, at)).toBe(false);
+    expect(consentIsLive({ status: "granted", expiresAt: "2026-12-02T08:00:00Z" }, at)).toBe(false);
+    expect(consentIsLive({ status: "granted", expiresAt: "2026-12-02T08:00:00.001Z" }, at)).toBe(true);
+    expect(consentIsLive({ status: "granted", expiresAt: "not a date" }, at)).toBe(false);
+    expect(consentIsLive({ status: "granted", expiresAt: null }, at)).toBe(true);
+    expect(consentIsLive({ status: "withdrawn", expiresAt: null }, at)).toBe(false);
+  });
+
+  it("refuses base64url and line-wrapped encodings in an attestation, and keeps long plain notes", () => {
+    const base = { outcome: "recorded" as const, matchRan: false, message: "ok" };
+    const url = "A_-b".repeat(100);
+    expect(() => sealAttestation({ ...base, notes: url })).toThrow(/encoded payload/);
+    const wrapped = Array.from({ length: 4 }, () => "QUJD".repeat(15)).join("\n");
+    expect(() => sealAttestation({ ...base, notes: wrapped })).toThrow(/encoded payload/);
+    const plain = "the badge photo and the workforce record agree on every visible detail the reviewer checked ".repeat(4).trim();
+    expect(sealAttestation({ ...base, notes: plain }).notes).toBe(plain);
+    const twoHashes = `${"a".repeat(64)} ${"b".repeat(64)}`;
+    expect(sealAttestation({ ...base, notes: twoHashes }).notes).toBe(twoHashes);
   });
 });
