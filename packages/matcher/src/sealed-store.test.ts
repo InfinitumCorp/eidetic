@@ -1,7 +1,7 @@
 // © Infinitum Corporation®. All rights reserved.
 
 import { randomBytes } from "node:crypto";
-import { mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -109,5 +109,27 @@ describe("sealed template store", () => {
     writeFileSync(path.join(root, jordan.templateRef), readFileSync(file));
     const after = await matcher.match({ probe: syntheticFixture("avery-quinn"), gallery, topK: 3 });
     expect(after.candidates.map((candidate) => candidate.cid)).toEqual(["cid://infinitum/avery"]);
+  });
+});
+
+describe("filesystem template writes", () => {
+  it("replaces a template through a renamed temporary file and leaves nothing else behind", async () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), "eidetic-atomic-"));
+    const store = new FilesystemBiometricStore(root);
+    await store.put("templates/abc", Buffer.from("first"));
+    await store.put("templates/abc", Buffer.from("second"));
+    expect(Buffer.from(await store.get("templates/abc")).toString()).toBe("second");
+    expect(readdirSync(path.join(root, "templates"))).toEqual(["abc"]);
+  });
+
+  it("removes its temporary file when the final rename fails", async () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), "eidetic-atomic-"));
+    const store = new FilesystemBiometricStore(root);
+    await store.put("templates/abc", Buffer.from("first"));
+    // A non-empty directory where the target file would go makes the rename fail after the temporary file was written.
+    mkdirSync(path.join(root, "templates", "def", "inner"), { recursive: true });
+    await expect(store.put("templates/def", Buffer.from("x"))).rejects.toThrow();
+    expect(Buffer.from(await store.get("templates/abc")).toString()).toBe("first");
+    expect(readdirSync(path.join(root, "templates")).sort()).toEqual(["abc", "def"]);
   });
 });

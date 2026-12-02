@@ -410,12 +410,37 @@ export class EideticService {
         receipts: receipts.map((item) => ({ purposeCode: item.requested.purposeCode, receiptHash: item.hash })),
       };
     } catch (error) {
-      if (created) await this.deps.matcher.purge(created.templateRef);
+      // A COMMIT whose reply was lost (the connection dropped just then) may still have committed. Only undo what the
+      // database does not hold: deleting a template it points at would leave the person unmatchable, and telling Fides
+      // "withdrawn" would contradict the ledger. When the ledger cannot be read, clean up as before.
+      if (await this.enrollmentStands(cid, created?.templateRef ?? null, pushed, enrolledAt.toISOString())) throw error;
+      if (created) {
+        try {
+          await this.deps.matcher.purge(created.templateRef);
+        } catch (purgeError) {
+          // Fides still has to hear that its grants were not stored, and the caller gets the error that stopped them.
+          console.error(JSON.stringify({ level: "warn", msg: "unstored template not purged", error: purgeError instanceof Error ? purgeError.name : "unknown" }));
+        }
+      }
       await this.tellFidesWithdrawn(
         pushed.map((receipt) => ({ cid, ...receipt.credentialSubject })),
         this.deps.now().toISOString(),
       );
       throw error;
+    }
+  }
+
+  /** Whether this enrollment's writes are in the database after all: its new template pointer, or its new grants. */
+  private async enrollmentStands(cid: string, templateRef: string | null, pushed: ConsentReceiptCredential[], at: string): Promise<boolean> {
+    if (!templateRef && pushed.length === 0) return false;
+    try {
+      if (templateRef) return (await this.deps.repos.templates.activeForCid(cid))?.storeKey === templateRef;
+      const hashes = new Set(pushed.map((receipt) => receipt.proof.payloadHash));
+      return (await this.deps.repos.consents.listForSubject(cid)).some(
+        (consent) => consent.status === "granted" && consent.grantedAt === at && hashes.has(consent.receiptHash),
+      );
+    } catch {
+      return false;
     }
   }
 

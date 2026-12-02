@@ -2,7 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { EideticError, type EvidenceItem } from "@eidetic/contracts";
 import { DEFAULT_MEDIAPIPE_MODEL_PATH, LocalOpenCvMediaPipeQualityGate, pythonMediaPipeSignals } from "./opencv-mediapipe.js";
@@ -373,7 +373,16 @@ export class FilesystemBiometricStore implements BiometricStore {
     const full = this.resolve(key);
     // Owner-only: the directory and each template file. The API runs as its own user and nothing else reads them.
     await mkdir(path.dirname(full), { recursive: true, mode: 0o700 });
-    await writeFile(full, bytes, { mode: 0o600 });
+    // Written beside the target and renamed over it, so a crash or a full disk mid-write never leaves a truncated
+    // template behind a live pointer. Re-sealing after a key rotation rewrites live templates this way.
+    const temporary = `${full}.${randomUUID()}.tmp`;
+    try {
+      await writeFile(temporary, bytes, { mode: 0o600 });
+      await rename(temporary, full);
+    } catch (error) {
+      await rm(temporary, { force: true }).catch(() => undefined);
+      throw error;
+    }
   }
 
   async get(key: string): Promise<Uint8Array> {
