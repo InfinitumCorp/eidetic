@@ -72,6 +72,8 @@ export interface SearchRepository {
 export interface CandidateRepository {
   insertMany(candidates: StoredCandidate[]): Promise<void>;
   listForSearch(searchId: string): Promise<StoredCandidate[]>;
+  /** Ids of every search this subject came up in as a candidate. */
+  searchIdsForCid(cid: string): Promise<string[]>;
 }
 
 /** One row of the review queue: the review, its search, the rank-1 candidate and who searched, read together. */

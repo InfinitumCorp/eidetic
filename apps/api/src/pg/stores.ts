@@ -101,6 +101,17 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
       const result = await sql.query("SELECT * FROM audit_entries WHERE recorded_at >= $1 ORDER BY seq ASC", [recordedAt]);
       return result.rows.map(mapAudit);
     },
+    async involving(cid, searchIds) {
+      // Both sides use the expression indexes from migration 010.
+      const result = await sql.query(
+        `SELECT * FROM audit_entries
+         WHERE attestation->>'subjectCid' = $1
+            OR (action IN ('search', 'review') AND attestation->>'searchId' = ANY ($2::text[]))
+         ORDER BY seq ASC`,
+        [cid, searchIds],
+      );
+      return result.rows.map(mapAudit);
+    },
     async checkpoints() {
       const result = await sql.query("SELECT * FROM audit_checkpoints ORDER BY through_seq ASC");
       return result.rows.map(mapCheckpoint);
@@ -330,6 +341,10 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
       async listForSearch(searchId) {
         const result = await sql.query("SELECT * FROM match_candidates WHERE search_id = $1 ORDER BY rank ASC", [searchId]);
         return result.rows.map(mapCandidate);
+      },
+      async searchIdsForCid(cid) {
+        const result = await sql.query("SELECT DISTINCT search_id FROM match_candidates WHERE cid = $1", [cid]);
+        return result.rows.map((row: Record<string, unknown>) => text(row, "search_id"));
       },
     },
     reviews: {

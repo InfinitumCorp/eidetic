@@ -145,6 +145,7 @@ export class MemoryDatabase {
             .filter((item) => item.searchId === searchId)
             .sort((left, right) => left.rank - right.rank)
             .map((item) => structuredClone(item)),
+        searchIdsForCid: async (cid) => [...new Set(this.candidates.filter((item) => item.cid === cid).map((item) => item.searchId))],
       },
       reviews: {
         insert: async (review) => {

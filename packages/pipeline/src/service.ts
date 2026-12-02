@@ -672,26 +672,12 @@ export class EideticService {
       throw new EideticError("FORBIDDEN", "Only an admin or an auditor can export a subject access report.", 403, false);
     }
     const subject = await this.subjectView(cid);
-    const entries = await this.deps.repos.audit.list();
-    const candidateSearches = new Map<string, boolean>();
-    const wasCandidate = async (searchId: string | undefined): Promise<boolean> => {
-      if (!searchId) return false;
-      let hit = candidateSearches.get(searchId);
-      if (hit === undefined) {
-        hit = (await this.deps.repos.candidates.listForSearch(searchId)).some((candidate) => candidate.cid === cid);
-        candidateSearches.set(searchId, hit);
-      }
-      return hit;
-    };
+    // Only this person's entries are read: those naming them, and the searches (and their reviews) they came up in.
+    const entries = await this.deps.repos.audit.involving(cid, await this.deps.repos.candidates.searchIdsForCid(cid));
     const activity: SubjectAccessReport["activity"] = [];
     for (const entry of entries) {
       const attestation = entry.attestation;
-      let involvement: "named" | "candidate" | null = null;
-      if (attestation.subjectCid === cid) involvement = "named";
-      else if ((entry.action === "search" || entry.action === "review") && (await wasCandidate(attestation.searchId))) {
-        involvement = "candidate";
-      }
-      if (!involvement) continue;
+      const involvement = attestation.subjectCid === cid ? "named" : "candidate";
       activity.push({
         seq: entry.seq,
         recordedAt: entry.recordedAt,

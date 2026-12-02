@@ -110,6 +110,11 @@ export interface AuditRepository {
   page?(query: AuditPageQuery): Promise<AuditPage>;
   /** Optional: entries recorded at or after an ISO time, oldest first. Without it the log filters list(). */
   since?(recordedAt: string): Promise<AuditEntry[]>;
+  /**
+   * Optional: entries that name `cid` as their subject, plus search and review entries for `searchIds`, oldest first.
+   * Without it the log filters list().
+   */
+  involving?(cid: string, searchIds: string[]): Promise<AuditEntry[]>;
   checkpoints(): Promise<MerkleCheckpoint[]>;
   sealBlank(throughSeq: number, signature: string): Promise<void>;
 }
@@ -405,6 +410,12 @@ export class AuditLog {
     if (this.repository.since) return this.repository.since(recordedAt);
     return (await this.repository.list()).filter((entry) => entry.recordedAt >= recordedAt);
   }
+
+  /** Entries about one person: those naming them, and the search and review entries of searches they were a candidate in. */
+  async involving(cid: string, searchIds: string[]): Promise<AuditEntry[]> {
+    if (this.repository.involving) return this.repository.involving(cid, searchIds);
+    return filterInvolving(await this.repository.list(), cid, searchIds);
+  }
 }
 
 /** The accumulator over the `leafCount` entries before the next one: from the stored frontier when it fits, else from every hash. */
@@ -417,4 +428,14 @@ function accumulatorFor(leafCount: number, frontier: MerkleFrontier | null | und
   const accumulator = new MerkleAccumulator();
   for (const leaf of hashes) accumulator.push(leaf);
   return accumulator;
+}
+
+/** The entries involving() returns, picked from a whole log. Stores without an index can use it. */
+export function filterInvolving(entries: AuditEntry[], cid: string, searchIds: string[]): AuditEntry[] {
+  const searches = new Set(searchIds);
+  return entries.filter(
+    (entry) =>
+      entry.attestation.subjectCid === cid ||
+      ((entry.action === "search" || entry.action === "review") && entry.attestation.searchId !== undefined && searches.has(entry.attestation.searchId)),
+  );
 }

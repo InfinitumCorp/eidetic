@@ -157,6 +157,23 @@ describe.skipIf(!live)("postgres pipeline", () => {
       expect(listed.find((subject) => subject.cid === cid)).toEqual((await runtime.service.subjectAccess(admin, cid)).subject);
     }
 
+    // The access report reads only this person's entries through the indexes, and finds what a full scan finds.
+    const avery = "cid://infinitum/fixture-avery-quinn";
+    const report = await runtime.service.subjectAccess(admin, avery);
+    const expected: number[] = [];
+    for (const entry of await runtime.service.listAudit()) {
+      if (entry.seq >= report.audit.seq) break;
+      const searchId = entry.attestation.searchId;
+      const candidate =
+        (entry.action === "search" || entry.action === "review") &&
+        searchId !== undefined &&
+        (await runtime.repos.candidates.listForSearch(searchId)).some((item) => item.cid === avery);
+      if (entry.attestation.subjectCid === avery || candidate) expected.push(entry.seq);
+    }
+    expect(report.activity.map((item) => item.seq)).toEqual(expected);
+    expect(report.activity.some((item) => item.action === "review" && item.decision === "confirm")).toBe(true);
+    expect(report.activity.some((item) => item.involvement === "candidate")).toBe(true);
+
     // Two reviewers decide the same review at once: the row guard lets exactly one win, and only it is audited.
     await runtime.repos.actors.insert({ id: "actor-reviewer-2", displayName: "Second Reviewer", role: "reviewer", tokenHash: "it-reviewer-2" });
     const second = await runtime.repos.actors.get("actor-reviewer-2");
