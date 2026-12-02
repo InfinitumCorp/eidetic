@@ -593,6 +593,21 @@ export class EideticService {
     });
     await this.deps.fides.pushPreference(receipt);
     const stored = this.deps.transaction(async (tx) => {
+      // Read again under the subject's lock. A withdrawal or purge that landed since the reads above (on another API
+      // instance, or by the lapsed-consent sweep) must not be followed by a fresh grant.
+      const locked = await tx.subjects.lock(cid);
+      if (locked?.status !== "active") {
+        throw new EideticError("CONSENT_WITHDRAWN", "This subject withdrew all consent. Record a new enrollment instead.", 409, false);
+      }
+      if (!(await tx.templates.activeForCid(cid))) {
+        throw new EideticError("TEMPLATE_MISSING", "This subject's template was purged. Record a new enrollment instead.", 409, false);
+      }
+      const stillCurrent = (await tx.consents.listForSubject(cid)).some(
+        (consent) => consent.id === current.id && consent.status === "granted",
+      );
+      if (!stillCurrent) {
+        throw new EideticError("CONSENT_WITHDRAWN", "This consent changed while renewing. Nothing was recorded. Try again.", 409, false);
+      }
       await tx.consents.insert({
         id: this.deps.ids.id("con"),
         cid,
@@ -623,11 +638,22 @@ export class EideticService {
       });
       return recorded.checkpoint;
     });
-    // Fides took the renewal before it was stored. If storing fails, the grant still in force is the earlier one:
-    // send that one again so Fides matches the local ledger. Best effort; the local ledger is authoritative.
+    // Fides took the renewal before it was stored. If storing fails, tell Fides what the local ledger now holds: the
+    // earlier grant if it still stands, or a withdrawal if the person withdrew meanwhile. Best effort; the local
+    // ledger is authoritative.
     const checkpoint = await stored.catch(async (error: unknown) => {
-      const previous = buildConsentReceipt({ cid, purposeCode, datasetIds: current.datasetIds, legalBasis: current.legalBasis, status: "granted", at: current.grantedAt, expiresAt: current.expiresAt });
-      await this.deps.fides.pushPreference(previous).catch(() => undefined);
+      // If the ledger cannot be read either, assume the earlier grant stands, as before.
+      const stands = await (async () => {
+        const subjectNow = await this.deps.repos.subjects.get(cid);
+        if (subjectNow?.status !== "active") return false;
+        return (await this.deps.repos.consents.listForSubject(cid)).some((consent) => consent.id === current.id && consent.status === "granted");
+      })().catch(() => true);
+      if (stands) {
+        const previous = buildConsentReceipt({ cid, purposeCode, datasetIds: current.datasetIds, legalBasis: current.legalBasis, status: "granted", at: current.grantedAt, expiresAt: current.expiresAt });
+        await this.deps.fides.pushPreference(previous).catch(() => undefined);
+      } else {
+        await this.tellFidesWithdrawn([current], this.deps.now().toISOString());
+      }
       throw error;
     });
     await this.submit(checkpoint);
@@ -713,30 +739,47 @@ export class EideticService {
     const purged: ConsentSweepResult["purged"] = [];
     for (const subject of await this.deps.repos.subjects.list()) {
       if (subject.status !== "active") continue;
+      // A cheap read first, so the sweep only queues behind subjects that look lapsed.
       const template = await this.deps.repos.templates.activeForCid(subject.cid);
       if (!template) continue;
       const consents = await this.deps.repos.consents.listForSubject(subject.cid);
       if (consents.some((consent) => consentIsLive(consent, at))) continue;
-      await this.deps.matcher.purge(template.storeKey);
-      const recorded = await this.deps.transaction(async (tx) => {
-        await tx.templates.markPurged(subject.cid, at);
-        return tx.audit.record({
-          actorId: actor.id,
-          action: "consent_lapsed",
-          recordedAt: at,
-          attestation: {
-            outcome: "recorded",
-            matchRan: false,
-            subjectCid: subject.cid,
-            sealedStorePurged: true,
-            message: "Every consent grant for this subject has lapsed. The sealed template was purged. Re-enrollment needs fresh consent.",
-          },
-        });
-      });
-      await this.submit(recorded.checkpoint);
-      purged.push({ cid: subject.cid, seq: recorded.entry.seq, hash: recorded.entry.hash });
+      const recorded = await this.bySubject(subject.cid, () => this.purgeIfLapsed(actor, subject.cid, at));
+      if (recorded) purged.push({ cid: subject.cid, ...recorded });
     }
     return { checkedAt: at, purged };
+  }
+
+  /**
+   * Purge one subject's template if, read again under the subject's lock, it still has no live grant. A renewal,
+   * re-enrollment or withdrawal that landed after the sweep's first read wins: the sweep then leaves the subject alone.
+   */
+  private async purgeIfLapsed(actor: Actor, cid: string, at: string): Promise<{ seq: number; hash: string } | null> {
+    const recorded = await this.deps.transaction(async (tx) => {
+      const subject = await tx.subjects.lock(cid);
+      if (!subject || subject.status !== "active") return null;
+      const template = await tx.templates.activeForCid(cid);
+      if (!template) return null;
+      if ((await tx.consents.listForSubject(cid)).some((consent) => consentIsLive(consent, at))) return null;
+      // Purged before the commit, as a withdrawal does: if the commit fails the row points at nothing, which fails closed.
+      await this.deps.matcher.purge(template.storeKey);
+      await tx.templates.markPurged(cid, at);
+      return tx.audit.record({
+        actorId: actor.id,
+        action: "consent_lapsed",
+        recordedAt: at,
+        attestation: {
+          outcome: "recorded",
+          matchRan: false,
+          subjectCid: cid,
+          sealedStorePurged: true,
+          message: "Every consent grant for this subject has lapsed. The sealed template was purged. Re-enrollment needs fresh consent.",
+        },
+      });
+    });
+    if (!recorded) return null;
+    await this.submit(recorded.checkpoint);
+    return { seq: recorded.entry.seq, hash: recorded.entry.hash };
   }
 
   async createPurpose(actor: Actor, purpose: PurposeDefinition): Promise<PurposeDefinition> {
