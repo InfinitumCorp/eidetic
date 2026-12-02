@@ -305,8 +305,6 @@
   "Reviewer recorded a human decision. The match score was not treated as a final decision.": "Проверяющий записал решение человека. Оценка совпадения не считалась окончательным решением.",
   "Sealed-template similarity {0} from {1}. The template stays inside the matcher.": "Сходство запечатанного шаблона {0} от {1}. Шаблон остаётся внутри сопоставителя.",
   "Search recorded. Results stay unconfirmed until a reviewer decides.": "Поиск записан. Результаты остаются неподтверждёнными, пока проверяющий не примет решение.",
-  "Search refused. {0} withdrew consent. The match did not run.": "Поиск отклонён. Субъект {0} отозвал согласие. Сопоставление не выполнялось.",
-  "Search refused. {0}'s consent for this purpose has expired. The match did not run.": "Поиск отклонён. Согласие субъекта {0} на эту цель истекло. Сопоставление не выполнялось.",
   "Search refused. A purpose is required. The match did not run.": "Поиск отклонён. Требуется цель. Сопоставление не выполнялось.",
   "Search refused. Consented subjects have no active sealed template. The match did not run.": "Поиск отклонён. У субъектов с согласием нет активного запечатанного шаблона. Сопоставление не выполнялось.",
   "Search refused. Dataset {0} is outside purpose {1}. The match did not run.": "Поиск отклонён. Набор данных {0} вне цели {1}. Сопоставление не выполнялось.",
@@ -378,5 +376,7 @@
   "This consent changed while renewing. Nothing was recorded. Try again.": "Это согласие изменилось во время продления. Ничего не записано. Повторите попытку.",
   "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Слишком мало когорт для сравнения. Для прохождения нужны две когорты с ожидаемыми совпадениями и две с ожидаемыми несовпадениями. Не считайте этот релиз одобренным для нового набора данных.",
   "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} должен содержать 32 случайных байта в base64. Создайте его командой: openssl rand -base64 32",
-  "A template sealing key must be 32 bytes.": "Ключ запечатывания шаблонов должен иметь длину 32 байта."
+  "A template sealing key must be 32 bytes.": "Ключ запечатывания шаблонов должен иметь длину 32 байта.",
+  "Search refused. The subject withdrew consent. The match did not run.": "Поиск отклонён. Субъект отозвал согласие. Сопоставление не выполнялось.",
+  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Поиск отклонён. Согласие субъекта на эту цель истекло. Сопоставление не выполнялось."
 }

@@ -511,8 +511,11 @@ export class EideticService {
       const last = !consents.some((consent) => consent.purposeCode !== purposeCode && consentIsLive(consent, now));
       const template = last ? await tx.templates.activeForCid(cid) : null;
       if (template) await this.deps.matcher.purge(template.storeKey);
-      withdrawn = consents.filter((consent) => consent.purposeCode === purposeCode && consent.status === "granted");
-      await tx.consents.withdrawPurpose(cid, purposeCode, now);
+      // A full withdrawal also withdraws expired grants still on file, so none of them can be renewed later and
+      // Fides hears about every one, the same as withdrawing the whole subject.
+      withdrawn = consents.filter((consent) => consent.status === "granted" && (last || consent.purposeCode === purposeCode));
+      if (last) await tx.consents.withdrawAll(cid, now);
+      else await tx.consents.withdrawPurpose(cid, purposeCode, now);
       if (last) {
         await tx.subjects.update({ ...subject, status: "withdrawn", withdrawnAt: subject.withdrawnAt ?? now });
         await tx.templates.markPurged(cid, now);
@@ -1568,11 +1571,11 @@ export class EideticService {
     legalBasis: LegalBasis;
     datasetId: string;
     subjectCid?: string;
-  }): Promise<{ state: "granted" | "withdrawn" | "expired" | "missing" | "not_enrolled"; label?: string } | undefined> {
+  }): Promise<{ state: "granted" | "withdrawn" | "expired" | "missing" | "not_enrolled" } | undefined> {
     if (!input.subjectCid) return undefined;
     const subject = await this.deps.repos.subjects.get(input.subjectCid);
     if (!subject) return { state: "not_enrolled" };
-    if (subject.status === "withdrawn") return { state: "withdrawn", label: subject.displayName };
+    if (subject.status === "withdrawn") return { state: "withdrawn" };
     const consents = await this.deps.repos.consents.listForSubject(subject.cid);
     const at = this.deps.now().toISOString();
     const matching = consents.filter(
@@ -1582,10 +1585,10 @@ export class EideticService {
         consent.legalBasis === input.legalBasis &&
         consent.datasetIds.includes(input.datasetId),
     );
-    if (matching.some((consent) => consentIsLive(consent, at))) return { state: "granted", label: subject.displayName };
-    if (matching.length > 0) return { state: "expired", label: subject.displayName };
+    if (matching.some((consent) => consentIsLive(consent, at))) return { state: "granted" };
+    if (matching.length > 0) return { state: "expired" };
     const withdrawn = consents.some((consent) => consent.purposeCode === input.purposeCode && consent.status === "withdrawn");
-    return withdrawn ? { state: "withdrawn", label: subject.displayName } : { state: "missing", label: subject.displayName };
+    return withdrawn ? { state: "withdrawn" } : { state: "missing" };
   }
 
   private async requirePurpose(code: string): Promise<PurposeDefinition> {

@@ -233,8 +233,6 @@
   "Reviewer recorded a human decision. The match score was not treated as a final decision.": "Un examinateur a enregistré une décision humaine. Le score de rapprochement n’a pas été traité comme une décision finale.",
   "Sealed-template similarity {0} from {1}. The template stays inside the matcher.": "Similarité de modèle scellé {0} depuis {1}. Le modèle reste dans le comparateur.",
   "Search recorded. Results stay unconfirmed until a reviewer decides.": "Recherche enregistrée. Les résultats restent non confirmés jusqu’à ce qu’un examinateur décide.",
-  "Search refused. {0} withdrew consent. The match did not run.": "Recherche refusée. {0} a retiré son consentement. Le rapprochement n’a pas été exécuté.",
-  "Search refused. {0}'s consent for this purpose has expired. The match did not run.": "Recherche refusée. Le consentement de {0} pour cette finalité a expiré. Le rapprochement n’a pas été exécuté.",
   "Search refused. A purpose is required. The match did not run.": "Recherche refusée. Une finalité est requise. Le rapprochement n’a pas été exécuté.",
   "Search refused. Consented subjects have no active sealed template. The match did not run.": "Recherche refusée. Les sujets consentants n’ont aucun modèle scellé actif. Le rapprochement n’a pas été exécuté.",
   "Search refused. Dataset {0} is outside purpose {1}. The match did not run.": "Recherche refusée. Le jeu de données {0} est hors de la finalité {1}. Le rapprochement n’a pas été exécuté.",
@@ -304,5 +302,7 @@
   "This consent changed while renewing. Nothing was recorded. Try again.": "Ce consentement a changé pendant le renouvellement. Rien n'a été enregistré. Réessayez.",
   "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Trop peu de cohortes pour comparer. Une validation demande deux cohortes avec des correspondances attendues et deux sans correspondance attendue. Ne considérez pas cette version comme validée pour un nouveau jeu de données.",
   "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} doit contenir 32 octets aléatoires en base64. Générez-la avec : openssl rand -base64 32",
-  "A template sealing key must be 32 bytes.": "Une clé de scellement des gabarits doit faire 32 octets."
+  "A template sealing key must be 32 bytes.": "Une clé de scellement des gabarits doit faire 32 octets.",
+  "Search refused. The subject withdrew consent. The match did not run.": "Recherche refusée. La personne a retiré son consentement. Le rapprochement n’a pas été exécuté.",
+  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Recherche refusée. Le consentement de la personne pour cette finalité a expiré. Le rapprochement n’a pas été exécuté."
 }

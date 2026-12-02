@@ -90,11 +90,11 @@ describe("authorizeSearch", () => {
   });
 
   it("denies withdrawn consent inside the same gate as purpose", () => {
-    expect(authorizeSearch(input({ consent: { state: "withdrawn", label: "Jordan Blake" } }))).toMatchObject({
+    expect(authorizeSearch(input({ consent: { state: "withdrawn" } }))).toMatchObject({
       allow: false,
       code: "CONSENT_WITHDRAWN",
     });
-    expect(authorizeSearch(input({ consent: { state: "expired", label: "Jordan Blake" } }))).toMatchObject({
+    expect(authorizeSearch(input({ consent: { state: "expired" } }))).toMatchObject({
       allow: false,
       code: "CONSENT_EXPIRED",
     });

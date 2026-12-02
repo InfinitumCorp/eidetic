@@ -233,8 +233,6 @@
   "Reviewer recorded a human decision. The match score was not treated as a final decision.": "Un revisor registró una decisión humana. La puntuación de coincidencia no se trató como decisión final.",
   "Sealed-template similarity {0} from {1}. The template stays inside the matcher.": "Similitud de plantilla sellada {0} de {1}. La plantilla permanece dentro del comparador.",
   "Search recorded. Results stay unconfirmed until a reviewer decides.": "Búsqueda registrada. Los resultados siguen sin confirmar hasta que un revisor decida.",
-  "Search refused. {0} withdrew consent. The match did not run.": "Búsqueda rechazada. {0} retiró su consentimiento. No se ejecutó la comparación.",
-  "Search refused. {0}'s consent for this purpose has expired. The match did not run.": "Búsqueda rechazada. El consentimiento de {0} para este propósito ha caducado. No se ejecutó la comparación.",
   "Search refused. A purpose is required. The match did not run.": "Búsqueda rechazada. Se requiere un propósito. No se ejecutó la comparación.",
   "Search refused. Consented subjects have no active sealed template. The match did not run.": "Búsqueda rechazada. Los sujetos con consentimiento no tienen una plantilla sellada activa. No se ejecutó la comparación.",
   "Search refused. Dataset {0} is outside purpose {1}. The match did not run.": "Búsqueda rechazada. El conjunto de datos {0} está fuera del propósito {1}. No se ejecutó la comparación.",
@@ -304,5 +302,7 @@
   "This consent changed while renewing. Nothing was recorded. Try again.": "Este consentimiento cambió durante la renovación. No se registró nada. Inténtelo de nuevo.",
   "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Hay muy pocas cohortes para comparar. Para aprobar se necesitan dos cohortes con coincidencias esperadas y dos con no coincidencias esperadas. No considere esta versión aprobada para un nuevo conjunto de datos.",
   "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} debe contener 32 bytes aleatorios en base64. Genérelo con: openssl rand -base64 32",
-  "A template sealing key must be 32 bytes.": "Una clave de sellado de plantillas debe tener 32 bytes."
+  "A template sealing key must be 32 bytes.": "Una clave de sellado de plantillas debe tener 32 bytes.",
+  "Search refused. The subject withdrew consent. The match did not run.": "Búsqueda rechazada. La persona retiró su consentimiento. No se ejecutó la comparación.",
+  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Búsqueda rechazada. El consentimiento de la persona para este propósito ha caducado. No se ejecutó la comparación."
 }

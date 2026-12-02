@@ -305,8 +305,6 @@
   "Reviewer recorded a human decision. The match score was not treated as a final decision.": "审查员已记录人工决定。匹配分数未被视为最终决定。",
   "Sealed-template similarity {0} from {1}. The template stays inside the matcher.": "来自 {1} 的密封模板相似度为 {0}。模板保留在匹配器内。",
   "Search recorded. Results stay unconfirmed until a reviewer decides.": "搜索已记录。结果在审查员决定前保持未确认状态。",
-  "Search refused. {0} withdrew consent. The match did not run.": "搜索被拒绝。{0} 已撤回同意。未执行匹配。",
-  "Search refused. {0}'s consent for this purpose has expired. The match did not run.": "搜索被拒绝。{0} 对此用途的同意已过期。未执行匹配。",
   "Search refused. A purpose is required. The match did not run.": "搜索被拒绝。必须指定用途。未执行匹配。",
   "Search refused. Consented subjects have no active sealed template. The match did not run.": "搜索被拒绝。已同意的数据主体没有有效的密封模板。未执行匹配。",
   "Search refused. Dataset {0} is outside purpose {1}. The match did not run.": "搜索被拒绝。数据集 {0} 不在用途 {1} 范围内。未执行匹配。",
@@ -378,5 +376,7 @@
   "This consent changed while renewing. Nothing was recorded. Try again.": "续期期间此同意发生了变化。未记录任何内容。请重试。",
   "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "可比较的群组太少。通过需要两个含预期匹配的群组和两个含预期不匹配的群组。请勿将此版本视为已获准用于新数据集。",
   "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} 必须是 base64 编码的 32 个随机字节。生成方法：openssl rand -base64 32",
-  "A template sealing key must be 32 bytes.": "模板封存密钥必须为 32 字节。"
+  "A template sealing key must be 32 bytes.": "模板封存密钥必须为 32 字节。",
+  "Search refused. The subject withdrew consent. The match did not run.": "搜索被拒绝。该主体已撤回同意。未执行匹配。",
+  "Search refused. The subject's consent for this purpose has expired. The match did not run.": "搜索被拒绝。该主体对此用途的同意已过期。未执行匹配。"
 }
