@@ -9,6 +9,7 @@ What has to be true before ei·det·ic takes real people. Each item says who doe
 - [ ] Create a private volume for `BIOMETRIC_STORE_PATH`. Only the API container mounts it. The API runs as the unprivileged `node` user (uid 1000): a named Docker volume picks up that owner on first use, a bind-mounted host directory must be writable by uid 1000.
 - [ ] Give the API container at least 10 seconds to stop (the Docker default). On `docker stop` it finishes in-flight requests, so their audit entries commit, then closes its database connections.
 - [ ] Set up DNS and TLS for the two desk hostnames. The desks proxy `/v1/` to the API, so the API needs no public hostname.
+- [ ] Allow the purpose desk's production origin on the revenue worker (`VITE_REVENUE_URL`) for CORS. Until it does, **Plan and billing** shows "Plans could not be loaded." The rest of the desk works without it.
 
 ## 2. Secrets and settings (William)
 
