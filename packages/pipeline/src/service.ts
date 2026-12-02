@@ -948,7 +948,11 @@ export class EideticService {
     if (input.subjectCid) eligible = eligible.filter((subject) => subject.cid === input.subjectCid);
     const pointers = await this.deps.repos.templates.activeForCids(eligible.map((subject) => subject.cid));
     const byCid = new Map(pointers.map((pointer) => [pointer.cid, pointer]));
-    const gallerySubjects = eligible.filter((subject) => byCid.has(subject.cid));
+    // In CID order (by code unit, not by a database collation): the matchers rank with a stable sort on confidence, so
+    // on a tie this order decides who is rank 1, and it must be the same on every store and every database locale.
+    const gallerySubjects = eligible
+      .filter((subject) => byCid.has(subject.cid))
+      .sort((left, right) => (left.cid < right.cid ? -1 : left.cid > right.cid ? 1 : 0));
     if (gallerySubjects.length === 0) {
       const code: DenialCode = eligible.length === 0 ? "CONSENT_REQUIRED" : "TEMPLATE_MISSING";
       const message =
