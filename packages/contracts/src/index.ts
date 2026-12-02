@@ -350,7 +350,7 @@ export function assertRecordAttributes(record: Record<string, string> | undefine
 }
 
 export const CODE_PATTERN = /^[a-z][a-z0-9_]{2,64}$/;
-export const OUT_OF_SCOPE_PATTERN = /social|scrape|osint|mass|surveil|stalk|clearance|military|weapon|plate|alpr|camera_net/i;
+export const OUT_OF_SCOPE_PATTERN = /social|scrape|osint|mass|surveil|stalk|clearance|military|weapon|plate|alpr|camera_net|watchlist|police|law_enforcement|law enforcement|army|targeting|defense|defence/i;
 export const CID_PATTERN = /^cid:\/\/infinitum\/[a-z0-9-]{3,80}$/;
 
 export function isDenialCode(value: unknown): value is DenialCode {
