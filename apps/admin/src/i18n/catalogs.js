@@ -378,7 +378,9 @@ export default {
   "Usage window": "Usage window",
   "Text was sent to {0}. The text itself is not kept in this log.": "Text was sent to {0}. The text itself is not kept in this log.",
   "This consent changed while renewing. Nothing was recorded. Try again.": "This consent changed while renewing. Nothing was recorded. Try again.",
-  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset."
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.",
+  "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32",
+  "A template sealing key must be 32 bytes.": "A template sealing key must be 32 bytes."
  },
  "ru": {
   ". Military workflows are not implemented.": ". Военные рабочие процессы не реализованы.",
@@ -758,7 +760,9 @@ export default {
   "Usage window": "Период использования",
   "Text was sent to {0}. The text itself is not kept in this log.": "Текст отправлен в {0}. Сам текст в этом журнале не хранится.",
   "This consent changed while renewing. Nothing was recorded. Try again.": "Это согласие изменилось во время продления. Ничего не записано. Повторите попытку.",
-  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Слишком мало когорт для сравнения. Для прохождения нужны две когорты с ожидаемыми совпадениями и две с ожидаемыми несовпадениями. Не считайте этот релиз одобренным для нового набора данных."
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Слишком мало когорт для сравнения. Для прохождения нужны две когорты с ожидаемыми совпадениями и две с ожидаемыми несовпадениями. Не считайте этот релиз одобренным для нового набора данных.",
+  "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} должен содержать 32 случайных байта в base64. Создайте его командой: openssl rand -base64 32",
+  "A template sealing key must be 32 bytes.": "Ключ запечатывания шаблонов должен иметь длину 32 байта."
  },
  "uk": {
   ". Military workflows are not implemented.": ". Військові робочі процеси не реалізовано.",
@@ -1138,7 +1142,9 @@ export default {
   "Usage window": "Період використання",
   "Text was sent to {0}. The text itself is not kept in this log.": "Текст надіслано до {0}. Сам текст у цьому журналі не зберігається.",
   "This consent changed while renewing. Nothing was recorded. Try again.": "Ця згода змінилася під час продовження. Нічого не записано. Спробуйте ще раз.",
-  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Замало когорт для порівняння. Для проходження потрібні дві когорти з очікуваними збігами та дві з очікуваними незбігами. Не вважайте цей реліз схваленим для нового набору даних."
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Замало когорт для порівняння. Для проходження потрібні дві когорти з очікуваними збігами та дві з очікуваними незбігами. Не вважайте цей реліз схваленим для нового набору даних.",
+  "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} має містити 32 випадкові байти в base64. Створіть його командою: openssl rand -base64 32",
+  "A template sealing key must be 32 bytes.": "Ключ запечатування шаблонів має мати довжину 32 байти."
  },
  "es": {
   ". Military workflows are not implemented.": ". Los flujos de trabajo militares no están implementados.",
@@ -1518,7 +1524,9 @@ export default {
   "Usage window": "Periodo de uso",
   "Text was sent to {0}. The text itself is not kept in this log.": "Se envió texto a {0}. El texto en sí no se guarda en este registro.",
   "This consent changed while renewing. Nothing was recorded. Try again.": "Este consentimiento cambió durante la renovación. No se registró nada. Inténtelo de nuevo.",
-  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Hay muy pocas cohortes para comparar. Para aprobar se necesitan dos cohortes con coincidencias esperadas y dos con no coincidencias esperadas. No considere esta versión aprobada para un nuevo conjunto de datos."
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Hay muy pocas cohortes para comparar. Para aprobar se necesitan dos cohortes con coincidencias esperadas y dos con no coincidencias esperadas. No considere esta versión aprobada para un nuevo conjunto de datos.",
+  "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} debe contener 32 bytes aleatorios en base64. Genérelo con: openssl rand -base64 32",
+  "A template sealing key must be 32 bytes.": "Una clave de sellado de plantillas debe tener 32 bytes."
  },
  "fr": {
   ". Military workflows are not implemented.": ". Les flux de travail militaires ne sont pas implémentés.",
@@ -1898,7 +1906,9 @@ export default {
   "Usage window": "Période d'utilisation",
   "Text was sent to {0}. The text itself is not kept in this log.": "Du texte a été envoyé à {0}. Le texte lui-même n’est pas conservé dans ce journal.",
   "This consent changed while renewing. Nothing was recorded. Try again.": "Ce consentement a changé pendant le renouvellement. Rien n'a été enregistré. Réessayez.",
-  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Trop peu de cohortes pour comparer. Une validation demande deux cohortes avec des correspondances attendues et deux sans correspondance attendue. Ne considérez pas cette version comme validée pour un nouveau jeu de données."
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Trop peu de cohortes pour comparer. Une validation demande deux cohortes avec des correspondances attendues et deux sans correspondance attendue. Ne considérez pas cette version comme validée pour un nouveau jeu de données.",
+  "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} doit contenir 32 octets aléatoires en base64. Générez-la avec : openssl rand -base64 32",
+  "A template sealing key must be 32 bytes.": "Une clé de scellement des gabarits doit faire 32 octets."
  },
  "de": {
   ". Military workflows are not implemented.": ". Militär-Workflows sind nicht implementiert.",
@@ -2278,7 +2288,9 @@ export default {
   "Usage window": "Nutzungszeitraum",
   "Text was sent to {0}. The text itself is not kept in this log.": "Text wurde an {0} gesendet. Der Text selbst wird in diesem Protokoll nicht gespeichert.",
   "This consent changed while renewing. Nothing was recorded. Try again.": "Diese Zustimmung hat sich während der Verlängerung geändert. Nichts wurde erfasst. Versuchen Sie es erneut.",
-  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Zu wenige Kohorten für einen Vergleich. Zum Bestehen braucht es zwei Kohorten mit erwarteten Treffern und zwei mit erwarteten Nicht-Treffern. Diese Version gilt nicht als freigegeben für einen neuen Datensatz."
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Zu wenige Kohorten für einen Vergleich. Zum Bestehen braucht es zwei Kohorten mit erwarteten Treffern und zwei mit erwarteten Nicht-Treffern. Diese Version gilt nicht als freigegeben für einen neuen Datensatz.",
+  "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} muss aus 32 zufälligen Bytes in Base64 bestehen. Erzeugen Sie ihn mit: openssl rand -base64 32",
+  "A template sealing key must be 32 bytes.": "Ein Schlüssel zum Versiegeln von Vorlagen muss 32 Byte lang sein."
  },
  "pt": {
   ". Military workflows are not implemented.": ". Fluxos de trabalho militares não estão implementados.",
@@ -2658,7 +2670,9 @@ export default {
   "Usage window": "Período de uso",
   "Text was sent to {0}. The text itself is not kept in this log.": "Foi enviado texto para {0}. O texto em si não é guardado neste registo.",
   "This consent changed while renewing. Nothing was recorded. Try again.": "Este consentimento mudou durante a renovação. Nada foi registrado. Tente novamente.",
-  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Coortes insuficientes para comparar. Para aprovar, são necessárias duas coortes com correspondências esperadas e duas com não correspondências esperadas. Não considere esta versão aprovada para um novo conjunto de dados."
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Coortes insuficientes para comparar. Para aprovar, são necessárias duas coortes com correspondências esperadas e duas com não correspondências esperadas. Não considere esta versão aprovada para um novo conjunto de dados.",
+  "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} deve conter 32 bytes aleatórios em base64. Gere-a com: openssl rand -base64 32",
+  "A template sealing key must be 32 bytes.": "Uma chave de selagem de modelos deve ter 32 bytes."
  },
  "zh": {
   ". Military workflows are not implemented.": "未实现军事工作流。",
@@ -3038,7 +3052,9 @@ export default {
   "Usage window": "使用时段",
   "Text was sent to {0}. The text itself is not kept in this log.": "已将文本发送至 {0}。此日志不保存文本本身。",
   "This consent changed while renewing. Nothing was recorded. Try again.": "续期期间此同意发生了变化。未记录任何内容。请重试。",
-  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "可比较的群组太少。通过需要两个含预期匹配的群组和两个含预期不匹配的群组。请勿将此版本视为已获准用于新数据集。"
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "可比较的群组太少。通过需要两个含预期匹配的群组和两个含预期不匹配的群组。请勿将此版本视为已获准用于新数据集。",
+  "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} 必须是 base64 编码的 32 个随机字节。生成方法：openssl rand -base64 32",
+  "A template sealing key must be 32 bytes.": "模板封存密钥必须为 32 字节。"
  },
  "ar": {
   ". Military workflows are not implemented.": ". لم يتم تنفيذ سير عمل عسكري.",
@@ -3418,6 +3434,8 @@ export default {
   "Usage window": "فترة الاستخدام",
   "Text was sent to {0}. The text itself is not kept in this log.": "تم إرسال نص إلى {0}. لا يُحفظ النص نفسه في هذا السجل.",
   "This consent changed while renewing. Nothing was recorded. Try again.": "تغيّرت هذه الموافقة أثناء التجديد. لم يُسجَّل شيء. حاول مرة أخرى.",
-  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "عدد المجموعات قليل جدًا للمقارنة. يتطلب النجاح مجموعتين فيهما تطابقات متوقعة ومجموعتين فيهما عدم تطابق متوقع. لا تعامل هذا الإصدار على أنه مُعتمد لمجموعة بيانات جديدة."
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "عدد المجموعات قليل جدًا للمقارنة. يتطلب النجاح مجموعتين فيهما تطابقات متوقعة ومجموعتين فيهما عدم تطابق متوقع. لا تعامل هذا الإصدار على أنه مُعتمد لمجموعة بيانات جديدة.",
+  "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "يجب أن يكون {0} مكونًا من 32 بايتًا عشوائيًا بترميز base64. أنشئه باستخدام: openssl rand -base64 32",
+  "A template sealing key must be 32 bytes.": "يجب أن يكون مفتاح ختم القوالب بطول 32 بايتًا."
  }
 };

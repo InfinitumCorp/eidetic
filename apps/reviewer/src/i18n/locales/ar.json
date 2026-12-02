@@ -302,5 +302,7 @@
   "Usage figures are for admins and auditors.": "أرقام الاستخدام مخصّصة للمسؤولين والمدققين.",
   "Text was sent to {0}. The text itself is not kept in this log.": "تم إرسال نص إلى {0}. لا يُحفظ النص نفسه في هذا السجل.",
   "This consent changed while renewing. Nothing was recorded. Try again.": "تغيّرت هذه الموافقة أثناء التجديد. لم يُسجَّل شيء. حاول مرة أخرى.",
-  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "عدد المجموعات قليل جدًا للمقارنة. يتطلب النجاح مجموعتين فيهما تطابقات متوقعة ومجموعتين فيهما عدم تطابق متوقع. لا تعامل هذا الإصدار على أنه مُعتمد لمجموعة بيانات جديدة."
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "عدد المجموعات قليل جدًا للمقارنة. يتطلب النجاح مجموعتين فيهما تطابقات متوقعة ومجموعتين فيهما عدم تطابق متوقع. لا تعامل هذا الإصدار على أنه مُعتمد لمجموعة بيانات جديدة.",
+  "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "يجب أن يكون {0} مكونًا من 32 بايتًا عشوائيًا بترميز base64. أنشئه باستخدام: openssl rand -base64 32",
+  "A template sealing key must be 32 bytes.": "يجب أن يكون مفتاح ختم القوالب بطول 32 بايتًا."
 }

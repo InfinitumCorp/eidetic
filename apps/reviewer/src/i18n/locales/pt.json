@@ -302,5 +302,7 @@
   "Usage figures are for admins and auditors.": "Os números de uso são para administradores e auditores.",
   "Text was sent to {0}. The text itself is not kept in this log.": "Foi enviado texto para {0}. O texto em si não é guardado neste registo.",
   "This consent changed while renewing. Nothing was recorded. Try again.": "Este consentimento mudou durante a renovação. Nada foi registrado. Tente novamente.",
-  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Coortes insuficientes para comparar. Para aprovar, são necessárias duas coortes com correspondências esperadas e duas com não correspondências esperadas. Não considere esta versão aprovada para um novo conjunto de dados."
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Coortes insuficientes para comparar. Para aprovar, são necessárias duas coortes com correspondências esperadas e duas com não correspondências esperadas. Não considere esta versão aprovada para um novo conjunto de dados.",
+  "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} deve conter 32 bytes aleatórios em base64. Gere-a com: openssl rand -base64 32",
+  "A template sealing key must be 32 bytes.": "Uma chave de selagem de modelos deve ter 32 bytes."
 }

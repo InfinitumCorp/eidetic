@@ -376,5 +376,7 @@
   "Usage window": "Usage window",
   "Text was sent to {0}. The text itself is not kept in this log.": "Text was sent to {0}. The text itself is not kept in this log.",
   "This consent changed while renewing. Nothing was recorded. Try again.": "This consent changed while renewing. Nothing was recorded. Try again.",
-  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset."
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.",
+  "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32",
+  "A template sealing key must be 32 bytes.": "A template sealing key must be 32 bytes."
 }

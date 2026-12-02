@@ -304,7 +304,9 @@ export default {
   "Usage figures are for admins and auditors.": "Usage figures are for admins and auditors.",
   "Text was sent to {0}. The text itself is not kept in this log.": "Text was sent to {0}. The text itself is not kept in this log.",
   "This consent changed while renewing. Nothing was recorded. Try again.": "This consent changed while renewing. Nothing was recorded. Try again.",
-  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset."
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.",
+  "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32",
+  "A template sealing key must be 32 bytes.": "A template sealing key must be 32 bytes."
  },
  "ru": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Оценка – это доказательство. Решение за вами. Здесь ничего не становится совпадением, пока рецензент не зафиксирует его.",
@@ -610,7 +612,9 @@ export default {
   "Usage figures are for admins and auditors.": "Статистика использования доступна администраторам и аудиторам.",
   "Text was sent to {0}. The text itself is not kept in this log.": "Текст отправлен в {0}. Сам текст в этом журнале не хранится.",
   "This consent changed while renewing. Nothing was recorded. Try again.": "Это согласие изменилось во время продления. Ничего не записано. Повторите попытку.",
-  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Слишком мало когорт для сравнения. Для прохождения нужны две когорты с ожидаемыми совпадениями и две с ожидаемыми несовпадениями. Не считайте этот релиз одобренным для нового набора данных."
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Слишком мало когорт для сравнения. Для прохождения нужны две когорты с ожидаемыми совпадениями и две с ожидаемыми несовпадениями. Не считайте этот релиз одобренным для нового набора данных.",
+  "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} должен содержать 32 случайных байта в base64. Создайте его командой: openssl rand -base64 32",
+  "A template sealing key must be 32 bytes.": "Ключ запечатывания шаблонов должен иметь длину 32 байта."
  },
  "uk": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Оцінка — це доказ. Решення за вами. Жодне з цього не стане збігом, доки оглядач його не зафіксує.",
@@ -916,7 +920,9 @@ export default {
   "Usage figures are for admins and auditors.": "Статистика використання доступна адміністраторам і аудиторам.",
   "Text was sent to {0}. The text itself is not kept in this log.": "Текст надіслано до {0}. Сам текст у цьому журналі не зберігається.",
   "This consent changed while renewing. Nothing was recorded. Try again.": "Ця згода змінилася під час продовження. Нічого не записано. Спробуйте ще раз.",
-  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Замало когорт для порівняння. Для проходження потрібні дві когорти з очікуваними збігами та дві з очікуваними незбігами. Не вважайте цей реліз схваленим для нового набору даних."
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Замало когорт для порівняння. Для проходження потрібні дві когорти з очікуваними збігами та дві з очікуваними незбігами. Не вважайте цей реліз схваленим для нового набору даних.",
+  "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} має містити 32 випадкові байти в base64. Створіть його командою: openssl rand -base64 32",
+  "A template sealing key must be 32 bytes.": "Ключ запечатування шаблонів має мати довжину 32 байти."
  },
  "es": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Una puntuación es evidencia. La decisión es tuya. Nada aquí se convierte en una coincidencia hasta que un revisor lo registre.",
@@ -1222,7 +1228,9 @@ export default {
   "Usage figures are for admins and auditors.": "Las cifras de uso son para administradores y auditores.",
   "Text was sent to {0}. The text itself is not kept in this log.": "Se envió texto a {0}. El texto en sí no se guarda en este registro.",
   "This consent changed while renewing. Nothing was recorded. Try again.": "Este consentimiento cambió durante la renovación. No se registró nada. Inténtelo de nuevo.",
-  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Hay muy pocas cohortes para comparar. Para aprobar se necesitan dos cohortes con coincidencias esperadas y dos con no coincidencias esperadas. No considere esta versión aprobada para un nuevo conjunto de datos."
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Hay muy pocas cohortes para comparar. Para aprobar se necesitan dos cohortes con coincidencias esperadas y dos con no coincidencias esperadas. No considere esta versión aprobada para un nuevo conjunto de datos.",
+  "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} debe contener 32 bytes aleatorios en base64. Genérelo con: openssl rand -base64 32",
+  "A template sealing key must be 32 bytes.": "Una clave de sellado de plantillas debe tener 32 bytes."
  },
  "fr": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Un score est une preuve. La décision vous appartient. Rien ici ne devient un rapprochement jusqu'à ce qu'un examinateur l'enregistre.",
@@ -1528,7 +1536,9 @@ export default {
   "Usage figures are for admins and auditors.": "Les chiffres d'utilisation sont réservés aux administrateurs et aux auditeurs.",
   "Text was sent to {0}. The text itself is not kept in this log.": "Du texte a été envoyé à {0}. Le texte lui-même n’est pas conservé dans ce journal.",
   "This consent changed while renewing. Nothing was recorded. Try again.": "Ce consentement a changé pendant le renouvellement. Rien n'a été enregistré. Réessayez.",
-  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Trop peu de cohortes pour comparer. Une validation demande deux cohortes avec des correspondances attendues et deux sans correspondance attendue. Ne considérez pas cette version comme validée pour un nouveau jeu de données."
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Trop peu de cohortes pour comparer. Une validation demande deux cohortes avec des correspondances attendues et deux sans correspondance attendue. Ne considérez pas cette version comme validée pour un nouveau jeu de données.",
+  "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} doit contenir 32 octets aléatoires en base64. Générez-la avec : openssl rand -base64 32",
+  "A template sealing key must be 32 bytes.": "Une clé de scellement des gabarits doit faire 32 octets."
  },
  "de": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Ein Score ist ein Beweis. Die Entscheidung liegt bei Ihnen. Hier wird erst dann eine Übereinstimmung, wenn ein Prüfer sie aufzeichnet.",
@@ -1834,7 +1844,9 @@ export default {
   "Usage figures are for admins and auditors.": "Nutzungszahlen sind für Admins und Auditoren.",
   "Text was sent to {0}. The text itself is not kept in this log.": "Text wurde an {0} gesendet. Der Text selbst wird in diesem Protokoll nicht gespeichert.",
   "This consent changed while renewing. Nothing was recorded. Try again.": "Diese Zustimmung hat sich während der Verlängerung geändert. Nichts wurde erfasst. Versuchen Sie es erneut.",
-  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Zu wenige Kohorten für einen Vergleich. Zum Bestehen braucht es zwei Kohorten mit erwarteten Treffern und zwei mit erwarteten Nicht-Treffern. Diese Version gilt nicht als freigegeben für einen neuen Datensatz."
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Zu wenige Kohorten für einen Vergleich. Zum Bestehen braucht es zwei Kohorten mit erwarteten Treffern und zwei mit erwarteten Nicht-Treffern. Diese Version gilt nicht als freigegeben für einen neuen Datensatz.",
+  "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} muss aus 32 zufälligen Bytes in Base64 bestehen. Erzeugen Sie ihn mit: openssl rand -base64 32",
+  "A template sealing key must be 32 bytes.": "Ein Schlüssel zum Versiegeln von Vorlagen muss 32 Byte lang sein."
  },
  "pt": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Uma pontuação é evidência. A decisão é sua. Nada aqui se tornará uma correspondência até que um revisor a registre.",
@@ -2140,7 +2152,9 @@ export default {
   "Usage figures are for admins and auditors.": "Os números de uso são para administradores e auditores.",
   "Text was sent to {0}. The text itself is not kept in this log.": "Foi enviado texto para {0}. O texto em si não é guardado neste registo.",
   "This consent changed while renewing. Nothing was recorded. Try again.": "Este consentimento mudou durante a renovação. Nada foi registrado. Tente novamente.",
-  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Coortes insuficientes para comparar. Para aprovar, são necessárias duas coortes com correspondências esperadas e duas com não correspondências esperadas. Não considere esta versão aprovada para um novo conjunto de dados."
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Coortes insuficientes para comparar. Para aprovar, são necessárias duas coortes com correspondências esperadas e duas com não correspondências esperadas. Não considere esta versão aprovada para um novo conjunto de dados.",
+  "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} deve conter 32 bytes aleatórios em base64. Gere-a com: openssl rand -base64 32",
+  "A template sealing key must be 32 bytes.": "Uma chave de selagem de modelos deve ter 32 bytes."
  },
  "zh": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "评分是证据。决定权在您手中。直到审核员记录之前，这里不会产生匹配。",
@@ -2446,7 +2460,9 @@ export default {
   "Usage figures are for admins and auditors.": "使用统计仅供管理员和审计员查看。",
   "Text was sent to {0}. The text itself is not kept in this log.": "已将文本发送至 {0}。此日志不保存文本本身。",
   "This consent changed while renewing. Nothing was recorded. Try again.": "续期期间此同意发生了变化。未记录任何内容。请重试。",
-  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "可比较的群组太少。通过需要两个含预期匹配的群组和两个含预期不匹配的群组。请勿将此版本视为已获准用于新数据集。"
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "可比较的群组太少。通过需要两个含预期匹配的群组和两个含预期不匹配的群组。请勿将此版本视为已获准用于新数据集。",
+  "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "{0} 必须是 base64 编码的 32 个随机字节。生成方法：openssl rand -base64 32",
+  "A template sealing key must be 32 bytes.": "模板封存密钥必须为 32 字节。"
  },
  "ar": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "النقاط هي دليل. القرار لك. لا يصبح شيء هنا تطابقًا حتى يسجله المراجع.",
@@ -2752,6 +2768,8 @@ export default {
   "Usage figures are for admins and auditors.": "أرقام الاستخدام مخصّصة للمسؤولين والمدققين.",
   "Text was sent to {0}. The text itself is not kept in this log.": "تم إرسال نص إلى {0}. لا يُحفظ النص نفسه في هذا السجل.",
   "This consent changed while renewing. Nothing was recorded. Try again.": "تغيّرت هذه الموافقة أثناء التجديد. لم يُسجَّل شيء. حاول مرة أخرى.",
-  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "عدد المجموعات قليل جدًا للمقارنة. يتطلب النجاح مجموعتين فيهما تطابقات متوقعة ومجموعتين فيهما عدم تطابق متوقع. لا تعامل هذا الإصدار على أنه مُعتمد لمجموعة بيانات جديدة."
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "عدد المجموعات قليل جدًا للمقارنة. يتطلب النجاح مجموعتين فيهما تطابقات متوقعة ومجموعتين فيهما عدم تطابق متوقع. لا تعامل هذا الإصدار على أنه مُعتمد لمجموعة بيانات جديدة.",
+  "{0} must be 32 random bytes in base64. Make one with: openssl rand -base64 32": "يجب أن يكون {0} مكونًا من 32 بايتًا عشوائيًا بترميز base64. أنشئه باستخدام: openssl rand -base64 32",
+  "A template sealing key must be 32 bytes.": "يجب أن يكون مفتاح ختم القوالب بطول 32 بايتًا."
  }
 };
