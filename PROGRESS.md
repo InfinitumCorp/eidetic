@@ -18,3 +18,4 @@ Android gate: this repo has no Android target (no Gradle project or manifest), s
 ## 2026-12-03 (second restart round)
 - Re-verified from the worktree: typecheck clean, 302 tests pass (27 skipped Postgres-only), `pnpm build` (both desks) passes, `pnpm audit --prod` reports no known vulnerabilities.
 - Re-read the decision path (separation of duties, machine-token refusal, retired or narrowed purpose, late consent withdrawal under the subject lock) and the consent renewal bounds: no gap found that needs a code change. Every `/v1` route has an HTTP test. Android gate: no Android target in this repo.
+- Audit log under concurrent writers: 25 searches recorded at once leave a gapless sequence, correct prev-hash links and a verifying chain (`packages/pipeline/src/audit-concurrency.test.ts`). Android gate: no Android target in this repo.
