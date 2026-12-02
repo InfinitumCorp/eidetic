@@ -27,6 +27,8 @@ export interface Env {
   openbaoAddr?: string;
   openbaoToken?: string;
   openbaoTransitKey: string;
+  /** The transit key version every checkpoint is signed with. Unset: the latest version when the API starts. */
+  openbaoTransitKeyVersion?: number;
   /** TEMPLATE_SEALING_KEY: base64 AES-256 key that seals biometric templates at rest. Required outside demo mode. */
   templateSealingKey?: string;
   /** TEMPLATE_SEALING_KEY_PATH: a file holding that key, for a mounted secret. */
@@ -112,6 +114,7 @@ export function readEnv(): Env {
     openbaoAddr: emptyToUndefined(process.env.OPENBAO_ADDR),
     openbaoToken: emptyToUndefined(process.env.OPENBAO_TOKEN),
     openbaoTransitKey: process.env.OPENBAO_TRANSIT_KEY?.trim() || "eidetic-audit",
+    openbaoTransitKeyVersion: readKeyVersion(process.env.OPENBAO_TRANSIT_KEY_VERSION),
     templateSealingKey: emptyToUndefined(process.env.TEMPLATE_SEALING_KEY),
     templateSealingKeyPath: emptyToUndefined(process.env.TEMPLATE_SEALING_KEY_PATH),
     templateSealingPreviousKeys: (process.env.TEMPLATE_SEALING_PREVIOUS_KEYS ?? "").split(",").map((item) => item.trim()).filter(Boolean),
@@ -187,4 +190,11 @@ function findMigrations(): string {
     if (existsSync(candidate)) return candidate;
   }
   throw new Error("Could not find SQL migrations. Set MIGRATIONS_DIR.");
+}
+
+export function readKeyVersion(value: string | undefined): number | undefined {
+  const trimmed = value?.trim();
+  if (!trimmed) return undefined;
+  if (!/^[1-9][0-9]{0,5}$/.test(trimmed)) throw new Error("OPENBAO_TRANSIT_KEY_VERSION must be a positive whole number, such as 1.");
+  return Number(trimmed);
 }

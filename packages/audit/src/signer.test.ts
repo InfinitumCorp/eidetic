@@ -67,3 +67,62 @@ describe("Ed25519 checkpoint signers", () => {
     expect(pem.includes("BEGIN PUBLIC KEY")).toBe(true);
   });
 });
+
+describe("OpenBao transit key versions", () => {
+  // A fake transit engine holding several Ed25519 key versions, signing with the requested (or latest) one.
+  function transit(versions: number) {
+    const keys = Array.from({ length: versions }, () => generateKeyPairSync("ed25519"));
+    const state = { latest: versions, requested: [] as (number | null)[], ignoreVersion: false };
+    const fetchImpl = async (url: string, init?: RequestInit) => {
+      if (String(url).endsWith("/keys/eidetic-audit")) {
+        const published = Object.fromEntries(
+          keys.slice(0, state.latest).map((pair, index) => [String(index + 1), { public_key: pair.publicKey.export({ type: "spki", format: "pem" }).toString() }]),
+        );
+        return new Response(JSON.stringify({ data: { type: "ed25519", latest_version: state.latest, keys: published } }), { status: 200 });
+      }
+      const body = JSON.parse(String(init?.body)) as { input: string; key_version?: number | null };
+      state.requested.push(body.key_version ?? null);
+      const version = state.ignoreVersion ? state.latest : (body.key_version ?? state.latest);
+      const raw = sign(null, Buffer.from(body.input, "base64"), keys[version - 1].privateKey);
+      return new Response(JSON.stringify({ data: { signature: `vault:v${version}:${Buffer.from(raw).toString("base64")}` } }), { status: 200 });
+    };
+    return { state, fetchImpl };
+  }
+  const entry = (n: number) => ({
+    actorId: "actor-admin",
+    action: "purpose_upsert" as const,
+    recordedAt: `2026-11-07T00:0${n}:00.000Z`,
+    attestation: { outcome: "recorded" as const, matchRan: false, message: `entry ${n}` },
+  });
+
+  it("keeps signing with the version it verifies with when the key is rotated under a running process", async () => {
+    const engine = transit(2);
+    engine.state.latest = 1;
+    const log = new AuditLog(
+      new MemoryAuditRepository(),
+      createOpenBaoTransitSigner({ address: "http://openbao.internal:8200", token: "t", keyName: "eidetic-audit", fetchImpl: engine.fetchImpl }),
+    );
+    await log.record(entry(1));
+    engine.state.latest = 2; // transit/keys/eidetic-audit/rotate
+    await log.record(entry(2));
+    expect(engine.state.requested).toEqual([1, 1]);
+    expect((await log.verify()).ok).toBe(true);
+  });
+
+  it("signs and verifies with a pinned older version after a restart", async () => {
+    const engine = transit(2);
+    const repository = new MemoryAuditRepository();
+    const pinned = createOpenBaoTransitSigner({ address: "http://o:8200", token: "t", keyName: "eidetic-audit", keyVersion: 1, fetchImpl: engine.fetchImpl });
+    const log = new AuditLog(repository, pinned);
+    await log.record(entry(1));
+    expect(engine.state.requested).toEqual([1]);
+    expect((await log.verify()).ok).toBe(true);
+  });
+
+  it("refuses a signature made with another version than the one it asked for", async () => {
+    const engine = transit(2);
+    engine.state.ignoreVersion = true;
+    const signer = createOpenBaoTransitSigner({ address: "http://o:8200", token: "t", keyName: "eidetic-audit", keyVersion: 1, fetchImpl: engine.fetchImpl });
+    await expect(signer.sign(new Uint8Array([1]))).rejects.toThrow(/signed with key v2, not v1/);
+  });
+});

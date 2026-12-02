@@ -54,6 +54,7 @@ export function resolveAuditSigner(env: Env): CheckpointSigner {
       address: env.openbaoAddr,
       token: env.openbaoToken,
       keyName: env.openbaoTransitKey,
+      keyVersion: env.openbaoTransitKeyVersion,
     });
   }
   if (env.auditPrivateKeyPem) return createEd25519SignerFromPem(env.auditPrivateKeyPem);
