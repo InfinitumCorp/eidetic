@@ -208,6 +208,9 @@ export interface AccessLogLine {
 
 const REQUEST_ID = /^[A-Za-z0-9._:-]{8,128}$/;
 
+/** Standard base64: whole groups of four, then an optional last group, padded or not. */
+const BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}(?:==)?|[A-Za-z0-9+/]{3}=?)?$/;
+
 type Variables = { actor: Actor; requestId: string };
 
 export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
@@ -631,7 +634,14 @@ function probeBytes(fixtureId: string | undefined, imageBase64: string | undefin
     }
     return syntheticFixture(fixtureId);
   }
-  const bytes = Buffer.from(imageBase64 ?? "", "base64");
+  // Node's base64 decoder skips any character it does not know, so a data URL sent whole, URL-safe base64 or a cut-off
+  // upload would decode to damaged bytes that could be sealed as a person's template. Only line breaks and spaces
+  // (base64 wrapped at 76 columns) are dropped; anything else that is not standard base64 is refused.
+  const text = (imageBase64 ?? "").replace(/[\r\n\t ]+/g, "");
+  if (!BASE64.test(text)) {
+    throw new EideticError("VALIDATION", "imageBase64 must be standard base64 image bytes, without a data: prefix.", 422, false);
+  }
+  const bytes = Buffer.from(text, "base64");
   if (bytes.length === 0 || bytes.length > 512 * 1024) {
     throw new EideticError("CAPTURE_REJECTED", "Image must be between 1 byte and 512KB.", 422, false);
   }

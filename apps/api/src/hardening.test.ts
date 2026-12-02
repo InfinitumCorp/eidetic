@@ -132,4 +132,51 @@ describe("HTTP hardening", () => {
     expect(() => readAllowedOrigins("*")).toThrow(/not a URL/);
     expect(() => readAllowedOrigins("ftp://a.example.com")).toThrow(/bare origins/);
   });
+
+  it("refuses an image that is not base64 before it reaches the matcher or the log", async () => {
+    const app = await testApp();
+    const admin = { authorization: "Bearer dev-admin", "content-type": "application/json" };
+    const auditLength = async () => {
+      const res = await app.request("/v1/audit?limit=500", { headers: { authorization: "Bearer dev-admin" } });
+      return ((await res.json()) as { entries: unknown[] }).entries.length;
+    };
+    const enroll = (imageBase64: string, cid: string) =>
+      app.request("/v1/subjects", {
+        method: "POST",
+        headers: admin,
+        body: JSON.stringify({
+          displayName: "Rowan Vale",
+          cid,
+          legalBasis: "consent",
+          purposes: [{ purposeCode: "record_reconciliation", datasetIds: ["workforce_records"] }],
+          imageBase64,
+        }),
+      });
+    const before = await auditLength();
+    // Node's decoder skips characters it does not know, so each of these used to decode to damaged bytes and could
+    // be sealed as someone's template: a data URL left whole, URL-safe base64, stray text, and impossible lengths.
+    for (const bad of ["data:image/png;base64,iVBORw0KGgo=", "iVBO-w0K_go=", "iVBORw0KGgo= not an image", "iVBORw0KG", "iVBORw0KGgo==", "===="]) {
+      const res = await enroll(bad, "cid://infinitum/rowan-vale");
+      expect(res.status, bad).toBe(422);
+      expect((await res.json()).error).toMatchObject({ code: "VALIDATION", matchRan: false });
+    }
+    const search = await app.request("/v1/searches", {
+      method: "POST",
+      headers: { authorization: "Bearer dev-operator", "content-type": "application/json" },
+      body: JSON.stringify({ purposeCode: "record_reconciliation", legalBasis: "consent", datasetId: "workforce_records", imageBase64: "data:image/jpeg;base64,/9j/4AAQ" }),
+    });
+    expect(search.status).toBe(422);
+    expect((await search.json()).error.code).toBe("VALIDATION");
+    expect(await auditLength()).toBe(before);
+    const subjects = await app.request("/v1/subjects", { headers: { authorization: "Bearer dev-admin" } });
+    expect(JSON.stringify(await subjects.json())).not.toContain("rowan-vale");
+
+    // Base64 wrapped at 76 columns (as the base64 command writes it) is still base64, padded or not.
+    const probe = Buffer.from("synthetic probe bytes, not a photograph of anyone".repeat(4) + "!");
+    const wrapped = probe.toString("base64").replace(/(.{76})/g, "$1\n");
+    expect((await enroll(wrapped, "cid://infinitum/rowan-vale")).status).toBe(201);
+    const unpadded = probe.toString("base64").replace(/=+$/, "");
+    expect(unpadded.length % 4).not.toBe(0);
+    expect((await enroll(unpadded, "cid://infinitum/rowan-vale-2")).status).toBe(201);
+  });
 });
