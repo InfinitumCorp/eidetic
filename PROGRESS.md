@@ -24,3 +24,7 @@ Android gate: this repo has no Android target (no Gradle project or manifest), s
 - Re-verified from the worktree: typecheck clean, 303 tests pass (27 skipped Postgres-only), `pnpm build` (both desks) passes, `pnpm audit --prod` reports no known vulnerabilities, `pnpm openapi` leaves `docs/openapi.json` unchanged.
 - Re-read the review decision path (human-only decider, separation of duties, retired or narrowed purpose, late consent check under the subject lock, lost-race 409): each has a test; no gap found that needs a code change. Android gate: no Android target in this repo.
 - Offline auditor CLI (`audit-cli verify --file export.json [--key public.pem]`) now has a test that spawns it: untouched export passes pinned (exit 0, keyPinned true) and warns unpinned; an edited export, a different pinned key and a missing file all exit 1 with a reason (`apps/api/src/audit-cli.test.ts`). Android gate: no Android target in this repo.
+
+## 2026-12-03 (fourth restart round)
+- Re-verified from the worktree: typecheck clean, 305 tests pass (27 skipped Postgres-only), `pnpm build` (both desks) passes, `pnpm openapi` leaves `docs/openapi.json` unchanged.
+- Walked all 33 `/v1` routes against their tests, plus purpose retirement (upsert with `active: false`, covered by `retired-purpose.test.ts`): no gap that needs a code change. Android gate: no Android target in this repo.
