@@ -143,6 +143,8 @@ export interface Actor {
   id: string;
   displayName: string;
   role: Role;
+  /** A machine identity (a Keycloak client token), not a person. Machines never record a human review decision. */
+  machine?: true;
 }
 
 export interface PurposeDefinition {

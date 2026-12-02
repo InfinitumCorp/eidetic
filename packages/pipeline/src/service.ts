@@ -1056,7 +1056,8 @@ export class EideticService {
     selectedCid?: string;
     notes: string;
   }): Promise<DecisionResult> {
-    if (input.actor.role !== "reviewer") {
+    // A machine token holding the reviewer role is still not a person: the decision that names someone stays human.
+    if (input.actor.role !== "reviewer" || input.actor.machine) {
       throw new EideticError("FORBIDDEN", "Only a reviewer can record a human decision.", 403, false);
     }
     if (input.notes.trim().length < 8 || input.notes.length > 2000) {

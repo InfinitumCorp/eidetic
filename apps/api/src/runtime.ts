@@ -96,7 +96,7 @@ export async function createPgRuntime(env: Env, pool = createPool(env.databaseUr
           audience: env.keycloakAudience!,
           jwks: env.keycloakJwksUrl ?? `${env.keycloakIssuer}/protocol/openid-connect/certs`,
         });
-        return verified ? { id: verified.subject, displayName: verified.subject, role: verified.role } : null;
+        return verified ? { id: verified.subject, displayName: verified.subject, role: verified.role, machine: true } : null;
       }
       // People: Cumulus ID, checked at the issuer, role from CID_ADMINS / CID_REVIEWERS / ...
       const cid = await verifyCid(token);

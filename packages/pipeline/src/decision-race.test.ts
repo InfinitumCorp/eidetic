@@ -78,3 +78,18 @@ describe("review notes", () => {
     expect(seen).toContain("[redacted-email]");
   });
 });
+
+describe("a machine identity with the reviewer role", () => {
+  it("cannot record the human decision", async () => {
+    const runtime = createMemoryRuntime();
+    await seedReferenceData(runtime.repos, { demoMode: true });
+    const admin = (await runtime.repos.actors.get("actor-admin"))!;
+    const operator = (await runtime.repos.actors.get("actor-operator"))!;
+    const seeded = await seedSyntheticQueue(runtime.service, { admin, operator });
+    const machine = { id: "service-account-hr-sync", displayName: "service-account-hr-sync", role: "reviewer" as const, machine: true as const };
+    await expect(
+      runtime.service.decide({ actor: machine, reviewId: seeded.reviewId, decision: "confirm", selectedCid: SYNTHETIC_SUBJECTS[0].cid, notes: "Automated confirmation attempt." }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN", httpStatus: 403 });
+    expect((await runtime.service.getReview(seeded.reviewId)).status).toBe("pending");
+  });
+});
