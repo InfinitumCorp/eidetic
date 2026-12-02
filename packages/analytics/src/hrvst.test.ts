@@ -108,6 +108,9 @@ describe("desk action → HRVST event", () => {
     expect(eideticUsageEvent("GET", "/v1/purposes")).toBe("purpose.list_view");
     expect(eideticUsageEvent("POST", "/v1/consents/sweep")).toBe("consent.sweep");
     expect(eideticUsageEvent("POST", "/v1/bias/evaluations")).toBe("bias.evaluate");
+    expect(eideticUsageEvent("GET", "/v1/settings/geo-routing")).toBe("settings.geo_routing_view");
+    expect(eideticUsageEvent("GET", "/v1/seams")).toBe("seams.view");
+    expect(eideticUsageEvent("GET", "/v1/edition")).toBeNull();
     // A bias report is read by release id; that is not in the table.
     expect(eideticUsageEvent("GET", "/v1/bias/evaluations/rel-1")).toBeNull();
   });

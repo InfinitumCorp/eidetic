@@ -49,9 +49,12 @@ const ROUTES: ReadonlyArray<readonly [method: string, pattern: RegExp, event: st
   ["GET", /^\/v1\/audit$/, "audit.view"],
   ["GET", /^\/v1\/audit\/export$/, "audit.export"],
   ["GET", /^\/v1\/audit\/verify$/, "audit.verify"],
+  ["GET", /^\/v1\/settings\/geo-routing$/, "settings.geo_routing_view"],
   ["POST", /^\/v1\/settings\/geo-routing$/, "settings.geo_routing_save"],
   ["PUT", /^\/v1\/settings\/geo-routing$/, "settings.geo_routing_save"],
   ["GET", /^\/v1\/stats\/usage$/, "usage.view"],
+  // The admin desk's overview load (seam status list). The seam names and states stay on the desk.
+  ["GET", /^\/v1\/seams$/, "seams.view"],
   // The operator's search is reported as the act of searching only: never the probe image, purpose, dataset,
   // subject, candidates or scores (the path holds none of them, and props are not taken from the call).
   // Named outside HRVST's reserved catalog namespaces (app., screen., search., feature., exp., error., perf.,
