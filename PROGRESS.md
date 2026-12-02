@@ -14,3 +14,7 @@ Android gate: this repo has no Android target (no Gradle project or manifest), s
 - Reviewed the withdrawal, consent, CID auth (cached, 8s timeout, failures cached briefly), error handler, body limit and CORS paths for gaps: none found that need a code change. Android gate: no Android target in this repo.
 - HTTP tests for the four routes that had none: consent sweep and fixture bias evaluation (admin only, 403 for operator/reviewer/auditor, 401 anonymous, malformed bodies 422), seams and site lookup (sign-in required; unknown asset 501). `apps/api/src/admin-routes.test.ts`. Android gate: no Android target in this repo.
 - Cumulus ID sign-in cache: signed-in sessions and refused tokens now sit in separate bounded caches that drop their oldest entry when full. Before, one shared cache cleared itself past 1000 entries, so a spray of well-shaped bad tokens flushed every operator's session. Test in `apps/api/src/cid.test.ts`. Android gate: no Android target in this repo.
+
+## 2026-12-03 (second restart round)
+- Re-verified from the worktree: typecheck clean, 302 tests pass (27 skipped Postgres-only), `pnpm build` (both desks) passes, `pnpm audit --prod` reports no known vulnerabilities.
+- Re-read the decision path (separation of duties, machine-token refusal, retired or narrowed purpose, late consent withdrawal under the subject lock) and the consent renewal bounds: no gap found that needs a code change. Every `/v1` route has an HTTP test. Android gate: no Android target in this repo.
