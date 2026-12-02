@@ -33,6 +33,9 @@ export function assertProductionConfig(env: Env): void {
   if (![...env.cid.roles.values()].includes("admin")) {
     throw new Error("DEMO_MODE is false. People sign in with Cumulus ID: set CID_ADMINS (and CID_REVIEWERS, CID_OPERATORS, CID_AUDITORS) to their Cumulus IDs.");
   }
+  if (!env.databaseUrlSet) {
+    throw new Error("DEMO_MODE is false. Set DATABASE_URL to the production database; the local default is not used outside demo mode.");
+  }
 }
 
 export function resolveAuditSigner(env: Env): CheckpointSigner {

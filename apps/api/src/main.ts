@@ -10,8 +10,11 @@ import { readEnv } from "./env.js";
 import { createPool } from "./pg/pool.js";
 import { createPgRuntime, waitForDatabase } from "./runtime.js";
 import { installGracefulShutdown } from "./shutdown.js";
+import { assertProductionConfig } from "./startup.js";
 
 const env = readEnv();
+// Refuse a bad production configuration before touching the database: no wait, no migrations, no seed.
+assertProductionConfig(env);
 const pool = createPool(env.databaseUrl);
 await waitForDatabase(pool);
 const runtime = await createPgRuntime(env, pool);

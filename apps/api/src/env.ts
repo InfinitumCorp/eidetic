@@ -6,6 +6,8 @@ import { readCidConfig, type CidConfig } from "./cid.js";
 export interface Env {
   port: number;
   databaseUrl: string;
+  /** Whether DATABASE_URL was set. Without it the local default is used, which production refuses. */
+  databaseUrlSet: boolean;
   biometricStorePath: string;
   matcherMode: "mock" | "insightface" | "opencv-zoo";
   captureProvider: "local" | "opencv-mediapipe";
@@ -81,8 +83,9 @@ export function readEnv(): Env {
   }
   const auditSigner = process.env.AUDIT_SIGNER === "openbao" ? "openbao" : "env";
   return {
-    port: Number(process.env.PORT ?? 43110),
-    databaseUrl: process.env.DATABASE_URL ?? "postgres://eidetic:eidetic@127.0.0.1:5432/eidetic",
+    port: readPort(process.env.PORT),
+    databaseUrl: emptyToUndefined(process.env.DATABASE_URL) ?? "postgres://eidetic:eidetic@127.0.0.1:5432/eidetic",
+    databaseUrlSet: emptyToUndefined(process.env.DATABASE_URL) !== undefined,
     biometricStorePath: resolveStorePath(process.env.BIOMETRIC_STORE_PATH ?? "data/templates"),
     matcherMode,
     captureProvider,
@@ -117,6 +120,13 @@ export function readEnv(): Env {
     searchLimitPerHour: readSearchLimit(process.env.SEARCH_LIMIT_PER_HOUR),
     allowedOrigins: readAllowedOrigins(process.env.ALLOWED_ORIGINS),
   };
+}
+
+export function readPort(value: string | undefined): number {
+  if (value === undefined || value.trim() === "") return 43110;
+  const port = Number(value);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`PORT must be a whole number from 1 to 65535, not ${value}.`);
+  return port;
 }
 
 export function readSearchLimit(value: string | undefined): number {

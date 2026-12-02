@@ -22,6 +22,9 @@ describe("production startup guards", () => {
     env.cid = readCidConfig({ CID_REVIEWERS: "reviewer-cid" });
     expect(() => assertProductionConfig(env)).toThrow(/CID_ADMINS/);
     env.cid = readCidConfig({ CID_ADMINS: "admin-cid" });
+    env.databaseUrlSet = false;
+    expect(() => assertProductionConfig(env)).toThrow(/DATABASE_URL/);
+    env.databaseUrlSet = true;
     expect(() => assertProductionConfig(env)).not.toThrow();
   });
 
