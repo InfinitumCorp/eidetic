@@ -18,7 +18,7 @@ Start from `deploy/production.env.example`. Never commit real values.
 - [ ] Audit signing: OpenBao Transit (`AUDIT_SIGNER=openbao`, plus `OPENBAO_ADDR`, `OPENBAO_TOKEN` and `OPENBAO_TRANSIT_KEY`), or an Ed25519 key file (`openssl genpkey -algorithm ed25519`). The API refuses to start without one.
 - [ ] After the signing key is set, run `pnpm audit:public-key` and keep the printed public key somewhere separate from the deployment. Auditors verify exports against it with `pnpm audit:verify -- --file <export.json> --key <public.pem>`.
 - [ ] `CID_ADMINS` holds at least one Cumulus ID. Add `CID_REVIEWERS`, `CID_OPERATORS` and `CID_AUDITORS` as people join.
-- [ ] `DATABASE_URL` points at the production database.
+- [ ] `DATABASE_URL` points at the production database. Outside demo mode the API refuses to start without it, before it touches any database.
 
 ## 3. Sign-in (William, in Cumulus ID)
 
@@ -33,7 +33,13 @@ Start from `deploy/production.env.example`. Never commit real values.
 | `VITE_REVENUE_URL` | purpose desk | the Infinitum revenue worker |
 | `VITE_AMPLITUDE_API_KEY` | both | the bundled public key |
 
-If `VITE_REVENUE_URL` changes, update `connect-src` in `apps/admin/nginx.conf` to match.
+The purpose desk's CSP allows the origin of `VITE_REVENUE_URL` and no other revenue host. The image build writes it in, so the two always match.
+
+Each desk container also reads one setting when it starts:
+
+| Variable | Default | What it is |
+| --- | --- | --- |
+| `EIDETIC_API_UPSTREAM` | `api:43110` | Where the desk sends `/v1/`, as `host:port`. Set it when the API container is not reachable as `api`. |
 
 ## 5. Smoke test after deploy
 

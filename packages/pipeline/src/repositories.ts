@@ -41,6 +41,8 @@ export interface SubjectRepository {
 export interface ConsentRepository {
   insert(consent: ConsentGrant): Promise<void>;
   listForSubject(cid: string): Promise<ConsentGrant[]>;
+  /** Every grant of these subjects in one read, each subject's oldest first, as listForSubject() orders them. */
+  listForSubjects(cids: string[]): Promise<ConsentGrant[]>;
   withdrawAll(cid: string, at: string): Promise<void>;
   /** Withdraw this subject's granted consent for one purpose. Returns how many grants changed. */
   withdrawPurpose(cid: string, purposeCode: string, at: string): Promise<number>;
@@ -70,6 +72,8 @@ export interface SearchRepository {
 export interface CandidateRepository {
   insertMany(candidates: StoredCandidate[]): Promise<void>;
   listForSearch(searchId: string): Promise<StoredCandidate[]>;
+  /** Ids of every search this subject came up in as a candidate. */
+  searchIdsForCid(cid: string): Promise<string[]>;
 }
 
 /** One row of the review queue: the review, its search, the rank-1 candidate and who searched, read together. */

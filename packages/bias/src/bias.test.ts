@@ -24,6 +24,26 @@ describe("fairness hook", () => {
     expect(report.byGroup["cohort-b"].falsePositiveRate).toBe(1);
   });
 
+  it("does not pass a release when cohorts cannot be compared", () => {
+    const perfect = (group: string, n: string) => [
+      { id: `${n}p`, group, expectedCid: "cid://infinitum/one", predictedCid: "cid://infinitum/one", confidence: 0.9 },
+      { id: `${n}n`, group, expectedCid: null, predictedCid: null, confidence: 0.1 },
+    ];
+    const one = evaluateFairness({ releaseId: "one-cohort", model: "m@1", cases: perfect("cohort-a", "a") });
+    expect(one).toMatchObject({ passesLocalThreshold: false, metrics: { demographic_parity_difference: 0, equalized_odds_difference: 0 } });
+    expect(one.note).toMatch(/^Too few cohorts to compare/);
+    // Two cohorts, but only one has expected non-matches: the false-positive gap cannot be measured.
+    const noNegatives = evaluateFairness({
+      releaseId: "no-negatives",
+      model: "m@1",
+      cases: [...perfect("cohort-a", "a"), { id: "b", group: "cohort-b", expectedCid: "cid://infinitum/one", predictedCid: "cid://infinitum/one", confidence: 0.9 }],
+    });
+    expect(noNegatives.passesLocalThreshold).toBe(false);
+    const two = evaluateFairness({ releaseId: "two-cohorts", model: "m@1", cases: [...perfect("cohort-a", "a"), ...perfect("cohort-b", "b")] });
+    expect(two.passesLocalThreshold).toBe(true);
+    expect(two.note).toMatch(/^Within the local stub threshold/);
+  });
+
   it("scores fixture cohorts from metadata and refuses an unknown fixture", () => {
     const report = evaluateFixtureFairness({
       releaseId: "mvp-1",

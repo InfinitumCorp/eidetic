@@ -1,8 +1,8 @@
 // © Infinitum Corporation®. All rights reserved.
 
 import {
-  OUT_OF_SCOPE_PATTERN,
   isDenialCode,
+  isOutOfScope,
   type Actor,
   type DenialCode,
   type Edition,
@@ -61,9 +61,9 @@ export function authorizeSearch(input: PolicyInput): PolicyDecision {
     );
   }
   if (
-    OUT_OF_SCOPE_PATTERN.test(input.purpose.code) ||
-    OUT_OF_SCOPE_PATTERN.test(input.purpose.title) ||
-    OUT_OF_SCOPE_PATTERN.test(input.datasetId)
+    isOutOfScope(input.purpose.code) ||
+    isOutOfScope(input.purpose.title) ||
+    isOutOfScope(input.datasetId)
   ) {
     return deny(
       "FORBIDDEN",
@@ -112,7 +112,8 @@ export function authorizeSearch(input: PolicyInput): PolicyDecision {
       `Search refused. ${input.consent.label ?? "The subject"}'s consent for this purpose has expired. The match did not run.`,
     );
   }
-  if (input.consent?.state === "missing") {
+  // "missing", or any state other than the ones above and "granted": never treated as consent.
+  if (input.consent && input.consent.state !== "granted") {
     return deny(
       "CONSENT_REQUIRED",
       "Search refused. This subject has not granted consent for this purpose and dataset. The match did not run.",
@@ -163,7 +164,12 @@ export class OpaPolicyDecider implements PolicyDecider {
     if (!response.ok) {
       return deny("POLICY_UNAVAILABLE", "OPA did not accept the decision request. The search did not run.");
     }
-    const body = (await response.json()) as { result?: { allow?: boolean; code?: unknown; message?: unknown } };
+    let body: { result?: { allow?: boolean; code?: unknown; message?: unknown } };
+    try {
+      body = (await response.json()) as typeof body;
+    } catch {
+      return deny("POLICY_UNAVAILABLE", "OPA did not return a readable decision. The search did not run.");
+    }
     if (body.result?.allow === true) return { allow: true };
     const code = isDenialCode(body.result?.code) ? body.result.code : "FORBIDDEN";
     const message =

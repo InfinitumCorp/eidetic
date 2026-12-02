@@ -36,7 +36,8 @@ export function buildConsentReceipt(input: {
   const credentialSubject: ConsentReceiptCredential["credentialSubject"] = {
     id: input.cid,
     purposeCode: input.purposeCode,
-    datasetIds: [...input.datasetIds].sort(),
+    // Sorted and without repeats, so the same consent always hashes the same way.
+    datasetIds: [...new Set(input.datasetIds)].sort(),
     legalBasis: input.legalBasis,
     status: input.status,
     // Only present when set, so receipts without an expiry keep their earlier hashes.

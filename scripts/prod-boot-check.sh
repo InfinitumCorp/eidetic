@@ -1,7 +1,8 @@
 #!/usr/bin/env sh
-# Boot the API the way production does and check two things:
+# Boot the API the way production does and check three things:
 #   1. With NODE_ENV=production and DEMO_MODE left unset, it refuses to start.
-#   2. With DEMO_MODE=false, an Ed25519 audit key and a Cumulus ID admin, it serves /v1/health out of demo mode.
+#   2. Without DATABASE_URL it refuses at once, before waiting for or migrating any database.
+#   3. With DEMO_MODE=false, an Ed25519 audit key and a Cumulus ID admin, it serves /v1/health out of demo mode.
 # Needs DATABASE_URL pointing at a disposable Postgres database.
 set -eu
 : "${DATABASE_URL:?set DATABASE_URL to a disposable Postgres database}"
@@ -18,8 +19,18 @@ fi
 grep -q "Set DEMO_MODE=false for production" "$work/refuse.log" || { echo "FAIL: refused for another reason"; cat "$work/refuse.log"; exit 1; }
 echo "   ok: refused"
 
-echo "2. Production settings must start and report demo mode off"
 openssl genpkey -algorithm ed25519 -out "$work/audit.pem"
+
+echo "2. Production settings without DATABASE_URL must refuse before touching any database"
+if env -u DATABASE_URL NODE_ENV=production DEMO_MODE=false PORT="$PORT" BIOMETRIC_STORE_PATH="$work/templates" \
+   AUDIT_SIGNER=env AUDIT_ED25519_KEY_PATH="$work/audit.pem" CID_ADMINS=ci-boot-check-admin \
+   timeout 20 pnpm --filter @eidetic/api start >"$work/nodb.log" 2>&1; then
+  echo "FAIL: the API started without DATABASE_URL"; cat "$work/nodb.log"; exit 1
+fi
+grep -q "Set DATABASE_URL" "$work/nodb.log" || { echo "FAIL: refused for another reason"; cat "$work/nodb.log"; exit 1; }
+echo "   ok: refused"
+
+echo "3. Production settings must start and report demo mode off"
 NODE_ENV=production DEMO_MODE=false PORT="$PORT" BIOMETRIC_STORE_PATH="$work/templates" \
   AUDIT_SIGNER=env AUDIT_ED25519_KEY_PATH="$work/audit.pem" CID_ADMINS=ci-boot-check-admin \
   pnpm --filter @eidetic/api start >"$work/boot.log" 2>&1 &

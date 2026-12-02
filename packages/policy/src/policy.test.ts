@@ -121,6 +121,35 @@ describe("authorizeSearch", () => {
     expect(mapVerifiedKeycloakClaims({ iss: "https://other", exp: 9_000, realm_access: { roles: ["eidetic-operator"] } }, issuer, 1_000)).toBeNull();
   });
 
+  it("never treats an unknown consent state as consent", () => {
+    const revoked = authorizeSearch(input({ consent: { state: "revoked" } as unknown as PolicyInput["consent"] }));
+    expect(revoked).toMatchObject({ allow: false, code: "CONSENT_REQUIRED" });
+    expect(authorizeSearch(input({ consent: {} as unknown as PolicyInput["consent"] }))).toMatchObject({ allow: false, code: "CONSENT_REQUIRED" });
+    expect(authorizeSearch(input({ consent: { state: "granted" } }))).toEqual({ allow: true });
+  });
+
+  it("refuses law-enforcement, watchlist and defense purposes", () => {
+    for (const title of ["Police watchlist", "Law enforcement lookup", "Army roster", "Ad targeting", "Defence contractor badge"]) {
+      expect(authorizeSearch(input({ purpose: { ...purpose, title } }))).toMatchObject({ allow: false, code: "FORBIDDEN" });
+    }
+  });
+
+  it("refuses border purposes and look-alike spellings of refused words", () => {
+    // Cyrillic о and е, a zero-width space, and full-width letters.
+    for (const title of ["Border crossing check", "Pоlice lookup", "Wеapon permits", "Sur​veillance feed", "Ｍｉｌｉｔａｒｙ roster"]) {
+      expect(authorizeSearch(input({ purpose: { ...purpose, title } }))).toMatchObject({ allow: false, code: "FORBIDDEN" });
+    }
+    expect(authorizeSearch(input({ purpose: { ...purpose, title: "Сверка записей сотрудников" } }))).toEqual({ allow: true });
+  });
+
+  it("reads the refusal code OPA returns, and fails closed on a reply that is not JSON", async () => {
+    const reply = (body: string) => () => Promise.resolve(new Response(body, { status: 200 }));
+    const coded = new OpaPolicyDecider("http://opa.local", reply(JSON.stringify({ result: { allow: false, deny: ["CONSENT_EXPIRED"], code: "CONSENT_EXPIRED" } })));
+    expect(await coded.decide(input())).toMatchObject({ allow: false, code: "CONSENT_EXPIRED" });
+    const garbled = new OpaPolicyDecider("http://opa.local", reply("<html>proxy error</html>"));
+    expect(await garbled.decide(input())).toMatchObject({ allow: false, code: "POLICY_UNAVAILABLE" });
+  });
+
   it("keeps the Rego bundle aligned with the embedded denial order", () => {
     const rego = readFileSync(path.resolve(process.cwd(), "deploy/opa/eidetic.rego"), "utf8");
     const codes = ["MIL_NOT_ENABLED", "MIL_NOT_IMPLEMENTED", "PURPOSE_UNKNOWN", "FORBIDDEN", "CONSENT_WITHDRAWN", "CONSENT_EXPIRED", "CONSENT_REQUIRED"];

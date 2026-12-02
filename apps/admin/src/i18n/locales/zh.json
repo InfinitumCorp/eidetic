@@ -374,5 +374,7 @@
   "This subject's template was purged. Record a new enrollment instead.": "此主体的模板已被删除。请改为记录新的登记。",
   "Usage figures are for admins and auditors.": "使用统计仅供管理员和审计员查看。",
   "Usage window": "使用时段",
-  "Text was sent to {0}. The text itself is not kept in this log.": "已将文本发送至 {0}。此日志不保存文本本身。"
+  "Text was sent to {0}. The text itself is not kept in this log.": "已将文本发送至 {0}。此日志不保存文本本身。",
+  "This consent changed while renewing. Nothing was recorded. Try again.": "续期期间此同意发生了变化。未记录任何内容。请重试。",
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "可比较的群组太少。通过需要两个含预期匹配的群组和两个含预期不匹配的群组。请勿将此版本视为已获准用于新数据集。"
 }

@@ -91,6 +91,20 @@ describe.skipIf(!live)("postgres pipeline", () => {
     expect(reviews.entries.every((entry) => entry.action === "review")).toBe(true);
     await expect(pool.query("UPDATE audit_entries SET actor_id = 'tampered'")).rejects.toThrow(/append-only/);
 
+    // Each checkpoint stores the Merkle frontier after it, and it cannot be changed afterwards.
+    const frontiers = await pool.query("SELECT through_seq, leaf_count, frontier FROM audit_checkpoints ORDER BY through_seq ASC");
+    expect(frontiers.rows.every((row) => row.frontier && row.frontier.size === Number(row.leaf_count))).toBe(true);
+    await expect(pool.query("UPDATE audit_checkpoints SET frontier = NULL")).rejects.toThrow(/append-only/);
+    // A log written before migration 009 has no frontier on its head: the next append reads every hash once and
+    // stores a frontier again, and the chain still verifies.
+    await pool.query("ALTER TABLE audit_checkpoints DISABLE TRIGGER audit_checkpoints_guard");
+    await pool.query("UPDATE audit_checkpoints SET frontier = NULL");
+    await pool.query("ALTER TABLE audit_checkpoints ENABLE TRIGGER audit_checkpoints_guard");
+    await runtime.service.exportAudit(admin);
+    const healed = await pool.query("SELECT leaf_count, frontier FROM audit_checkpoints ORDER BY through_seq DESC LIMIT 1");
+    expect(healed.rows[0].frontier.size).toBe(Number(healed.rows[0].leaf_count));
+    expect((await runtime.service.verifyAudit()).ok).toBe(true);
+
     // Consent expiry round trip: stored, read back, and honoured by the eligibility query.
     const jordan = "cid://infinitum/fixture-jordan-blake";
     const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
@@ -136,6 +150,29 @@ describe.skipIf(!live)("postgres pipeline", () => {
     expect(full.status).toBe("withdrawn");
     expect(full.template.present).toBe(false);
     expect((await runtime.service.verifyAudit()).ok).toBe(true);
+
+    // The subject list reads in bulk and shows each person exactly as their own record does.
+    const listed = await runtime.service.listSubjects();
+    for (const cid of [casey, jordan, "cid://infinitum/fixture-avery-quinn"]) {
+      expect(listed.find((subject) => subject.cid === cid)).toEqual((await runtime.service.subjectAccess(admin, cid)).subject);
+    }
+
+    // The access report reads only this person's entries through the indexes, and finds what a full scan finds.
+    const avery = "cid://infinitum/fixture-avery-quinn";
+    const report = await runtime.service.subjectAccess(admin, avery);
+    const expected: number[] = [];
+    for (const entry of await runtime.service.listAudit()) {
+      if (entry.seq >= report.audit.seq) break;
+      const searchId = entry.attestation.searchId;
+      const candidate =
+        (entry.action === "search" || entry.action === "review") &&
+        searchId !== undefined &&
+        (await runtime.repos.candidates.listForSearch(searchId)).some((item) => item.cid === avery);
+      if (entry.attestation.subjectCid === avery || candidate) expected.push(entry.seq);
+    }
+    expect(report.activity.map((item) => item.seq)).toEqual(expected);
+    expect(report.activity.some((item) => item.action === "review" && item.decision === "confirm")).toBe(true);
+    expect(report.activity.some((item) => item.involvement === "candidate")).toBe(true);
 
     // Two reviewers decide the same review at once: the row guard lets exactly one win, and only it is audited.
     await runtime.repos.actors.insert({ id: "actor-reviewer-2", displayName: "Second Reviewer", role: "reviewer", tokenHash: "it-reviewer-2" });

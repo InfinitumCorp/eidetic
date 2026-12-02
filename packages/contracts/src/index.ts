@@ -110,10 +110,16 @@ export interface TextRedactor {
 
 export class LocalPatternRedactor implements TextRedactor {
   redact(text: string): string {
-    return text
-      .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[redacted-email]")
-      .replace(/\b\d{3}-\d{2}-\d{4}\b/g, "[redacted-id]")
-      .replace(/\b(?:\+?1[-.\s]?)?(?:\(\d{3}\)|\d{3})[-.\s]?\d{3}[-.\s]?\d{4}\b/g, "[redacted-phone]");
+    return (
+      text
+        .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[redacted-email]")
+        // International numbers: +7 916 123-45-67, +44 (20) 7946 0958.
+        .replace(/\+\d{1,3}(?:[\s.-]?(?:\(\d{1,4}\)|\d{1,4})){2,5}\b/g, "[redacted-phone]")
+        // US-style numbers, with or without brackets: (202) 555-0147, 202.555.0147, 2025550147.
+        .replace(/(?:\b1[-.\s]?)?(?:\(\d{3}\)\s?|\b\d{3}[-.\s]?)\d{3}[-.\s]?\d{4}\b/g, "[redacted-phone]")
+        // SSN-shaped ids with dashes, spaces or nothing between the groups.
+        .replace(/\b\d{3}[-\s]?\d{2}[-\s]?\d{4}\b/g, "[redacted-id]")
+    );
   }
 }
 
@@ -175,7 +181,13 @@ export interface ConsentGrant {
 
 /** A grant counts only while it is granted and not past its expiry. */
 export function consentIsLive(consent: Pick<ConsentGrant, "status" | "expiresAt">, at: string): boolean {
-  return consent.status === "granted" && (consent.expiresAt === null || consent.expiresAt > at);
+  if (consent.status !== "granted") return false;
+  if (consent.expiresAt === null) return true;
+  // Compared as instants, not as text: "…+03:00" and "…00Z" against "…00.000Z" would otherwise sort wrongly.
+  // An expiry that does not parse counts as lapsed, so a bad row fails closed.
+  const expires = Date.parse(consent.expiresAt);
+  const now = Date.parse(at);
+  return Number.isFinite(expires) && Number.isFinite(now) && expires > now;
 }
 
 export interface TemplatePointer {
@@ -326,10 +338,22 @@ function walkAttestationValue(value: unknown, path: string): void {
     throw new EideticError("BIOMETRIC_PAYLOAD_REFUSED", `Nested object refused at ${path}. Attestations stay flat.`, 400, false);
   }
   if (typeof value === "string") {
-    if (value.length > 500 || /^[A-Za-z0-9+/=]{180,}$/.test(value)) {
+    if (value.length > 500 || looksEncoded(value)) {
       throw new EideticError("BIOMETRIC_PAYLOAD_REFUSED", `Oversized or encoded payload refused at ${path}.`, 400, false);
     }
   }
+}
+
+/**
+ * Base64 or base64url text, whole or split into lines: 180 or more characters in tokens of 40+ characters from those
+ * alphabets. Words in a sentence are far shorter, and a SHA-256 hex digest (64) or two still fit.
+ */
+function looksEncoded(value: string): boolean {
+  let encoded = 0;
+  for (const token of value.split(/\s+/)) {
+    if (token.length >= 40 && /^[A-Za-z0-9+/=_-]+$/.test(token)) encoded += token.length;
+  }
+  return encoded >= 180;
 }
 
 const SENSITIVE_ATTRIBUTE = /ssn|passport|password|secret|tax|national|driver|biometric|face|image|template|embedding/i;
@@ -350,7 +374,26 @@ export function assertRecordAttributes(record: Record<string, string> | undefine
 }
 
 export const CODE_PATTERN = /^[a-z][a-z0-9_]{2,64}$/;
-export const OUT_OF_SCOPE_PATTERN = /social|scrape|osint|mass|surveil|stalk|clearance|military|weapon|plate|alpr|camera_net/i;
+export const OUT_OF_SCOPE_PATTERN = /social|scrape|osint|mass|surveil|stalk|clearance|military|weapon|plate|alpr|camera_net|watchlist|police|law_enforcement|law enforcement|army|targeting|defense|defence|border/i;
+
+/** Cyrillic and Greek letters that look like Latin ones, so "pоlice" with a Cyrillic о cannot slip past the scope check. */
+const LOOK_ALIKES: Record<string, string> = {
+  а: "a", в: "b", е: "e", к: "k", м: "m", н: "h", о: "o", р: "p", с: "c", т: "t", у: "y", х: "x", і: "i", ј: "j", ѕ: "s", ԁ: "d", ӏ: "l",
+  α: "a", β: "b", ε: "e", η: "n", ι: "i", κ: "k", ν: "v", ο: "o", ρ: "p", τ: "t", υ: "u", χ: "x",
+};
+
+/**
+ * True when text names a use outside civilian and business consent-based work. The text is NFKC-normalized,
+ * stripped of zero-width characters and folded from look-alike letters first, so lookalike spellings are caught.
+ */
+export function isOutOfScope(text: string): boolean {
+  const folded = text
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[​-‍⁠﻿­]/g, "")
+    .replace(/[^\x00-\x7f]/g, (char) => LOOK_ALIKES[char] ?? char);
+  return OUT_OF_SCOPE_PATTERN.test(folded);
+}
 export const CID_PATTERN = /^cid:\/\/infinitum\/[a-z0-9-]{3,80}$/;
 
 export function isDenialCode(value: unknown): value is DenialCode {

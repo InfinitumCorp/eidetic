@@ -41,3 +41,13 @@ describe("consent receipts", () => {
     }))).rejects.toThrow(/Fides refused/);
   });
 });
+
+describe("receipt hashing", () => {
+  it("hashes the same consent the same way when a dataset id is repeated", () => {
+    const base = { cid: "cid://infinitum/one", purposeCode: "record_reconciliation", legalBasis: "consent" as const, status: "granted" as const, at: "2026-12-02T00:00:00.000Z" };
+    const once = buildConsentReceipt({ ...base, datasetIds: ["b", "a"] });
+    const twice = buildConsentReceipt({ ...base, datasetIds: ["a", "b", "a"] });
+    expect(twice.credentialSubject.datasetIds).toEqual(["a", "b"]);
+    expect(twice.proof.payloadHash).toBe(once.proof.payloadHash);
+  });
+});

@@ -13,6 +13,10 @@ ARG VITE_AMPLITUDE_API_KEY=
 RUN pnpm --filter @eidetic/reviewer build
 
 FROM nginx:1.27-alpine
-COPY apps/reviewer/nginx.conf /etc/nginx/conf.d/default.conf
+# Where nginx sends /v1/ (host:port). Set it on the container when the API is not reachable as api:43110.
+# The image fills it in at start (nginx's templates step); the filter leaves nginx's own $host and $uri alone.
+ENV EIDETIC_API_UPSTREAM=api:43110
+ENV NGINX_ENVSUBST_FILTER=^EIDETIC_
+COPY apps/reviewer/nginx.conf /etc/nginx/templates/default.conf.template
 COPY --from=build /app/apps/reviewer/dist /usr/share/nginx/html
 EXPOSE 80

@@ -105,7 +105,12 @@ export function evaluateFairness(input: { releaseId: string; model: string; case
     ),
   };
   const threshold = { demographicParity: 0.1, equalizedOdds: 0.1 };
-  const passes = metrics.demographic_parity_difference <= threshold.demographicParity && metrics.equalized_odds_difference <= threshold.equalizedOdds;
+  // A gap needs two cohorts to exist. With fewer than two cohorts holding expected matches, or fewer than two holding
+  // expected non-matches, a disparity cannot be measured, and an unmeasured gap is not a pass.
+  const groupsWith = (rate: "truePositiveRate" | "falsePositiveRate") => Object.values(byGroup).filter((group) => group[rate] !== null).length;
+  const comparable = groupsWith("truePositiveRate") >= 2 && groupsWith("falsePositiveRate") >= 2;
+  const passes =
+    comparable && metrics.demographic_parity_difference <= threshold.demographicParity && metrics.equalized_odds_difference <= threshold.equalizedOdds;
   return {
     releaseId: input.releaseId,
     model: input.model,
@@ -120,7 +125,9 @@ export function evaluateFairness(input: { releaseId: string; model: string; case
     threshold,
     note: passes
       ? "Within the local stub threshold. Publish the report with the release notes. This is not a certification."
-      : "Local disparity threshold exceeded. Do not treat this release as cleared for a new dataset.",
+      : comparable
+        ? "Local disparity threshold exceeded. Do not treat this release as cleared for a new dataset."
+        : "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.",
     source: "supplied-labels",
   };
 }

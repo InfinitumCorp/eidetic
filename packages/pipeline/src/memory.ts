@@ -1,6 +1,6 @@
 // © Infinitum Corporation®. All rights reserved.
 
-import { AuditLog, type AuditEntry, type AuditRepository, type MerkleCheckpoint } from "@eidetic/audit";
+import { AuditLog, type AuditEntry, type AuditRepository, type MerkleCheckpoint, type MerkleFrontier } from "@eidetic/audit";
 import type { FairnessReport } from "@eidetic/bias";
 import { consentIsLive } from "@eidetic/contracts";
 import type {
@@ -27,6 +27,8 @@ export class MemoryDatabase {
   readonly bias: Array<{ releaseId: string; report: FairnessReport; createdAt: string }> = [];
   readonly auditEntries: AuditEntry[] = [];
   readonly checkpoints: MerkleCheckpoint[] = [];
+  /** The Merkle frontier after each checkpoint, as Postgres keeps it in audit_checkpoints.frontier. */
+  readonly checkpointFrontiers: MerkleFrontier[] = [];
   readonly repos: Repositories;
 
   constructor() {
@@ -70,7 +72,11 @@ export class MemoryDatabase {
         insert: async (consent) => {
           this.consents.push(consent);
         },
-        listForSubject: async (cid) => this.consents.filter((item) => item.cid === cid).map((item) => structuredClone(item)),
+        listForSubject: async (cid) => grantOrder(this.consents.filter((item) => item.cid === cid)),
+        listForSubjects: async (cids) => {
+          const wanted = new Set(cids);
+          return grantOrder(this.consents.filter((item) => wanted.has(item.cid)));
+        },
         withdrawAll: async (cid, at) => {
           for (const consent of this.consents) {
             if (consent.cid === cid && consent.status === "granted") {
@@ -139,6 +145,7 @@ export class MemoryDatabase {
             .filter((item) => item.searchId === searchId)
             .sort((left, right) => left.rank - right.rank)
             .map((item) => structuredClone(item)),
+        searchIdsForCid: async (cid) => [...new Set(this.candidates.filter((item) => item.cid === cid).map((item) => item.searchId))],
       },
       reviews: {
         insert: async (review) => {
@@ -210,8 +217,23 @@ export class MemoryDatabase {
   }
 
   private tables(): unknown[][] {
-    return [this.actors, this.purposes, this.subjects, this.consents, this.templates, this.searches, this.candidates, this.reviews, this.bias, this.auditEntries, this.checkpoints];
+    return [this.actors, this.purposes, this.subjects, this.consents, this.templates, this.searches, this.candidates, this.reviews, this.bias, this.auditEntries, this.checkpoints, this.checkpointFrontiers];
   }
+}
+
+/**
+ * Oldest grant first; grants made at the same moment by purpose code, as Postgres reads them. Postgres then orders by
+ * id; here insertion order decides, which only differs for one purpose granted twice in the same millisecond.
+ */
+function grantOrder(grants: ConsentGrant[]): ConsentGrant[] {
+  const key = (grant: ConsentGrant) => [grant.grantedAt, grant.purposeCode];
+  return grants
+    .map((grant) => structuredClone(grant))
+    .sort((left, right) => {
+      const [a, b] = [key(left), key(right)];
+      for (let index = 0; index < a.length; index += 1) if (a[index] !== b[index]) return a[index] < b[index] ? -1 : 1;
+      return 0;
+    });
 }
 
 function clone<T>(item: T | undefined): T | null {
@@ -241,14 +263,19 @@ class MemoryAuditRepository implements AuditRepository {
   append(build: Parameters<AuditRepository["append"]>[0]) {
     const run = this.chain.then(async () => {
       const last = this.db.auditEntries.at(-1) ?? null;
+      // Like Postgres: the head checkpoint's frontier, and every hash only when that frontier is missing.
+      const frontier = this.db.checkpointFrontiers.at(-1) ?? null;
+      const covered = frontier !== null && frontier.size === this.db.auditEntries.length;
       const built = await build({
         last,
         nextSeq: (last?.seq ?? 0) + 1,
-        hashes: this.db.auditEntries.map((entry) => entry.hash),
+        frontier: covered ? structuredClone(frontier) : null,
+        ...(covered ? {} : { hashes: this.db.auditEntries.map((entry) => entry.hash) }),
       });
       this.db.auditEntries.push(built.entry);
       this.db.checkpoints.push(built.checkpoint);
-      return built;
+      this.db.checkpointFrontiers.push(built.frontier);
+      return { entry: built.entry, checkpoint: built.checkpoint };
     });
     this.chain = run.then(
       () => undefined,

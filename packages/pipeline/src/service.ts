@@ -9,7 +9,7 @@ import {
   EideticError,
   LEGAL_BASES,
   LocalPatternRedactor,
-  OUT_OF_SCOPE_PATTERN,
+  isOutOfScope,
   ROLES,
   assertRecordAttributes,
   clipMessage,
@@ -23,6 +23,8 @@ import {
   type LegalBasis,
   type PurposeDefinition,
   type Role,
+  type SubjectRecord,
+  type TemplatePointer,
   type TextRedactor,
 } from "@eidetic/contracts";
 import type { MatcherAdapter } from "@eidetic/matcher";
@@ -593,6 +595,21 @@ export class EideticService {
     });
     await this.deps.fides.pushPreference(receipt);
     const stored = this.deps.transaction(async (tx) => {
+      // Read again under the subject's lock. A withdrawal or purge that landed since the reads above (on another API
+      // instance, or by the lapsed-consent sweep) must not be followed by a fresh grant.
+      const locked = await tx.subjects.lock(cid);
+      if (locked?.status !== "active") {
+        throw new EideticError("CONSENT_WITHDRAWN", "This subject withdrew all consent. Record a new enrollment instead.", 409, false);
+      }
+      if (!(await tx.templates.activeForCid(cid))) {
+        throw new EideticError("TEMPLATE_MISSING", "This subject's template was purged. Record a new enrollment instead.", 409, false);
+      }
+      const stillCurrent = (await tx.consents.listForSubject(cid)).some(
+        (consent) => consent.id === current.id && consent.status === "granted",
+      );
+      if (!stillCurrent) {
+        throw new EideticError("CONSENT_WITHDRAWN", "This consent changed while renewing. Nothing was recorded. Try again.", 409, false);
+      }
       await tx.consents.insert({
         id: this.deps.ids.id("con"),
         cid,
@@ -623,11 +640,22 @@ export class EideticService {
       });
       return recorded.checkpoint;
     });
-    // Fides took the renewal before it was stored. If storing fails, the grant still in force is the earlier one:
-    // send that one again so Fides matches the local ledger. Best effort; the local ledger is authoritative.
+    // Fides took the renewal before it was stored. If storing fails, tell Fides what the local ledger now holds: the
+    // earlier grant if it still stands, or a withdrawal if the person withdrew meanwhile. Best effort; the local
+    // ledger is authoritative.
     const checkpoint = await stored.catch(async (error: unknown) => {
-      const previous = buildConsentReceipt({ cid, purposeCode, datasetIds: current.datasetIds, legalBasis: current.legalBasis, status: "granted", at: current.grantedAt, expiresAt: current.expiresAt });
-      await this.deps.fides.pushPreference(previous).catch(() => undefined);
+      // If the ledger cannot be read either, assume the earlier grant stands, as before.
+      const stands = await (async () => {
+        const subjectNow = await this.deps.repos.subjects.get(cid);
+        if (subjectNow?.status !== "active") return false;
+        return (await this.deps.repos.consents.listForSubject(cid)).some((consent) => consent.id === current.id && consent.status === "granted");
+      })().catch(() => true);
+      if (stands) {
+        const previous = buildConsentReceipt({ cid, purposeCode, datasetIds: current.datasetIds, legalBasis: current.legalBasis, status: "granted", at: current.grantedAt, expiresAt: current.expiresAt });
+        await this.deps.fides.pushPreference(previous).catch(() => undefined);
+      } else {
+        await this.tellFidesWithdrawn([current], this.deps.now().toISOString());
+      }
       throw error;
     });
     await this.submit(checkpoint);
@@ -644,26 +672,12 @@ export class EideticService {
       throw new EideticError("FORBIDDEN", "Only an admin or an auditor can export a subject access report.", 403, false);
     }
     const subject = await this.subjectView(cid);
-    const entries = await this.deps.repos.audit.list();
-    const candidateSearches = new Map<string, boolean>();
-    const wasCandidate = async (searchId: string | undefined): Promise<boolean> => {
-      if (!searchId) return false;
-      let hit = candidateSearches.get(searchId);
-      if (hit === undefined) {
-        hit = (await this.deps.repos.candidates.listForSearch(searchId)).some((candidate) => candidate.cid === cid);
-        candidateSearches.set(searchId, hit);
-      }
-      return hit;
-    };
+    // Only this person's entries are read: those naming them, and the searches (and their reviews) they came up in.
+    const entries = await this.deps.repos.audit.involving(cid, await this.deps.repos.candidates.searchIdsForCid(cid));
     const activity: SubjectAccessReport["activity"] = [];
     for (const entry of entries) {
       const attestation = entry.attestation;
-      let involvement: "named" | "candidate" | null = null;
-      if (attestation.subjectCid === cid) involvement = "named";
-      else if ((entry.action === "search" || entry.action === "review") && (await wasCandidate(attestation.searchId))) {
-        involvement = "candidate";
-      }
-      if (!involvement) continue;
+      const involvement = attestation.subjectCid === cid ? "named" : "candidate";
       activity.push({
         seq: entry.seq,
         recordedAt: entry.recordedAt,
@@ -711,32 +725,51 @@ export class EideticService {
     this.requireRole(actor, "admin", "Only an admin can purge templates for lapsed consent.");
     const at = this.deps.now().toISOString();
     const purged: ConsentSweepResult["purged"] = [];
-    for (const subject of await this.deps.repos.subjects.list()) {
-      if (subject.status !== "active") continue;
-      const template = await this.deps.repos.templates.activeForCid(subject.cid);
-      if (!template) continue;
-      const consents = await this.deps.repos.consents.listForSubject(subject.cid);
-      if (consents.some((consent) => consentIsLive(consent, at))) continue;
-      await this.deps.matcher.purge(template.storeKey);
-      const recorded = await this.deps.transaction(async (tx) => {
-        await tx.templates.markPurged(subject.cid, at);
-        return tx.audit.record({
-          actorId: actor.id,
-          action: "consent_lapsed",
-          recordedAt: at,
-          attestation: {
-            outcome: "recorded",
-            matchRan: false,
-            subjectCid: subject.cid,
-            sealedStorePurged: true,
-            message: "Every consent grant for this subject has lapsed. The sealed template was purged. Re-enrollment needs fresh consent.",
-          },
-        });
-      });
-      await this.submit(recorded.checkpoint);
-      purged.push({ cid: subject.cid, seq: recorded.entry.seq, hash: recorded.entry.hash });
+    // Bulk reads first, so the sweep costs three queries plus one transaction per subject that looks lapsed.
+    const active = (await this.deps.repos.subjects.list()).filter((subject) => subject.status === "active");
+    const cids = active.map((subject) => subject.cid);
+    const withTemplate = new Set((await this.deps.repos.templates.activeForCids(cids)).map((pointer) => pointer.cid));
+    const live = new Set(
+      (await this.deps.repos.consents.listForSubjects(cids)).filter((consent) => consentIsLive(consent, at)).map((consent) => consent.cid),
+    );
+    for (const subject of active) {
+      if (!withTemplate.has(subject.cid) || live.has(subject.cid)) continue;
+      const recorded = await this.bySubject(subject.cid, () => this.purgeIfLapsed(actor, subject.cid, at));
+      if (recorded) purged.push({ cid: subject.cid, ...recorded });
     }
     return { checkedAt: at, purged };
+  }
+
+  /**
+   * Purge one subject's template if, read again under the subject's lock, it still has no live grant. A renewal,
+   * re-enrollment or withdrawal that landed after the sweep's first read wins: the sweep then leaves the subject alone.
+   */
+  private async purgeIfLapsed(actor: Actor, cid: string, at: string): Promise<{ seq: number; hash: string } | null> {
+    const recorded = await this.deps.transaction(async (tx) => {
+      const subject = await tx.subjects.lock(cid);
+      if (!subject || subject.status !== "active") return null;
+      const template = await tx.templates.activeForCid(cid);
+      if (!template) return null;
+      if ((await tx.consents.listForSubject(cid)).some((consent) => consentIsLive(consent, at))) return null;
+      // Purged before the commit, as a withdrawal does: if the commit fails the row points at nothing, which fails closed.
+      await this.deps.matcher.purge(template.storeKey);
+      await tx.templates.markPurged(cid, at);
+      return tx.audit.record({
+        actorId: actor.id,
+        action: "consent_lapsed",
+        recordedAt: at,
+        attestation: {
+          outcome: "recorded",
+          matchRan: false,
+          subjectCid: cid,
+          sealedStorePurged: true,
+          message: "Every consent grant for this subject has lapsed. The sealed template was purged. Re-enrollment needs fresh consent.",
+        },
+      });
+    });
+    if (!recorded) return null;
+    await this.submit(recorded.checkpoint);
+    return { seq: recorded.entry.seq, hash: recorded.entry.hash };
   }
 
   async createPurpose(actor: Actor, purpose: PurposeDefinition): Promise<PurposeDefinition> {
@@ -751,10 +784,10 @@ export class EideticService {
       throw new EideticError("VALIDATION", "Purpose roles and legal bases must use the known sets.", 422, false);
     }
     if (
-      OUT_OF_SCOPE_PATTERN.test(purpose.code) ||
-      OUT_OF_SCOPE_PATTERN.test(purpose.title) ||
-      OUT_OF_SCOPE_PATTERN.test(purpose.description) ||
-      purpose.datasetIds.some((datasetId) => OUT_OF_SCOPE_PATTERN.test(datasetId))
+      isOutOfScope(purpose.code) ||
+      isOutOfScope(purpose.title) ||
+      isOutOfScope(purpose.description) ||
+      purpose.datasetIds.some((datasetId) => isOutOfScope(datasetId))
     ) {
       throw new EideticError("FORBIDDEN", "That purpose is outside civilian and business consent-based use.", 403, false);
     }
@@ -875,6 +908,16 @@ export class EideticService {
       if (known) throw error;
       throw new EideticError("MATCHER_UNAVAILABLE", message, 502, false);
     }
+    // Whatever the matcher returns, only people in the consented gallery are kept, once each, ranked again from 1.
+    // A faulty or replaced matcher therefore cannot put anyone without live consent in front of a reviewer.
+    const inGallery = new Set(gallerySubjects.map((subject) => subject.cid));
+    const kept = new Set<string>();
+    report = {
+      ...report,
+      candidates: report.candidates
+        .filter((candidate) => inGallery.has(candidate.cid) && !kept.has(candidate.cid) && Boolean(kept.add(candidate.cid)))
+        .map((candidate, index) => ({ ...candidate, rank: index + 1 })),
+    };
     const names = new Map(gallerySubjects.map((subject) => [subject.cid, subject.displayName]));
     const now = this.deps.now().toISOString();
     const searchId = this.deps.ids.id("sch");
@@ -938,6 +981,13 @@ export class EideticService {
       });
     });
     await this.submit(persisted.checkpoint);
+    // Consent is read again for the reply: a withdrawal that landed while the match ran shows here at once, the same
+    // way the review desk shows it.
+    const consentAt = this.deps.now().toISOString();
+    const consentStatus = new Map<string, CandidateConsent>();
+    for (const candidate of report.candidates) {
+      consentStatus.set(candidate.cid, await this.candidateConsent(candidate.cid, input, consentAt));
+    }
     return {
       searchId,
       reviewId,
@@ -953,7 +1003,7 @@ export class EideticService {
         confidence: candidate.confidence,
         rank: candidate.rank,
         evidence: candidate.evidence,
-        consentStatus: "granted" as const,
+        consentStatus: consentStatus.get(candidate.cid) ?? "withdrawn",
       })),
       audit: receipt(persisted),
     };
@@ -1014,47 +1064,26 @@ export class EideticService {
       if (!input.selectedCid || !candidates.some((candidate) => candidate.cid === input.selectedCid)) {
         throw new EideticError("DECISION_INVALID", "Confirmation has to name one of the unconfirmed candidates.", 422, false);
       }
-      const subject = await this.deps.repos.subjects.get(input.selectedCid);
-      const consents = subject ? await this.deps.repos.consents.listForSubject(subject.cid) : [];
-      const at = this.deps.now().toISOString();
-      const covers = (consent: (typeof consents)[number]) =>
-        consent.purposeCode === search.purposeCode &&
-        consent.legalBasis === search.legalBasis &&
-        consent.datasetIds.includes(search.datasetId);
-      const stillGranted = subject?.status === "active" && consents.some((consent) => covers(consent) && consentIsLive(consent, at));
-      if (!stillGranted) {
-        const lapsed = subject?.status === "active" && consents.some((consent) => covers(consent) && consent.status === "granted");
-        const refusal: DenialCode = lapsed ? "CONSENT_EXPIRED" : "CONSENT_WITHDRAWN";
-        const message = lapsed
-          ? "Confirmation refused. The subject's consent expired before a person confirmed the match."
-          : "Confirmation refused. The subject withdrew consent before a person confirmed the match.";
-        const checkpoint = await this.deps.transaction(async (tx) => {
-          const recorded = await tx.audit.record({
-            actorId: input.actor.id,
-            action: "review",
-            recordedAt: this.deps.now().toISOString(),
-            attestation: {
-              outcome: "denied",
-              matchRan: false,
-              code: refusal,
-              searchId: search.id,
-              reviewId: review.id,
-              subjectCid: input.selectedCid,
-              message,
-            },
-          });
-          return recorded.checkpoint;
-        });
-        await this.submit(checkpoint);
-        throw new EideticError(refusal, message, 403, false);
-      }
+      const refusal = this.confirmRefusal(
+        await this.deps.repos.subjects.get(input.selectedCid),
+        await this.deps.repos.consents.listForSubject(input.selectedCid),
+        search,
+      );
+      if (refusal) await this.refuseConfirmation(input.actor, search.id, review.id, input.selectedCid, refusal);
     }
 
     const now = this.deps.now().toISOString();
     const redacted = this.deps.redactor.redact(input.notes.trim());
     const auditNotes = redacted.length > 0 ? clipMessage(redacted) : "[redacted]";
     const selectedCid = input.decision === "confirm" ? input.selectedCid ?? null : null;
+    let lateRefusal: "CONSENT_EXPIRED" | "CONSENT_WITHDRAWN" | null = null;
     const recorded = await this.deps.transaction(async (tx) => {
+      if (selectedCid) {
+        // Read the person's consent again under their lock: a withdrawal that landed since the check above (on
+        // another API instance) must stop the confirmation, and one arriving now waits until this decision commits.
+        lateRefusal = this.confirmRefusal(await tx.subjects.lock(selectedCid), await tx.consents.listForSubject(selectedCid), search);
+        if (lateRefusal) return null;
+      }
       const stored = await tx.reviews.recordDecision({
         ...review,
         status: "decided",
@@ -1083,6 +1112,9 @@ export class EideticService {
         },
       });
     });
+    if (!recorded) {
+      return this.refuseConfirmation(input.actor, search.id, review.id, selectedCid!, lateRefusal ?? "CONSENT_WITHDRAWN");
+    }
     await this.submit(recorded.checkpoint);
     return {
       reviewId: review.id,
@@ -1099,9 +1131,19 @@ export class EideticService {
     return this.deps.repos.purposes.list();
   }
 
+  /** Every subject as the admin desk shows them. Three reads in all, however many people are enrolled. */
   async listSubjects(): Promise<SubjectView[]> {
     const subjects = await this.deps.repos.subjects.list();
-    return Promise.all(subjects.map((subject) => this.subjectView(subject.cid)));
+    const cids = subjects.map((subject) => subject.cid);
+    const consents = new Map<string, ConsentGrant[]>();
+    for (const consent of await this.deps.repos.consents.listForSubjects(cids)) {
+      const list = consents.get(consent.cid) ?? [];
+      list.push(consent);
+      consents.set(consent.cid, list);
+    }
+    const templates = new Map((await this.deps.repos.templates.activeForCids(cids)).map((pointer) => [pointer.cid, pointer]));
+    const at = this.deps.now().toISOString();
+    return subjects.map((subject) => toSubjectView(subject, consents.get(subject.cid) ?? [], templates.get(subject.cid) ?? null, at));
   }
 
   async listReviews(status?: "pending" | "decided"): Promise<ReviewSummary[]> {
@@ -1369,6 +1411,45 @@ export class EideticService {
     return views;
   }
 
+  /** Why naming this person under this search's terms is refused, or null when their consent still covers it. */
+  private confirmRefusal(
+    subject: { status: "active" | "withdrawn" } | null,
+    consents: ConsentGrant[],
+    search: { purposeCode: string; legalBasis: LegalBasis; datasetId: string },
+  ): "CONSENT_EXPIRED" | "CONSENT_WITHDRAWN" | null {
+    const at = this.deps.now().toISOString();
+    const covers = (consent: ConsentGrant) =>
+      consent.purposeCode === search.purposeCode && consent.legalBasis === search.legalBasis && consent.datasetIds.includes(search.datasetId);
+    if (subject?.status === "active" && consents.some((consent) => covers(consent) && consentIsLive(consent, at))) return null;
+    const lapsed = subject?.status === "active" && consents.some((consent) => covers(consent) && consent.status === "granted");
+    return lapsed ? "CONSENT_EXPIRED" : "CONSENT_WITHDRAWN";
+  }
+
+  /** Audit a refused confirmation and throw it. The review stays pending, so it can still be rejected or closed. */
+  private async refuseConfirmation(
+    actor: Actor,
+    searchId: string,
+    reviewId: string,
+    cid: string,
+    refusal: "CONSENT_EXPIRED" | "CONSENT_WITHDRAWN",
+  ): Promise<never> {
+    const message =
+      refusal === "CONSENT_EXPIRED"
+        ? "Confirmation refused. The subject's consent expired before a person confirmed the match."
+        : "Confirmation refused. The subject withdrew consent before a person confirmed the match.";
+    const checkpoint = await this.deps.transaction(async (tx) => {
+      const recorded = await tx.audit.record({
+        actorId: actor.id,
+        action: "review",
+        recordedAt: this.deps.now().toISOString(),
+        attestation: { outcome: "denied", matchRan: false, code: refusal, searchId, reviewId, subjectCid: cid, message },
+      });
+      return recorded.checkpoint;
+    });
+    await this.submit(checkpoint);
+    throw new EideticError(refusal, message, 403, false);
+  }
+
   /** Live consent for one candidate against the search it came from. Anything other than "granted" blocks confirmation. */
   private async candidateConsent(
     cid: string,
@@ -1393,25 +1474,7 @@ export class EideticService {
     if (!subject) throw new EideticError("NOT_FOUND", "No enrolled subject uses that CID.", 404, false);
     const consents = await this.deps.repos.consents.listForSubject(cid);
     const template = await this.deps.repos.templates.activeForCid(cid);
-    const at = this.deps.now().toISOString();
-    return {
-      cid: subject.cid,
-      displayName: subject.displayName,
-      status: subject.status,
-      enrolledAt: subject.enrolledAt,
-      withdrawnAt: subject.withdrawnAt,
-      recordAttributes: subject.recordAttributes,
-      consents: consents.map((consent) => ({
-        purposeCode: consent.purposeCode,
-        datasetIds: consent.datasetIds,
-        legalBasis: consent.legalBasis,
-        status: consent.status,
-        expiresAt: consent.expiresAt,
-        expired: consent.status === "granted" && !consentIsLive(consent, at),
-        receiptHash: consent.receiptHash,
-      })),
-      template: { present: Boolean(template), quality: template?.quality ?? null },
-    };
+    return toSubjectView(subject, consents, template, this.deps.now().toISOString());
   }
 
   /**
@@ -1549,6 +1612,27 @@ export class EideticService {
 /** The receipt for the audit entry this call wrote: its own seq and hash, not whatever is at the head by now. */
 function receipt(recorded: { entry: { seq: number; hash: string }; checkpoint: MerkleCheckpoint }): AuditReceipt {
   return { seq: recorded.entry.seq, hash: recorded.entry.hash, merkleRoot: recorded.checkpoint.merkleRoot };
+}
+
+function toSubjectView(subject: SubjectRecord, consents: ConsentGrant[], template: TemplatePointer | null, at: string): SubjectView {
+  return {
+    cid: subject.cid,
+    displayName: subject.displayName,
+    status: subject.status,
+    enrolledAt: subject.enrolledAt,
+    withdrawnAt: subject.withdrawnAt,
+    recordAttributes: subject.recordAttributes,
+    consents: consents.map((consent) => ({
+      purposeCode: consent.purposeCode,
+      datasetIds: consent.datasetIds,
+      legalBasis: consent.legalBasis,
+      status: consent.status,
+      expiresAt: consent.expiresAt,
+      expired: consent.status === "granted" && !consentIsLive(consent, at),
+      receiptHash: consent.receiptHash,
+    })),
+    template: { present: Boolean(template), quality: template?.quality ?? null },
+  };
 }
 
 function cleanName(name: string): string {

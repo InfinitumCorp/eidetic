@@ -25,7 +25,7 @@ deny contains "PURPOSE_UNKNOWN" if {
 
 # Same list and fields as OUT_OF_SCOPE_PATTERN in packages/contracts (a test keeps them equal): the purpose code,
 # its title and the dataset id, case-insensitive.
-out_of_scope := ["social", "scrape", "osint", "mass", "surveil", "stalk", "clearance", "military", "weapon", "plate", "alpr", "camera_net"]
+out_of_scope := ["social", "scrape", "osint", "mass", "surveil", "stalk", "clearance", "military", "weapon", "plate", "alpr", "camera_net", "watchlist", "police", "law_enforcement", "law enforcement", "army", "targeting", "defense", "defence", "border"]
 
 deny contains "FORBIDDEN" if {
   input.purpose != null
@@ -74,6 +74,24 @@ deny contains "CONSENT_EXPIRED" if {
 deny contains "CONSENT_REQUIRED" if {
   input.consent.state == "missing"
 }
+
+# Consent, when the search names a subject, has to be one of the states the API sends. Anything else (a state this
+# bundle does not know, or none at all) is refused, never treated as granted.
+consent_states := {"granted", "not_enrolled", "withdrawn", "expired", "missing"}
+
+deny contains "CONSENT_REQUIRED" if {
+  input.consent != null
+  not object.get(input.consent, "state", "") in consent_states
+}
+
+# The refusal the API records: the first deny in the same order the embedded TypeScript decider checks them.
+deny_order := [
+  "MIL_NOT_ENABLED", "MIL_NOT_IMPLEMENTED", "PURPOSE_UNKNOWN", "FORBIDDEN", "PURPOSE_INACTIVE", "EDITION_MISMATCH",
+  "ROLE_NOT_PERMITTED", "LEGAL_BASIS_REJECTED", "DATASET_OUT_OF_SCOPE", "SUBJECT_NOT_ENROLLED", "CONSENT_WITHDRAWN",
+  "CONSENT_EXPIRED", "CONSENT_REQUIRED",
+]
+
+code := [c | some c in deny_order; c in deny][0]
 
 allow if {
   count(deny) == 0

@@ -300,5 +300,7 @@
   "This subject's consent changed while enrolling. Nothing was recorded. Try again.": "El consentimiento de este sujeto cambió durante la inscripción. No se registró nada. Inténtelo de nuevo.",
   "This subject's template was purged. Record a new enrollment instead.": "La plantilla de este sujeto fue eliminada. Registre una nueva inscripción en su lugar.",
   "Usage figures are for admins and auditors.": "Las cifras de uso son para administradores y auditores.",
-  "Text was sent to {0}. The text itself is not kept in this log.": "Se envió texto a {0}. El texto en sí no se guarda en este registro."
+  "Text was sent to {0}. The text itself is not kept in this log.": "Se envió texto a {0}. El texto en sí no se guarda en este registro.",
+  "This consent changed while renewing. Nothing was recorded. Try again.": "Este consentimiento cambió durante la renovación. No se registró nada. Inténtelo de nuevo.",
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Hay muy pocas cohortes para comparar. Para aprobar se necesitan dos cohortes con coincidencias esperadas y dos con no coincidencias esperadas. No considere esta versión aprobada para un nuevo conjunto de datos."
 }
