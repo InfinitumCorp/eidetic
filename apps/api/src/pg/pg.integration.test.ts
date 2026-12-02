@@ -123,6 +123,10 @@ describe.skipIf(!live)("postgres pipeline", () => {
     });
     const [stored] = await runtime.repos.consents.listForSubject(jordan);
     expect(stored.expiresAt).toBe(expiresAt);
+    // A second instance inserting a CID that is already stored is told so; no unique violation, nothing overwritten.
+    const jordanRow = await runtime.repos.subjects.get(jordan);
+    expect(await runtime.repos.subjects.insert({ ...jordanRow!, displayName: "Someone Else" })).toBe(false);
+    expect((await runtime.repos.subjects.get(jordan))?.displayName).toBe("Jordan Blake");
     const eligibleNow = await runtime.repos.consents.listEligible("record_reconciliation", "workforce_records", "consent", new Date().toISOString());
     expect(eligibleNow.map((subject) => subject.cid)).toContain(jordan);
     const later = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();

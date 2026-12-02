@@ -307,7 +307,8 @@ export default {
   "Search refused. The subject withdrew consent. The match did not run.": "Search refused. The subject withdrew consent. The match did not run.",
   "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Search refused. The subject's consent for this purpose has expired. The match did not run.",
   "Only an admin or an auditor can verify the audit log.": "Only an admin or an auditor can verify the audit log.",
-  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis."
+  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.",
+  "Each purpose can appear only once in an enrollment.": "Each purpose can appear only once in an enrollment."
  },
  "ru": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Оценка – это доказательство. Решение за вами. Здесь ничего не становится совпадением, пока рецензент не зафиксирует его.",
@@ -617,7 +618,8 @@ export default {
   "Search refused. The subject withdrew consent. The match did not run.": "Поиск отклонён. Субъект отозвал согласие. Сопоставление не выполнялось.",
   "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Поиск отклонён. Согласие субъекта на эту цель истекло. Сопоставление не выполнялось.",
   "Only an admin or an auditor can verify the audit log.": "Проверять журнал аудита может только администратор или аудитор.",
-  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Подтверждение отклонено. Цель этого поиска больше не охватывает его набор данных или правовое основание."
+  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Подтверждение отклонено. Цель этого поиска больше не охватывает его набор данных или правовое основание.",
+  "Each purpose can appear only once in an enrollment.": "Каждая цель может указываться в регистрации только один раз."
  },
  "uk": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Оцінка — це доказ. Решення за вами. Жодне з цього не стане збігом, доки оглядач його не зафіксує.",
@@ -927,7 +929,8 @@ export default {
   "Search refused. The subject withdrew consent. The match did not run.": "Пошук відхилено. Суб’єкт відкликав згоду. Зіставлення не виконувалося.",
   "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Пошук відхилено. Згода суб’єкта на цю ціль сплила. Зіставлення не виконувалося.",
   "Only an admin or an auditor can verify the audit log.": "Перевіряти журнал аудиту може лише адміністратор або аудитор.",
-  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Підтвердження відхилено. Ціль цього пошуку більше не охоплює його набір даних або правову підставу."
+  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Підтвердження відхилено. Ціль цього пошуку більше не охоплює його набір даних або правову підставу.",
+  "Each purpose can appear only once in an enrollment.": "Кожна мета може зазначатися в реєстрації лише один раз."
  },
  "es": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Una puntuación es evidencia. La decisión es tuya. Nada aquí se convierte en una coincidencia hasta que un revisor lo registre.",
@@ -1237,7 +1240,8 @@ export default {
   "Search refused. The subject withdrew consent. The match did not run.": "Búsqueda rechazada. La persona retiró su consentimiento. No se ejecutó la comparación.",
   "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Búsqueda rechazada. El consentimiento de la persona para este propósito ha caducado. No se ejecutó la comparación.",
   "Only an admin or an auditor can verify the audit log.": "Solo un administrador o un auditor puede verificar el registro de auditoría.",
-  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Confirmación rechazada. El propósito de esta búsqueda ya no abarca su conjunto de datos o su base jurídica."
+  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Confirmación rechazada. El propósito de esta búsqueda ya no abarca su conjunto de datos o su base jurídica.",
+  "Each purpose can appear only once in an enrollment.": "Cada propósito solo puede aparecer una vez en una inscripción."
  },
  "fr": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Un score est une preuve. La décision vous appartient. Rien ici ne devient un rapprochement jusqu'à ce qu'un examinateur l'enregistre.",
@@ -1547,7 +1551,8 @@ export default {
   "Search refused. The subject withdrew consent. The match did not run.": "Recherche refusée. La personne a retiré son consentement. Le rapprochement n’a pas été exécuté.",
   "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Recherche refusée. Le consentement de la personne pour cette finalité a expiré. Le rapprochement n’a pas été exécuté.",
   "Only an admin or an auditor can verify the audit log.": "Seul un administrateur ou un auditeur peut vérifier le journal d’audit.",
-  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Confirmation refusée. La finalité de cette recherche ne couvre plus son jeu de données ou sa base juridique."
+  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Confirmation refusée. La finalité de cette recherche ne couvre plus son jeu de données ou sa base juridique.",
+  "Each purpose can appear only once in an enrollment.": "Chaque finalité ne peut figurer qu’une seule fois dans une inscription."
  },
  "de": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Ein Score ist ein Beweis. Die Entscheidung liegt bei Ihnen. Hier wird erst dann eine Übereinstimmung, wenn ein Prüfer sie aufzeichnet.",
@@ -1857,7 +1862,8 @@ export default {
   "Search refused. The subject withdrew consent. The match did not run.": "Suche abgelehnt. Die betroffene Person hat die Einwilligung widerrufen. Der Abgleich wurde nicht ausgeführt.",
   "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Suche abgelehnt. Die Einwilligung der betroffenen Person für diesen Zweck ist abgelaufen. Der Abgleich wurde nicht ausgeführt.",
   "Only an admin or an auditor can verify the audit log.": "Nur ein Administrator oder ein Prüfer kann das Audit-Protokoll verifizieren.",
-  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Bestätigung abgelehnt. Der Zweck dieser Suche deckt ihren Datensatz oder ihre Rechtsgrundlage nicht mehr ab."
+  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Bestätigung abgelehnt. Der Zweck dieser Suche deckt ihren Datensatz oder ihre Rechtsgrundlage nicht mehr ab.",
+  "Each purpose can appear only once in an enrollment.": "Jeder Zweck darf in einer Registrierung nur einmal vorkommen."
  },
  "pt": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Uma pontuação é evidência. A decisão é sua. Nada aqui se tornará uma correspondência até que um revisor a registre.",
@@ -2167,7 +2173,8 @@ export default {
   "Search refused. The subject withdrew consent. The match did not run.": "Pesquisa recusada. O titular retirou o consentimento. A comparação não foi executada.",
   "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Pesquisa recusada. O consentimento do titular para este propósito expirou. A comparação não foi executada.",
   "Only an admin or an auditor can verify the audit log.": "Apenas um administrador ou um auditor pode verificar o registro de auditoria.",
-  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Confirmação recusada. O propósito desta pesquisa já não abrange o seu conjunto de dados ou a sua base legal."
+  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Confirmação recusada. O propósito desta pesquisa já não abrange o seu conjunto de dados ou a sua base legal.",
+  "Each purpose can appear only once in an enrollment.": "Cada propósito só pode aparecer uma vez em um cadastro."
  },
  "zh": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "评分是证据。决定权在您手中。直到审核员记录之前，这里不会产生匹配。",
@@ -2477,7 +2484,8 @@ export default {
   "Search refused. The subject withdrew consent. The match did not run.": "搜索被拒绝。该主体已撤回同意。未执行匹配。",
   "Search refused. The subject's consent for this purpose has expired. The match did not run.": "搜索被拒绝。该主体对此用途的同意已过期。未执行匹配。",
   "Only an admin or an auditor can verify the audit log.": "只有管理员或审计员可以验证审计日志。",
-  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "确认被拒绝。此搜索所依据的用途已不再涵盖其数据集或法律依据。"
+  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "确认被拒绝。此搜索所依据的用途已不再涵盖其数据集或法律依据。",
+  "Each purpose can appear only once in an enrollment.": "每个用途在一次登记中只能出现一次。"
  },
  "ar": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "النقاط هي دليل. القرار لك. لا يصبح شيء هنا تطابقًا حتى يسجله المراجع.",
@@ -2787,6 +2795,7 @@ export default {
   "Search refused. The subject withdrew consent. The match did not run.": "رُفض البحث. سحب صاحب البيانات موافقته. لم تُجرَ المطابقة.",
   "Search refused. The subject's consent for this purpose has expired. The match did not run.": "رُفض البحث. انتهت موافقة صاحب البيانات على هذا الغرض. لم تُجرَ المطابقة.",
   "Only an admin or an auditor can verify the audit log.": "لا يمكن التحقق من سجل التدقيق إلا للمسؤول أو المدقق.",
-  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "رُفض التأكيد. لم يعد الغرض الذي يستند إليه هذا البحث يشمل مجموعة بياناته أو أساسه القانوني."
+  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "رُفض التأكيد. لم يعد الغرض الذي يستند إليه هذا البحث يشمل مجموعة بياناته أو أساسه القانوني.",
+  "Each purpose can appear only once in an enrollment.": "لا يمكن أن يظهر كل غرض إلا مرة واحدة في التسجيل."
  }
 };

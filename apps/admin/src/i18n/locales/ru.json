@@ -380,5 +380,6 @@
   "Search refused. The subject withdrew consent. The match did not run.": "Поиск отклонён. Субъект отозвал согласие. Сопоставление не выполнялось.",
   "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Поиск отклонён. Согласие субъекта на эту цель истекло. Сопоставление не выполнялось.",
   "Only an admin or an auditor can verify the audit log.": "Проверять журнал аудита может только администратор или аудитор.",
-  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Подтверждение отклонено. Цель этого поиска больше не охватывает его набор данных или правовое основание."
+  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Подтверждение отклонено. Цель этого поиска больше не охватывает его набор данных или правовое основание.",
+  "Each purpose can appear only once in an enrollment.": "Каждая цель может указываться в регистрации только один раз."
 }

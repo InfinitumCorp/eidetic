@@ -380,5 +380,6 @@
   "Search refused. The subject withdrew consent. The match did not run.": "Pesquisa recusada. O titular retirou o consentimento. A comparação não foi executada.",
   "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Pesquisa recusada. O consentimento do titular para este propósito expirou. A comparação não foi executada.",
   "Only an admin or an auditor can verify the audit log.": "Apenas um administrador ou um auditor pode verificar o registro de auditoria.",
-  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Confirmação recusada. O propósito desta pesquisa já não abrange o seu conjunto de dados ou a sua base legal."
+  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Confirmação recusada. O propósito desta pesquisa já não abrange o seu conjunto de dados ou a sua base legal.",
+  "Each purpose can appear only once in an enrollment.": "Cada propósito só pode aparecer uma vez em um cadastro."
 }

@@ -306,5 +306,6 @@
   "Search refused. The subject withdrew consent. The match did not run.": "رُفض البحث. سحب صاحب البيانات موافقته. لم تُجرَ المطابقة.",
   "Search refused. The subject's consent for this purpose has expired. The match did not run.": "رُفض البحث. انتهت موافقة صاحب البيانات على هذا الغرض. لم تُجرَ المطابقة.",
   "Only an admin or an auditor can verify the audit log.": "لا يمكن التحقق من سجل التدقيق إلا للمسؤول أو المدقق.",
-  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "رُفض التأكيد. لم يعد الغرض الذي يستند إليه هذا البحث يشمل مجموعة بياناته أو أساسه القانوني."
+  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "رُفض التأكيد. لم يعد الغرض الذي يستند إليه هذا البحث يشمل مجموعة بياناته أو أساسه القانوني.",
+  "Each purpose can appear only once in an enrollment.": "لا يمكن أن يظهر كل غرض إلا مرة واحدة في التسجيل."
 }

@@ -186,11 +186,15 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
         return result.rows.map(mapSubject);
       },
       async insert(subject) {
-        await sql.query(
+        // A row that is already there means another API instance enrolled this CID first: report it, do not raise
+        // a unique violation (which would surface as a 500 and abort the transaction).
+        const result = await sql.query(
           `INSERT INTO subjects (cid, display_name, status, record_attributes, enrolled_at, withdrawn_at)
-           VALUES ($1, $2, $3, $4::jsonb, $5, $6)`,
+           VALUES ($1, $2, $3, $4::jsonb, $5, $6)
+           ON CONFLICT (cid) DO NOTHING`,
           [subject.cid, subject.displayName, subject.status, JSON.stringify(subject.recordAttributes), subject.enrolledAt, subject.withdrawnAt],
         );
+        return (result.rowCount ?? 0) === 1;
       },
       async update(subject) {
         await sql.query(

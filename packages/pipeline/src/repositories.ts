@@ -34,7 +34,8 @@ export interface SubjectRepository {
    */
   lock(cid: string): Promise<SubjectRecord | null>;
   list(): Promise<SubjectRecord[]>;
-  insert(subject: SubjectRecord): Promise<void>;
+  /** Store a new subject. False, and nothing written, when that CID is already stored (another instance won a race). */
+  insert(subject: SubjectRecord): Promise<boolean>;
   update(subject: SubjectRecord): Promise<void>;
 }
 
