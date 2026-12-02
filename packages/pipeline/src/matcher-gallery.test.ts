@@ -1,0 +1,59 @@
+// © Infinitum Corporation®. All rights reserved.
+// Whatever a matcher returns, a search only ever names people in the consented gallery.
+
+import { describe, expect, it } from "vitest";
+import { MemoryBiometricStore, MockMatcher, syntheticFixture, type MatcherAdapter } from "@eidetic/matcher";
+import { createMemoryRuntime } from "./runtime.js";
+import { seedReferenceData } from "./seed.js";
+
+const AVERY = "cid://infinitum/fixture-avery-quinn";
+const OUTSIDER = "cid://infinitum/never-consented";
+
+describe("search candidates", () => {
+  it("keeps only consented gallery members, once each, ranked from 1", async () => {
+    const mock = new MockMatcher(new MemoryBiometricStore());
+    const faulty: MatcherAdapter = {
+      model: mock.model,
+      assess: (image) => mock.assess(image),
+      enroll: (image) => mock.enroll(image),
+      purge: (ref) => mock.purge(ref),
+      async match(request) {
+        const report = await mock.match(request);
+        const real = report.candidates[0];
+        return {
+          ...report,
+          candidates: [
+            { ...real, cid: OUTSIDER, rank: 1, confidence: 0.99 },
+            { ...real, rank: 2 },
+            { ...real, rank: 3 },
+          ],
+        };
+      },
+    };
+    const runtime = createMemoryRuntime({ matcher: faulty });
+    await seedReferenceData(runtime.repos, { demoMode: true });
+    const admin = (await runtime.repos.actors.get("actor-admin"))!;
+    const operator = (await runtime.repos.actors.get("actor-operator"))!;
+    await runtime.service.enroll({
+      actor: admin,
+      cid: AVERY,
+      displayName: "Avery Quinn",
+      image: syntheticFixture("avery-quinn"),
+      legalBasis: "consent",
+      purposes: [{ purposeCode: "record_reconciliation", datasetIds: ["workforce_records"] }],
+    });
+    const result = await runtime.service.search({
+      actor: operator,
+      purposeCode: "record_reconciliation",
+      legalBasis: "consent",
+      datasetId: "workforce_records",
+      edition: "business",
+      image: syntheticFixture("avery-quinn"),
+    });
+    expect(result.candidates.map((candidate) => [candidate.cid, candidate.rank])).toEqual([[AVERY, 1]]);
+    expect((await runtime.repos.candidates.listForSearch(result.searchId)).map((candidate) => candidate.cid)).toEqual([AVERY]);
+    const entry = (await runtime.service.listAudit()).at(-1)!;
+    expect(entry).toMatchObject({ action: "search", attestation: { candidateCount: 1 } });
+    expect(JSON.stringify(await runtime.service.listAudit())).not.toContain(OUTSIDER);
+  });
+});

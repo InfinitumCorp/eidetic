@@ -261,8 +261,18 @@ export class InsightFaceSidecar implements MatcherAdapter {
     }
     const response = await this.post({ op: "match", syntheticFixture: readFixtureId(request.probe), gallery });
     const scores = Array.isArray(response.scores) ? response.scores : [];
+    // Only people in the consented gallery can come back, once each, with a score in [0, 1]. Anything else the
+    // sidecar returns (a cid it was not given, a duplicate, NaN) is dropped, so a faulty sidecar cannot name anyone.
+    const allowed = new Set(gallery.map((member) => member.cid));
+    const seen = new Set<string>();
     const candidates = scores
-      .filter((item): item is { cid: string; confidence: number } => typeof item?.cid === "string" && typeof item.confidence === "number")
+      .filter((item): item is { cid: string; confidence: number } => {
+        if (typeof item?.cid !== "string" || typeof item.confidence !== "number") return false;
+        if (!Number.isFinite(item.confidence) || item.confidence < 0 || item.confidence > 1) return false;
+        if (!allowed.has(item.cid) || seen.has(item.cid)) return false;
+        seen.add(item.cid);
+        return true;
+      })
       .sort((left, right) => right.confidence - left.confidence)
       .slice(0, request.topK)
       .map((item, index) => ({

@@ -908,6 +908,16 @@ export class EideticService {
       if (known) throw error;
       throw new EideticError("MATCHER_UNAVAILABLE", message, 502, false);
     }
+    // Whatever the matcher returns, only people in the consented gallery are kept, once each, ranked again from 1.
+    // A faulty or replaced matcher therefore cannot put anyone without live consent in front of a reviewer.
+    const inGallery = new Set(gallerySubjects.map((subject) => subject.cid));
+    const kept = new Set<string>();
+    report = {
+      ...report,
+      candidates: report.candidates
+        .filter((candidate) => inGallery.has(candidate.cid) && !kept.has(candidate.cid) && Boolean(kept.add(candidate.cid)))
+        .map((candidate, index) => ({ ...candidate, rank: index + 1 })),
+    };
     const names = new Map(gallerySubjects.map((subject) => [subject.cid, subject.displayName]));
     const now = this.deps.now().toISOString();
     const searchId = this.deps.ids.id("sch");
