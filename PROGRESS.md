@@ -1,0 +1,7 @@
+# EIDETIC ship progress
+
+Android gate: this repo has no Android target (no Gradle project or manifest), so there is nothing to build or install.
+
+## 2026-12-02 (restart round)
+- Baseline: typecheck clean, 294 tests pass, `pnpm build` (both desks) passes; Postgres integration tests (4 files) pass against embedded Postgres 16 on :54329.
+- API request bodies are bounded: at most 32 record attributes (keys 1-64 chars), 50 purposes per enrollment, 50 datasets per purpose, 3 legal bases and 4 roles per purpose. A 1MB body can no longer carry tens of thousands of keys into storage, sealing and the audit log. Test in `hardening.test.ts`; `docs/openapi.json` regenerated.

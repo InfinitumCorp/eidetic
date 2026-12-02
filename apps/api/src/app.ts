@@ -39,7 +39,12 @@ export const MAX_BODY_BYTES = 1024 * 1024;
 
 const code = z.string().regex(/^[a-z][a-z0-9_]{2,64}$/);
 const legalBasis = z.enum(["consent", "contract", "legal_obligation"]);
-const attributes = z.record(z.string(), z.string().max(80)).optional();
+// Record attributes are short labels (employee id, department). A cap on how many and how long keeps a 1MB body of
+// keys from being stored, sealed and written to the audit log.
+const attributes = z
+  .record(z.string().min(1).max(64), z.string().max(80))
+  .refine((record) => Object.keys(record).length <= 32, { message: "At most 32 record attributes." })
+  .optional();
 
 const enrollBody = z.object({
   displayName: z.string().min(1).max(80),
@@ -49,11 +54,12 @@ const enrollBody = z.object({
     .array(
       z.object({
         purposeCode: code,
-        datasetIds: z.array(code).min(1),
+        datasetIds: z.array(code).min(1).max(50),
         expiresAt: z.string().datetime({ offset: true }).optional(),
       }),
     )
-    .min(1),
+    .min(1)
+    .max(50),
   recordAttributes: attributes,
   fixtureId: z.string().regex(/^[a-z0-9-]{3,64}$/).optional(),
   imageBase64: z.string().max(700_000).optional(),
@@ -89,9 +95,9 @@ const purposeBody = z.object({
   title: z.string().min(3).max(80),
   description: z.string().min(8).max(400),
   edition: z.enum(["civilian", "business"]),
-  legalBases: z.array(legalBasis).min(1),
-  datasetIds: z.array(code).min(1),
-  allowedRoles: z.array(z.enum(["admin", "operator", "reviewer", "auditor"])).min(1),
+  legalBases: z.array(legalBasis).min(1).max(3),
+  datasetIds: z.array(code).min(1).max(50),
+  allowedRoles: z.array(z.enum(["admin", "operator", "reviewer", "auditor"])).min(1).max(4),
   active: z.boolean().default(true),
 });
 
