@@ -376,7 +376,9 @@ export default {
   "This subject's template was purged. Record a new enrollment instead.": "This subject's template was purged. Record a new enrollment instead.",
   "Usage figures are for admins and auditors.": "Usage figures are for admins and auditors.",
   "Usage window": "Usage window",
-  "Text was sent to {0}. The text itself is not kept in this log.": "Text was sent to {0}. The text itself is not kept in this log."
+  "Text was sent to {0}. The text itself is not kept in this log.": "Text was sent to {0}. The text itself is not kept in this log.",
+  "This consent changed while renewing. Nothing was recorded. Try again.": "This consent changed while renewing. Nothing was recorded. Try again.",
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset."
  },
  "ru": {
   ". Military workflows are not implemented.": ". Военные рабочие процессы не реализованы.",
@@ -754,7 +756,9 @@ export default {
   "This subject's template was purged. Record a new enrollment instead.": "Шаблон этого субъекта удалён. Вместо этого запишите новую регистрацию.",
   "Usage figures are for admins and auditors.": "Статистика использования доступна администраторам и аудиторам.",
   "Usage window": "Период использования",
-  "Text was sent to {0}. The text itself is not kept in this log.": "Текст отправлен в {0}. Сам текст в этом журнале не хранится."
+  "Text was sent to {0}. The text itself is not kept in this log.": "Текст отправлен в {0}. Сам текст в этом журнале не хранится.",
+  "This consent changed while renewing. Nothing was recorded. Try again.": "Это согласие изменилось во время продления. Ничего не записано. Повторите попытку.",
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Слишком мало когорт для сравнения. Для прохождения нужны две когорты с ожидаемыми совпадениями и две с ожидаемыми несовпадениями. Не считайте этот релиз одобренным для нового набора данных."
  },
  "uk": {
   ". Military workflows are not implemented.": ". Військові робочі процеси не реалізовано.",
@@ -1132,7 +1136,9 @@ export default {
   "This subject's template was purged. Record a new enrollment instead.": "Шаблон цього суб'єкта видалено. Натомість запишіть нову реєстрацію.",
   "Usage figures are for admins and auditors.": "Статистика використання доступна адміністраторам і аудиторам.",
   "Usage window": "Період використання",
-  "Text was sent to {0}. The text itself is not kept in this log.": "Текст надіслано до {0}. Сам текст у цьому журналі не зберігається."
+  "Text was sent to {0}. The text itself is not kept in this log.": "Текст надіслано до {0}. Сам текст у цьому журналі не зберігається.",
+  "This consent changed while renewing. Nothing was recorded. Try again.": "Ця згода змінилася під час продовження. Нічого не записано. Спробуйте ще раз.",
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Замало когорт для порівняння. Для проходження потрібні дві когорти з очікуваними збігами та дві з очікуваними незбігами. Не вважайте цей реліз схваленим для нового набору даних."
  },
  "es": {
   ". Military workflows are not implemented.": ". Los flujos de trabajo militares no están implementados.",
@@ -1510,7 +1516,9 @@ export default {
   "This subject's template was purged. Record a new enrollment instead.": "La plantilla de este sujeto fue eliminada. Registre una nueva inscripción en su lugar.",
   "Usage figures are for admins and auditors.": "Las cifras de uso son para administradores y auditores.",
   "Usage window": "Periodo de uso",
-  "Text was sent to {0}. The text itself is not kept in this log.": "Se envió texto a {0}. El texto en sí no se guarda en este registro."
+  "Text was sent to {0}. The text itself is not kept in this log.": "Se envió texto a {0}. El texto en sí no se guarda en este registro.",
+  "This consent changed while renewing. Nothing was recorded. Try again.": "Este consentimiento cambió durante la renovación. No se registró nada. Inténtelo de nuevo.",
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Hay muy pocas cohortes para comparar. Para aprobar se necesitan dos cohortes con coincidencias esperadas y dos con no coincidencias esperadas. No considere esta versión aprobada para un nuevo conjunto de datos."
  },
  "fr": {
   ". Military workflows are not implemented.": ". Les flux de travail militaires ne sont pas implémentés.",
@@ -1888,7 +1896,9 @@ export default {
   "This subject's template was purged. Record a new enrollment instead.": "Le modèle de cette personne a été purgé. Enregistrez plutôt une nouvelle inscription.",
   "Usage figures are for admins and auditors.": "Les chiffres d'utilisation sont réservés aux administrateurs et aux auditeurs.",
   "Usage window": "Période d'utilisation",
-  "Text was sent to {0}. The text itself is not kept in this log.": "Du texte a été envoyé à {0}. Le texte lui-même n’est pas conservé dans ce journal."
+  "Text was sent to {0}. The text itself is not kept in this log.": "Du texte a été envoyé à {0}. Le texte lui-même n’est pas conservé dans ce journal.",
+  "This consent changed while renewing. Nothing was recorded. Try again.": "Ce consentement a changé pendant le renouvellement. Rien n'a été enregistré. Réessayez.",
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Trop peu de cohortes pour comparer. Une validation demande deux cohortes avec des correspondances attendues et deux sans correspondance attendue. Ne considérez pas cette version comme validée pour un nouveau jeu de données."
  },
  "de": {
   ". Military workflows are not implemented.": ". Militär-Workflows sind nicht implementiert.",
@@ -2266,7 +2276,9 @@ export default {
   "This subject's template was purged. Record a new enrollment instead.": "Die Vorlage dieser Person wurde gelöscht. Erfassen Sie stattdessen eine neue Registrierung.",
   "Usage figures are for admins and auditors.": "Nutzungszahlen sind für Admins und Auditoren.",
   "Usage window": "Nutzungszeitraum",
-  "Text was sent to {0}. The text itself is not kept in this log.": "Text wurde an {0} gesendet. Der Text selbst wird in diesem Protokoll nicht gespeichert."
+  "Text was sent to {0}. The text itself is not kept in this log.": "Text wurde an {0} gesendet. Der Text selbst wird in diesem Protokoll nicht gespeichert.",
+  "This consent changed while renewing. Nothing was recorded. Try again.": "Diese Zustimmung hat sich während der Verlängerung geändert. Nichts wurde erfasst. Versuchen Sie es erneut.",
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Zu wenige Kohorten für einen Vergleich. Zum Bestehen braucht es zwei Kohorten mit erwarteten Treffern und zwei mit erwarteten Nicht-Treffern. Diese Version gilt nicht als freigegeben für einen neuen Datensatz."
  },
  "pt": {
   ". Military workflows are not implemented.": ". Fluxos de trabalho militares não estão implementados.",
@@ -2644,7 +2656,9 @@ export default {
   "This subject's template was purged. Record a new enrollment instead.": "O modelo deste titular foi excluído. Registre uma nova inscrição em vez disso.",
   "Usage figures are for admins and auditors.": "Os números de uso são para administradores e auditores.",
   "Usage window": "Período de uso",
-  "Text was sent to {0}. The text itself is not kept in this log.": "Foi enviado texto para {0}. O texto em si não é guardado neste registo."
+  "Text was sent to {0}. The text itself is not kept in this log.": "Foi enviado texto para {0}. O texto em si não é guardado neste registo.",
+  "This consent changed while renewing. Nothing was recorded. Try again.": "Este consentimento mudou durante a renovação. Nada foi registrado. Tente novamente.",
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Coortes insuficientes para comparar. Para aprovar, são necessárias duas coortes com correspondências esperadas e duas com não correspondências esperadas. Não considere esta versão aprovada para um novo conjunto de dados."
  },
  "zh": {
   ". Military workflows are not implemented.": "未实现军事工作流。",
@@ -3022,7 +3036,9 @@ export default {
   "This subject's template was purged. Record a new enrollment instead.": "此主体的模板已被删除。请改为记录新的登记。",
   "Usage figures are for admins and auditors.": "使用统计仅供管理员和审计员查看。",
   "Usage window": "使用时段",
-  "Text was sent to {0}. The text itself is not kept in this log.": "已将文本发送至 {0}。此日志不保存文本本身。"
+  "Text was sent to {0}. The text itself is not kept in this log.": "已将文本发送至 {0}。此日志不保存文本本身。",
+  "This consent changed while renewing. Nothing was recorded. Try again.": "续期期间此同意发生了变化。未记录任何内容。请重试。",
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "可比较的群组太少。通过需要两个含预期匹配的群组和两个含预期不匹配的群组。请勿将此版本视为已获准用于新数据集。"
  },
  "ar": {
   ". Military workflows are not implemented.": ". لم يتم تنفيذ سير عمل عسكري.",
@@ -3400,6 +3416,8 @@ export default {
   "This subject's template was purged. Record a new enrollment instead.": "تم مسح قالب هذا الشخص. سجّل تسجيلًا جديدًا بدلًا من ذلك.",
   "Usage figures are for admins and auditors.": "أرقام الاستخدام مخصّصة للمسؤولين والمدققين.",
   "Usage window": "فترة الاستخدام",
-  "Text was sent to {0}. The text itself is not kept in this log.": "تم إرسال نص إلى {0}. لا يُحفظ النص نفسه في هذا السجل."
+  "Text was sent to {0}. The text itself is not kept in this log.": "تم إرسال نص إلى {0}. لا يُحفظ النص نفسه في هذا السجل.",
+  "This consent changed while renewing. Nothing was recorded. Try again.": "تغيّرت هذه الموافقة أثناء التجديد. لم يُسجَّل شيء. حاول مرة أخرى.",
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "عدد المجموعات قليل جدًا للمقارنة. يتطلب النجاح مجموعتين فيهما تطابقات متوقعة ومجموعتين فيهما عدم تطابق متوقع. لا تعامل هذا الإصدار على أنه مُعتمد لمجموعة بيانات جديدة."
  }
 };

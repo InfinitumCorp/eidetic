@@ -374,5 +374,7 @@
   "This subject's template was purged. Record a new enrollment instead.": "Die Vorlage dieser Person wurde gelöscht. Erfassen Sie stattdessen eine neue Registrierung.",
   "Usage figures are for admins and auditors.": "Nutzungszahlen sind für Admins und Auditoren.",
   "Usage window": "Nutzungszeitraum",
-  "Text was sent to {0}. The text itself is not kept in this log.": "Text wurde an {0} gesendet. Der Text selbst wird in diesem Protokoll nicht gespeichert."
+  "Text was sent to {0}. The text itself is not kept in this log.": "Text wurde an {0} gesendet. Der Text selbst wird in diesem Protokoll nicht gespeichert.",
+  "This consent changed while renewing. Nothing was recorded. Try again.": "Diese Zustimmung hat sich während der Verlängerung geändert. Nichts wurde erfasst. Versuchen Sie es erneut.",
+  "Too few cohorts to compare. A pass needs two cohorts with expected matches and two with expected non-matches. Do not treat this release as cleared for a new dataset.": "Zu wenige Kohorten für einen Vergleich. Zum Bestehen braucht es zwei Kohorten mit erwarteten Treffern und zwei mit erwarteten Nicht-Treffern. Diese Version gilt nicht als freigegeben für einen neuen Datensatz."
 }
