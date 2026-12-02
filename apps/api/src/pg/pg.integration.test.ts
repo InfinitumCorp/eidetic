@@ -212,6 +212,13 @@ describe.skipIf(!live)("postgres pipeline", () => {
     });
     expect(decidedQueue[0]).toEqual({ ...(await runtime.service.getReview(raced.reviewId)), notes: undefined, selectedCid: undefined, candidates: undefined });
     expect(await runtime.service.listReviews("pending")).toEqual([]);
+    // LIMIT and the searcher filter run in SQL.
+    expect((await runtime.service.listReviews("decided", { limit: 1 })).map((review) => review.reviewId)).toEqual([raced.reviewId]);
+    expect((await runtime.service.listReviews(undefined, { searchedBy: operator.id })).map((review) => review.reviewId)).toEqual([
+      raced.reviewId,
+      search.reviewId,
+    ]);
+    expect(await runtime.service.listReviews(undefined, { searchedBy: "actor-nobody" })).toEqual([]);
 
     // Usage figures read only their window, through the recorded_at index, and match a filter over the whole log.
     const everything = await runtime.service.listAudit();

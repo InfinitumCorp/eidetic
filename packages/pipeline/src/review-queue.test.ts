@@ -36,4 +36,28 @@ describe("review queue", () => {
     }
     expect(all[1]).toMatchObject({ finalDecision: "confirm", subjectName: "Avery Quinn", searchedBy: { id: operator.id, displayName: operator.displayName } });
   });
+
+  it("keeps the newest reviews under a limit and one searcher's own under searchedBy", async () => {
+    const runtime = createMemoryRuntime();
+    await seedReferenceData(runtime.repos, { demoMode: true });
+    const [admin, operator] = await Promise.all(DEMO_ACTORS.slice(0, 2).map((actor) => runtime.repos.actors.get(actor.id)));
+    if (!admin || !operator) throw new Error("demo actors missing");
+    const { service } = runtime;
+    const first = await seedSyntheticQueue(service, { admin, operator });
+    const second = await service.search({
+      actor: operator,
+      purposeCode: "record_reconciliation",
+      legalBasis: "consent",
+      datasetId: "workforce_records",
+      edition: "business",
+      image: syntheticFixture("avery-quinn"),
+    });
+
+    expect((await service.listReviews(undefined, { limit: 1 })).map((review) => review.reviewId)).toEqual([second.reviewId]);
+    expect((await service.listReviews("pending", { searchedBy: operator.id })).map((review) => review.reviewId)).toEqual([
+      second.reviewId,
+      first.reviewId,
+    ]);
+    expect(await service.listReviews("pending", { searchedBy: admin.id })).toEqual([]);
+  });
 });

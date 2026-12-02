@@ -365,7 +365,7 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
           : await sql.query("SELECT * FROM reviews ORDER BY created_at DESC");
         return result.rows.map(mapReview);
       },
-      async listQueue(status) {
+      async listQueue(status, options) {
         // Review, search, rank-1 candidate, that subject's name and the searcher's name in one read.
         const result = await sql.query(
           `SELECT r.*,
@@ -382,8 +382,10 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
            LEFT JOIN subjects sub ON sub.cid = c.cid
            LEFT JOIN actors a ON a.id = s.actor_id
            WHERE ($1::text IS NULL OR r.status = $1)
-           ORDER BY r.created_at DESC, s.created_at DESC, r.id DESC`,
-          [status ?? null],
+             AND ($2::text IS NULL OR s.actor_id = $2)
+           ORDER BY r.created_at DESC, s.created_at DESC, r.id DESC
+           LIMIT $3`,
+          [status ?? null, options?.searchedBy ?? null, options?.limit ?? null],
         );
         return result.rows.map((row) => {
           const search: Record<string, unknown> = {};

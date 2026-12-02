@@ -129,7 +129,12 @@ describe("HTTP pipeline", () => {
     const operatorQueue = (await (await app.request("/v1/reviews", as("dev-operator"))).json()) as {
       reviews: { searchedBy: { id: string } }[];
     };
+    expect(operatorQueue.reviews.length).toBeGreaterThan(0);
     expect(operatorQueue.reviews.every((review) => review.searchedBy.id === "actor-operator")).toBe(true);
+    const limited = (await (await app.request("/v1/reviews?limit=1", as("dev-reviewer"))).json()) as { reviews: unknown[] };
+    expect(limited.reviews).toHaveLength(1);
+    expect((await app.request("/v1/reviews?limit=0", as("dev-reviewer"))).status).toBe(422);
+    expect((await app.request("/v1/reviews?limit=501", as("dev-reviewer"))).status).toBe(422);
     expect((await app.request(`/v1/reviews/${reviewId}`, as("dev-operator"))).status).toBe(200);
     // An admin who ran no searches through the operator role still reads it as an admin.
     expect((await app.request(`/v1/reviews/${reviewId}`, as("dev-admin"))).status).toBe(200);

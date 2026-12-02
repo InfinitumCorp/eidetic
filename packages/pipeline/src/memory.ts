@@ -153,13 +153,14 @@ export class MemoryDatabase {
         },
         get: async (id) => clone(this.reviews.find((item) => item.id === id)),
         list: async (status) => this.reviews.filter((item) => !status || item.status === status).map((item) => structuredClone(item)),
-        listQueue: async (status) => {
+        listQueue: async (status, options) => {
           const rows = [];
           // Newest insert first, so reviews created in the same millisecond still list newest first.
           for (const review of [...this.reviews].reverse()) {
             if (status && review.status !== status) continue;
             const search = this.searches.find((item) => item.id === review.searchId);
             if (!search) continue;
+            if (options?.searchedBy !== undefined && search.actorId !== options.searchedBy) continue;
             const top = this.candidates.find((item) => item.searchId === search.id && item.rank === 1);
             const subject = top ? this.subjects.find((item) => item.cid === top.cid) : undefined;
             const actor = this.actors.find((item) => item.id === search.actorId);
@@ -170,9 +171,10 @@ export class MemoryDatabase {
               searchedByName: actor?.displayName ?? null,
             });
           }
-          return rows.sort((left, right) =>
+          const sorted = rows.sort((left, right) =>
             left.review.createdAt < right.review.createdAt ? 1 : left.review.createdAt > right.review.createdAt ? -1 : 0,
           );
+          return options?.limit !== undefined ? sorted.slice(0, options.limit) : sorted;
         },
         recordDecision: async (review) => {
           const index = this.reviews.findIndex((item) => item.id === review.id);

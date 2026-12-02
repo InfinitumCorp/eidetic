@@ -30,7 +30,7 @@ import {
 import type { MatcherAdapter } from "@eidetic/matcher";
 import { evaluateMilEdition } from "@eidetic/mil";
 import type { GeoRoutingAnnotation, PolicyDecider, PolicyDecision } from "@eidetic/policy";
-import type { Repositories } from "./repositories.js";
+import type { Repositories, ReviewQueueOptions } from "./repositories.js";
 
 export interface IdFactory {
   id: (prefix: string) => string;
@@ -1149,8 +1149,9 @@ export class EideticService {
     return subjects.map((subject) => toSubjectView(subject, consents.get(subject.cid) ?? [], templates.get(subject.cid) ?? null, at));
   }
 
-  async listReviews(status?: "pending" | "decided"): Promise<ReviewSummary[]> {
-    const rows = await this.deps.repos.reviews.listQueue(status);
+  /** Newest first. `searchedBy` keeps one actor's own searches; `limit` keeps the newest that many. */
+  async listReviews(status?: "pending" | "decided", options?: ReviewQueueOptions): Promise<ReviewSummary[]> {
+    const rows = await this.deps.repos.reviews.listQueue(status, options);
     return rows
       .map(({ review, search, top, searchedByName }) => ({
         reviewId: review.id,
