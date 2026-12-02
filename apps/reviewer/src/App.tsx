@@ -180,8 +180,9 @@ export function App() {
     if (!detail) return;
     setBusy(true);
     setError(null);
+    const reviewId = detail.reviewId;
     try {
-      const result = await api<{ audit: { hash: string }; message: string }>(`/v1/reviews/${detail.reviewId}/decide`, token, {
+      const result = await api<{ audit: { hash: string }; message: string }>(`/v1/reviews/${reviewId}/decide`, token, {
         method: "POST",
         body: JSON.stringify({
           decision,
@@ -189,14 +190,20 @@ export function App() {
           ...(decision === "confirm" && selectedCid ? { selectedCid } : {}),
         }),
       });
-      if (selectedRef.current === detail.reviewId) setReceipt({ message: result.message, hash: result.audit.hash });
-      await loadQueue();
-      const refreshed = await api<ReviewDetail>(`/v1/reviews/${detail.reviewId}`, token);
-      // The reviewer may have opened another review while this one was saving. Leave that one on screen.
-      if (selectedRef.current === refreshed.reviewId) setDetail(refreshed);
+      if (selectedRef.current === reviewId) setReceipt({ message: result.message, hash: result.audit.hash });
     } catch (reason) {
       const apiError = reason as ApiError;
       setError(apiError.matchRan === false ? { text: apiError.message, note: "No new match was run." } : apiError.message);
+    }
+    // Refresh after a decision and after a refusal alike: another reviewer may have decided it first (409), or a
+    // consent change may have landed. A failed refresh does not turn a saved decision into a reported failure.
+    try {
+      await loadQueue();
+      const refreshed = await api<ReviewDetail>(`/v1/reviews/${reviewId}`, token);
+      // The reviewer may have opened another review while this one was saving. Leave that one on screen.
+      if (selectedRef.current === refreshed.reviewId) setDetail(refreshed);
+    } catch {
+      // The next queue refresh picks it up.
     } finally {
       setBusy(false);
     }
