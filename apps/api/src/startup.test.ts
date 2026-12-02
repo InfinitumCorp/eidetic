@@ -1,6 +1,6 @@
 // © Infinitum Corporation®. All rights reserved.
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { readCidConfig } from "./cid.js";
 import { readEnv } from "./env.js";
 import { randomBytes } from "node:crypto";
@@ -8,6 +8,7 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { assertProductionConfig, resolveTemplateSealing } from "./startup.js";
+import { assertUtf8Database } from "./runtime.js";
 
 describe("production startup guards", () => {
   it("refuses non-demo mode without an audit key and a Cumulus ID admin", () => {
@@ -96,5 +97,24 @@ describe("template sealing key", () => {
     expect(Buffer.from(first.key).equals(Buffer.from(second.key))).toBe(true);
     expect(readFileSync(env.demoTemplateKeyPath, "utf8").trim()).toBe(Buffer.from(first.key).toString("base64"));
     expect(first.allowPlaintext).toBe(true);
+  });
+});
+
+describe("database encoding guard", () => {
+  const poolWith = (encoding: string) => ({ query: async () => ({ rows: [{ encoding }] }) }) as never;
+
+  it("accepts a UTF8 database", async () => {
+    await expect(assertUtf8Database(poolWith("UTF8"), false)).resolves.toBeUndefined();
+  });
+
+  it("refuses a single-byte database outside demo mode and only warns in demo mode", async () => {
+    await expect(assertUtf8Database(poolWith("WIN1251"), false)).rejects.toThrow(/WIN1251, not UTF8/);
+    const warn = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    try {
+      await expect(assertUtf8Database(poolWith("LATIN1"), true)).resolves.toBeUndefined();
+      expect(String(warn.mock.calls[0]?.[0])).toContain("LATIN1");
+    } finally {
+      warn.mockRestore();
+    }
   });
 });

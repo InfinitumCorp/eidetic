@@ -5,7 +5,7 @@ What has to be true before ei·det·ic takes real people. Each item says who doe
 ## 1. Infrastructure (William)
 
 - [ ] Pick the host for three containers: `api`, `reviewer`, `admin`. Build each from its Dockerfile.
-- [ ] Provision PostgreSQL 16. The API runs its migrations at startup.
+- [ ] Provision PostgreSQL 16 with a UTF8 database (`createdb -E UTF8 -T template0 ...`; the official Docker image already is). The API runs its migrations at startup, and outside demo mode it refuses to start on any other encoding: names and notes in Arabic, Chinese or with emoji could not be stored.
 - [ ] Create a private volume for `BIOMETRIC_STORE_PATH`. Only the API container mounts it. The API runs as the unprivileged `node` user (uid 1000): a named Docker volume picks up that owner on first use, a bind-mounted host directory must be writable by uid 1000.
 - [ ] Give the API container at least 10 seconds to stop (the Docker default). On `docker stop` it finishes in-flight requests, so their audit entries commit, then closes its database connections.
 - [ ] Set up DNS and TLS for the two desk hostnames. The desks proxy `/v1/` to the API, so the API needs no public hostname.

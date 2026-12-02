@@ -34,6 +34,7 @@ export interface RunningApi {
 }
 
 export async function createPgRuntime(env: Env, pool = createPool(env.databaseUrl)): Promise<RunningApi> {
+  await assertUtf8Database(pool, env.demoMode);
   await migrate(pool, env.migrationsDir);
   const signer = resolveAuditSigner(env);
   const repos = createRepositories(asSql(pool), signer);
@@ -125,4 +126,19 @@ export async function waitForDatabase(pool: Pool): Promise<void> {
     }
   }
   throw last instanceof Error ? last : new Error("PostgreSQL did not become ready");
+}
+
+/**
+ * Names, notes and record attributes arrive in every desk language (Arabic, Chinese, Ukrainian...) and may carry
+ * emoji. A database created with a single-byte encoding (WIN1251, LATIN1, SQL_ASCII) refuses or mangles them, and a
+ * refused audit insert rolls the whole change back. Outside demo mode the API refuses to start on such a database;
+ * in demo mode it warns.
+ */
+export async function assertUtf8Database(pool: Pick<Pool, "query">, demoMode: boolean): Promise<void> {
+  const result = await pool.query("SELECT pg_encoding_to_char(encoding) AS encoding FROM pg_database WHERE datname = current_database()");
+  const encoding = String(result.rows[0]?.encoding ?? "unknown");
+  if (encoding === "UTF8") return;
+  const message = `The database encoding is ${encoding}, not UTF8. Text in other scripts and emoji cannot be stored. Create the database with ENCODING 'UTF8' (createdb -E UTF8 -T template0).`;
+  if (!demoMode) throw new Error(`DEMO_MODE is false. ${message}`);
+  console.log(JSON.stringify({ level: "warn", msg: message }));
 }
