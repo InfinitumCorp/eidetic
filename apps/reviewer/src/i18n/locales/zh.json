@@ -306,5 +306,6 @@
   "Search refused. The subject withdrew consent. The match did not run.": "搜索被拒绝。该主体已撤回同意。未执行匹配。",
   "Search refused. The subject's consent for this purpose has expired. The match did not run.": "搜索被拒绝。该主体对此用途的同意已过期。未执行匹配。",
   "Only an admin or an auditor can verify the audit log.": "只有管理员或审计员可以验证审计日志。",
-  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "确认被拒绝。此搜索所依据的用途已不再涵盖其数据集或法律依据。"
+  "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "确认被拒绝。此搜索所依据的用途已不再涵盖其数据集或法律依据。",
+  "Each purpose can appear only once in an enrollment.": "每个用途在一次登记中只能出现一次。"
 }

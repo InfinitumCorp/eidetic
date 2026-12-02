@@ -22,10 +22,23 @@ if (command === "public-key") {
 }
 
 if (command === "verify" && fileAt >= 0) {
-  const document = JSON.parse(readFileSync(args[fileAt + 1] ?? "", "utf8")) as unknown;
+  let document: unknown;
+  try {
+    document = JSON.parse(readFileSync(args[fileAt + 1] ?? "", "utf8")) as unknown;
+  } catch (error) {
+    // A missing or unreadable file fails verification with the reason, not a stack trace.
+    console.log(JSON.stringify({ ok: false, errors: [`export could not be read: ${(error as Error).message}`] }, null, 2));
+    process.exit(1);
+  }
   // Without --key the export is checked against the key it carries, which proves it is self-consistent, not who
   // signed it: anyone who edits the file can re-sign it and embed their own key. Pin the deployment's key.
-  const pinned = keyAt >= 0 ? readFileSync(args[keyAt + 1] ?? "", "utf8") : undefined;
+  let pinned: string | undefined;
+  try {
+    pinned = keyAt >= 0 ? readFileSync(args[keyAt + 1] ?? "", "utf8") : undefined;
+  } catch (error) {
+    console.log(JSON.stringify({ ok: false, errors: [`public key could not be read: ${(error as Error).message}`] }, null, 2));
+    process.exit(1);
+  }
   const result = verifyExportDocument(document, { publicKeyPem: pinned });
   if (!pinned) {
     console.error(

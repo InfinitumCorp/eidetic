@@ -68,6 +68,13 @@ export function OperatorSearch({ call, role, demoMode, onQueued }: { call: Call;
 
   useEffect(loadAllowance, [loadAllowance]);
 
+  // At the limit no search can be submitted, so nothing else would ask again: check once a minute until a search frees up.
+  useEffect(() => {
+    if (allowance?.remaining !== 0) return;
+    const timer = setTimeout(loadAllowance, 60_000);
+    return () => clearTimeout(timer);
+  }, [allowance, loadAllowance]);
+
   useEffect(() => {
     call<{ purposes: Purpose[] }>("/v1/purposes")
       .then((body) => setPurposes(body.purposes.filter((purpose) => purpose.active && purpose.allowedRoles.includes(role))))

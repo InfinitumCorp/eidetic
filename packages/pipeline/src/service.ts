@@ -9,6 +9,7 @@ import {
   EideticError,
   LEGAL_BASES,
   LocalPatternRedactor,
+  canonicalJson,
   isOutOfScope,
   ROLES,
   assertRecordAttributes,
@@ -233,11 +234,17 @@ export class EideticService {
     if (input.purposes.length === 0) {
       throw new EideticError("CONSENT_REQUIRED", "Enrollment needs at least one purpose the subject agreed to.", 422, false);
     }
+    // One grant per purpose: a purpose listed twice would store two grants (and two receipts) for one agreement.
+    if (new Set(input.purposes.map((requested) => requested.purposeCode)).size !== input.purposes.length) {
+      throw new EideticError("VALIDATION", "Each purpose can appear only once in an enrollment.", 422, false);
+    }
     const cid = input.cid ?? this.deps.ids.cid();
     if (!CID_PATTERN.test(cid)) {
       throw new EideticError("VALIDATION", "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.", 422, false);
     }
-    return this.bySubject(cid, () => this.enrollSubject(input, cid, displayName, attributes));
+    // A dataset listed twice is one dataset: stored once, so the grant compares equal to its receipt on re-enrollment.
+    const purposes = input.purposes.map((requested) => ({ ...requested, datasetIds: [...new Set(requested.datasetIds)] }));
+    return this.bySubject(cid, () => this.enrollSubject({ ...input, purposes }, cid, displayName, attributes));
   }
 
   private async enrollSubject(
@@ -323,8 +330,13 @@ export class EideticService {
           enrolledAt: existing?.enrolledAt ?? now,
           withdrawnAt: null,
         };
-        if (!existing) await tx.subjects.insert(subject);
-        else await tx.subjects.update(subject);
+        // No row was there to lock, so another API instance can enroll the same new CID at the same moment. The
+        // insert reports it, and this attempt stops the same way as any other change that landed meanwhile.
+        if (!existing) {
+          if (!(await tx.subjects.insert(subject))) {
+            throw new EideticError("CONSENT_WITHDRAWN", "This subject's consent changed while enrolling. Nothing was recorded. Try again.", 409, false);
+          }
+        } else await tx.subjects.update(subject);
         if (created) {
           await tx.templates.insert({
             id: this.deps.ids.id("tpl"),
@@ -377,7 +389,8 @@ export class EideticService {
           !existing ||
           existing.status !== "active" ||
           existing.displayName !== displayName ||
-          JSON.stringify(existing.recordAttributes ?? {}) !== JSON.stringify(attributes ?? {});
+          // Key order is not a change: Postgres jsonb hands attributes back in its own key order.
+          canonicalJson(existing.recordAttributes ?? {}) !== canonicalJson(attributes ?? {});
         if (receipts.length === 0 && changed) {
           const recorded = await tx.audit.record({
             actorId: input.actor.id,
@@ -422,10 +435,7 @@ export class EideticService {
           console.error(JSON.stringify({ level: "warn", msg: "unstored template not purged", error: purgeError instanceof Error ? purgeError.name : "unknown" }));
         }
       }
-      await this.tellFidesWithdrawn(
-        pushed.map((receipt) => ({ cid, ...receipt.credentialSubject })),
-        this.deps.now().toISOString(),
-      );
+      await this.tellFidesLedger(cid, pushed);
       throw error;
     }
   }
@@ -442,6 +452,48 @@ export class EideticService {
     } catch {
       return false;
     }
+  }
+
+  /**
+   * After an enrollment that stored nothing, tell Fides what the local ledger holds for each grant it already took:
+   * the grant that stands there (another enrollment of the same person won a race), or a withdrawal. When the ledger
+   * cannot be read, every grant is reported withdrawn, as before.
+   */
+  private async tellFidesLedger(cid: string, pushed: ConsentReceiptCredential[]): Promise<void> {
+    if (pushed.length === 0) return;
+    const at = this.deps.now().toISOString();
+    const ledger = await (async () => {
+      const subject = await this.deps.repos.subjects.get(cid);
+      return subject?.status === "active" ? await this.deps.repos.consents.listForSubject(cid) : [];
+    })().catch(() => [] as ConsentGrant[]);
+    const withdrawn: Array<{ cid: string; purposeCode: string; datasetIds: string[]; legalBasis: LegalBasis }> = [];
+    for (const receipt of pushed) {
+      const grant = receipt.credentialSubject;
+      const standing = ledger.find(
+        (consent) =>
+          consentIsLive(consent, at) &&
+          consent.purposeCode === grant.purposeCode &&
+          consent.legalBasis === grant.legalBasis &&
+          sameSet(consent.datasetIds, grant.datasetIds),
+      );
+      if (!standing) {
+        withdrawn.push({ cid, ...grant });
+        continue;
+      }
+      const restored = buildConsentReceipt({
+        cid,
+        purposeCode: standing.purposeCode,
+        datasetIds: standing.datasetIds,
+        legalBasis: standing.legalBasis,
+        status: "granted",
+        at: standing.grantedAt,
+        expiresAt: standing.expiresAt,
+      });
+      await this.deps.fides.pushPreference(restored).catch((error: unknown) => {
+        console.error(JSON.stringify({ level: "warn", msg: "fides grant not restored", purposeCode: standing.purposeCode, error: error instanceof Error ? error.name : "unknown" }));
+      });
+    }
+    await this.tellFidesWithdrawn(withdrawn, at);
   }
 
   /**

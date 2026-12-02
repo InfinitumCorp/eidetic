@@ -60,7 +60,9 @@ export class MemoryDatabase {
         lock: async (cid) => clone(this.subjects.find((item) => item.cid === cid)),
         list: async () => this.subjects.map((item) => structuredClone(item)),
         insert: async (subject) => {
+          if (this.subjects.some((item) => item.cid === subject.cid)) return false;
           this.subjects.push(subject);
+          return true;
         },
         update: async (subject) => {
           const index = this.subjects.findIndex((item) => item.cid === subject.cid);

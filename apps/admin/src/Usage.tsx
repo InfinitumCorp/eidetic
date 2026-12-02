@@ -30,12 +30,20 @@ export function Usage({ api, refresh }: { api: Call; refresh: unknown }) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    // A slower answer for a window the admin already left must not show under the new window's label.
+    let live = true;
     api<UsageStats>(`/v1/stats/usage?hours=${hours}`)
       .then((body) => {
+        if (!live) return;
         setStats(body);
         setError(null);
       })
-      .catch((reason: Error) => setError(reason.message));
+      .catch((reason: Error) => {
+        if (live) setError(reason.message);
+      });
+    return () => {
+      live = false;
+    };
   }, [api, hours, refresh]);
 
   const figure = (value: number, label: string) => (

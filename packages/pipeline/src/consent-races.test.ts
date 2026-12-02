@@ -91,6 +91,15 @@ describe("consent changes for one person", () => {
     expect(entries.at(-1)!.attestation).toMatchObject({ outcome: "recorded", matchRan: false, subjectCid: AVERY });
     expect(JSON.stringify(entries.at(-1)!.attestation)).not.toContain("B-999");
   });
+
+  it("does not audit a re-enrollment whose attributes only come back in another key order", async () => {
+    const { enroll, audit } = await desk();
+    await enroll("Avery Quinn", undefined, { site: "north", badge: "B-1" });
+    const before = (await audit("enroll")).length;
+    // Postgres jsonb returns keys in its own order; the same attributes in another order are not a change.
+    await enroll("Avery Quinn", undefined, { badge: "B-1", site: "north" });
+    expect(await audit("enroll")).toHaveLength(before);
+  });
 });
 
 describe("memory store transactions", () => {
