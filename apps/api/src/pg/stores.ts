@@ -210,7 +210,12 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
         );
       },
       async listForSubject(cid) {
-        const result = await sql.query("SELECT * FROM consents WHERE cid = $1 ORDER BY granted_at ASC", [cid]);
+        const result = await sql.query("SELECT * FROM consents WHERE cid = $1 ORDER BY granted_at ASC, purpose_code ASC, id ASC", [cid]);
+        return result.rows.map(mapConsent);
+      },
+      async listForSubjects(cids) {
+        if (cids.length === 0) return [];
+        const result = await sql.query("SELECT * FROM consents WHERE cid = ANY ($1::text[]) ORDER BY granted_at ASC, purpose_code ASC, id ASC", [cids]);
         return result.rows.map(mapConsent);
       },
       async withdrawAll(cid, at) {

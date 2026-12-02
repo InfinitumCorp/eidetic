@@ -23,6 +23,8 @@ import {
   type LegalBasis,
   type PurposeDefinition,
   type Role,
+  type SubjectRecord,
+  type TemplatePointer,
   type TextRedactor,
 } from "@eidetic/contracts";
 import type { MatcherAdapter } from "@eidetic/matcher";
@@ -737,13 +739,15 @@ export class EideticService {
     this.requireRole(actor, "admin", "Only an admin can purge templates for lapsed consent.");
     const at = this.deps.now().toISOString();
     const purged: ConsentSweepResult["purged"] = [];
-    for (const subject of await this.deps.repos.subjects.list()) {
-      if (subject.status !== "active") continue;
-      // A cheap read first, so the sweep only queues behind subjects that look lapsed.
-      const template = await this.deps.repos.templates.activeForCid(subject.cid);
-      if (!template) continue;
-      const consents = await this.deps.repos.consents.listForSubject(subject.cid);
-      if (consents.some((consent) => consentIsLive(consent, at))) continue;
+    // Bulk reads first, so the sweep costs three queries plus one transaction per subject that looks lapsed.
+    const active = (await this.deps.repos.subjects.list()).filter((subject) => subject.status === "active");
+    const cids = active.map((subject) => subject.cid);
+    const withTemplate = new Set((await this.deps.repos.templates.activeForCids(cids)).map((pointer) => pointer.cid));
+    const live = new Set(
+      (await this.deps.repos.consents.listForSubjects(cids)).filter((consent) => consentIsLive(consent, at)).map((consent) => consent.cid),
+    );
+    for (const subject of active) {
+      if (!withTemplate.has(subject.cid) || live.has(subject.cid)) continue;
       const recorded = await this.bySubject(subject.cid, () => this.purgeIfLapsed(actor, subject.cid, at));
       if (recorded) purged.push({ cid: subject.cid, ...recorded });
     }
@@ -1131,9 +1135,19 @@ export class EideticService {
     return this.deps.repos.purposes.list();
   }
 
+  /** Every subject as the admin desk shows them. Three reads in all, however many people are enrolled. */
   async listSubjects(): Promise<SubjectView[]> {
     const subjects = await this.deps.repos.subjects.list();
-    return Promise.all(subjects.map((subject) => this.subjectView(subject.cid)));
+    const cids = subjects.map((subject) => subject.cid);
+    const consents = new Map<string, ConsentGrant[]>();
+    for (const consent of await this.deps.repos.consents.listForSubjects(cids)) {
+      const list = consents.get(consent.cid) ?? [];
+      list.push(consent);
+      consents.set(consent.cid, list);
+    }
+    const templates = new Map((await this.deps.repos.templates.activeForCids(cids)).map((pointer) => [pointer.cid, pointer]));
+    const at = this.deps.now().toISOString();
+    return subjects.map((subject) => toSubjectView(subject, consents.get(subject.cid) ?? [], templates.get(subject.cid) ?? null, at));
   }
 
   async listReviews(status?: "pending" | "decided"): Promise<ReviewSummary[]> {
@@ -1464,25 +1478,7 @@ export class EideticService {
     if (!subject) throw new EideticError("NOT_FOUND", "No enrolled subject uses that CID.", 404, false);
     const consents = await this.deps.repos.consents.listForSubject(cid);
     const template = await this.deps.repos.templates.activeForCid(cid);
-    const at = this.deps.now().toISOString();
-    return {
-      cid: subject.cid,
-      displayName: subject.displayName,
-      status: subject.status,
-      enrolledAt: subject.enrolledAt,
-      withdrawnAt: subject.withdrawnAt,
-      recordAttributes: subject.recordAttributes,
-      consents: consents.map((consent) => ({
-        purposeCode: consent.purposeCode,
-        datasetIds: consent.datasetIds,
-        legalBasis: consent.legalBasis,
-        status: consent.status,
-        expiresAt: consent.expiresAt,
-        expired: consent.status === "granted" && !consentIsLive(consent, at),
-        receiptHash: consent.receiptHash,
-      })),
-      template: { present: Boolean(template), quality: template?.quality ?? null },
-    };
+    return toSubjectView(subject, consents, template, this.deps.now().toISOString());
   }
 
   /**
@@ -1620,6 +1616,27 @@ export class EideticService {
 /** The receipt for the audit entry this call wrote: its own seq and hash, not whatever is at the head by now. */
 function receipt(recorded: { entry: { seq: number; hash: string }; checkpoint: MerkleCheckpoint }): AuditReceipt {
   return { seq: recorded.entry.seq, hash: recorded.entry.hash, merkleRoot: recorded.checkpoint.merkleRoot };
+}
+
+function toSubjectView(subject: SubjectRecord, consents: ConsentGrant[], template: TemplatePointer | null, at: string): SubjectView {
+  return {
+    cid: subject.cid,
+    displayName: subject.displayName,
+    status: subject.status,
+    enrolledAt: subject.enrolledAt,
+    withdrawnAt: subject.withdrawnAt,
+    recordAttributes: subject.recordAttributes,
+    consents: consents.map((consent) => ({
+      purposeCode: consent.purposeCode,
+      datasetIds: consent.datasetIds,
+      legalBasis: consent.legalBasis,
+      status: consent.status,
+      expiresAt: consent.expiresAt,
+      expired: consent.status === "granted" && !consentIsLive(consent, at),
+      receiptHash: consent.receiptHash,
+    })),
+    template: { present: Boolean(template), quality: template?.quality ?? null },
+  };
 }
 
 function cleanName(name: string): string {

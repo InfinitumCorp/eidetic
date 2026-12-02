@@ -151,6 +151,12 @@ describe.skipIf(!live)("postgres pipeline", () => {
     expect(full.template.present).toBe(false);
     expect((await runtime.service.verifyAudit()).ok).toBe(true);
 
+    // The subject list reads in bulk and shows each person exactly as their own record does.
+    const listed = await runtime.service.listSubjects();
+    for (const cid of [casey, jordan, "cid://infinitum/fixture-avery-quinn"]) {
+      expect(listed.find((subject) => subject.cid === cid)).toEqual((await runtime.service.subjectAccess(admin, cid)).subject);
+    }
+
     // Two reviewers decide the same review at once: the row guard lets exactly one win, and only it is audited.
     await runtime.repos.actors.insert({ id: "actor-reviewer-2", displayName: "Second Reviewer", role: "reviewer", tokenHash: "it-reviewer-2" });
     const second = await runtime.repos.actors.get("actor-reviewer-2");

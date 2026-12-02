@@ -72,7 +72,11 @@ export class MemoryDatabase {
         insert: async (consent) => {
           this.consents.push(consent);
         },
-        listForSubject: async (cid) => this.consents.filter((item) => item.cid === cid).map((item) => structuredClone(item)),
+        listForSubject: async (cid) => grantOrder(this.consents.filter((item) => item.cid === cid)),
+        listForSubjects: async (cids) => {
+          const wanted = new Set(cids);
+          return grantOrder(this.consents.filter((item) => wanted.has(item.cid)));
+        },
         withdrawAll: async (cid, at) => {
           for (const consent of this.consents) {
             if (consent.cid === cid && consent.status === "granted") {
@@ -214,6 +218,21 @@ export class MemoryDatabase {
   private tables(): unknown[][] {
     return [this.actors, this.purposes, this.subjects, this.consents, this.templates, this.searches, this.candidates, this.reviews, this.bias, this.auditEntries, this.checkpoints, this.checkpointFrontiers];
   }
+}
+
+/**
+ * Oldest grant first; grants made at the same moment by purpose code, as Postgres reads them. Postgres then orders by
+ * id; here insertion order decides, which only differs for one purpose granted twice in the same millisecond.
+ */
+function grantOrder(grants: ConsentGrant[]): ConsentGrant[] {
+  const key = (grant: ConsentGrant) => [grant.grantedAt, grant.purposeCode];
+  return grants
+    .map((grant) => structuredClone(grant))
+    .sort((left, right) => {
+      const [a, b] = [key(left), key(right)];
+      for (let index = 0; index < a.length; index += 1) if (a[index] !== b[index]) return a[index] < b[index] ? -1 : 1;
+      return 0;
+    });
 }
 
 function clone<T>(item: T | undefined): T | null {
