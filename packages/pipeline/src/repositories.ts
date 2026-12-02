@@ -84,6 +84,14 @@ export interface ReviewQueueRow {
   searchedByName: string | null;
 }
 
+/** One row of the review queue: the review, its search, the rank-1 candidate and who searched, read together. */
+export interface ReviewQueueRow {
+  review: ReviewRecord;
+  search: SearchRecord;
+  top: { cid: string; confidence: number; subjectName: string | null } | null;
+  searchedByName: string | null;
+}
+
 export interface ReviewRepository {
   insert(review: ReviewRecord): Promise<void>;
   get(id: string): Promise<ReviewRecord | null>;
