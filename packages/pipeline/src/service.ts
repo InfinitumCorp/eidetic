@@ -9,6 +9,7 @@ import {
   EideticError,
   LEGAL_BASES,
   LocalPatternRedactor,
+  canonicalJson,
   isOutOfScope,
   ROLES,
   assertRecordAttributes,
@@ -388,7 +389,8 @@ export class EideticService {
           !existing ||
           existing.status !== "active" ||
           existing.displayName !== displayName ||
-          JSON.stringify(existing.recordAttributes ?? {}) !== JSON.stringify(attributes ?? {});
+          // Key order is not a change: Postgres jsonb hands attributes back in its own key order.
+          canonicalJson(existing.recordAttributes ?? {}) !== canonicalJson(attributes ?? {});
         if (receipts.length === 0 && changed) {
           const recorded = await tx.audit.record({
             actorId: input.actor.id,
