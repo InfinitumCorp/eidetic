@@ -127,6 +127,29 @@ describe("hash-chained audit log", () => {
     expect(() => exportAuditLog([{ ...repository.entries[0], attestation: { ...attestation("x"), embedding: [1] } as AuditEntry["attestation"] }], [], "not-a-key")).toThrow(/DoNotLog|refused/);
   });
 
+  it("fails a damaged or edited export with a reason instead of crashing the verifier", async () => {
+    const repository = new MemoryAuditRepository();
+    const log = new AuditLog(repository);
+    await log.record({ actorId: "actor-admin", action: "enroll", recordedAt: "2026-11-07T12:00:00.000Z", attestation: attestation("enrolled") });
+    const exported = await log.export();
+    const damaged: Array<[string, unknown, RegExp]> = [
+      ["a list", [], /malformed/],
+      ["a key that is not text", { ...exported, publicKeyPem: 5 }, /publicKeyPem/],
+      ["entries that are not a list", { ...exported, entries: "abc" }, /entries/],
+      ["checkpoints that are not a list", { ...exported, checkpoints: {} }, /checkpoints/],
+      ["a null entry", { ...exported, entries: [null] }, /entry 1/],
+      ["an entry without an attestation", { ...exported, entries: [{ ...exported.entries[0], attestation: null }] }, /attestation/],
+      ["a checkpoint signature that is not text", { ...exported, checkpoints: [{ ...exported.checkpoints[0], signature: 5 }] }, /signature/],
+      ["a biometric field", { ...exported, entries: [{ ...exported.entries[0], embedding: [1] }] }, /refused/],
+    ];
+    for (const [, document, reason] of damaged) {
+      const result = verifyExportDocument(document);
+      expect(result.ok).toBe(false);
+      expect(result.errors.join(" ")).toMatch(reason);
+    }
+    expect(verifyExportDocument(exported).ok).toBe(true);
+  });
+
   it("verifies and exports a consistent snapshot when an append lands between its two reads", async () => {
     const repository = new MemoryAuditRepository();
     const log = new AuditLog(repository);

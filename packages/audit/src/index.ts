@@ -307,10 +307,16 @@ export function exportAuditLog(entries: AuditEntry[], checkpoints: MerkleCheckpo
 }
 
 export function verifyExportDocument(document: unknown, options?: { publicKeyPem?: string }): VerifyResult {
-  if (!document || typeof document !== "object") {
-    return { ok: false, errors: ["export is empty"], entries: 0, checkpoints: 0, head: null, merkleRoot: null };
+  const refuse = (error: string): VerifyResult => ({ ok: false, errors: [error], entries: 0, checkpoints: 0, head: null, merkleRoot: null });
+  if (!document || typeof document !== "object") return refuse("export is empty");
+  // An export is a file from outside: a damaged or edited one fails verification with a reason, it never crashes the verifier.
+  const malformed = exportShapeError(document);
+  if (malformed) return refuse(`export is malformed: ${malformed}`);
+  try {
+    rejectBiometricKeys(document);
+  } catch (error) {
+    return refuse((error as Error).message);
   }
-  rejectBiometricKeys(document);
   const body = document as Partial<AuditExport>;
   const pinned = options?.publicKeyPem?.trim();
   const embedded = body.publicKeyPem?.trim();
@@ -321,6 +327,37 @@ export function verifyExportDocument(document: unknown, options?: { publicKeyPem
   if (pinned && embedded && pinned !== embedded) errors.push("export public key does not match the pinned verifier key");
   const result = verifyChain(body.entries ?? [], body.checkpoints ?? [], pinned || embedded || "");
   return { ...result, ok: result.ok && errors.length === 0, errors: [...errors, ...result.errors] };
+}
+
+/** Why a parsed export does not have the shape verifyChain() reads, or null when it does. */
+function exportShapeError(document: object): string | null {
+  if (Array.isArray(document)) return "it is a list, not an export object";
+  const body = document as Record<string, unknown>;
+  if (body.publicKeyPem !== undefined && typeof body.publicKeyPem !== "string") return "publicKeyPem is not text";
+  if (body.entries !== undefined && !Array.isArray(body.entries)) return "entries is not a list";
+  if (body.checkpoints !== undefined && !Array.isArray(body.checkpoints)) return "checkpoints is not a list";
+  const isText = (value: unknown) => typeof value === "string";
+  const isSeq = (value: unknown) => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+  for (const [index, entry] of ((body.entries as unknown[] | undefined) ?? []).entries()) {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) return `entry ${index + 1} is not an object`;
+    const fields = entry as Record<string, unknown>;
+    if (!isSeq(fields.seq)) return `entry ${index + 1} has no valid seq`;
+    for (const key of ["recordedAt", "actorId", "action", "payloadHash", "prevHash", "hash"]) {
+      if (!isText(fields[key])) return `entry seq ${String(fields.seq)} has no ${key}`;
+    }
+    if (!fields.attestation || typeof fields.attestation !== "object" || Array.isArray(fields.attestation)) {
+      return `entry seq ${String(fields.seq)} has no attestation`;
+    }
+  }
+  for (const [index, checkpoint] of ((body.checkpoints as unknown[] | undefined) ?? []).entries()) {
+    if (!checkpoint || typeof checkpoint !== "object" || Array.isArray(checkpoint)) return `checkpoint ${index + 1} is not an object`;
+    const fields = checkpoint as Record<string, unknown>;
+    if (!isSeq(fields.throughSeq) || !isSeq(fields.leafCount)) return `checkpoint ${index + 1} has no valid throughSeq or leafCount`;
+    for (const key of ["merkleRoot", "computedAt", "signature"]) {
+      if (!isText(fields[key])) return `checkpoint ${String(fields.throughSeq)} has no ${key}`;
+    }
+  }
+  return null;
 }
 
 function rejectBiometricKeys(value: unknown): void {
