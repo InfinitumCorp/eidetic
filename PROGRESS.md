@@ -31,3 +31,6 @@ Android gate: this repo has no Android target (no Gradle project or manifest), s
 
 ## 2026-12-03 (fifth restart round)
 - Re-verified: typecheck clean, 305 tests pass (27 skipped Postgres-only), `pnpm build` (both desks) passes. No TODO/FIXME markers in product code; the only "not implemented" text is the intentional military-workflow boundary. Branch is level with origin. No gap found that needs a code change. Android gate: no Android target in this repo.
+
+## 2026-12-03 (sixth restart round)
+- Re-verified: typecheck clean, 305 tests pass (27 skipped Postgres-only), `pnpm build` (both desks) passes, `pnpm audit --prod` reports no known vulnerabilities, `pnpm openapi` leaves `docs/openapi.json` unchanged. The only build output note is the existing chunk-size advisory; fixing it would change the desk bundles, so it is left alone. No gap found that needs a code change. Android gate: no Android target in this repo.
