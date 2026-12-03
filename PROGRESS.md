@@ -46,3 +46,6 @@ Android gate: this repo has no Android target (no Gradle project or manifest), s
 
 ## 2026-12-03 (eighth restart round)
 - Re-verified: typecheck clean, 305 tests pass, `pnpm build` passes. Added `apps/api/src/legal-pages.test.ts`: both desks serve `/account/delete` and `/privacy` as script-free, inline-style-free pages routed by nginx at the exact paths, and the deletion page names Cumulus ID, withdrawal and the audit log. Android gate: no Android target in this repo.
+
+## 2026-12-03 (ninth restart round, Claude subscription session)
+- Re-verified: typecheck clean, 313 tests pass (27 skipped Postgres-only), `pnpm build` (both desks) passes, `pnpm audit --prod` reports no known vulnerabilities. All 33 `/v1` routes have HTTP tests; withdrawal erases sealed templates (consent-lock, consent-races, enroll-cleanup tests). No gap found that needs a code change. Android gate: no Android target in this repo.
