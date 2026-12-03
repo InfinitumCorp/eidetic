@@ -54,6 +54,8 @@ export interface Env {
   searchLimitPerHour: number;
   /** ALLOWED_ORIGINS: comma-separated browser origins for CORS. Unset keeps the local desks. */
   allowedOrigins?: string[];
+  /** REQUEST_LIMIT_PER_MINUTE: most API requests one signed-in actor may make in a minute. 0 turns the limit off. */
+  requestLimitPerMinute: number;
 }
 
 export function loadEnvFile(): void {
@@ -133,7 +135,16 @@ export function readEnv(): Env {
     migrationsDir: process.env.MIGRATIONS_DIR ?? findMigrations(),
     searchLimitPerHour: readSearchLimit(process.env.SEARCH_LIMIT_PER_HOUR),
     allowedOrigins: readAllowedOrigins(process.env.ALLOWED_ORIGINS),
+    requestLimitPerMinute: readRequestLimit(process.env.REQUEST_LIMIT_PER_MINUTE),
   };
+}
+
+/** Default 240 requests a minute per signed-in actor (a busy desk makes a few a second at most). 0 turns it off. */
+export function readRequestLimit(value: string | undefined): number {
+  if (value === undefined || value.trim() === "") return 240;
+  const limit = Number(value);
+  if (!Number.isInteger(limit) || limit < 0) throw new Error("REQUEST_LIMIT_PER_MINUTE must be a whole number, 0 or more.");
+  return limit;
 }
 
 /**

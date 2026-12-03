@@ -113,3 +113,25 @@ Android gate: this repo has no Android target (no Gradle project or manifest), s
 - Store rule 0 holds: Cognito appears only in `apps/api/src/no-cognito.test.ts` and this log.
 - Rules 1 to 4: no Android or iOS target in this repo, so no change applies. Open items are unchanged and queued in `_WILLIAM-6H-QUEUE.md` (provider hint and ID redeploy, in-app Delete account and sign-in labels, HRVST consent gate for store builds).
 - Android gate: no Android target in this repo.
+
+## 2026-12-03 (ship session, 12h build): per-person request limit and release notes
+- Gap found: the API had no request limit on signed-in traffic (ship priority 3: rate limits). Added `apps/api/src/rate-limit.ts`: a one-minute window per signed-in person, bounded in memory, default 240 requests a minute, `REQUEST_LIMIT_PER_MINUTE=0` turns it off. Over the limit: `429 RATE_LIMITED` with `Retry-After`. Health and signed-out refusals are not counted. Tests: `apps/api/src/rate-limit.test.ts`, `apps/api/src/env.test.ts`.
+- Added `RELEASE-NOTES.md` (ship priority 4). `docs/openapi.json` unchanged (the 429 is not a route schema).
+- Verified: `pnpm typecheck` clean; `pnpm build` (both desks) exits 0; `pnpm audit --prod` no known vulnerabilities; `pnpm test` 587 pass (27 skipped Postgres-only).
+
+### Ship checklist
+Done in this repo:
+- [x] Typecheck, unit and HTTP tests, desk builds pass from the worktree.
+- [x] Cognito removed everywhere in this repo (store rule 0); guard test in `apps/api/src/no-cognito.test.ts`.
+- [x] Auth on every `/v1` route except health; consent-first policy, sealed templates, hash-chained audit log covered by tests.
+- [x] Request limit per signed-in person (this round).
+- [x] Release notes in `RELEASE-NOTES.md`; deploy docs in `docs/LAUNCH.md`.
+- [x] Android gate: no Android target in this repo.
+
+Needs William (cannot be done from this repo, do not invent):
+- [ ] Production host, DNS and TLS for the two desks; PostgreSQL 16 UTF8 database; biometric volume (`docs/LAUNCH.md` section 1).
+- [ ] Production secrets: audit signing key (OpenBao or Ed25519 file), `TEMPLATE_SEALING_KEY` (keep a copy outside the deployment), `CID_ADMINS` (section 2).
+- [ ] Cumulus ID: register desk clients `eidetic-admin` and `eidetic-reviewer`; redeploy the ID server (the live one still runs an older build); Apple `.p8` at deploy (section 3).
+- [ ] Decision on the desks' UI: in-app Delete account, Google/Apple labels on sign-in, privacy link inside the desks (all change the frozen UI).
+- [ ] Decision on HRVST always-on collection for any store build (store rule 5): a consent gate is needed before submission.
+- [ ] Merge and deploy: William does merges and deploys. Nothing has been merged or deployed by this session.
