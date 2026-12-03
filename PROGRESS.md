@@ -221,3 +221,11 @@ Needs William (cannot be done from this repo, do not invent):
 - CI status not checked this round: GitHub API was unreachable from this machine (TLS handshake timeout on `gh pr list` and `gh run list`). The last CI run on PR #70 passed (see the twenty-eighth round).
 - Android gate: no Android target in this repo. iOS: no iOS target in this repo.
 - No product code changed in this round. Nothing was merged, deployed or force-pushed.
+
+## 2026-12-03 (thirty-second round, 12h ship session, Claude subscription build, gate re-check)
+- Baseline from the worktree on `feat/eidetic-12h-ship` (0 ahead / 0 behind origin, no product changes pending): `pnpm typecheck` exit 0; `pnpm lint` exit 0 (0 warnings); `pnpm test` 587 pass, 27 skipped (3 files) without a database; `pnpm build` (both desks) exit 0. The chunk-size advisory (chunks over 500 kB) is unchanged and is not a failure.
+- Store rule 0: `git grep -il cognito` finds it only in `apps/api/src/no-cognito.test.ts`, `RELEASE-NOTES.md` (removal note) and this log. Amplify and user-pool or identity-pool references: none in code.
+- Store rules 1, 3 (in-app parts) and 5: unchanged and still queued for William. The in-app Delete account control, the Google/Apple labels and the privacy link change the frozen desk UI; the `provider=` authorize hint and the ID server redeploy live in infinitum-nexus, outside this worktree; the HRVST consent gate is his decision.
+- CI status not confirmed this round: `gh run list` returned no output from this machine.
+- Android gate: no Android target in this repo. iOS: no iOS target in this repo.
+- No product code changed in this round. Nothing was merged, deployed or force-pushed.
