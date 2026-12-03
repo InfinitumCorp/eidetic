@@ -62,3 +62,8 @@ Android gate: this repo has no Android target (no Gradle project or manifest), s
 - Open, not done in this repo: (a) the direct "Continue with Google" / "Sign in with Apple" buttons need the `provider=` authorize hint in infinitum-nexus `packages/cid`; (b) an in-app "Delete account" control is not added because the desks' UIs must not change; the public `/account/delete` page is the deletion route until William decides on a UI change; (c) the sign-in screens do not yet name Google and Apple, same reason.
 - Consent gate note (rule 5, unchanged): HRVST collection stays as is; any store build would need a consent gate before submission.
 - Re-verified: typecheck clean, `pnpm test` 578 pass (27 skipped Postgres-only), including the new per-file guard, `pnpm build` (both desks) passes. Android gate: no Android target in this repo.
+
+## 2026-12-03 (thirteenth round, store launch rules, Claude subscription session)
+- Re-verified from the worktree: typecheck clean, `pnpm test` 578 pass (27 skipped Postgres-only), `pnpm build` (both desks) passes. Cognito still absent (store rule 0 guard holds).
+- Store rules 1 to 4 reviewed again; no product code change applies in this repo. The two remaining gaps need a decision or another repo: (a) the direct Google and Apple buttons need the `provider=` authorize hint in infinitum-nexus `packages/cid` (outside this worktree, not changed here); (b) an in-app "Delete account" control conflicts with the standing "never change UI" rule for the desks, so the public `/account/delete` page stays the deletion route until William decides. Both are queued in `_WILLIAM-6H-QUEUE.md`.
+- Android gate: no Android target in this repo.
