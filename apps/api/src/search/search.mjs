@@ -23,6 +23,7 @@
 // (exported as "@infinitum/ai/search"). Copies in other repos are synced from it.
 
 import { googleAiFromEnv, googleFirstChat } from "../google-ai/google-ai.mjs";
+import { chainProviders, customProvidersFromEnv, orderProviders } from "../ai-providers/ai-providers.mjs";
 
 export const SEARCH_CLIENT_VERSION = "1.0.0";
 export const SEARCH_USER_AGENT = "InfinitumSearch/1.0 (+https://infinitumcorporation.ai/search-bot)";
@@ -741,16 +742,20 @@ function fallbackChatFromEnv(env, fetch) {
 
 /**
  * The answer model from the environment. Google free tier (GEMINI_API_KEY, auto/best) goes first
- * unless AI_PROVIDER_ORDER says otherwise; AI_BASE_URL / OmniRoute stay as the fallback chain.
+ * unless AI_PROVIDER_ORDER says otherwise; AI_BASE_URL / OmniRoute and any AI_PROVIDERS_JSON entries
+ * follow by priority and are the failover chain.
  */
 export function chatFromEnv(env = globalThis.process?.env ?? {}, { fetch } = {}) {
   if (env.SEARCH_ANSWERS === "off") return null;
-  const other = fallbackChatFromEnv(env, fetch);
-  const order = String(env.AI_PROVIDER_ORDER || "google").split(",").map((x) => x.trim().toLowerCase());
+  const providers = [];
   const google = googleAiFromEnv(env, { fetch });
-  if (!google) return other;
-  if (order[0] !== "google" && other) return other;
-  return googleFirstChat(google, other, { tier: "fast" });
+  if (google) providers.push({ name: "google", priority: 10, chat: googleFirstChat(google, null, { tier: "fast" }) });
+  const other = fallbackChatFromEnv(env, fetch);
+  if (other) providers.push({ name: "default", priority: 100, chat: other });
+  providers.push(...customProvidersFromEnv(env, { fetch }));
+  const ordered = orderProviders(providers, env);
+  if (ordered.length === 1) return ordered[0].chat;
+  return chainProviders(ordered, { tier: "fast" });
 }
 
 /** createSearch from the environment; null when no search engine is configured. */
