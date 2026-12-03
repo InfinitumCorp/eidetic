@@ -107,3 +107,9 @@ Android gate: this repo has no Android target (no Gradle project or manifest), s
 - Store rule 0 holds: Cognito appears only in `apps/api/src/no-cognito.test.ts` and this log. Reviewed `apps/api/src/cid.ts`: a verified but unlisted Cumulus ID is cached like a listed one (`{ noRole }` is stored for the cache window), so repeat requests do not re-ask the issuer. No change.
 - Rules 1 to 4: no Android or iOS target in this repo, so no change applies. Open items are unchanged and already queued in `_WILLIAM-6H-QUEUE.md`; nothing new added.
 - Android gate: no Android target in this repo.
+
+## 2026-12-03 (twenty-first round, 12h ship session, store launch rules)
+- Re-verified from the worktree: `pnpm typecheck` exits 0, `pnpm test` 578 pass (27 skipped Postgres-only), `pnpm build` (both desks) exits 0; the chunk-size advisory is unchanged. Branch level with origin.
+- Store rule 0 holds: Cognito appears only in `apps/api/src/no-cognito.test.ts` and this log.
+- Rules 1 to 4: no Android or iOS target in this repo, so no change applies. Open items are unchanged and queued in `_WILLIAM-6H-QUEUE.md` (provider hint and ID redeploy, in-app Delete account and sign-in labels, HRVST consent gate for store builds).
+- Android gate: no Android target in this repo.
