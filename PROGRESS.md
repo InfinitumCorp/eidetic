@@ -142,3 +142,11 @@ Needs William (cannot be done from this repo, do not invent):
 - Gap scan: no TODO, FIXME or stub in `apps/` or `packages/` source outside the military boundary package (`packages/mil`, `packages/eon-rf-defense`), which refuses by design. "Coming soon" appears only as a label in the Firm suite's catalog copy, which is a UI string and is not changed.
 - Store rules: rule 0 holds (`apps/api/src/no-cognito.test.ts`). Rules 1 to 4 are not in this repo's code path: the in-app Delete account, the privacy link inside the desks and the Google/Apple sign-in labels change the frozen UI, so they stay queued for William. Rule 5 (HRVST consent gate) stays queued.
 - No product code changed in this round. Nothing was merged, deployed or force-pushed.
+
+## 2026-12-03 (twenty-third round, 12h ship session, store launch rules)
+- Re-verified from the worktree: `pnpm typecheck` exits 0; `pnpm test` 587 pass (27 skipped Postgres-only); `pnpm build` (both desks) exits 0 (chunk-size advisory unchanged).
+- Store rule 0 holds: Cognito appears only in `apps/api/src/no-cognito.test.ts` and this log.
+- Store rule 2 (public deletion URL) already in place: `/account/delete` and `/privacy` on both desks, guarded by `apps/api/src/legal-pages.test.ts`.
+- Rules 1, 3 (in-app parts) and 5 stay queued for William: the in-app Delete account, Google/Apple labels and privacy link change the frozen desk UI; the `provider=` authorize hint and the ID server redeploy live in infinitum-nexus, outside this worktree; HRVST consent gate is his decision.
+- Android gate: no Android target in this repo.
+- No product code changed in this round. Nothing was merged, deployed or force-pushed.
