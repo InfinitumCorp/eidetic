@@ -79,3 +79,8 @@ Android gate: this repo has no Android target (no Gradle project or manifest), s
 - Store rule 0 holds: no Cognito in product code, deploy files or env examples (`apps/api/src/no-cognito.test.ts`).
 - Open items are outside this worktree or need William's decision, so no product code changed: (a) `provider=google|apple` on the Cumulus ID authorize request (infinitum-nexus `packages/cid`); (b) in-app "Delete account" and the Cumulus ID / Google / Apple labels on the desks' sign-in screens conflict with the standing "never change UI" rule; (c) the Cumulus ID server redeploy and the Apple `.p8` at deploy need William's OK. Queued in `_WILLIAM-6H-QUEUE.md` (the labels item is new this round).
 - Android gate: no Android target in this repo.
+
+## 2026-12-03 (sixteenth round, store launch rules, Claude subscription session)
+- Re-verified from the worktree: root `pnpm typecheck` clean, `pnpm test` 578 pass (27 skipped Postgres-only), `pnpm build` (both desks) passes; the build's chunk-size advisory is unchanged. Branch level with origin before this entry.
+- Store rule 0 holds (`apps/api/src/no-cognito.test.ts`). Rules 1 to 4 need no code here (web only, no Android or iOS target). Open items unchanged and queued in `_WILLIAM-6H-QUEUE.md`: the `provider=` authorize hint in infinitum-nexus `packages/cid`, the in-app Delete account and sign-in labels (conflict with "never change UI"), and the Cumulus ID server redeploy with the Apple `.p8`.
+- Android gate: no Android target in this repo.
