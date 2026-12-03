@@ -196,3 +196,12 @@ Needs William (cannot be done from this repo, do not invent):
 - Store rule 0 holds. Rules 1, 3 (in-app parts) and 5 stay queued for William (frozen desk UI, HRVST consent decision); the `provider=` hint and ID server redeploy live in infinitum-nexus, outside this worktree.
 - Android gate: no Android target in this repo. iOS: no iOS target in this repo.
 - No product code changed in this round. Nothing was merged, deployed or force-pushed.
+
+## 2026-12-03 (twenty-ninth round, 12h ship session, baseline and store rules re-check)
+- Baseline from the worktree on `feat/eidetic-12h-ship` (level with origin, 0 ahead / 0 behind, no uncommitted product changes): `pnpm typecheck` exit 0; `pnpm lint` exit 0 (0 warnings); `pnpm test` 587 pass, 27 skipped (3 files) without a database; `pnpm build` (both desks) exit 0 (chunk-size advisory unchanged).
+- Store rule 0: `git grep -il cognito` finds it only in `apps/api/src/no-cognito.test.ts`, `RELEASE-NOTES.md` (removal note) and this log.
+- Store rule 2: `/account/delete` and `/privacy` present on both desks (nginx routes and pages), guarded by `apps/api/src/legal-pages.test.ts`. The in-app Delete account control is not present and stays queued (frozen desk UI).
+- Gap scan: no TODO, FIXME or stub in shipped desk or API paths. The only "Coming soon" and "Military workflows are not implemented" strings are UI copy or the military package boundary, which is excluded.
+- Store rules 1, 3 (in-app parts) and 5 stay queued for William in `_WILLIAM-6H-QUEUE.md`. The `provider=` authorize hint and the ID server redeploy live in infinitum-nexus, outside this worktree.
+- Android gate: no Android target in this repo. iOS: no iOS target in this repo.
+- No product code changed in this round. Nothing was merged, deployed or force-pushed.
