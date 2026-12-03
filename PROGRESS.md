@@ -52,3 +52,6 @@ Android gate: this repo has no Android target (no Gradle project or manifest), s
 
 ## 2026-12-03 (tenth restart round, Claude subscription session)
 - Re-verified: typecheck clean, 313 tests pass (27 skipped Postgres-only), `pnpm build` (both desks) passes, `pnpm audit --prod` clean, `pnpm openapi` leaves `docs/openapi.json` unchanged. No Cognito references remain in the repo (store rule 0). No gap found that needs a code change. Android gate: no Android target in this repo.
+
+## 2026-12-03 (eleventh restart round, Claude subscription session)
+- Re-verified: typecheck clean, 313 tests pass (27 skipped Postgres-only), `pnpm build` (both desks) passes. Cognito appears only in this file's own notes (store rule 0 holds). Branch level with origin; no uncommitted product changes. No gap found that needs a code change. Android gate: no Android target in this repo.
