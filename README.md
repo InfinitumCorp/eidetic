@@ -295,3 +295,35 @@ Cyber and security consulting context for this product is identity matching unde
 ## License
 
 Source in this repository is © Infinitum Corporation®, all rights reserved. See `LICENSE` and `NOTICE`. Third-party packages keep their own licenses.
+
+## Google free AI models
+
+Search answers (`apps/api/src/search`) try Google's Gemini API free tier first when `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) is set. The key comes from a Google AI Studio project on theinfinitumcorp@gmail.com and lives only on the server. The model is chosen automatically: the list is fetched and cached about 6 hours, then ranked (smart: Gemini 4, Flash, Pro, Gemma 4 31B, Flash-Lite, Gemma 4 26B; fast: Flash-Lite, Gemma 4 26B, Gemma 4 31B, Flash). TTS, image, audio, live, embedding and other non-chat models are never chosen, and Gemma "thought" blocks are stripped. On 429, 403, 404, 5xx or timeout the model cools down (about 60 s; 24 h when the free tier has zero quota for it, as with Pro) and the next one is tried, then `AI_BASE_URL` / OmniRoute. Pin with `GEMINI_SMART_MODEL` / `GEMINI_FAST_MODEL`; `AI_PROVIDER_ORDER` can put another provider first.
+
+- The free tier lets Google use prompts to improve its products. Face, biometric and end-to-end-encrypted content is never sent to any model.
+- Gemini is not served in Russia. A "User location is not supported" reply cools Google for 1 hour and the existing providers answer; nothing proxies around it.
+
+## Add any LLM
+
+Any model host can join the answer chain by configuration alone. Set `AI_PROVIDERS_JSON` (a JSON array) or point `AI_PROVIDERS_FILE` at a file holding one. Each entry:
+
+| Field | Meaning |
+|---|---|
+| `name` | Unique id, `a-z 0-9 - _` |
+| `kind` | `openai` (any OpenAI-compatible server), `anthropic` (Messages API) or `gemini` |
+| `baseUrl` | https URL (http only for localhost). Anthropic defaults to `https://api.anthropic.com/v1` |
+| `apiKeyEnv` | The **name** of the env var holding the key. A literal key, or an Authorization / x-api-key header, is rejected |
+| `smart`, `fast` | A list of models tried in order, or `"auto"` to discover them from `GET /models` |
+| `priority` | Lower goes first. Google is 10, the `AI_BASE_URL` / OmniRoute default is 100, entries default to 50 |
+| `headers`, `enabled` | Extra non-secret headers; `false` turns an entry off |
+
+`AI_PROVIDER_ORDER` still overrides the order. Failover and cool-downs match the other providers, and a bad entry is skipped with one warning. A provider whose key env var is unset is simply absent. Keys are never logged.
+
+```sh
+# OpenAI-compatible host (Mistral, Groq, OpenRouter, Together, DeepSeek, xAI, vLLM, OmniRoute ...)
+AI_PROVIDERS_JSON='[{"name":"mistral","kind":"openai","baseUrl":"https://api.mistral.ai/v1","apiKeyEnv":"MISTRAL_API_KEY","smart":["mistral-large-latest"],"fast":["mistral-small-latest"],"priority":20}]'
+# Anthropic
+AI_PROVIDERS_JSON='[{"name":"claude","kind":"anthropic","apiKeyEnv":"ANTHROPIC_API_KEY","smart":["claude-sonnet-5-5"],"fast":["claude-haiku-5-5"],"priority":30}]'
+# Local Ollama, no key, models discovered automatically
+AI_PROVIDERS_JSON='[{"name":"ollama","kind":"openai","baseUrl":"http://localhost:11434/v1","smart":"auto","fast":"auto","priority":40}]'
+```
