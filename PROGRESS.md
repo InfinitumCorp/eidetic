@@ -135,3 +135,10 @@ Needs William (cannot be done from this repo, do not invent):
 - [ ] Decision on the desks' UI: in-app Delete account, Google/Apple labels on sign-in, privacy link inside the desks (all change the frozen UI).
 - [ ] Decision on HRVST always-on collection for any store build (store rule 5): a consent gate is needed before submission.
 - [ ] Merge and deploy: William does merges and deploys. Nothing has been merged or deployed by this session.
+
+## 2026-12-03 (twenty-second round, 12h ship session, clean-checkout check)
+- Clean-checkout check: fresh `git clone` of `feat/eidetic-12h-ship` (7b6e648), `pnpm install --frozen-lockfile` (pnpm 10.33.4), then `pnpm typecheck` exit 0, `pnpm test` 587 pass (27 skipped Postgres-only), `pnpm build` (both desks) exit 0. The install reported pnpm's usual "ignored build scripts" notice; no install script is needed for the tests or builds.
+- Worktree baseline before this entry: branch level with origin; no uncommitted product changes.
+- Gap scan: no TODO, FIXME or stub in `apps/` or `packages/` source outside the military boundary package (`packages/mil`, `packages/eon-rf-defense`), which refuses by design. "Coming soon" appears only as a label in the Firm suite's catalog copy, which is a UI string and is not changed.
+- Store rules: rule 0 holds (`apps/api/src/no-cognito.test.ts`). Rules 1 to 4 are not in this repo's code path: the in-app Delete account, the privacy link inside the desks and the Google/Apple sign-in labels change the frozen UI, so they stay queued for William. Rule 5 (HRVST consent gate) stays queued.
+- No product code changed in this round. Nothing was merged, deployed or force-pushed.
