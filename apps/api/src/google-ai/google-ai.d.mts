@@ -18,3 +18,5 @@ export declare function googleFirstChat(
   fallback: ((m: unknown[], o?: { signal?: AbortSignal }) => Promise<string>) | null,
   o?: { tier?: "smart" | "fast"; temperature?: number; maxTokens?: number },
 ): ((m: unknown[], o?: { signal?: AbortSignal }) => Promise<string>) | null;
+export declare function stripThought(text: string): string;
+export declare function stripThoughtStream(res: Response): Response;
