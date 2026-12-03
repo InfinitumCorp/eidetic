@@ -55,3 +55,10 @@ Android gate: this repo has no Android target (no Gradle project or manifest), s
 
 ## 2026-12-03 (eleventh restart round, Claude subscription session)
 - Re-verified: typecheck clean, 313 tests pass (27 skipped Postgres-only), `pnpm build` (both desks) passes. Cognito appears only in this file's own notes (store rule 0 holds). Branch level with origin; no uncommitted product changes. No gap found that needs a code change. Android gate: no Android target in this repo.
+
+## 2026-12-03 (twelfth round, store launch rules, Claude subscription session)
+- Store rule 0 (no Cognito): repo scan finds no Cognito sign-in path, provider, `COGNITO_*` setting or Amplify/Cognito dependency left. Added `apps/api/src/no-cognito.test.ts`, which fails if any product source, deploy file, env example or doc (excluding this file) reintroduces `cognito`, `aws-amplify` or `COGNITO_*`, or names a cognito sign-in provider.
+- Rules 1 to 4 need no code here: ei·det·ic is web only (no Android or iOS target, so no `PrivacyInfo.xcprivacy`, Play data safety file, UMP/ATT or AdMob). Sign-in is Cumulus ID only.
+- Open, not done in this repo: (a) the direct "Continue with Google" / "Sign in with Apple" buttons need the `provider=` authorize hint in infinitum-nexus `packages/cid`; (b) an in-app "Delete account" control is not added because the desks' UIs must not change; the public `/account/delete` page is the deletion route until William decides on a UI change; (c) the sign-in screens do not yet name Google and Apple, same reason.
+- Consent gate note (rule 5, unchanged): HRVST collection stays as is; any store build would need a consent gate before submission.
+- Re-verified: typecheck clean, `pnpm test` 578 pass (27 skipped Postgres-only), including the new per-file guard, `pnpm build` (both desks) passes. Android gate: no Android target in this repo.
