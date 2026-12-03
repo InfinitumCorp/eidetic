@@ -205,3 +205,11 @@ Needs William (cannot be done from this repo, do not invent):
 - Store rules 1, 3 (in-app parts) and 5 stay queued for William in `_WILLIAM-6H-QUEUE.md`. The `provider=` authorize hint and the ID server redeploy live in infinitum-nexus, outside this worktree.
 - Android gate: no Android target in this repo. iOS: no iOS target in this repo.
 - No product code changed in this round. Nothing was merged, deployed or force-pushed.
+
+## 2026-12-03 (thirtieth round, 12h ship session, Claude subscription build, gate re-check)
+- Baseline from the worktree on `feat/eidetic-12h-ship` (0 ahead / 0 behind origin, no product changes pending): `pnpm typecheck` exit 0; `pnpm lint` exit 0 (0 warnings); `pnpm test` 587 pass, 27 skipped (3 files) without a database.
+- Store rule 0 holds: `apps/api/src/no-cognito.test.ts` is the only live reference to Cognito besides the removal notes in `RELEASE-NOTES.md` and this log.
+- Store rule 2 holds: `/account/delete` and `/privacy` on both desks, guarded by `apps/api/src/legal-pages.test.ts`. The desk pages say deletion goes through the enrolling organization, so no in-app delete control is added.
+- Store rules 1, 3 (in-app parts) and 5 remain open and are not code changes this session can make safely: the in-app Delete account control, the Google/Apple labels and the privacy link on the desks change the frozen desk UI; the `provider=` authorize hint and the ID server redeploy live in infinitum-nexus; the HRVST consent gate is William's decision. Each is queued in `_WILLIAM-6H-QUEUE.md`.
+- Android gate: no Android target in this repo. iOS: no iOS target in this repo.
+- No product code changed in this round. Nothing was merged, deployed or force-pushed.
