@@ -41,6 +41,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
+      - run: pnpm lint
       - run: pnpm test
       # The Postgres test skips itself when the database is unreachable. Fail CI instead.
       - name: Postgres integration test must run

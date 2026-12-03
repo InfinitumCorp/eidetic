@@ -172,3 +172,9 @@ Needs William (cannot be done from this repo, do not invent):
 - Rules 1 to 4: no Android or iOS target in this repo. Open items are unchanged and queued in `_WILLIAM-6H-QUEUE.md`.
 - Android gate: no Android target in this repo.
 - No product code changed in this round. Nothing was merged, deployed or force-pushed.
+
+## 2026-12-03 (lint gate round, Claude subscription session)
+- The workspace had no lint step, so "lint passes" could not be checked. Added ESLint 9 with typescript-eslint recommended rules (`eslint.config.mjs`, `pnpm lint`, run in CI after typecheck). Browser globals apply to the static browser JS (`apps/*/public`, `apps/*/src/**/*.js`, `packages/analytics/vendor`); Node globals to everything else.
+- Findings fixed without behaviour change: unused `CidProfile` type imports in both desks' `CidSignIn.tsx` (no UI change); two `react-hooks` disable comments for a rule no config loaded (removed, comments kept); empty `catch {}` blocks in the search crawler now carry a reason; a `let` that never changes in a rate-limit test; a `require("node:zlib")` in the OpenCV fixture generator became a normal import.
+- Intentional patterns carry a one-line `eslint-disable-next-line` with the reason: the NUL and control-character rejections, the invisible-character strip, and the non-ASCII fold in `packages/contracts` and `packages/pipeline`.
+- Verified from the worktree: `pnpm lint` clean (0 warnings), `pnpm typecheck` clean, `pnpm test` 587 pass (27 skipped Postgres-only), `pnpm build` (both desks) passes, `pnpm audit --prod` clean. Android gate: no Android target in this repo.

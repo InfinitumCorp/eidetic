@@ -1779,6 +1779,7 @@ function toSubjectView(subject: SubjectRecord, consents: ConsentGrant[], templat
 
 function cleanName(name: string): string {
   const trimmed = name.trim();
+  // eslint-disable-next-line no-control-regex -- deliberate: rejects control characters in names
   if (trimmed.length < 1 || trimmed.length > 80 || /[\u0000-\u001f]/.test(trimmed)) {
     throw new EideticError("VALIDATION", "Display name must be 1–80 visible characters.", 422, false);
   }

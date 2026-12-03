@@ -27,7 +27,7 @@ describe("request limiter", () => {
   });
 
   it("forgets the oldest caller once it is full, so memory stays bounded", () => {
-    let now = 0;
+    const now = 0;
     const limiter = createRequestLimiter({ perMinute: 1, now: () => now, maxCallers: 2 });
     expect(limiter.take("first").allowed).toBe(true);
     expect(limiter.take("second").allowed).toBe(true);

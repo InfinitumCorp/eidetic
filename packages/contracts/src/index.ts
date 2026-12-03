@@ -400,7 +400,9 @@ export function foldScopeText(text: string): string {
   return text
     .normalize("NFKC")
     .toLowerCase()
+    // eslint-disable-next-line no-irregular-whitespace -- deliberate: zero-width and invisible characters are stripped
     .replace(/[​-‍⁠﻿­]/g, "")
+    // eslint-disable-next-line no-control-regex -- deliberate: every non-ASCII code point is mapped
     .replace(/[^\x00-\x7f]/g, (char) => LOOK_ALIKES[char] ?? char);
 }
 export const CID_PATTERN = /^cid:\/\/infinitum\/[a-z0-9-]{3,80}$/;
@@ -423,6 +425,7 @@ export function clipMessage(message: string): string {
  * Text PostgreSQL cannot store: a lone surrogate (half an emoji) is not Unicode, and NUL is refused by both text and
  * jsonb columns. Either one, written into a record or an audit attestation, failed the request as a 500.
  */
+// eslint-disable-next-line no-control-regex -- deliberate: NUL and lone surrogates cannot be stored
 const UNSTORABLE_TEXT = /\u0000|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 
 /** True when a string can be stored as text: well-formed Unicode with no lone surrogate and no NUL. */

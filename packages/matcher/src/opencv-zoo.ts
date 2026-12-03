@@ -1,6 +1,7 @@
 // © Infinitum Corporation®. All rights reserved.
 
 import { spawn } from "node:child_process";
+import zlib from "node:zlib";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -224,7 +225,6 @@ function randomId(): string {
 }
 
 function pngRgb(width: number, height: number, fixtureId: string): Uint8Array {
-  const zlib = require("node:zlib") as typeof import("node:zlib");
   const raw = Buffer.alloc((width * 3 + 1) * height);
   for (let y = 0; y < height; y += 1) {
     const row = y * (width * 3 + 1);
