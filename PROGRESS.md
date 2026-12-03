@@ -89,3 +89,9 @@ Android gate: this repo has no Android target (no Gradle project or manifest), s
 - Re-verified from the worktree: `pnpm typecheck` clean, `pnpm test` 578 pass (27 skipped Postgres-only), `pnpm build` (both desks) exits 0; the chunk-size advisory is unchanged. Branch level with origin.
 - Store rule 0 holds (`apps/api/src/no-cognito.test.ts`). Rules 1 to 4 need no code here (web only, no Android or iOS target). Open items are unchanged and sit outside this worktree or need William's decision, queued in `_WILLIAM-6H-QUEUE.md`.
 - Android gate: no Android target in this repo.
+
+## 2026-12-03 (eighteenth round, store launch rules, Claude subscription session)
+- Re-verified from the worktree: `pnpm typecheck` exits 0, `pnpm test` 578 pass (27 skipped Postgres-only). Store rule 0 holds (`apps/api/src/no-cognito.test.ts`). Amplitude is already on both desks (CSP connect-src and page-view script), no change needed.
+- Rules 1 to 4: no Android or iOS target in this repo (apps are api, reviewer, admin only), so the Android gate and the iOS privacy files do not apply. The public `/account/delete` and `/privacy` pages exist.
+- Open items are outside this worktree or need William's decision, so no product code changed: (a) `provider=google|apple` on the Cumulus ID authorize request (infinitum-nexus `packages/cid`); (b) in-app "Delete account", the privacy link inside the desks, and the Google/Apple labels on the sign-in screens all change the desks' UI; (c) the Cumulus ID server redeploy and the Apple `.p8` at deploy need William's OK. All are already queued in `_WILLIAM-6H-QUEUE.md`; nothing new added.
+- Android gate: no Android target in this repo.
