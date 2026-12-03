@@ -37,3 +37,9 @@ Android gate: this repo has no Android target (no Gradle project or manifest), s
 
 ## 2026-12-03 (seventh restart round)
 - Re-verified: typecheck clean, 305 tests pass (27 skipped Postgres-only). Branch level with origin. Search allowance, health, shutdown and body-limit paths each have tests; no gap found that needs a code change. Android gate: no Android target in this repo.
+
+## 2026-12-03 (store launch rules round)
+- Read `STORE-LAUNCH-RULES.md`. ei·det·ic is web only (two desks plus the API): no Android or iOS target, so no `PrivacyInfo.xcprivacy`, Play data safety file, UMP/ATT or targetSdk work applies, and there is no AdMob. Android gate: no Android target in this repo.
+- Sign-in is already Cumulus ID only (PKCE, Russia mirror via `VITE_CID_ISSUER`); there is no app-local password and no Google or Apple SDK. Direct "Continue with Google" / "Sign in with Apple" buttons wait on Cumulus ID's `provider=` authorize hint, and the desks' UIs are not changed.
+- Added public, script-free pages on both desks without touching any existing screen: `/account/delete` (how a data subject withdraws consent and how staff delete their Cumulus ID account, and what the audit log keeps) and `/privacy`, with `legal.css` (CSP-safe, no inline style). nginx serves them at the exact paths. These are the URLs a store listing or Play's account-deletion form can use once the desks have production hosts.
+- Consent gate note for store review: HRVST usage collection on the desks (`VITE_HRVST_USAGE_URL`) and Amplitude page views would need a disclosure and consent step before any app-store build; both are off by default (HRVST empty URL). Code left as is.
