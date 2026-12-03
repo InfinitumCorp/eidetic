@@ -4,7 +4,7 @@ import { chatFromEnv } from "./search/search.mjs";
 
 const mistral = { name: "mistral", kind: "openai", baseUrl: "https://api.mistral.ai/v1", apiKeyEnv: "MISTRAL_API_KEY", smart: ["m-large"], fast: ["m-small"], priority: 20 };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status });
-const msgs = [{ role: "system", content: "sys" }, { role: "user", content: "q" }];
+const msgs: Array<{ role: "system" | "user" | "assistant"; content: string }> = [{ role: "system", content: "sys" }, { role: "user", content: "q" }];
 
 describe("ai providers config", () => {
   it("parses and validates entries, skipping bad ones with one warning each", () => {
