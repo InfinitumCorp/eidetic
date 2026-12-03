@@ -157,3 +157,10 @@ Needs William (cannot be done from this repo, do not invent):
 - Store rules 1 to 5: no Android or iOS target in this repo, so no `PrivacyInfo.xcprivacy`, `bundleRelease` or `docs/play-data-safety.md` applies here. `docs/` holds only `LAUNCH.md` and `openapi.json`. The in-app Delete account, Google/Apple labels and privacy link change the frozen desk UI and stay queued for William. The `provider=` authorize hint and ID server redeploy live in infinitum-nexus, outside this worktree. HRVST consent gate stays his decision.
 - Android gate: no Android target in this repo.
 - No product code changed in this round. Nothing was merged, deployed or force-pushed.
+
+## 2026-12-03 (twenty-fifth round, 12h ship session, baseline and store rules)
+- Baseline from the worktree on `feat/eidetic-12h-ship` (level with origin, no uncommitted product changes): `pnpm typecheck` exit 0; `pnpm test` 587 pass (27 skipped Postgres-only, 3 skipped files); `pnpm build` (both desks) exit 0 (chunk-size advisory unchanged).
+- Store rule 0: `git grep -il cognito` finds it only in `apps/api/src/no-cognito.test.ts`, `RELEASE-NOTES.md` (removal note) and this log.
+- Store rules 1 to 5: unchanged from the twenty-fourth round. No Android or iOS target in this repo. The in-app Delete account, Google/Apple labels and privacy link change the frozen desk UI and stay queued for William. HRVST consent gate stays his decision.
+- Android gate: no Android target in this repo.
+- No product code changed in this round. Nothing was merged, deployed or force-pushed.
