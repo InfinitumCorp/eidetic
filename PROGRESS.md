@@ -187,3 +187,12 @@ Needs William (cannot be done from this repo, do not invent):
 - Secret-file scan of tracked files (`.env`, keystores, `.jks`, `.p8`, `.pem`): none tracked.
 - Android gate: no Android target in this repo. Store rules 3 and 4 iOS items: no iOS target in this repo.
 - No product code changed in this round. Nothing was merged, deployed or force-pushed.
+
+## 2026-12-03 (twenty-eighth round, 12h ship session, gate re-check and local Postgres note)
+- Baseline from the worktree on `feat/eidetic-12h-ship` (level with origin, no uncommitted product changes): `pnpm typecheck` exit 0; `pnpm lint` exit 0 (0 warnings); `pnpm build` (both desks) exit 0 (chunk-size advisory unchanged); `pnpm audit` reports no known vulnerabilities.
+- `pnpm test` 587 pass, 27 skipped (3 files) without a database. With `DATABASE_URL_TEST` set to the local embedded server on :54329 the count is the same: the TCP port accepts connections but the PostgreSQL handshake times out (`Connection terminated due to connection timeout`), so the live-DB check skips itself. The Postgres integration and templates:reseal suites, and the Rego parity suite (no `opa` binary here), therefore ran only in CI. The last CI run on PR #70 (run 47054043235) passed, and CI fails on a skipped Postgres or Rego test, so those suites ran there.
+- Local follow-up: restart a fresh embedded Postgres on a free port in a scratch folder (per the local verification note) before the next round that touches SQL.
+- Authorization re-read: every `/v1/*` route sits behind the Cumulus ID authenticate and role gate in `apps/api/src/app.ts`; the consent, purpose, bias, audit-export and sweep methods in `packages/pipeline/src/service.ts` each call `requireRole` or an explicit role check. No gap found.
+- Store rule 0 holds. Rules 1, 3 (in-app parts) and 5 stay queued for William (frozen desk UI, HRVST consent decision); the `provider=` hint and ID server redeploy live in infinitum-nexus, outside this worktree.
+- Android gate: no Android target in this repo. iOS: no iOS target in this repo.
+- No product code changed in this round. Nothing was merged, deployed or force-pushed.
