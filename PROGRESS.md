@@ -164,3 +164,11 @@ Needs William (cannot be done from this repo, do not invent):
 - Store rules 1 to 5: unchanged from the twenty-fourth round. No Android or iOS target in this repo. The in-app Delete account, Google/Apple labels and privacy link change the frozen desk UI and stay queued for William. HRVST consent gate stays his decision.
 - Android gate: no Android target in this repo.
 - No product code changed in this round. Nothing was merged, deployed or force-pushed.
+
+## 2026-12-03 (twenty-sixth round, 12h ship session, baseline re-check)
+- Re-verified from the worktree on `feat/eidetic-12h-ship` (level with origin before this entry): `pnpm typecheck` exits 0; `pnpm test` 587 pass (27 skipped Postgres-only, 3 skipped files); `pnpm build` (both desks) exits 0 (chunk-size advisory unchanged).
+- CI (`.github/workflows/ci.yml`) already uses `runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}`, cancels superseded runs, and has no scheduled trigger.
+- Store rule 0 holds (`apps/api/src/no-cognito.test.ts`). Cumulus ID mirror (`CID_ISSUER_MIRROR`, tried only when the main issuer is unreachable) is implemented and tested in `apps/api/src/cid.test.ts`.
+- Rules 1 to 4: no Android or iOS target in this repo. Open items are unchanged and queued in `_WILLIAM-6H-QUEUE.md`.
+- Android gate: no Android target in this repo.
+- No product code changed in this round. Nothing was merged, deployed or force-pushed.
