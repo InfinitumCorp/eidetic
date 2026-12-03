@@ -84,3 +84,8 @@ Android gate: this repo has no Android target (no Gradle project or manifest), s
 - Re-verified from the worktree: root `pnpm typecheck` clean, `pnpm test` 578 pass (27 skipped Postgres-only), `pnpm build` (both desks) passes; the build's chunk-size advisory is unchanged. Branch level with origin before this entry.
 - Store rule 0 holds (`apps/api/src/no-cognito.test.ts`). Rules 1 to 4 need no code here (web only, no Android or iOS target). Open items unchanged and queued in `_WILLIAM-6H-QUEUE.md`: the `provider=` authorize hint in infinitum-nexus `packages/cid`, the in-app Delete account and sign-in labels (conflict with "never change UI"), and the Cumulus ID server redeploy with the Apple `.p8`.
 - Android gate: no Android target in this repo.
+
+## 2026-12-03 (seventeenth round, store launch rules, Claude subscription session)
+- Re-verified from the worktree: `pnpm typecheck` clean, `pnpm test` 578 pass (27 skipped Postgres-only), `pnpm build` (both desks) exits 0; the chunk-size advisory is unchanged. Branch level with origin.
+- Store rule 0 holds (`apps/api/src/no-cognito.test.ts`). Rules 1 to 4 need no code here (web only, no Android or iOS target). Open items are unchanged and sit outside this worktree or need William's decision, queued in `_WILLIAM-6H-QUEUE.md`.
+- Android gate: no Android target in this repo.
