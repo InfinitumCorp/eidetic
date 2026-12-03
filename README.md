@@ -295,3 +295,10 @@ Cyber and security consulting context for this product is identity matching unde
 ## License
 
 Source in this repository is © Infinitum Corporation®, all rights reserved. See `LICENSE` and `NOTICE`. Third-party packages keep their own licenses.
+
+## Google free AI models
+
+Search answers (`apps/api/src/search`) try Google's Gemini API free tier first when `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) is set. The key comes from a Google AI Studio project on theinfinitumcorp@gmail.com and lives only on the server. The model is chosen automatically: the list is fetched and cached about 6 hours, then ranked (smart: Pro, Flash, Gemma; fast: Flash-Lite, Flash, Gemma). On 429, 403, 404, 5xx or timeout the model cools down and the next one is tried, then `AI_BASE_URL` / OmniRoute. Pin with `GEMINI_SMART_MODEL` / `GEMINI_FAST_MODEL`; `AI_PROVIDER_ORDER` can put another provider first.
+
+- The free tier lets Google use prompts to improve its products. Face, biometric and end-to-end-encrypted content is never sent to any model.
+- Gemini is not served in Russia. A "User location is not supported" reply cools Google for 1 hour and the existing providers answer; nothing proxies around it.
