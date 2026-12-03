@@ -178,3 +178,12 @@ Needs William (cannot be done from this repo, do not invent):
 - Findings fixed without behaviour change: unused `CidProfile` type imports in both desks' `CidSignIn.tsx` (no UI change); two `react-hooks` disable comments for a rule no config loaded (removed, comments kept); empty `catch {}` blocks in the search crawler now carry a reason; a `let` that never changes in a rate-limit test; a `require("node:zlib")` in the OpenCV fixture generator became a normal import.
 - Intentional patterns carry a one-line `eslint-disable-next-line` with the reason: the NUL and control-character rejections, the invisible-character strip, and the non-ASCII fold in `packages/contracts` and `packages/pipeline`.
 - Verified from the worktree: `pnpm lint` clean (0 warnings), `pnpm typecheck` clean, `pnpm test` 587 pass (27 skipped Postgres-only), `pnpm build` (both desks) passes, `pnpm audit --prod` clean. Android gate: no Android target in this repo.
+
+## 2026-12-03 (twenty-seventh round, 12h ship session, store rules and clean gate re-check)
+- Baseline from the worktree on `feat/eidetic-12h-ship` (level with origin, no uncommitted product changes): `pnpm typecheck` exit 0; `pnpm lint` exit 0 (0 warnings); `pnpm test` 587 pass (27 skipped Postgres-only, 3 skipped files); `pnpm build` (both desks) exit 0 (chunk-size advisory unchanged); `pnpm audit --prod` reports no known vulnerabilities.
+- Store rule 0: `git grep -il cognito` finds it only in `apps/api/src/no-cognito.test.ts`, `RELEASE-NOTES.md` (removal note) and this log.
+- Store rule 2: `/account/delete` and `/privacy` present on both desks, guarded by `apps/api/src/legal-pages.test.ts`.
+- Store rules 1, 3 (in-app parts) and 5 unchanged and still queued for William in `_WILLIAM-6H-QUEUE.md`: the in-app Delete account, Google/Apple labels and privacy link change the frozen desk UI; the `provider=` authorize hint and the ID server redeploy live in infinitum-nexus, outside this worktree; HRVST consent gate is his decision.
+- Secret-file scan of tracked files (`.env`, keystores, `.jks`, `.p8`, `.pem`): none tracked.
+- Android gate: no Android target in this repo. Store rules 3 and 4 iOS items: no iOS target in this repo.
+- No product code changed in this round. Nothing was merged, deployed or force-pushed.
