@@ -51,3 +51,18 @@ export function initEideticAmplitude(pageName: EideticDesk): void {
     enableDiagnostics: false,
   });
 }
+
+export {
+  HRVST_APP_ID,
+  HRVST_RESERVED_NAMESPACES,
+  clearEideticHrvst,
+  eideticUsageEvent,
+  eideticUsageEventNames,
+  eideticUsageProps,
+  hrvstEndpoint,
+  initEideticHrvst,
+  trackEidetic,
+  trackEideticApiCall,
+  trackEideticBilling,
+} from "./hrvst";
+export type { EideticBillingAction, EideticHrvstDesk } from "./hrvst";

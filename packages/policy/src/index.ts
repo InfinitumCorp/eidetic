@@ -1,6 +1,7 @@
 // © Infinitum Corporation®. All rights reserved.
 
 import {
+  foldScopeText,
   isDenialCode,
   isOutOfScope,
   type Actor,
@@ -137,6 +138,16 @@ export class LocalPolicyDecider implements PolicyDecider {
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
+/**
+ * The input document OPA decides on: the policy input plus `scopeText`, the purpose code, title and dataset id as the
+ * embedded scope check reads them (normalized, look-alike letters folded). Rego cannot fold text, so without it a
+ * spelling such as "pоlice" with a Cyrillic о was refused by the two engines for different reasons, or not at all.
+ */
+export function opaInput(input: PolicyInput): PolicyInput & { scopeText: string[] } {
+  const fields = input.purpose ? [input.purpose.code, input.purpose.title ?? "", input.datasetId] : [input.datasetId];
+  return { ...input, scopeText: fields.map((field) => foldScopeText(typeof field === "string" ? field : "")) };
+}
+
 /** Thin client for an Open Policy Agent deployment. Unreachable OPA fails closed. */
 export class OpaPolicyDecider implements PolicyDecider {
   constructor(
@@ -158,7 +169,7 @@ export class OpaPolicyDecider implements PolicyDecider {
       response = await this.fetchImpl(this.endpoint(), {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ input }),
+        body: JSON.stringify({ input: opaInput(input) }),
         signal: AbortSignal.timeout(this.timeoutMs),
       });
     } catch {

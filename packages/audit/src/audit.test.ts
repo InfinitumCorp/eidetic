@@ -79,6 +79,20 @@ describe("hash-chained audit log", () => {
     expect(verifyChain([], [], "missing-public-key").ok).toBe(true);
   });
 
+  it("fails a log with its newest entries cut off, a middle entry deleted, or entries reordered", async () => {
+    const repository = new MemoryAuditRepository();
+    const log = new AuditLog(repository);
+    for (const minute of [0, 1, 2, 3]) {
+      await log.record({ actorId: "actor-admin", action: "enroll", recordedAt: `2026-11-07T12:0${minute}:00.000Z`, attestation: attestation(`e${minute}`) });
+    }
+    const entries = await repository.list();
+    const points = await repository.checkpoints();
+    const key = "missing-public-key";
+    expect(verifyChain(entries.slice(0, 3), points, key).errors).toContain("tip checkpoint does not cover the log head");
+    expect(verifyChain([entries[0], entries[2], entries[3]], points, key).ok).toBe(false);
+    expect(verifyChain([entries[0], entries[2], entries[1], entries[3]], points, key).ok).toBe(false);
+  });
+
   it("refuses to append a biometric payload", async () => {
     const repository = new MemoryAuditRepository();
     const log = new AuditLog(repository);

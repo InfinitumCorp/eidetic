@@ -1,7 +1,7 @@
 // © Infinitum Corporation®. All rights reserved.
 import { useEffect, useRef } from "react";
 import { Button, Card, CardContent } from "@eidetic/ui";
-import { createCumulusId, signIn, signOut, type CidProfile } from "./cid";
+import { createCumulusId, signIn, signOut } from "./cid";
 
 const HEADINGS = {
   purpose: "Sign in to the purpose desk",

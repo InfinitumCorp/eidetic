@@ -12,6 +12,9 @@
          https://id.cumuluscloud.app/id/bar.js; data-issuer is set from VITE_CID_ISSUER at build time
          (e.g. a mirror that loads in Russia). -->
     <script src="/cumulus-bar.js" data-client="eidetic-admin" data-issuer="%CID_ISSUER%" data-product="eidetic" defer></script>
+    <!-- Infinitum HRVST usage collector, copied unchanged from HRVST (src/collector/hrvst-usage.js). It sends
+         nothing unless the desk was built with VITE_HRVST_USAGE_URL. -->
+    <script src="/hrvst-usage.js" defer></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

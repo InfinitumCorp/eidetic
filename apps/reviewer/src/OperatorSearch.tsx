@@ -58,6 +58,8 @@ export function OperatorSearch({ call, role, demoMode, onQueued }: { call: Call;
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<{ ok: boolean; text: string; note?: string } | null>(null);
   const [allowance, setAllowance] = useState<Allowance | null>(null);
+  // Why the purposes could not be read. Shown in place of "no purpose lets your role search", which would be untrue.
+  const [purposesError, setPurposesError] = useState<string | null>(null);
 
   // The allowance is a hint for the operator. The API still enforces the limit on every search.
   const loadAllowance = useCallback(() => {
@@ -77,8 +79,11 @@ export function OperatorSearch({ call, role, demoMode, onQueued }: { call: Call;
 
   useEffect(() => {
     call<{ purposes: Purpose[] }>("/v1/purposes")
-      .then((body) => setPurposes(body.purposes.filter((purpose) => purpose.active && purpose.allowedRoles.includes(role))))
-      .catch((reason: Error) => setOutcome({ ok: false, text: reason.message }));
+      .then((body) => {
+        setPurposesError(null);
+        setPurposes(body.purposes.filter((purpose) => purpose.active && purpose.allowedRoles.includes(role)));
+      })
+      .catch((reason: Error) => setPurposesError(reason.message));
   }, [call, role]);
 
   const purpose = useMemo(() => purposes.find((item) => item.code === purposeCode) ?? purposes[0], [purposes, purposeCode]);
@@ -128,7 +133,9 @@ export function OperatorSearch({ call, role, demoMode, onQueued }: { call: Call;
   if (purposes.length === 0) {
     return (
       <Card>
-        <CardContent className="pt-5 text-sm text-muted-foreground">No active purpose lets your role search. An admin publishes purposes on the purpose desk.</CardContent>
+        <CardContent className="pt-5 text-sm text-muted-foreground">
+          {purposesError ?? "No active purpose lets your role search. An admin publishes purposes on the purpose desk."}
+        </CardContent>
       </Card>
     );
   }

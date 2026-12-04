@@ -27,6 +27,7 @@ export const GENESIS = "0".repeat(64);
 export type AuditAction =
   | "enroll"
   | "withdraw"
+  | "erase"
   | "search"
   | "review"
   | "purpose_upsert"

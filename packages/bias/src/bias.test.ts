@@ -70,3 +70,48 @@ describe("fairness hook", () => {
     await expect(new UnconfiguredFairlearnBridge().evaluate({} as never)).rejects.toThrow(/not invoked/);
   });
 });
+
+describe("fixture fairness reports", () => {
+  const AVERY = "cid://infinitum/fixture-avery-quinn";
+  const JORDAN = "cid://infinitum/fixture-jordan-blake";
+
+  it("keep the failure warning when the release does not pass", () => {
+    // cohort-a always matches, cohort-b never does: a wide true-positive gap.
+    const report = evaluateFixtureFairness({
+      releaseId: "fixture-fail",
+      model: "mock@1",
+      cases: [
+        { id: "1", fixtureId: "avery-quinn", expectedCid: AVERY, predictedCid: AVERY, confidence: 0.9 },
+        { id: "2", fixtureId: "avery-quinn", expectedCid: null, predictedCid: null, confidence: 0.1 },
+        { id: "3", fixtureId: "jordan-blake", expectedCid: JORDAN, predictedCid: null, confidence: 0.2 },
+        { id: "4", fixtureId: "jordan-blake", expectedCid: null, predictedCid: null, confidence: 0.1 },
+      ],
+    });
+    expect(report.passesLocalThreshold).toBe(false);
+    expect(report.source).toBe("fixture-metadata");
+    expect(report.note).toMatch(/Do not treat this release as cleared/);
+    expect(report.note).toMatch(/synthetic fixture metadata/);
+  });
+
+  it("keep the too-few-cohorts warning", () => {
+    const report = evaluateFixtureFairness({
+      releaseId: "fixture-one-cohort",
+      model: "mock@1",
+      cases: [{ id: "1", fixtureId: "avery-quinn", expectedCid: AVERY, predictedCid: AVERY, confidence: 0.9 }],
+    });
+    expect(report.passesLocalThreshold).toBe(false);
+    expect(report.note).toMatch(/Too few cohorts/);
+  });
+
+  it("refuse a fixture id that only names an object property", () => {
+    for (const fixtureId of ["constructor", "__proto__", "toString"]) {
+      expect(() =>
+        evaluateFixtureFairness({
+          releaseId: "fixture-proto",
+          model: "mock@1",
+          cases: [{ id: "1", fixtureId, expectedCid: null, predictedCid: null, confidence: 0 }],
+        }),
+      ).toThrow(/has no cohort metadata/);
+    }
+  });
+});

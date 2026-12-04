@@ -5,7 +5,7 @@
  * from an Amplitude event. Page views keep only a static desk name.
  */
 const URL_OR_PAGE_KEY = /url|path|location|query|referrer|href|domain|search|title/i;
-const SENSITIVE_KEY =
+export const SENSITIVE_KEY =
   /face|image|photo|picture|match|identit|subject|candidat|biometric|template|embedding|email|phone|ssn|name|user_?id|actor|token|review_?id|session_token|display_name/i;
 
 function clearRecord(value: unknown): void {

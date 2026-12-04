@@ -596,6 +596,48 @@
         }
       }
     },
+    "/v1/subjects/{cid}/erase": {
+      "post": {
+        "tags": [
+          "Subjects and consent"
+        ],
+        "summary": "Right to erasure: withdraw all consent, purge the sealed template and remove the display name and record attributes. The CID stays for the audit chain. Audited.",
+        "description": "Roles: admin.",
+        "operationId": "postV1SubjectsCidErase",
+        "parameters": [
+          {
+            "name": "cid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {}
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/v1/subjects/{cid}/consents/{purposeCode}/withdraw": {
       "post": {
         "tags": [
@@ -1584,6 +1626,7 @@
           },
           "purposes": {
             "minItems": 1,
+            "maxItems": 50,
             "type": "array",
             "items": {
               "type": "object",
@@ -1594,6 +1637,7 @@
                 },
                 "datasetIds": {
                   "minItems": 1,
+                  "maxItems": 50,
                   "type": "array",
                   "items": {
                     "type": "string",
@@ -1615,7 +1659,9 @@
           "recordAttributes": {
             "type": "object",
             "propertyNames": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
             },
             "additionalProperties": {
               "type": "string",
@@ -1675,7 +1721,9 @@
           "recordHints": {
             "type": "object",
             "propertyNames": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
             },
             "additionalProperties": {
               "type": "string",
@@ -1764,6 +1812,7 @@
           },
           "legalBases": {
             "minItems": 1,
+            "maxItems": 3,
             "type": "array",
             "items": {
               "type": "string",
@@ -1776,6 +1825,7 @@
           },
           "datasetIds": {
             "minItems": 1,
+            "maxItems": 50,
             "type": "array",
             "items": {
               "type": "string",
@@ -1784,6 +1834,7 @@
           },
           "allowedRoles": {
             "minItems": 1,
+            "maxItems": 4,
             "type": "array",
             "items": {
               "type": "string",

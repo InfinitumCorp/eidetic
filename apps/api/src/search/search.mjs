@@ -371,7 +371,7 @@ export function createCrawler({ fetch: fetchImpl, timeoutMs = 7_000, robots = tr
       // No redirects: a robots.txt that redirects is treated as absent, so it cannot bounce the crawler inward.
       const r = await timed(doFetch, `${origin}/robots.txt`, { headers: { "user-agent": userAgent }, redirect: "manual" }, 2_500, signal);
       if (r.ok && /text\/plain/i.test(r.headers.get("content-type") || "text/plain")) rules = parseRobots((await r.text()).slice(0, 200_000));
-    } catch {}
+    } catch { /* robots.txt is best effort; no rules means allowed by default */ }
     if (robotsCache.size > 500) robotsCache.clear();
     robotsCache.set(origin, rules);
     return rules;
@@ -606,7 +606,7 @@ export function createSearch({ engines = [], chat = null, crawl, fetch: fetchImp
         try {
           const out = checkCitations(await chat(buildPrompt(query, sources, context), { signal }), sources.length);
           if (out.text) ({ text: answer, used } = out);
-        } catch {}
+        } catch { /* best effort: the answer falls back to the source list */ }
       }
       return {
         query,

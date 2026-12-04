@@ -39,7 +39,10 @@ export function Usage({ api, refresh }: { api: Call; refresh: unknown }) {
         setError(null);
       })
       .catch((reason: Error) => {
-        if (live) setError(reason.message);
+        if (!live) return;
+        // Figures for another window must not stay under this window's label.
+        setStats((previous) => (previous && previous.hours === hours ? previous : null));
+        setError(reason.message);
       });
     return () => {
       live = false;

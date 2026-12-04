@@ -1,7 +1,19 @@
 // © Infinitum Corporation®. All rights reserved.
 
 import { describe, expect, it } from "vitest";
-import { readKeyVersion, readPort, readSearchLimit } from "./env.js";
+import { readAuditSigner, readFlag, readKeyVersion, readPort, readRequestLimit, readSearchLimit } from "./env.js";
+
+describe("REQUEST_LIMIT_PER_MINUTE", () => {
+  it("defaults to 240, accepts 0 to turn it off, and rejects anything else", () => {
+    expect(readRequestLimit(undefined)).toBe(240);
+    expect(readRequestLimit(" ")).toBe(240);
+    expect(readRequestLimit("0")).toBe(0);
+    expect(readRequestLimit("60")).toBe(60);
+    expect(() => readRequestLimit("-5")).toThrow(/whole number/);
+    expect(() => readRequestLimit("1.5")).toThrow(/whole number/);
+    expect(() => readRequestLimit("many")).toThrow(/whole number/);
+  });
+});
 
 describe("SEARCH_LIMIT_PER_HOUR", () => {
   it("defaults to 120, accepts 0 to turn it off, and rejects anything else", () => {
@@ -30,5 +42,34 @@ describe("OPENBAO_TRANSIT_KEY_VERSION", () => {
     expect(readKeyVersion(" ")).toBeUndefined();
     expect(readKeyVersion("2")).toBe(2);
     for (const bad of ["0", "-1", "v2", "1.5", "latest"]) expect(() => readKeyVersion(bad)).toThrow(/positive whole number/);
+  });
+});
+
+describe("on/off settings", () => {
+  it("read true or false in any case and with stray spaces, and fall back to the default when unset", () => {
+    expect(readFlag("DEMO_MODE", undefined, true)).toBe(true);
+    expect(readFlag("DEMO_MODE", " ", true)).toBe(true);
+    expect(readFlag("DEMO_MODE", "false", true)).toBe(false);
+    expect(readFlag("DEMO_MODE", "False", true)).toBe(false);
+    expect(readFlag("DEMO_MODE", " false ", true)).toBe(false);
+    expect(readFlag("MIL_ENABLED", "TRUE", false)).toBe(true);
+    expect(readFlag("MIL_ENABLED", undefined, false)).toBe(false);
+  });
+
+  it("refuse anything else instead of guessing: a mistyped DEMO_MODE must not start a demo", () => {
+    for (const bad of ["0", "no", "off", "flase", "yes", "1"]) {
+      expect(() => readFlag("DEMO_MODE", bad, true)).toThrow(/DEMO_MODE must be true or false/);
+    }
+  });
+});
+
+describe("AUDIT_SIGNER", () => {
+  it("is env by default, takes openbao in any case, and refuses an unknown signer", () => {
+    expect(readAuditSigner(undefined)).toBe("env");
+    expect(readAuditSigner(" ")).toBe("env");
+    expect(readAuditSigner("env")).toBe("env");
+    expect(readAuditSigner("openbao")).toBe("openbao");
+    expect(readAuditSigner("OpenBao ")).toBe("openbao");
+    for (const bad of ["vault", "open-bao", "hsm"]) expect(() => readAuditSigner(bad)).toThrow(/AUDIT_SIGNER must be env or openbao/);
   });
 });

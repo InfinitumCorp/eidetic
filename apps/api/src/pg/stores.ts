@@ -281,7 +281,7 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
           `SELECT DISTINCT ON (cid) *
            FROM template_pointers
            WHERE cid = ANY ($1::text[]) AND purged_at IS NULL
-           ORDER BY cid, created_at DESC`,
+           ORDER BY cid, created_at DESC, id DESC`,
           [cids],
         );
         return result.rows.map(mapTemplate);

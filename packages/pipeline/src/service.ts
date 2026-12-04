@@ -33,6 +33,9 @@ import { evaluateMilEdition } from "@eidetic/mil";
 import type { GeoRoutingAnnotation, PolicyDecider, PolicyDecision } from "@eidetic/policy";
 import type { Repositories, ReviewQueueOptions } from "./repositories.js";
 
+/** Replaces a person's display name after an erasure. The CID stays so the audit chain remains verifiable. */
+const ERASED_DISPLAY_NAME = "Erased subject";
+
 export interface IdFactory {
   id: (prefix: string) => string;
   cid: () => string;
@@ -561,6 +564,55 @@ export class EideticService {
   }
 
   /**
+   * Erase one person's personal data (a right-to-erasure request). Consents are withdrawn and any sealed template is
+   * purged, as in a full withdrawal. The display name and record attributes are then replaced with a neutral
+   * placeholder. The CID stays: audit entries and the hash chain refer to it, and the chain must stay verifiable.
+   * The erasure is one transaction with one audit entry. Repeating it is safe: it records another entry and changes nothing.
+   */
+  async eraseSubject(actor: Actor, cid: string): Promise<SubjectView> {
+    this.requireRole(actor, "admin", "Only an admin can erase a subject's personal data.");
+    return this.bySubject(cid, () => this.eraseSubjectData(actor, cid));
+  }
+
+  private async eraseSubjectData(actor: Actor, cid: string): Promise<SubjectView> {
+    const now = this.deps.now().toISOString();
+    let withdrawn: ConsentGrant[] = [];
+    const checkpoint = await this.deps.transaction(async (tx) => {
+      const subject = await tx.subjects.lock(cid);
+      if (!subject) throw new EideticError("NOT_FOUND", "No enrolled subject uses that CID.", 404, false);
+      const active = await tx.templates.activeForCid(cid);
+      if (active) await this.deps.matcher.purge(active.storeKey);
+      withdrawn = (await tx.consents.listForSubject(cid)).filter((consent) => consent.status === "granted");
+      await tx.subjects.update({
+        ...subject,
+        displayName: ERASED_DISPLAY_NAME,
+        recordAttributes: {},
+        status: "withdrawn",
+        withdrawnAt: subject.withdrawnAt ?? now,
+      });
+      await tx.consents.withdrawAll(cid, now);
+      await tx.templates.markPurged(cid, now);
+      const recorded = await tx.audit.record({
+        actorId: actor.id,
+        action: "erase",
+        recordedAt: now,
+        attestation: {
+          outcome: "recorded",
+          matchRan: false,
+          subjectCid: cid,
+          sealedStorePurged: true,
+          message:
+            "Personal data erased: display name and record attributes removed, consents withdrawn, sealed templates purged. The audit entries keep the pseudonymous CID only.",
+        },
+      });
+      return recorded.checkpoint;
+    });
+    await this.submit(checkpoint);
+    await this.tellFidesWithdrawn(withdrawn, now);
+    return this.subjectView(cid);
+  }
+
+  /**
    * Withdraw consent for one purpose and keep the rest. Searches under that purpose stop finding the person at
    * once. If no granted consent is left, this is a full withdrawal: the sealed template is purged and the subject
    * is marked withdrawn, in the same transaction and the same audit entry.
@@ -948,7 +1000,11 @@ export class EideticService {
     if (input.subjectCid) eligible = eligible.filter((subject) => subject.cid === input.subjectCid);
     const pointers = await this.deps.repos.templates.activeForCids(eligible.map((subject) => subject.cid));
     const byCid = new Map(pointers.map((pointer) => [pointer.cid, pointer]));
-    const gallerySubjects = eligible.filter((subject) => byCid.has(subject.cid));
+    // In CID order (by code unit, not by a database collation): the matchers rank with a stable sort on confidence, so
+    // on a tie this order decides who is rank 1, and it must be the same on every store and every database locale.
+    const gallerySubjects = eligible
+      .filter((subject) => byCid.has(subject.cid))
+      .sort((left, right) => (left.cid < right.cid ? -1 : left.cid > right.cid ? 1 : 0));
     if (gallerySubjects.length === 0) {
       const code: DenialCode = eligible.length === 0 ? "CONSENT_REQUIRED" : "TEMPLATE_MISSING";
       const message =
@@ -1775,6 +1831,7 @@ function toSubjectView(subject: SubjectRecord, consents: ConsentGrant[], templat
 
 function cleanName(name: string): string {
   const trimmed = name.trim();
+  // eslint-disable-next-line no-control-regex -- deliberate: rejects control characters in names
   if (trimmed.length < 1 || trimmed.length > 80 || /[\u0000-\u001f]/.test(trimmed)) {
     throw new EideticError("VALIDATION", "Display name must be 1–80 visible characters.", 422, false);
   }

@@ -3,6 +3,7 @@ import { FirmSuite } from "./firm/FirmSuite";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Input, Label, RavenMark } from "@eidetic/ui";
+import { trackEideticApiCall } from "@eidetic/analytics";
 import { CidAccount, CidSignIn } from "./CidSignIn";
 import { cidToken, useCumulusId } from "./cid";
 import { Billing } from "./Billing";
@@ -106,7 +107,7 @@ function daysLeft(consent: ConsentView, now: number): number | null {
 }
 
 function auditPath(action: string, limit: number): string {
-  return `/v1/audit?limit=${limit}${action ? `&action=${action}` : ""}`;
+  return `/v1/audit?limit=${limit}${action ? `&action=${encodeURIComponent(action)}` : ""}`;
 }
 
 function toggle(list: string[], value: string): string[] {
@@ -122,9 +123,15 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
     },
   });
   const body = await response.json().catch(() => ({}));
+  trackEideticApiCall(init?.method, path, response.ok);
+  // The issuer no longer accepts this sign-in (revoked, or expired before the account bar noticed). Tell the desk, so
+  // it shows the sign-in card instead of failing every call with the old token.
+  if (response.status === 401) window.dispatchEvent(new CustomEvent(UNAUTHENTICATED, { detail: body?.error?.message }));
   if (!response.ok) throw new Error(body?.error?.message ?? `Request failed (${response.status})`);
   return body as T;
 }
+
+const UNAUTHENTICATED = "eidetic-unauthenticated";
 
 export function App() {
   const [health, setHealth] = useState<"loading" | "up" | "down">("loading");
@@ -210,18 +217,39 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    setMe(null);
     setMeError(null);
-    if (health !== "up" || !token) return;
+    if (health !== "up" || !token) {
+      setMe(null);
+      return;
+    }
+    // A refreshed token for the same person keeps the desk mounted, so a half-filled form is not lost. The actor is
+    // replaced only when the API answers for someone else.
+    let current = true;
     api<{ actor: Me }>("/v1/me")
       .then((body) => {
         if (body.actor.role !== "admin" && body.actor.role !== "auditor") {
           throw new Error(`This Cumulus ID is a ${body.actor.role}. The purpose desk needs the admin or auditor role.`);
         }
-        setMe(body.actor);
+        if (current) setMe((previous) => (previous && previous.id === body.actor.id && previous.role === body.actor.role ? previous : body.actor));
       })
-      .catch((reason: Error) => setMeError(reason.message));
+      .catch((reason: Error) => {
+        if (!current) return;
+        setMe(null);
+        setMeError(reason.message);
+      });
+    return () => {
+      current = false;
+    };
   }, [health, token]);
+
+  useEffect(() => {
+    const onUnauthenticated = (event: Event) => {
+      setMe(null);
+      setMeError((event as CustomEvent<string | undefined>).detail ?? "Sign in with Cumulus ID.");
+    };
+    window.addEventListener(UNAUTHENTICATED, onUnauthenticated);
+    return () => window.removeEventListener(UNAUTHENTICATED, onUnauthenticated);
+  }, []);
 
   useEffect(() => {
     if (!me) return;
@@ -892,7 +920,8 @@ export function App() {
                       {(() => {
                         // One button per purpose with granted consent, when there is more than one to choose from.
                         const granted = [...new Set(subject.consents.filter((consent) => consent.status === "granted").map((consent) => consent.purposeCode))];
-                        if (subject.status !== "active" || granted.length < 2) return null;
+                        // Recording a withdrawal is for admins, like every other control that changes consent.
+                        if (!isAdmin || subject.status !== "active" || granted.length < 2) return null;
                         return (
                           <div className="mt-2 flex flex-wrap gap-2">
                             {granted.map((purposeCode) => (
