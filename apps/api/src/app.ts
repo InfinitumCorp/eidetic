@@ -463,6 +463,11 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
     const subject = await deps.service.withdraw(c.get("actor"), c.req.param("cid"));
     return c.json({ subject });
   });
+  // Right to erasure: withdraws everything, purges the sealed template and removes the name and attributes. Admin only.
+  app.post("/v1/subjects/:cid/erase", async (c) => {
+    const subject = await deps.service.eraseSubject(c.get("actor"), c.req.param("cid"));
+    return c.json({ subject });
+  });
   // Withdraw consent for one purpose. Withdrawing the last one is a full withdrawal and purges the template.
   app.post("/v1/subjects/:cid/consents/:purposeCode/withdraw", async (c) => {
     const subject = await deps.service.withdrawPurpose(c.get("actor"), c.req.param("cid"), c.req.param("purposeCode"));

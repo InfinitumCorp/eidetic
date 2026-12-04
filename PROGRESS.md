@@ -229,3 +229,10 @@ Needs William (cannot be done from this repo, do not invent):
 - CI status not confirmed this round: `gh run list` returned no output from this machine.
 - Android gate: no Android target in this repo. iOS: no iOS target in this repo.
 - No product code changed in this round. Nothing was merged, deployed or force-pushed.
+
+## 2026-12-04 (erasure feature, 12h ship session)
+- Added right-to-erasure: `POST /v1/subjects/:cid/erase` (admin only, audited as `erase`). It withdraws all consent, purges the sealed template, replaces the display name and record attributes with a placeholder, and keeps the CID so the audit chain still verifies. Repeating it records another entry and changes nothing else.
+- Tests: `packages/pipeline/src/erase-subject.test.ts` (4 tests). OpenAPI spec regenerated (`docs/openapi.json`).
+- Gates from the worktree: `pnpm lint` exit 0; `pnpm typecheck` exit 0; `pnpm test` 592 pass, 27 skipped (no database).
+- Store rules 1, 2 (in-app Delete account UI), 3 (in-app parts) and 5 remain queued for William (frozen desk UI, HRVST consent decision).
+- Android and iOS gates: no target in this repo. Nothing merged, deployed or force-pushed.
