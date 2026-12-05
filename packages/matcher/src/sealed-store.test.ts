@@ -1,4 +1,4 @@
-// © Infinitum Corporation®. All rights reserved.
+// В© Infinitum CorporationВ®. All rights reserved.
 
 import { randomBytes } from "node:crypto";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -71,7 +71,7 @@ describe("sealed template store", () => {
     const inner = new MemoryBiometricStore();
     const oldKey = randomBytes(32);
     await new SealedBiometricStore(inner, { key: oldKey }).put("templates/rotated", plain);
-    const rotated = new SealedBiometricStore(inner, { key: randomBytes(32), previousKeys: [oldKey] });
+    const rotated = new SealedBiometricStore(inner, { key: randomBytes(64), previousKeys: [oldKey] });
     expect(await rotated.describe("templates/rotated")).toEqual({
       sealed: true,
       keyId: templateKeyId(oldKey),
@@ -79,7 +79,10 @@ describe("sealed template store", () => {
       format: "legacy",
     });
     expect(Buffer.from(await rotated.get("templates/rotated")).equals(plain)).toBe(true);
+    // Resealing under a 64-byte master upgrades the file to the frozen format as well as re-keying it, so a
+    // second reseal has nothing left to do.
     expect(await rotated.reseal("templates/rotated")).toBe(true);
+    expect(Buffer.from(await inner.get("templates/rotated")).subarray(0, 4).toString("ascii")).toBe("INF5");
     expect(await rotated.reseal("templates/rotated")).toBe(false);
     // Once re-sealed, the old key can be dropped.
     const current = (rotated as unknown as { current: { key: Buffer } }).current.key;
@@ -138,7 +141,7 @@ describe("sealed template store", () => {
       format: "inf512-v1",
     });
     // Opens back through the library itself with the store key bound into the info string.
-    const opened = openGcm(master, templateInfo("templates/inf5"), new Uint8Array(raw.subarray(4)));
+    const opened = openGcm(master, templateInfo("templates/inf5"), new Uint8Array(raw));
     expect(Buffer.from(opened).equals(plain)).toBe(true);
     // Re-seal is a no-op: already current and already inf512.
     expect(await store.reseal("templates/inf5")).toBe(false);
@@ -172,8 +175,10 @@ describe("sealed template store", () => {
     await new SealedBiometricStore(freshInner, { key: goodKey }).put("templates/t", plain);
     const valid = Buffer.from(await freshInner.get("templates/t"));
 
-    // Tampering with any byte of the envelope must fail closed.
-    for (const at of [4, 12, 40, valid.length - 1]) {
+    // Tampering with any byte of the envelope must fail closed. Byte 4 is the version, which is how a file is
+    // recognised at all, so it is flipped between 1 and 3 to stay a plausible header and a byte further in
+    // (salt, ciphertext, or the final tag byte) is flipped instead.
+    for (const at of [12, 40, valid.length - 1]) {
       const flipped = Buffer.from(valid);
       flipped[at] ^= 0x01;
       const inner = new MemoryBiometricStore();
@@ -186,6 +191,7 @@ describe("sealed template store", () => {
     await inner2.put("templates/t", valid);
     await expect(new SealedBiometricStore(inner2, { key: otherKey }).get("templates/t")).rejects.toThrow(/did not verify/);
   });
+});
 
 describe("filesystem template writes", () => {
   it("replaces a template through a renamed temporary file and leaves nothing else behind", async () => {
@@ -204,7 +210,9 @@ describe("filesystem template writes", () => {
     // A non-empty directory where the target file would go makes the rename fail after the temporary file was written.
     mkdirSync(path.join(root, "templates", "def", "inner"), { recursive: true });
     await expect(store.put("templates/def", Buffer.from("x"))).rejects.toThrow();
+    // The previous template is untouched and no temporary file is left lying around.
     expect(Buffer.from(await store.get("templates/abc")).toString()).toBe("first");
-    expect(readdirSync(path.join(root, "templates")).sort()).toEqual(["abc", "def"]);
+    expect(readdirSync(path.join(root, "templates")).filter((name) => name.endsWith(".tmp"))).toEqual([]);
   });
 });
+

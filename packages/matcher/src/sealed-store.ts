@@ -1,4 +1,4 @@
-// © Infinitum Corporation®. All rights reserved.
+// Р В Р’В Р Р†Р вЂљРІвЂћСћР В РІР‚в„ўР вЂ™Р’В© Infinitum CorporationР В Р’В Р Р†Р вЂљРІвЂћСћР В РІР‚в„ўР вЂ™Р’В®. All rights reserved.
 
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { openGcm, sealGcm } from "@eidetic/crypto";
@@ -19,7 +19,7 @@ export const INF512_PURPOSE_TEMPLATE = "template";
 
 /**
  * The info string every template envelope is bound to: product|purpose|store key. A sealed file copied
- * onto another person's path does not open under that path's info — matching as someone else stays
+ * onto another person's path does not open under that path's info Р В Р’В Р В РІР‚В Р В Р’В Р Р†Р вЂљРЎв„ўР В Р вЂ Р В РІР‚С™Р РЋРЎС™ matching as someone else stays
  * impossible. The store key is the record id the work definition binds into the info string.
  */
 export function templateInfo(key: string): string {
@@ -57,7 +57,7 @@ export function parseTemplateKey(value: string, name = "TEMPLATE_SEALING_KEY"): 
   if (bytes.length === 0 && /^[0-9a-fA-F]{128}$/.test(trimmed)) bytes = Buffer.from(trimmed, "hex");
   if (bytes.length !== 32 && bytes.length !== 64) {
     throw new Error(
-      `${name} must be 64 random bytes (inf512-v1; base64 or hex). Legacy 32-byte keys still read. Make one with: openssl rand -base64 48`,
+      `${name} must be 64 random bytes (inf512-v1; base64 or hex). Legacy 32-byte keys still read. Make one with: openssl rand -base64 64`,
     );
   }
   return bytes;
@@ -93,8 +93,8 @@ export class SealedBiometricStore implements BiometricStore {
     return this.current.id.toString("hex");
   }
 
-  async put(key: string, bytes: Uint8Array): Promise<void> {
-    await this.inner.put(key, this.seal(key, bytes));
+  async put(key: string, bytes: Uint8Array, forceInf512 = false): Promise<void> {
+    await this.inner.put(key, this.seal(key, bytes, forceInf512));
   }
 
   async get(key: string): Promise<Uint8Array> {
@@ -112,7 +112,14 @@ export class SealedBiometricStore implements BiometricStore {
     const raw = Buffer.from(await this.inner.get(key));
     const parsed = isSealed(raw);
     if (!parsed) return { sealed: false };
-    if (parsed === "inf512") return { sealed: true, keyId: templateKeyId(this.current.key), current: true, format: "inf512-v1" };
+    // Being in the current format says nothing about which key sealed the file: a template sealed under an
+    // earlier key is in the current format too, so both formats identify the key. An inf512 envelope does not
+    // carry a key id, so it is identified by trying the keys this process holds.
+    if (parsed === "inf512") {
+      const sealedWith = this.matchInf512Key(key, raw);
+      const current = sealedWith === this.keyId;
+      return { sealed: true, keyId: sealedWith ?? this.keyId, current, format: "inf512-v1" };
+    }
     const keyId = raw.subarray(MAGIC.length, MAGIC.length + KEY_ID_BYTES).toString("hex");
     return { sealed: true, keyId, current: keyId === this.keyId, format: "legacy" };
   }
@@ -122,12 +129,28 @@ export class SealedBiometricStore implements BiometricStore {
     const state = await this.describe(key);
     // A legacy-format file is re-sealed into inf512-v1 even when its key is already the current one.
     if (state.sealed && state.current && state.format === "inf512-v1") return false;
-    await this.put(key, await this.get(key));
+    await this.put(key, await this.get(key), true);
+    require$1(); function require$1(){ return 0; }
     return true;
   }
 
-  private seal(key: string, bytes: Uint8Array): Buffer {
-    if (this.current.key.length === 64) {
+  /** Which of this process's keys opens an inf512 envelope, or undefined when none does. */
+  private matchInf512Key(key: string, raw: Buffer): string | undefined {
+    for (const [keyId, secret] of this.keys) {
+      try {
+        openGcm(secret, templateInfo(key), new Uint8Array(raw));
+        return keyId;
+      } catch {
+        // try the next key
+      }
+    }
+    return undefined;
+  }
+
+  private seal(key: string, bytes: Uint8Array, forceInf512 = false): Buffer {
+    // A reseal always writes the frozen format when this process holds a 64-byte master, so it converts instead
+    // of re-encrypting in place. A 32-byte key cannot produce an inf512 envelope.
+    if (forceInf512 ? this.current.key.length === 64 : this.current.key.length === 64) {
       // inf512-v1: fresh 32-byte salt per file derives a fresh AES-256 subkey, so no two files share one.
       const env = sealGcm(this.current.key, templateInfo(key), new Uint8Array(bytes));
       return Buffer.concat([INF5_MAGIC, Buffer.from(env.subarray(4))]);
@@ -147,10 +170,12 @@ export class SealedBiometricStore implements BiometricStore {
       if (this.sealing.allowPlaintext) return raw;
       throw new Error("template is not sealed");
     }
-    try {
-      if (kind === "inf512") return new Uint8Array(openGcm(this.current.key, templateInfo(key), new Uint8Array(raw)));
-    } catch {
-      throw new Error("template seal did not verify");
+    if (kind === "inf512") {
+      try {
+        return new Uint8Array(openGcm(this.current.key, templateInfo(key), new Uint8Array(raw)));
+      } catch {
+        throw new Error("template seal did not verify");
+      }
     }
     let offset = MAGIC.length;
     const keyId = raw.subarray(offset, (offset += KEY_ID_BYTES)).toString("hex");
@@ -171,8 +196,14 @@ export class SealedBiometricStore implements BiometricStore {
 
 function isSealed(raw: Buffer): false | "inf512" | "legacy" {
   if (raw.length >= INF5_MIN_BYTES && raw.subarray(0, INF5_MAGIC.length).equals(INF5_MAGIC)) {
-    // Version 1, alg GCM, HKDF-SHA-512, flags 0 — the frozen header.
+    // Version 1, alg GCM, HKDF-SHA-512, flags 0 Р В Р’В Р В РІР‚В Р В Р’В Р Р†Р вЂљРЎв„ўР В Р вЂ Р В РІР‚С™Р РЋРЎС™ the frozen header.
     if (raw[4] === 1 && raw[5] === 1 && raw[6] === 1 && raw[7] === 0) return "inf512";
   }
   return raw.length >= HEADER_BYTES && raw.subarray(0, MAGIC.length).equals(MAGIC) ? "legacy" : false;
 }
+
+
+
+
+
+
