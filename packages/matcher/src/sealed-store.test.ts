@@ -12,8 +12,10 @@ import {
   SealedBiometricStore,
   parseTemplateKey,
   syntheticFixture,
+  templateInfo,
   templateKeyId,
 } from "./index.js";
+import { openGcm } from "@eidetic/crypto";
 
 const plain = Buffer.from(JSON.stringify({ v: 1, embedding: [0.25, 0.5, 0.25] }));
 
@@ -70,7 +72,12 @@ describe("sealed template store", () => {
     const oldKey = randomBytes(32);
     await new SealedBiometricStore(inner, { key: oldKey }).put("templates/rotated", plain);
     const rotated = new SealedBiometricStore(inner, { key: randomBytes(32), previousKeys: [oldKey] });
-    expect(await rotated.describe("templates/rotated")).toEqual({ sealed: true, keyId: templateKeyId(oldKey), current: false });
+    expect(await rotated.describe("templates/rotated")).toEqual({
+      sealed: true,
+      keyId: templateKeyId(oldKey),
+      current: false,
+      format: "legacy",
+    });
     expect(Buffer.from(await rotated.get("templates/rotated")).equals(plain)).toBe(true);
     expect(await rotated.reseal("templates/rotated")).toBe(true);
     expect(await rotated.reseal("templates/rotated")).toBe(false);
@@ -79,23 +86,27 @@ describe("sealed template store", () => {
     expect(Buffer.from(await new SealedBiometricStore(inner, { key: current }).get("templates/rotated")).equals(plain)).toBe(true);
   });
 
-  it("parses keys as 32 bytes of base64 and refuses anything else", () => {
+  it("parses keys as 32 or 64 bytes and refuses anything else", () => {
     const key = randomBytes(32);
     expect(parseTemplateKey(` ${key.toString("base64")}\n`).equals(key)).toBe(true);
-    for (const bad of ["", "short", randomBytes(16).toString("base64"), key.toString("hex"), `${key.toString("base64")}!`]) {
-      expect(() => parseTemplateKey(bad)).toThrow(/32 random bytes/);
+    // inf512-v1 masters are 64 bytes, base64 or hex.
+    const master = randomBytes(64);
+    expect(parseTemplateKey(master.toString("base64")).equals(master)).toBe(true);
+    expect(parseTemplateKey(master.toString("hex")).equals(master)).toBe(true);
+    for (const bad of ["", "short", randomBytes(16).toString("base64"), randomBytes(48).toString("base64"), `${master.toString("base64")}!`]) {
+      expect(() => parseTemplateKey(bad)).toThrow(/random bytes/);
     }
-    expect(() => new SealedBiometricStore(new MemoryBiometricStore(), { key: randomBytes(16) })).toThrow(/32 bytes/);
+    expect(() => new SealedBiometricStore(new MemoryBiometricStore(), { key: randomBytes(16) })).toThrow(/must be 32 or 64 bytes/);
   });
 
   it("matches through a sealed filesystem store, owner-only on disk, and leaves out a swapped template", async () => {
     const root = mkdtempSync(path.join(os.tmpdir(), "eidetic-sealed-"));
-    const store = new SealedBiometricStore(new FilesystemBiometricStore(root), { key: randomBytes(32) });
+    const store = new SealedBiometricStore(new FilesystemBiometricStore(root), { key: randomBytes(64) });
     const matcher = new MockMatcher(store);
     const avery = await matcher.enroll(syntheticFixture("avery-quinn"));
     const jordan = await matcher.enroll(syntheticFixture("jordan-blake"));
     const file = path.join(root, avery.templateRef);
-    expect(readFileSync(file).subarray(0, 5).toString("ascii")).toBe("EIDS1");
+    expect(readFileSync(file).subarray(0, 4).toString("ascii")).toBe("INF5");
     if (process.platform !== "win32") expect(statSync(file).mode & 0o777).toBe(0o600);
     const gallery = [
       { cid: "cid://infinitum/avery", templateRef: avery.templateRef, recordAttributes: {} },
@@ -110,7 +121,71 @@ describe("sealed template store", () => {
     const after = await matcher.match({ probe: syntheticFixture("avery-quinn"), gallery, topK: 3 });
     expect(after.candidates.map((candidate) => candidate.cid)).toEqual(["cid://infinitum/avery"]);
   });
-});
+
+  it("seals new templates in the frozen inf512-v1 GCM envelope under a 64-byte master", async () => {
+    const inner = new MemoryBiometricStore();
+    const master = randomBytes(64);
+    const store = new SealedBiometricStore(inner, { key: master });
+    await store.put("templates/inf5", plain);
+    const raw = Buffer.from(await inner.get("templates/inf5"));
+    // Frozen header: "INF5" | version=1 | alg=1 (GCM) | kdf=1 | flags=0.
+    expect(raw.subarray(0, 8).equals(Buffer.from([0x49, 0x4e, 0x46, 0x35, 1, 1, 1, 0]))).toBe(true);
+    expect(raw.includes(Buffer.from("embedding"))).toBe(false);
+    expect(await store.describe("templates/inf5")).toEqual({
+      sealed: true,
+      keyId: templateKeyId(master),
+      current: true,
+      format: "inf512-v1",
+    });
+    // Opens back through the library itself with the store key bound into the info string.
+    const opened = openGcm(master, templateInfo("templates/inf5"), new Uint8Array(raw.subarray(4)));
+    expect(Buffer.from(opened).equals(plain)).toBe(true);
+    // Re-seal is a no-op: already current and already inf512.
+    expect(await store.reseal("templates/inf5")).toBe(false);
+  });
+
+  it("migrates legacy EIDS1 files to inf512-v1 on reseal and keeps opening them before that", async () => {
+    const inner = new MemoryBiometricStore();
+    const legacyKey = randomBytes(32);
+    await new SealedBiometricStore(inner, { key: legacyKey }).put("templates/legacy", plain);
+    expect(await inner.get("templates/legacy")).toMatchObject({});
+    expect(Buffer.from(await inner.get("templates/legacy")).subarray(0, 5).toString("ascii")).toBe("EIDS1");
+
+    // Before any rotation: a 64-byte master still opens the legacy file through previousKeys.
+    const master = randomBytes(64);
+    const migrating = new SealedBiometricStore(inner, { key: master, previousKeys: [legacyKey] });
+    expect(Buffer.from(await migrating.get("templates/legacy")).equals(plain)).toBe(true);
+    expect(await migrating.describe("templates/legacy")).toMatchObject({ format: "legacy", current: false });
+
+    // Reseal rewrites it under the frozen inf512 envelope; the old key can then be dropped.
+    expect(await migrating.reseal("templates/legacy")).toBe(true);
+    expect(Buffer.from(await inner.get("templates/legacy")).subarray(0, 4).toString("ascii")).toBe("INF5");
+    expect(Buffer.from(await new SealedBiometricStore(inner, { key: master }).get("templates/legacy")).equals(plain)).toBe(true);
+  });
+
+  it("fails closed on a tampered inf512 file and on a wrong master", async () => {
+    const goodKey = randomBytes(64);
+    const otherKey = randomBytes(64);
+
+    // Seal a valid envelope in a throwaway store and keep its bytes.
+    const freshInner = new MemoryBiometricStore();
+    await new SealedBiometricStore(freshInner, { key: goodKey }).put("templates/t", plain);
+    const valid = Buffer.from(await freshInner.get("templates/t"));
+
+    // Tampering with any byte of the envelope must fail closed.
+    for (const at of [4, 12, 40, valid.length - 1]) {
+      const flipped = Buffer.from(valid);
+      flipped[at] ^= 0x01;
+      const inner = new MemoryBiometricStore();
+      await inner.put("templates/t", flipped);
+      await expect(new SealedBiometricStore(inner, { key: goodKey }).get("templates/t")).rejects.toThrow(/did not verify/);
+    }
+
+    // A different master cannot open it either.
+    const inner2 = new MemoryBiometricStore();
+    await inner2.put("templates/t", valid);
+    await expect(new SealedBiometricStore(inner2, { key: otherKey }).get("templates/t")).rejects.toThrow(/did not verify/);
+  });
 
 describe("filesystem template writes", () => {
   it("replaces a template through a renamed temporary file and leaves nothing else behind", async () => {
