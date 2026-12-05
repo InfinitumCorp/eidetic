@@ -25,9 +25,23 @@ import type {
   TemplatePointer,
 } from "@eidetic/contracts";
 import type { Repositories } from "@eidetic/pipeline";
+import { RecordFieldCipher } from "./cipher.js";
 import { asSql, type Sql } from "./pool.js";
 
-export function createRepositories(sql: Sql, signer: CheckpointSigner): Repositories {
+/**
+ * Text columns sealed at rest with inf512-v1 (AES-256-GCM under a 64-byte master). Each is bound to its
+ * row id in the info string. See SECURITY-ENCRYPTION.md for the covered/not-covered list.
+ */
+const SEALED_COLUMNS = {
+  reviewsNotes: "reviews.notes",
+  subjectsAttributes: "subjects.record_attributes",
+} as const;
+
+export function createRepositories(
+  sql: Sql,
+  signer: CheckpointSigner,
+  cipher: RecordFieldCipher = new RecordFieldCipher({ current: new Uint8Array(64), previous: [] }),
+): Repositories {
   const audit: AuditRepository = {
     async append(build) {
       await sql.query("SELECT id FROM audit_lock WHERE id = 1 FOR UPDATE");
@@ -175,15 +189,15 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
     subjects: {
       async get(cid) {
         const result = await sql.query("SELECT * FROM subjects WHERE cid = $1", [cid]);
-        return result.rows[0] ? mapSubject(result.rows[0]) : null;
+        return result.rows[0] ? mapSubject(cipher, result.rows[0]) : null;
       },
       async lock(cid) {
         const result = await sql.query("SELECT * FROM subjects WHERE cid = $1 FOR UPDATE", [cid]);
-        return result.rows[0] ? mapSubject(result.rows[0]) : null;
+        return result.rows[0] ? mapSubject(cipher, result.rows[0]) : null;
       },
       async list() {
         const result = await sql.query("SELECT * FROM subjects ORDER BY enrolled_at ASC");
-        return result.rows.map(mapSubject);
+        return result.rows.map((row) => mapSubject(cipher, row));
       },
       async insert(subject) {
         // A row that is already there means another API instance enrolled this CID first: report it, do not raise
@@ -192,7 +206,7 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
           `INSERT INTO subjects (cid, display_name, status, record_attributes, enrolled_at, withdrawn_at)
            VALUES ($1, $2, $3, $4::jsonb, $5, $6)
            ON CONFLICT (cid) DO NOTHING`,
-          [subject.cid, subject.displayName, subject.status, JSON.stringify(subject.recordAttributes), subject.enrolledAt, subject.withdrawnAt],
+          [subject.cid, subject.displayName, subject.status, sealAttributes(cipher, subject.cid, subject.recordAttributes), subject.enrolledAt, subject.withdrawnAt],
         );
         return (result.rowCount ?? 0) === 1;
       },
@@ -201,7 +215,7 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
           `UPDATE subjects
            SET display_name = $2, status = $3, record_attributes = $4::jsonb, enrolled_at = $5, withdrawn_at = $6
            WHERE cid = $1`,
-          [subject.cid, subject.displayName, subject.status, JSON.stringify(subject.recordAttributes), subject.enrolledAt, subject.withdrawnAt],
+          [subject.cid, subject.displayName, subject.status, sealAttributes(cipher, subject.cid, subject.recordAttributes), subject.enrolledAt, subject.withdrawnAt],
         );
       },
     },
@@ -260,7 +274,7 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
            ORDER BY s.cid`,
           [purposeCode, legalBasis, datasetId, at],
         );
-        return result.rows.map(mapSubject);
+        return result.rows.map((row) => mapSubject(cipher, row));
       },
     },
     templates: {
@@ -356,18 +370,18 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
         await sql.query(
           `INSERT INTO reviews (id, search_id, status, decision, selected_cid, notes, reviewer_id, decided_at, created_at)
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-          [review.id, review.searchId, review.status, review.decision, review.selectedCid, review.notes, review.reviewerId, review.decidedAt, review.createdAt],
+          [review.id, review.searchId, review.status, review.decision, review.selectedCid, sealNotes(cipher, review.id, review.notes), review.reviewerId, review.decidedAt, review.createdAt],
         );
       },
       async get(id) {
         const result = await sql.query("SELECT * FROM reviews WHERE id = $1", [id]);
-        return result.rows[0] ? mapReview(result.rows[0]) : null;
+        return result.rows[0] ? mapReview(cipher, result.rows[0]) : null;
       },
       async list(status) {
         const result = status
           ? await sql.query("SELECT * FROM reviews WHERE status = $1 ORDER BY created_at DESC", [status])
           : await sql.query("SELECT * FROM reviews ORDER BY created_at DESC");
-        return result.rows.map(mapReview);
+        return result.rows.map((row) => mapReview(cipher, row));
       },
       async listQueue(status, options) {
         // Review, search, rank-1 candidate, that subject's name and the searcher's name in one read.
@@ -395,7 +409,7 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
           const search: Record<string, unknown> = {};
           for (const [key, value] of Object.entries(row)) if (key.startsWith("s_")) search[key.slice(2)] = value;
           return {
-            review: mapReview(row),
+            review: mapReview(cipher, row),
             search: mapSearch(search),
             top:
               typeof row.top_cid === "string"
@@ -416,7 +430,7 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
           `UPDATE reviews
            SET status = $2, decision = $3, selected_cid = $4, notes = $5, reviewer_id = $6, decided_at = $7
            WHERE id = $1 AND status = 'pending'`,
-          [review.id, review.status, review.decision, review.selectedCid, review.notes, review.reviewerId, review.decidedAt],
+          [review.id, review.status, review.decision, review.selectedCid, sealNotes(cipher, review.id, review.notes), review.reviewerId, review.decidedAt],
         );
         return (result.rowCount ?? 0) === 1;
       },
@@ -439,13 +453,18 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
   };
 }
 
-export async function withTransaction<T>(pool: Pool, fn: (repos: Repositories) => Promise<T>, signer: CheckpointSigner): Promise<T> {
+export async function withTransaction<T>(
+  pool: Pool,
+  fn: (repos: Repositories) => Promise<T>,
+  signer: CheckpointSigner,
+  cipher?: RecordFieldCipher,
+): Promise<T> {
   const client: PoolClient = await pool.connect();
   // Set when the connection cannot be trusted any more: it is then closed instead of going back to the pool.
   let broken: Error | undefined;
   try {
     await client.query("BEGIN");
-    const result = await fn(createRepositories(asSql(client), signer));
+    const result = await fn(createRepositories(asSql(client), signer, cipher));
     await client.query("COMMIT");
     return result;
   } catch (error) {
@@ -480,15 +499,39 @@ function mapPurpose(row: Record<string, unknown>): PurposeDefinition {
   };
 }
 
-function mapSubject(row: Record<string, unknown>): SubjectRecord {
+function mapSubject(cipher: RecordFieldCipher, row: Record<string, unknown>): SubjectRecord {
+  const cid = text(row, "cid");
   return {
-    cid: text(row, "cid"),
+    cid,
     displayName: text(row, "display_name"),
     status: text(row, "status") as SubjectRecord["status"],
-    recordAttributes: jsonObject(row.record_attributes),
+    recordAttributes: openAttributes(cipher, cid, row.record_attributes),
     enrolledAt: timestamp(row, "enrolled_at"),
     withdrawnAt: timestampOrNull(row, "withdrawn_at"),
   };
+}
+
+/** Seal the reviewer's original note. The redacted copy in the audit attestation is a separate, plain field. */
+function sealNotes(cipher: RecordFieldCipher, reviewId: string, notes: string | null): string | null {
+  return notes === null ? null : cipher.seal(SEALED_COLUMNS.reviewsNotes, reviewId, notes);
+}
+
+/** Seal the record attributes envelope for storage. Attributes stay queryable keys are not; whole blob sealed. */
+function sealAttributes(cipher: RecordFieldCipher, cid: string, attributes: Record<string, string>): string {
+  // Key order is normalised so a re-write of unchanged data does not produce a different ciphertext blob
+  // than a previous one would have (the plaintext inside the seal is canonical).
+  const ordered = Object.keys(attributes).sort().reduce<Record<string, string>>((out, key) => {
+    out[key] = attributes[key];
+    return out;
+  }, {});
+  return cipher.seal(SEALED_COLUMNS.subjectsAttributes, cid, JSON.stringify(ordered));
+}
+
+function openAttributes(cipher: RecordFieldCipher, cid: string, stored: unknown): Record<string, string> {
+  if (stored == null) return {};
+  if (typeof stored === "string") return jsonObject(cipher.open(SEALED_COLUMNS.subjectsAttributes, cid, stored));
+  // A live jsonb column hands back an object already (rows written before sealing, un-migrated databases).
+  return jsonObject(stored);
 }
 
 function mapConsent(row: Record<string, unknown>): ConsentGrant {
@@ -548,14 +591,16 @@ function mapCandidate(row: Record<string, unknown>): StoredCandidate {
   };
 }
 
-function mapReview(row: Record<string, unknown>): ReviewRecord {
+function mapReview(cipher: RecordFieldCipher, row: Record<string, unknown>): ReviewRecord {
+  const id = text(row, "id");
   return {
-    id: text(row, "id"),
+    id,
     searchId: text(row, "search_id"),
     status: text(row, "status") as ReviewRecord["status"],
     decision: typeof row.decision === "string" ? (row.decision as ReviewRecord["decision"]) : null,
     selectedCid: typeof row.selected_cid === "string" ? row.selected_cid : null,
-    notes: typeof row.notes === "string" ? row.notes : null,
+    // Sealed on write; plaintext rows written before sealing pass through and are sealed on the next write.
+    notes: typeof row.notes === "string" && row.notes.length > 0 ? cipher.open(SEALED_COLUMNS.reviewsNotes, id, row.notes) : null,
     reviewerId: typeof row.reviewer_id === "string" ? row.reviewer_id : null,
     decidedAt: timestampOrNull(row, "decided_at"),
     createdAt: timestamp(row, "created_at"),
