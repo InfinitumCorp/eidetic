@@ -1,4 +1,4 @@
-// © Infinitum Corporation®. All rights reserved.
+﻿// В© Infinitum CorporationВ®. All rights reserved.
 
 import type { Pool, PoolClient } from "pg";
 import {
@@ -524,7 +524,8 @@ function sealAttributes(cipher: RecordFieldCipher, cid: string, attributes: Reco
     out[key] = attributes[key];
     return out;
   }, {});
-  return cipher.seal(SEALED_COLUMNS.subjectsAttributes, cid, JSON.stringify(ordered));
+  // record_attributes is a jsonb column, so the sealed envelope travels as JSON text, not a bare string.
+  return JSON.stringify(cipher.seal(SEALED_COLUMNS.subjectsAttributes, cid, JSON.stringify(ordered)));
 }
 
 function openAttributes(cipher: RecordFieldCipher, cid: string, stored: unknown): Record<string, string> {
@@ -673,3 +674,4 @@ function jsonObject(value: unknown): Record<string, string> {
   }
   return out;
 }
+

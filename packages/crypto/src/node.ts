@@ -99,6 +99,10 @@ export function openXts(master: Uint8Array, info: string, env: Uint8Array): Uint
 export function argon2idMaster(password: Uint8Array, salt: Uint8Array, info: string,
   p: { memory?: number; passes?: number; parallelism?: number } = {}): Uint8Array {
   if (salt.length < 16) throw new F.Inf5Error("salt must be >= 16 bytes");
+  // node:crypto.argon2Sync arrived in Node 24; CI runs 22, so say so instead of throwing a bare TypeError.
+  if (typeof c.argon2Sync !== "function") {
+    throw new F.Inf5Error(`argon2idMaster needs Node 24 or newer (node:crypto argon2Sync); this runtime is ${process.version}`);
+  }
   const tag = c.argon2Sync("argon2id", {
     message: password, nonce: salt, parallelism: p.parallelism ?? 1,
     tagLength: 64, memory: p.memory ?? 65536, passes: p.passes ?? 3,
@@ -112,3 +116,4 @@ export function migrateToGcm(master: Uint8Array, info: string, data: Uint8Array)
   try { F.parseHeader(data); isInf5 = true; } catch { /* legacy/plaintext */ }
   return isInf5 ? data : sealGcm(master, info, data);
 }
+
