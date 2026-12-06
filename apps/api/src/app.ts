@@ -445,7 +445,10 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
     const query = parse(auditQuery, c.req.query());
     return c.json(await deps.service.pageAudit({ limit: query.limit, beforeSeq: query.before, action: query.action }));
   });
-  app.get("/v1/audit/verify", async (c) => c.json(await deps.service.verifyAudit()));
+  app.get("/v1/audit/verify", async (c) => {
+    allow(c.get("actor"), ["admin", "auditor"], "Only an admin or an auditor can verify the audit log.");
+    return c.json(await deps.service.verifyAudit());
+  });
   // The whole log as a signed export, verifiable offline with `pnpm audit:verify -- --file`. The export is audited.
   app.get("/v1/audit/export", async (c) => {
     const document = await deps.service.exportAudit(c.get("actor"));

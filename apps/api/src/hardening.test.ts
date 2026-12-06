@@ -69,4 +69,17 @@ describe("HTTP hardening", () => {
     expect(() => readAllowedOrigins("*")).toThrow(/not a URL/);
     expect(() => readAllowedOrigins("ftp://a.example.com")).toThrow(/bare origins/);
   });
+
+  it("keeps audit integrity proofs from operators and reviewers", async () => {
+    const app = await testApp();
+    for (const token of ["dev-operator", "dev-reviewer"]) {
+      const res = await app.request("/v1/audit/verify", { headers: { authorization: `Bearer ${token}` } });
+      expect(res.status).toBe(403);
+      expect((await res.json()).error).toMatchObject({ code: "FORBIDDEN", matchRan: false });
+    }
+    for (const token of ["dev-admin", "dev-auditor"]) {
+      const res = await app.request("/v1/audit/verify", { headers: { authorization: `Bearer ${token}` } });
+      expect(res.status).toBe(200);
+    }
+  });
 });
