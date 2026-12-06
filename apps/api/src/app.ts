@@ -490,6 +490,10 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
     return c.json(seeded, 201);
   });
 
+  app.notFound((c) =>
+    c.json({ error: { code: "NOT_FOUND", message: "No such route.", matchRan: false, requestId: c.get("requestId") } }, 404),
+  );
+
   app.onError((error, c) => {
     if (error instanceof EideticError) {
       return c.json(

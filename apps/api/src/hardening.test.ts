@@ -83,3 +83,16 @@ describe("HTTP hardening", () => {
     }
   });
 });
+
+describe("unmatched routes", () => {
+  it("answers with the JSON error envelope and a request id, not plain text", async () => {
+    const app = await testApp();
+    const res = await app.request("/v1/no-such-route", { headers: { authorization: "Bearer dev-admin" } });
+    expect(res.status).toBe(404);
+    expect(res.headers.get("content-type")).toContain("application/json");
+    const body = (await res.json()) as { error: { code: string; matchRan: boolean; requestId: string } };
+    expect(body.error.code).toBe("NOT_FOUND");
+    expect(body.error.matchRan).toBe(false);
+    expect(body.error.requestId).toBeTruthy();
+  });
+});
