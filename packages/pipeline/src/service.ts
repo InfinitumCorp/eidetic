@@ -289,15 +289,17 @@ export class EideticService {
       const now = enrolledAt.toISOString();
       const existingConsents = existing ? await this.deps.repos.consents.listForSubject(cid) : [];
       // An expired grant does not cover a new request, so re-enrolling renews it.
-      const fresh = input.purposes.filter((requested) => {
-        return !existingConsents.some(
-          (consent) =>
-            consentIsLive(consent, now) &&
-            consent.purposeCode === requested.purposeCode &&
-            consent.legalBasis === input.legalBasis &&
-            sameSet(consent.datasetIds, requested.datasetIds),
-        );
-      });
+      const freshAgainst = (consents: typeof existingConsents) =>
+        input.purposes.filter((requested) => {
+          return !consents.some(
+            (consent) =>
+              consentIsLive(consent, now) &&
+              consent.purposeCode === requested.purposeCode &&
+              consent.legalBasis === input.legalBasis &&
+              sameSet(consent.datasetIds, requested.datasetIds),
+          );
+        });
+      const fresh = freshAgainst(existingConsents);
       const receipts = fresh.map((requested) => {
         const receipt = buildConsentReceipt({
           cid,
@@ -324,6 +326,14 @@ export class EideticService {
         const lockedTemplate = locked ? await tx.templates.activeForCid(cid) : null;
         if ((locked?.status ?? null) !== (existing?.status ?? null) || (lockedTemplate?.id ?? null) !== (existingTemplate?.id ?? null)) {
           throw new EideticError("CONSENT_WITHDRAWN", "This subject's consent changed while enrolling. Nothing was recorded. Try again.", 409, false);
+        }
+        // A purpose withdrawn (or granted) by another instance since the read above changes which grants this
+        // enrollment must record. Refuse rather than answer that a now-withdrawn purpose is still covered.
+        if (existing) {
+          const lockedFresh = freshAgainst(await tx.consents.listForSubject(cid));
+          if (lockedFresh.length !== fresh.length || lockedFresh.some((requested, i) => requested !== fresh[i])) {
+            throw new EideticError("CONSENT_WITHDRAWN", "This subject's consent changed while enrolling. Nothing was recorded. Try again.", 409, false);
+          }
         }
         const subject = {
           cid,

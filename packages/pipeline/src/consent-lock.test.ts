@@ -81,6 +81,28 @@ describe("consent decisions under the subject lock", () => {
     expect((await first.verifyAudit()).ok).toBe(true);
   });
 
+  it("an enrollment refuses when another instance withdraws one of its purposes after its first read", async () => {
+    let between: (() => Promise<unknown>) | null = null;
+    const { db, first, second, admin } = await twoInstances(undefined, async () => {
+      const run = between;
+      between = null;
+      await run?.();
+    });
+    const purposes = [
+      { purposeCode: "record_reconciliation", datasetIds: ["workforce_records"], expiresAt: "2026-11-08T00:00:00.000Z" },
+      { purposeCode: "access_control", datasetIds: ["facility_access"] },
+    ];
+    const request = { actor: admin, cid: AVERY, displayName: "Avery Quinn", image: syntheticFixture("avery-quinn"), legalBasis: "consent" as const, purposes };
+    await first.enroll(request);
+    // Both purposes are live, so a repeat enrollment records nothing new. Another instance withdraws one of them
+    // after this enrollment has read the grants and before it writes.
+    between = () => second.withdrawPurpose(admin, AVERY, "access_control");
+    await expect(first.enroll(request)).rejects.toMatchObject({ code: "CONSENT_WITHDRAWN" });
+    const live = (await db.repos.consents.listForSubject(AVERY)).filter((consent) => consent.status === "granted");
+    expect(live.map((consent) => consent.purposeCode)).toEqual(["record_reconciliation"]);
+    expect((await first.verifyAudit()).ok).toBe(true);
+  });
+
   it("a renewal refuses when another instance records a withdrawal while it runs, and Fides hears the withdrawal last", async () => {
     let withdrawOnce: (() => Promise<unknown>) | null = null;
     const { db, first, second, admin, sent } = await twoInstances(async (receipt) => {
