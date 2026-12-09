@@ -8,6 +8,9 @@ pg.types.setTypeParser(20, (value) => Number(value));
  * The API's connection pool.
  * - An idle connection that drops (a database restart or failover) makes the pool emit "error". Unhandled, that event
  *   would crash the process; it is logged instead, and the pool opens a fresh connection on the next query.
+ * - A connection that drops while a request holds it (between two queries of a transaction) makes that client emit
+ *   "error", and pg-pool listens only while a client is idle. Every client gets its own listener, so the process does
+ *   not crash; the request's next query fails, its transaction rolls back, and release(error) discards the client.
  * - A request waits at most 10 s for a free connection, then fails closed instead of hanging.
  * - A session left idle inside a transaction for a minute is ended by PostgreSQL, so a stuck request cannot hold the
  *   audit lock or a subject's row lock for everyone else. Its transaction rolls back.
@@ -21,6 +24,9 @@ export function createPool(connectionString: string, log: (line: Record<string, 
   });
   // Name and code only: a driver message can carry the host or user name.
   pool.on("error", (error: Error & { code?: string }) => log({ level: "error", msg: "database connection lost", name: error.name, code: error.code ?? null }));
+  pool.on("connect", (client) => {
+    client.on("error", (error: Error & { code?: string }) => log({ level: "error", msg: "database connection lost", name: error.name, code: error.code ?? null }));
+  });
   return pool;
 }
 
