@@ -25,6 +25,11 @@ Product: ei·det·ic™, civilian and business editions. Military workflows are 
 - **Search and sweep.** A search reply reads candidate names after the match, so someone erased while it ran is not shown by their old name. The consent sweep records each purge at the time it happens.
 - **Billing.** The admin desk follows only an `https` checkout address from the billing reply.
 - **Postgres.** Two parallel first requests from a new Cumulus ID user no longer fail with a `500`. Migration `011` indexes the audit page's action filter. A failed migration reports its own error even if the rollback fails.
+- **API process.** A database connection lost while a request holds it no longer crashes the process (the request fails and its transaction rolls back). A second `SIGTERM` during a graceful stop joins it instead of killing the process mid-commit.
+- **Captures.** The Python helpers refuse to decode an image over 25 megapixels, so a small PNG that declares a huge canvas cannot exhaust memory.
+- **Model downloads.** `fetch-opencv-zoo-models` takes YuNet and SFace from a pinned opencv_zoo commit and checks each file's SHA-256 before writing it. Every download script and the post-deploy smoke test time out instead of hanging.
+- **Docker Compose demo.** Every published port is bound to `127.0.0.1`, so the demo database password and dev tokens are not reachable from other hosts.
+- **Audit CLI.** `verify --key` without `--file` is refused instead of checking the database with the key ignored.
 
 ### Security and privacy (already in this branch)
 - Sign-in is Cumulus ID only (PKCE). No app-local passwords or PINs. Amazon Cognito is removed from the code, config and docs; `apps/api/src/no-cognito.test.ts` fails if it comes back.
