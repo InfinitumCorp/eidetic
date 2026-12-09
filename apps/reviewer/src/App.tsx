@@ -229,16 +229,24 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId, me?.id]);
 
+  /** Whether the person this handler started for is still the one signed in (see the person-switch reset). */
+  function stillFor(personId: string | undefined) {
+    return meRef.current?.id === personId;
+  }
+
   async function seed() {
+    const personId = meRef.current?.id;
     setBusy(true);
     setError(null);
     try {
       const seeded = await api<{ reviewId: string }>("/v1/demo/seed", token, { method: "POST", body: "{}" });
+      if (!stillFor(personId)) return;
       setFilter("pending");
       await loadQueue("pending");
+      if (!stillFor(personId)) return;
       setSelectedId(seeded.reviewId);
     } catch (reason) {
-      setError((reason as ApiError).message);
+      if (stillFor(personId)) setError((reason as ApiError).message);
     } finally {
       setBusy(false);
     }
@@ -246,6 +254,7 @@ export function App() {
 
   async function decide(decision: "confirm" | "reject" | "inconclusive") {
     if (!detail) return;
+    const personId = meRef.current?.id;
     setBusy(true);
     setError(null);
     const reviewId = detail.reviewId;
@@ -261,12 +270,15 @@ export function App() {
       if (selectedRef.current === reviewId) setReceipt({ message: result.message, hash: result.audit.hash });
     } catch (reason) {
       const apiError = reason as ApiError;
-      setError(apiError.matchRan === false ? { text: apiError.message, note: "No new match was run." } : apiError.message);
+      if (stillFor(personId)) setError(apiError.matchRan === false ? { text: apiError.message, note: "No new match was run." } : apiError.message);
     }
     // Refresh after a decision and after a refusal alike: another reviewer may have decided it first (409), or a
     // consent change may have landed. A failed refresh does not turn a saved decision into a reported failure.
     try {
+      // Someone else signed in while this was saving: their desk was reset and loads its own queue.
+      if (!stillFor(personId)) return;
       await loadQueue();
+      if (!stillFor(personId)) return;
       const refreshed = await api<ReviewDetail>(`/v1/reviews/${encodeURIComponent(reviewId)}`, token);
       // The reviewer may have opened another review while this one was saving. Leave that one on screen.
       if (selectedRef.current === refreshed.reviewId) setDetail(refreshed);
@@ -280,9 +292,12 @@ export function App() {
   const call = useCallback(<T,>(path: string, init?: RequestInit) => api<T>(path, token, init), [token]);
 
   async function queued(reviewId: string) {
+    const personId = meRef.current?.id;
     setFilter("pending");
-    await loadQueue("pending").catch((reason: ApiError) => setError(reason.message));
-    setSelectedId(reviewId);
+    await loadQueue("pending").catch((reason: ApiError) => {
+      if (stillFor(personId)) setError(reason.message);
+    });
+    if (stillFor(personId)) setSelectedId(reviewId);
   }
 
   // Until the newly selected review has loaded, the panel still shows the previous one: no decision until they match.

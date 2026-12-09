@@ -192,8 +192,10 @@ export function App() {
       api<{ seams: Seam[] }>("/v1/seams"),
       api<{ mil: { enabled: boolean; workflows: string; product: string } }>("/v1/edition"),
     ]);
-    // Someone else signed in while these were loading: they belong to the previous person's desk.
-    if ((meRef.current?.id ?? null) !== loadingFor) return;
+    // Someone else signed in while these were loading: they belong to the previous person's desk. Checked again
+    // after every later wait, since the switch can land during any of them.
+    const switched = () => (meRef.current?.id ?? null) !== loadingFor;
+    if (switched()) return;
     if (purposeBody.status === "fulfilled") setPurposes(purposeBody.value.purposes ?? []);
     if (subjectBody.status === "fulfilled") setSubjects(subjectBody.value.subjects ?? []);
     if (auditBody.status === "fulfilled" && auditTicket === auditRequest.current) {
@@ -212,15 +214,20 @@ export function App() {
     // Pending reviews per purpose, so retiring a purpose can say what it leaves stranded.
     try {
       const pending = await api<{ reviews: Array<{ purposeCode: string }> }>("/v1/reviews?status=pending");
+      if (switched()) return;
       const counts: Record<string, number> = {};
       for (const review of pending.reviews) counts[review.purposeCode] = (counts[review.purposeCode] ?? 0) + 1;
       setPendingByPurpose(counts);
     } catch {
+      if (switched()) return;
       setPendingByPurpose({});
     }
     try {
-      setGeoRouting(await api<GeoRoutingView>("/v1/settings/geo-routing"));
+      const routing = await api<GeoRoutingView>("/v1/settings/geo-routing");
+      if (switched()) return;
+      setGeoRouting(routing);
     } catch {
+      if (switched()) return;
       setGeoRouting({ geoRouting: false, processOptIn: false, active: false, identityMatch: false });
     }
     if (failed) throw failed.reason;
