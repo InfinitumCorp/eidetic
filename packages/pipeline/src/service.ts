@@ -1066,7 +1066,6 @@ export class EideticService {
         .filter((candidate) => inGallery.has(candidate.cid) && !kept.has(candidate.cid) && Boolean(kept.add(candidate.cid)))
         .map((candidate, index) => ({ ...candidate, rank: index + 1 })),
     };
-    const names = new Map(gallerySubjects.map((subject) => [subject.cid, subject.displayName]));
     const now = this.deps.now().toISOString();
     const searchId = this.deps.ids.id("sch");
     const reviewId = this.deps.ids.id("rev");
@@ -1133,8 +1132,12 @@ export class EideticService {
     // way the review desk shows it.
     const consentAt = this.deps.now().toISOString();
     const consentStatus = new Map<string, CandidateConsent>();
+    // Names are read again too: a person erased while the match ran must not have their old name in this reply.
+    const names = new Map<string, string>();
     for (const candidate of report.candidates) {
       consentStatus.set(candidate.cid, await this.candidateConsent(candidate.cid, input, consentAt));
+      const subject = await this.deps.repos.subjects.get(candidate.cid);
+      if (subject) names.set(candidate.cid, subject.displayName);
     }
     return {
       searchId,

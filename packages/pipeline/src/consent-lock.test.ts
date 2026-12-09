@@ -151,4 +151,25 @@ describe("consent decisions under the subject lock", () => {
     });
     expect(search.candidates.find((candidate) => candidate.cid === AVERY)?.consentStatus).toBe("withdrawn");
   });
+
+  it("a search reply does not carry the old name of someone erased while the match ran", async () => {
+    const { matcher, first, second, admin, operator } = await twoInstances();
+    const match = matcher.match.bind(matcher);
+    matcher.match = async (request) => {
+      const report = await match(request);
+      await second.eraseSubject(admin, AVERY);
+      return report;
+    };
+    const search = await first.search({
+      actor: operator,
+      purposeCode: "record_reconciliation",
+      legalBasis: "consent",
+      datasetId: "workforce_records",
+      edition: "business",
+      image: syntheticFixture("avery-quinn"),
+    });
+    const avery = search.candidates.find((candidate) => candidate.cid === AVERY);
+    expect(avery?.consentStatus).toBe("withdrawn");
+    expect(JSON.stringify(search)).not.toContain("Avery Quinn");
+  });
 });
