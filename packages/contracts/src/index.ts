@@ -114,6 +114,11 @@ export class LocalPatternRedactor implements TextRedactor {
     return (
       text
         .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[redacted-email]")
+        // Payment card numbers: 13 to 19 digits, grouped by spaces or dashes or not, that pass the Luhn check.
+        .replace(/\b(?:\d[ -]?){12,18}\d\b/g, (match) => (luhnValid(match.replace(/\D/g, "")) ? "[redacted-card]" : match))
+        // IP addresses: dotted IPv4, and IPv6 in full or with "::".
+        .replace(/(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?!\.?\d)/g, "[redacted-ip]")
+        .replace(/(?<![0-9A-Za-z:])(?:(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}|(?:[0-9a-f]{1,4}:){1,7}:(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6})?|::(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6}))(?![0-9A-Za-z:])/gi, "[redacted-ip]")
         // International numbers: +7 916 123-45-67, +44 (20) 7946 0958.
         .replace(/\+\d{1,3}(?:[\s.-]?(?:\(\d{1,4}\)|\d{1,4})){2,5}\b/g, "[redacted-phone]")
         // US-style numbers, with or without brackets: (202) 555-0147, 202.555.0147, 2025550147.
@@ -122,6 +127,20 @@ export class LocalPatternRedactor implements TextRedactor {
         .replace(/\b\d{3}[-\s]?\d{2}[-\s]?\d{4}\b/g, "[redacted-id]")
     );
   }
+}
+
+function luhnValid(digits: string): boolean {
+  if (digits.length < 13 || digits.length > 19) return false;
+  let sum = 0;
+  for (let index = 0; index < digits.length; index += 1) {
+    let digit = Number(digits[digits.length - 1 - index]);
+    if (index % 2 === 1) {
+      digit *= 2;
+      if (digit > 9) digit -= 9;
+    }
+    sum += digit;
+  }
+  return sum % 10 === 0;
 }
 
 export class PresidioRedactor implements TextRedactor {

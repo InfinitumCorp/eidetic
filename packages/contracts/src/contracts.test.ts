@@ -59,6 +59,15 @@ describe("redaction, expiry and encoded payloads", () => {
     expect(redactor.redact("+44 (20) 7946 0958, 2025550147, 1-800-555-0199")).toBe("[redacted-phone], [redacted-phone], [redacted-phone]");
     const ordinary = "Badge B-999 checked on 2026-12-02 at 14:05, ticket 4711, room 12, score 0.87, version 1.2.3";
     expect(redactor.redact(ordinary)).toBe(ordinary);
+    expect(redactor.redact("card 4111 1111 1111 1111, 4111-1111-1111-1111 and 5500005555555559")).toBe(
+      "card [redacted-card], [redacted-card] and [redacted-card]",
+    );
+    expect(redactor.redact("seen from 10.1.2.3 and 2001:db8::7, fe80::1 and 2001:0db8:0000:0000:0000:ff00:0042:8329")).toBe(
+      "seen from [redacted-ip] and [redacted-ip], [redacted-ip] and [redacted-ip]",
+    );
+    // Not cards or addresses: a long number that fails the Luhn check, a clock time, a version.
+    const notPii = "order 1234567890123456 at 14:05:30, build 1.2.3.4.5 ok, addr 10.1.2.3.";
+    expect(redactor.redact(notPii)).toBe("order 1234567890123456 at 14:05:30, build 1.2.3.4.5 ok, addr [redacted-ip].");
   });
 
   it("compares consent expiry as an instant, and treats an unreadable expiry as lapsed", () => {
