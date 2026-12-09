@@ -128,6 +128,10 @@ describe("authorizeSearch", () => {
     expect(authorizeSearch(input({ consent: { state: "granted" } }))).toEqual({ allow: true });
   });
 
+  it("denies expired consent with its own code, before a match could run", () => {
+    expect(authorizeSearch(input({ consent: { state: "expired" } }))).toMatchObject({ allow: false, code: "CONSENT_EXPIRED" });
+  });
+
   it("refuses law-enforcement, watchlist and defense purposes", () => {
     for (const title of ["Police watchlist", "Law enforcement lookup", "Army roster", "Ad targeting", "Defence contractor badge"]) {
       expect(authorizeSearch(input({ purpose: { ...purpose, title } }))).toMatchObject({ allow: false, code: "FORBIDDEN" });
