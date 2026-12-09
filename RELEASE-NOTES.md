@@ -8,6 +8,13 @@ Product: ei·det·ic™, civilian and business editions. Military workflows are 
 - **Per-person request limit on the API.** Each signed-in person may make `REQUEST_LIMIT_PER_MINUTE` requests a minute (default 240; `0` turns it off). Over the limit the API answers `429 RATE_LIMITED` with a `Retry-After` header. Health checks and signed-out refusals are not counted. Limits are kept in memory per process. Test: `apps/api/src/rate-limit.test.ts`.
 - Config: `REQUEST_LIMIT_PER_MINUTE` is in `.env.example` and `deploy/production.env.example`.
 
+### Fixed
+- **Sign-in outage.** When the Cumulus ID issuer and its mirror cannot be reached (or throttle), the API answers `503 SIGN_IN_UNAVAILABLE` with `Retry-After` instead of `401`. A throttled issuer answer is no longer cached as a refused token. Desks keep the person signed in and show the error. Test: `apps/api/src/cid.test.ts`.
+- **Sign-in cache.** Refused tokens have their own cache, so bad tokens cannot push real sessions out, and an expired session entry no longer hides a cached refusal.
+- **Request limit.** When the limiter is full it drops the stalest window, not a busy caller's count.
+- **Desks.** A late `401` for a token the desk has since replaced is ignored. When a different person signs in on the same desk, the previous person's queue, open review, notes, lists and half-filled forms are cleared before anything loads, so a refused load cannot leave them on screen. No layout or wording changes.
+- **Audit paging.** `?before=` past the largest exact integer is a `422`, not a `500`.
+
 ### Security and privacy (already in this branch)
 - Sign-in is Cumulus ID only (PKCE). No app-local passwords or PINs. Amazon Cognito is removed from the code, config and docs; `apps/api/src/no-cognito.test.ts` fails if it comes back.
 - Consent-first policy, sealed biometric templates (AES-256 at rest, key required at start), hash-chained audit log with signed checkpoints, and an offline auditor CLI that verifies exports.
