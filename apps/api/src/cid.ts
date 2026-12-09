@@ -146,8 +146,15 @@ export function createCidVerifier(config: CidConfig, options: CidVerifierOptions
     // A token that is not shaped like one the issuer issues is refused here, without a call to the issuer.
     if (!token || token.length > 8000 || !TOKEN_SHAPE.test(token)) return null;
     const key = createHash("sha256").update(token).digest("hex");
-    const hit = cache.get(key) ?? refused.get(key);
-    if (hit && hit.until > now()) return hit.result;
+    // Each cache is checked on its own: an expired session entry must not hide a fresh refusal for the same token
+    // (a revoked token would otherwise cost an issuer call on every request).
+    const at = now();
+    for (const store of [cache, refused]) {
+      const hit = store.get(key);
+      if (!hit) continue;
+      if (hit.until > at) return hit.result;
+      store.delete(key);
+    }
     const answer = await userinfo(token);
     // A token the issuer refused stays refused for a short while, so repeated bad tokens cost one issuer call,
     // not one per request. An unreachable issuer is not cached: it is picked up again as soon as it is back.

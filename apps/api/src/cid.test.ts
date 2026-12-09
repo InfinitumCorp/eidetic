@@ -66,6 +66,20 @@ describe("Cumulus ID sign-in", () => {
     expect(issuer.calls.length).toBe(before); // still cached: no new issuer call
   });
 
+  it("uses the refusal cache for a revoked token whose session entry has expired", async () => {
+    let clock = 0;
+    const tokens: Record<string, { cid: string }> = { "tok-alice-000000000000000": { cid: "alice" } };
+    const issuer = fakeIssuer(tokens);
+    const verify = createCidVerifier(readCidConfig({ CID_ADMINS: "alice" }), { fetchImpl: issuer.fetchImpl, now: () => clock });
+    expect(await verify("tok-alice-000000000000000")).toMatchObject({ actor: { role: "admin" } });
+    delete tokens["tok-alice-000000000000000"]; // revoked at the issuer
+    clock = 61_000; // the session entry has expired
+    expect(await verify("tok-alice-000000000000000")).toBeNull();
+    const calls = issuer.calls.length;
+    for (let i = 0; i < 3; i += 1) expect(await verify("tok-alice-000000000000000")).toBeNull();
+    expect(issuer.calls.length).toBe(calls); // answered from the refusal cache
+  });
+
   it("tries the mirror only when the main issuer cannot be reached", async () => {
     const calls: string[] = [];
     const fetchImpl = (async (url: string | URL | Request) => {
