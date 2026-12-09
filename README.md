@@ -259,6 +259,16 @@ Leave the URLs unset unless that service is actually running beside this API.
 | Rasterio | `packages/geo` holds site and asset context. The Rasterio library is not imported. Person tracking is refused | [Rasterio](https://rasterio.readthedocs.io/) |
 | Label Studio | The review task shape is in `deploy/label-studio/review.xml` | [Label Studio](https://labelstud.io/) |
 
+File locations can be moved with these variables. A relative model or geo path is read from the repository root, also when the API runs from `apps/api`. `MIGRATIONS_DIR` is read from the working directory.
+
+| Variable | Default |
+| --- | --- |
+| `OPENCV_ZOO_MODEL_DIR` | `data/models/opencv-zoo` |
+| `OPENCV_MEDIAPIPE_MODEL_PATH` | `data/models/mediapipe/blaze_face_short_range.tflite` |
+| `GEO_DATA_DIR` | `data/geo` |
+| `GEO_SETTINGS_PATH` | `data/settings.json` |
+| `MIGRATIONS_DIR` | `migrations` or `apps/api/migrations` under the working directory, whichever exists |
+
 Cohort labels for the bias hook are supplied by the evaluation designer. The software does not infer demographics from a face.
 
 ## Reference vendors
