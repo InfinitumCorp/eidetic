@@ -14,6 +14,11 @@ Product: ei·det·ic™, civilian and business editions. Military workflows are 
 - **Request limit.** When the limiter is full it drops the stalest window, not a busy caller's count.
 - **Desks.** A late `401` for a token the desk has since replaced is ignored. When a different person signs in on the same desk, the previous person's queue, open review, notes, lists and half-filled forms are cleared before anything loads, so a refused load cannot leave them on screen. No layout or wording changes.
 - **Audit paging.** `?before=` past the largest exact integer is a `422`, not a `500`.
+- **Synthetic-only gate.** With operator captures off, the OpenCV paths accept only an image exactly as `syntheticPortraitPng` makes it. A photograph with the marker text pasted into a comment was accepted before.
+- **Python sidecars.** A sidecar that exits before reading the image no longer crashes the API (unhandled `EPIPE`). The OpenCV Zoo child also has a 30 s timeout and an output cap.
+- **OpenBao audit signer.** Reads the Ed25519 public key in the raw base64 form transit returns, checks every transit signature before a checkpoint is written, and an RSA or EC `AUDIT_ED25519_PRIVATE_KEY` is refused at start.
+- **Audit CLI.** Wrong production settings and unknown commands are refused before the database is opened or migrated (the consent sweep CLI too). `--sign-legacy` verifies the log first and signs nothing if anything else is wrong.
+- **Settings.** A blank `MATCHER_MODE`, `CAPTURE_PROVIDER` or `MIGRATIONS_DIR` means the default.
 
 ### Security and privacy (already in this branch)
 - Sign-in is Cumulus ID only (PKCE). No app-local passwords or PINs. Amazon Cognito is removed from the code, config and docs; `apps/api/src/no-cognito.test.ts` fails if it comes back.
