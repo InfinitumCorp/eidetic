@@ -19,6 +19,9 @@ Product: ei·det·ic™, civilian and business editions. Military workflows are 
 - **OpenBao audit signer.** Reads the Ed25519 public key in the raw base64 form transit returns, checks every transit signature before a checkpoint is written, and an RSA or EC `AUDIT_ED25519_PRIVATE_KEY` is refused at start.
 - **Audit CLI.** Wrong production settings and unknown commands are refused before the database is opened or migrated (the consent sweep CLI too). `--sign-legacy` verifies the log first and signs nothing if anything else is wrong.
 - **Settings.** A blank `MATCHER_MODE`, `CAPTURE_PROVIDER` or `MIGRATIONS_DIR` means the default.
+- **Redaction.** Review notes also have payment card numbers (Luhn-checked) and IP addresses redacted before they enter the audit log.
+- **Analytics.** Event properties are an allowlist (desk name, language, page counter); IP, place, group and advertising-id fields are dropped.
+- **Geo.** IPv4 clients seen as `::ffff:a.b.c.d` get their IPv4 country. The request limiter starts a new window if the clock steps backwards.
 
 ### Security and privacy (already in this branch)
 - Sign-in is Cumulus ID only (PKCE). No app-local passwords or PINs. Amazon Cognito is removed from the code, config and docs; `apps/api/src/no-cognito.test.ts` fails if it comes back.
