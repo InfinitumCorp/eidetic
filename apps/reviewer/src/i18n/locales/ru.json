@@ -316,5 +316,6 @@
   "Personal data erased: display name and record attributes removed, consents withdrawn, sealed templates purged. The audit entries keep the pseudonymous CID only.": "Персональные данные удалены: отображаемое имя и атрибуты записи удалены, согласия отозваны, запечатанные шаблоны удалены. В записях аудита остаётся только псевдонимный CID.",
   "The request address has a character that cannot be stored.": "В адресе запроса есть символ, который нельзя сохранить.",
   "Too many requests in a minute. Wait a moment and try again.": "Слишком много запросов за минуту. Подождите немного и повторите попытку.",
-  "Sign-in could not be checked right now. Try again in a moment.": "Сейчас не удаётся проверить вход. Повторите попытку через минуту."
+  "Sign-in could not be checked right now. Try again in a moment.": "Сейчас не удаётся проверить вход. Повторите попытку через минуту.",
+  "This InsightFace client cannot delete templates, so the purge did not happen.": "Этот клиент InsightFace не умеет удалять шаблоны, поэтому удаление не выполнено."
 }

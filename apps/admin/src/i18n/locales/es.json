@@ -391,5 +391,6 @@
   "Personal data erased: display name and record attributes removed, consents withdrawn, sealed templates purged. The audit entries keep the pseudonymous CID only.": "Datos personales borrados: se eliminaron el nombre visible y los atributos del registro, se retiraron los consentimientos y se eliminaron las plantillas selladas. Las entradas de auditoría solo conservan el CID seudónimo.",
   "The request address has a character that cannot be stored.": "La dirección de la solicitud tiene un carácter que no se puede almacenar.",
   "Too many requests in a minute. Wait a moment and try again.": "Demasiadas solicitudes en un minuto. Espera un momento y vuelve a intentarlo.",
-  "Sign-in could not be checked right now. Try again in a moment.": "No se pudo comprobar el inicio de sesión en este momento. Vuelve a intentarlo en un momento."
+  "Sign-in could not be checked right now. Try again in a moment.": "No se pudo comprobar el inicio de sesión en este momento. Vuelve a intentarlo en un momento.",
+  "This InsightFace client cannot delete templates, so the purge did not happen.": "Este cliente de InsightFace no puede eliminar plantillas, así que la eliminación no se realizó."
 }

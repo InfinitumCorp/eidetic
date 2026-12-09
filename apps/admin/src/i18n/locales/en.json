@@ -388,5 +388,6 @@
   "Personal data erased: display name and record attributes removed, consents withdrawn, sealed templates purged. The audit entries keep the pseudonymous CID only.": "Personal data erased: display name and record attributes removed, consents withdrawn, sealed templates purged. The audit entries keep the pseudonymous CID only.",
   "The request address has a character that cannot be stored.": "The request address has a character that cannot be stored.",
   "Too many requests in a minute. Wait a moment and try again.": "Too many requests in a minute. Wait a moment and try again.",
-  "Sign-in could not be checked right now. Try again in a moment.": "Sign-in could not be checked right now. Try again in a moment."
+  "Sign-in could not be checked right now. Try again in a moment.": "Sign-in could not be checked right now. Try again in a moment.",
+  "This InsightFace client cannot delete templates, so the purge did not happen.": "This InsightFace client cannot delete templates, so the purge did not happen."
 }

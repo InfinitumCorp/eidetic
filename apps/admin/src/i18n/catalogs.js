@@ -390,7 +390,8 @@ export default {
   "Personal data erased: display name and record attributes removed, consents withdrawn, sealed templates purged. The audit entries keep the pseudonymous CID only.": "Personal data erased: display name and record attributes removed, consents withdrawn, sealed templates purged. The audit entries keep the pseudonymous CID only.",
   "The request address has a character that cannot be stored.": "The request address has a character that cannot be stored.",
   "Too many requests in a minute. Wait a moment and try again.": "Too many requests in a minute. Wait a moment and try again.",
-  "Sign-in could not be checked right now. Try again in a moment.": "Sign-in could not be checked right now. Try again in a moment."
+  "Sign-in could not be checked right now. Try again in a moment.": "Sign-in could not be checked right now. Try again in a moment.",
+  "This InsightFace client cannot delete templates, so the purge did not happen.": "This InsightFace client cannot delete templates, so the purge did not happen."
  },
  "ru": {
   ". Military workflows are not implemented.": ". Военные рабочие процессы не реализованы.",
@@ -785,7 +786,8 @@ export default {
   "Personal data erased: display name and record attributes removed, consents withdrawn, sealed templates purged. The audit entries keep the pseudonymous CID only.": "Персональные данные удалены: отображаемое имя и атрибуты записи удалены, согласия отозваны, запечатанные шаблоны удалены. В записях аудита остаётся только псевдонимный CID.",
   "The request address has a character that cannot be stored.": "В адресе запроса есть символ, который нельзя сохранить.",
   "Too many requests in a minute. Wait a moment and try again.": "Слишком много запросов за минуту. Подождите немного и повторите попытку.",
-  "Sign-in could not be checked right now. Try again in a moment.": "Сейчас не удаётся проверить вход. Повторите попытку через минуту."
+  "Sign-in could not be checked right now. Try again in a moment.": "Сейчас не удаётся проверить вход. Повторите попытку через минуту.",
+  "This InsightFace client cannot delete templates, so the purge did not happen.": "Этот клиент InsightFace не умеет удалять шаблоны, поэтому удаление не выполнено."
  },
  "uk": {
   ". Military workflows are not implemented.": ". Військові робочі процеси не реалізовано.",
@@ -1180,7 +1182,8 @@ export default {
   "Personal data erased: display name and record attributes removed, consents withdrawn, sealed templates purged. The audit entries keep the pseudonymous CID only.": "Персональні дані видалено: відображуване ім’я та атрибути запису видалено, згоди відкликано, запечатані шаблони видалено. У записах аудиту залишається лише псевдонімний CID.",
   "The request address has a character that cannot be stored.": "Адреса запиту містить символ, який неможливо зберегти.",
   "Too many requests in a minute. Wait a moment and try again.": "Забагато запитів за хвилину. Зачекайте трохи й спробуйте ще раз.",
-  "Sign-in could not be checked right now. Try again in a moment.": "Зараз не вдається перевірити вхід. Спробуйте ще раз за хвилину."
+  "Sign-in could not be checked right now. Try again in a moment.": "Зараз не вдається перевірити вхід. Спробуйте ще раз за хвилину.",
+  "This InsightFace client cannot delete templates, so the purge did not happen.": "Цей клієнт InsightFace не вміє видаляти шаблони, тому видалення не виконано."
  },
  "es": {
   ". Military workflows are not implemented.": ". Los flujos de trabajo militares no están implementados.",
@@ -1575,7 +1578,8 @@ export default {
   "Personal data erased: display name and record attributes removed, consents withdrawn, sealed templates purged. The audit entries keep the pseudonymous CID only.": "Datos personales borrados: se eliminaron el nombre visible y los atributos del registro, se retiraron los consentimientos y se eliminaron las plantillas selladas. Las entradas de auditoría solo conservan el CID seudónimo.",
   "The request address has a character that cannot be stored.": "La dirección de la solicitud tiene un carácter que no se puede almacenar.",
   "Too many requests in a minute. Wait a moment and try again.": "Demasiadas solicitudes en un minuto. Espera un momento y vuelve a intentarlo.",
-  "Sign-in could not be checked right now. Try again in a moment.": "No se pudo comprobar el inicio de sesión en este momento. Vuelve a intentarlo en un momento."
+  "Sign-in could not be checked right now. Try again in a moment.": "No se pudo comprobar el inicio de sesión en este momento. Vuelve a intentarlo en un momento.",
+  "This InsightFace client cannot delete templates, so the purge did not happen.": "Este cliente de InsightFace no puede eliminar plantillas, así que la eliminación no se realizó."
  },
  "fr": {
   ". Military workflows are not implemented.": ". Les flux de travail militaires ne sont pas implémentés.",
@@ -1970,7 +1974,8 @@ export default {
   "Personal data erased: display name and record attributes removed, consents withdrawn, sealed templates purged. The audit entries keep the pseudonymous CID only.": "Données personnelles effacées : nom affiché et attributs d’enregistrement supprimés, consentements retirés, modèles scellés purgés. Les entrées d’audit ne conservent que le CID pseudonyme.",
   "The request address has a character that cannot be stored.": "L’adresse de la requête contient un caractère qui ne peut pas être stocké.",
   "Too many requests in a minute. Wait a moment and try again.": "Trop de requêtes en une minute. Patientez un instant puis réessayez.",
-  "Sign-in could not be checked right now. Try again in a moment.": "La connexion ne peut pas être vérifiée pour le moment. Réessayez dans un instant."
+  "Sign-in could not be checked right now. Try again in a moment.": "La connexion ne peut pas être vérifiée pour le moment. Réessayez dans un instant.",
+  "This InsightFace client cannot delete templates, so the purge did not happen.": "Ce client InsightFace ne peut pas supprimer les modèles : la purge n’a donc pas eu lieu."
  },
  "de": {
   ". Military workflows are not implemented.": ". Militär-Workflows sind nicht implementiert.",
@@ -2365,7 +2370,8 @@ export default {
   "Personal data erased: display name and record attributes removed, consents withdrawn, sealed templates purged. The audit entries keep the pseudonymous CID only.": "Personenbezogene Daten gelöscht: Anzeigename und Datensatzattribute entfernt, Einwilligungen widerrufen, versiegelte Templates gelöscht. Die Audit-Einträge behalten nur die pseudonyme CID.",
   "The request address has a character that cannot be stored.": "Die Anfrageadresse enthält ein Zeichen, das nicht gespeichert werden kann.",
   "Too many requests in a minute. Wait a moment and try again.": "Zu viele Anfragen in einer Minute. Warten Sie kurz und versuchen Sie es erneut.",
-  "Sign-in could not be checked right now. Try again in a moment.": "Die Anmeldung kann gerade nicht geprüft werden. Versuchen Sie es gleich erneut."
+  "Sign-in could not be checked right now. Try again in a moment.": "Die Anmeldung kann gerade nicht geprüft werden. Versuchen Sie es gleich erneut.",
+  "This InsightFace client cannot delete templates, so the purge did not happen.": "Dieser InsightFace-Client kann keine Templates löschen, daher wurde nichts gelöscht."
  },
  "pt": {
   ". Military workflows are not implemented.": ". Fluxos de trabalho militares não estão implementados.",
@@ -2760,7 +2766,8 @@ export default {
   "Personal data erased: display name and record attributes removed, consents withdrawn, sealed templates purged. The audit entries keep the pseudonymous CID only.": "Dados pessoais apagados: nome de exibição e atributos do registro removidos, consentimentos retirados, modelos selados removidos. As entradas de auditoria mantêm apenas o CID pseudônimo.",
   "The request address has a character that cannot be stored.": "O endereço da solicitação tem um caractere que não pode ser armazenado.",
   "Too many requests in a minute. Wait a moment and try again.": "Muitas solicitações em um minuto. Aguarde um momento e tente novamente.",
-  "Sign-in could not be checked right now. Try again in a moment.": "Não foi possível verificar o login agora. Tente novamente em instantes."
+  "Sign-in could not be checked right now. Try again in a moment.": "Não foi possível verificar o login agora. Tente novamente em instantes.",
+  "This InsightFace client cannot delete templates, so the purge did not happen.": "Este cliente do InsightFace não consegue excluir modelos, então a remoção não aconteceu."
  },
  "zh": {
   ". Military workflows are not implemented.": "未实现军事工作流。",
@@ -3155,7 +3162,8 @@ export default {
   "Personal data erased: display name and record attributes removed, consents withdrawn, sealed templates purged. The audit entries keep the pseudonymous CID only.": "个人数据已删除：显示名称和记录属性已移除，同意已撤回，密封模板已清除。审计条目仅保留假名化 CID。",
   "The request address has a character that cannot be stored.": "请求地址包含无法存储的字符。",
   "Too many requests in a minute. Wait a moment and try again.": "一分钟内请求过多。请稍候再试。",
-  "Sign-in could not be checked right now. Try again in a moment.": "目前无法核验登录。请稍后再试。"
+  "Sign-in could not be checked right now. Try again in a moment.": "目前无法核验登录。请稍后再试。",
+  "This InsightFace client cannot delete templates, so the purge did not happen.": "此 InsightFace 客户端无法删除模板，因此未执行清除。"
  },
  "ar": {
   ". Military workflows are not implemented.": ". لم يتم تنفيذ سير عمل عسكري.",
@@ -3550,6 +3558,7 @@ export default {
   "Personal data erased: display name and record attributes removed, consents withdrawn, sealed templates purged. The audit entries keep the pseudonymous CID only.": "حُذفت البيانات الشخصية: أُزيل الاسم المعروض وسمات السجل، وسُحبت الموافقات، وحُذفت القوالب المُغلقة. لا تحتفظ إدخالات التدقيق إلا بمعرّف CID المستعار.",
   "The request address has a character that cannot be stored.": "يحتوي عنوان الطلب على حرف لا يمكن تخزينه.",
   "Too many requests in a minute. Wait a moment and try again.": "طلبات كثيرة جدًا خلال دقيقة. انتظر قليلًا ثم حاول مرة أخرى.",
-  "Sign-in could not be checked right now. Try again in a moment.": "تعذّر التحقق من تسجيل الدخول الآن. حاول مرة أخرى بعد قليل."
+  "Sign-in could not be checked right now. Try again in a moment.": "تعذّر التحقق من تسجيل الدخول الآن. حاول مرة أخرى بعد قليل.",
+  "This InsightFace client cannot delete templates, so the purge did not happen.": "لا يستطيع عميل InsightFace هذا حذف القوالب، لذلك لم يتم الحذف."
  }
 };
