@@ -45,13 +45,13 @@ for (const file of lock.files) {
 console.log(`v2fly geo datasets saved under ${destination}. They are not committed.`);
 
 async function downloadText(url: string): Promise<string> {
-  const response = await fetch(url);
+  const response = await fetch(url, { signal: AbortSignal.timeout(300_000) });
   if (!response.ok) throw new Error(`Download failed for ${url}: ${response.status}`);
   return response.text();
 }
 
 async function downloadBytes(url: string): Promise<Uint8Array> {
-  const response = await fetch(url);
+  const response = await fetch(url, { signal: AbortSignal.timeout(300_000) });
   if (!response.ok) throw new Error(`Download failed for ${url}: ${response.status}`);
   return new Uint8Array(await response.arrayBuffer());
 }
