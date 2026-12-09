@@ -184,6 +184,23 @@ describe("geo routing hook", () => {
     expect(lookup.status).toBe(403);
   });
 
+  it("records each geo routing change in the audit log, with who made it and the new value", async () => {
+    const { app, runtime } = appWithGeo(true);
+    await seedReferenceData(runtime.repos, { demoMode: true });
+    for (const geoRouting of [true, false]) {
+      const res = await app.request("/v1/settings/geo-routing", { method: "PUT", headers: admin, body: JSON.stringify({ geoRouting }) });
+      expect(res.status).toBe(200);
+    }
+    const refused = await app.request("/v1/settings/geo-routing", { method: "PUT", headers: operator, body: JSON.stringify({ geoRouting: true }) });
+    expect(refused.status).toBe(403);
+    const changes = (await runtime.service.listAudit()).filter((entry) => entry.action === "settings_change");
+    expect(changes.map((entry) => [entry.actorId, entry.attestation.message])).toEqual([
+      ["actor-admin", "Setting geoRouting was set to on."],
+      ["actor-admin", "Setting geoRouting was set to off."],
+    ]);
+    expect((await runtime.service.verifyAudit()).ok).toBe(true);
+  });
+
   it("retries a failed dataset load after a pause instead of staying empty until restart", () => {
     const dir = mkdtempSync(path.join(tmpdir(), "eidetic-geo-retry-"));
     const fixtures = buildSyntheticGeoFixtures();

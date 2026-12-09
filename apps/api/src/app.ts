@@ -427,7 +427,16 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
       throw new EideticError("POLICY_UNAVAILABLE", "Geo routing settings are not configured on this process.", 501, false);
     }
     const body = parse(geoSettingsBody, await readJson(c));
-    return c.json(deps.geoRouting.write(body.geoRouting));
+    let view: ReturnType<GeoRoutingService["write"]>;
+    try {
+      view = deps.geoRouting.write(body.geoRouting);
+    } catch (error) {
+      console.error(JSON.stringify({ level: "error", msg: "geo routing settings could not be saved", error: (error as Error)?.name }));
+      throw new EideticError("POLICY_UNAVAILABLE", "Geo routing settings could not be saved. Nothing changed.", 503, false);
+    }
+    // The settings file is not part of the database transaction: the change is written first, then recorded.
+    await deps.service.recordSettingsChange(c.get("actor"), "geoRouting", body.geoRouting);
+    return c.json(view);
   });
   app.post("/v1/geo/lookup", async (c) => {
     if (c.get("actor").role !== "admin") {

@@ -1436,6 +1436,27 @@ export class EideticService {
     await this.submit(checkpoint);
   }
 
+  /** Record that an admin changed a process setting (today only geo routing), with its new value. */
+  async recordSettingsChange(actor: Actor, setting: "geoRouting", value: boolean): Promise<void> {
+    this.requireRole(actor, "admin", "Only an admin can change settings.");
+    const now = this.deps.now().toISOString();
+    const checkpoint = await this.deps.transaction(async (tx) => {
+      const recorded = await tx.audit.record({
+        actorId: actor.id,
+        action: "settings_change",
+        recordedAt: now,
+        attestation: {
+          outcome: "recorded",
+          matchRan: false,
+          code: setting,
+          message: `Setting ${setting} was set to ${value ? "on" : "off"}.`,
+        },
+      });
+      return recorded.checkpoint;
+    });
+    await this.submit(checkpoint);
+  }
+
   /**
    * How the desk was used over the last `hours`: searches that ran or were refused (by purpose and by refusal
    * code), review decisions, and the open review queue. Read from the audit log, so it counts what was recorded.

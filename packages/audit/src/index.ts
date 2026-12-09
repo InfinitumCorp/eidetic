@@ -36,7 +36,8 @@ export type AuditAction =
   | "consent_lapsed"
   | "consent_renewed"
   | "audit_export"
-  | "assistant_call";
+  | "assistant_call"
+  | "settings_change";
 
 export interface AuditEntry {
   seq: number;

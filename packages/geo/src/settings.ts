@@ -1,6 +1,6 @@
 // © Infinitum Corporation®. All rights reserved.
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 export interface GeoRoutingSettings {
@@ -40,6 +40,15 @@ export function readGeoRoutingSettings(file: string): GeoRoutingSettings {
 export function writeGeoRoutingSettings(file: string, geoRouting: boolean): GeoRoutingSettings {
   mkdirSync(path.dirname(file), { recursive: true });
   const settings = { geoRouting };
-  writeFileSync(file, `${JSON.stringify(settings, null, 2)}\n`, { mode: 0o600 });
+  // Written to a temporary file and renamed over the old one, so a failed or interrupted write leaves the
+  // previous settings in place rather than a half-written file.
+  const temp = `${file}.${process.pid}.tmp`;
+  try {
+    writeFileSync(temp, `${JSON.stringify(settings, null, 2)}\n`, { mode: 0o600 });
+    renameSync(temp, file);
+  } catch (error) {
+    rmSync(temp, { force: true });
+    throw error;
+  }
   return settings;
 }
