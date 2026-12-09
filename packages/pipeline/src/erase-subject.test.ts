@@ -72,6 +72,18 @@ describe("erasing one person's data", () => {
     expect((await service.verifyAudit()).ok).toBe(true);
   });
 
+  it("still answers the person's access report: the erasure shows, the name does not", async () => {
+    const { service, admin, search } = await desk();
+    await search("record_reconciliation", "workforce_records");
+    await service.eraseSubject(admin, AVERY);
+    const report = await service.subjectAccess(admin, AVERY);
+    expect(report.subject.template.present).toBe(false);
+    expect(report.activity.some((item) => item.action === "erase" && item.involvement === "named")).toBe(true);
+    // The search they came up in before the erasure is still accounted for, by CID only.
+    expect(report.activity.some((item) => item.action === "search" && item.involvement === "candidate")).toBe(true);
+    expect(JSON.stringify(report)).not.toContain("Avery");
+  });
+
   it("refuses non-admins and unknown CIDs without writing anything", async () => {
     const { service, admin, operator } = await desk();
     const before = (await service.listAudit()).length;
