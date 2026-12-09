@@ -65,6 +65,8 @@ export interface MatcherAdapter {
 export interface InsightFaceClient {
   enroll(image: Uint8Array): Promise<EnrollResult>;
   match(request: MatchRequest): Promise<MatchReport>;
+  /** Deletes a template the client enrolled. Without it, withdrawal and erasure cannot be honored and are refused. */
+  purge?(templateRef: string): Promise<void>;
 }
 
 export interface BiometricStore {
@@ -525,8 +527,13 @@ export class InsightFaceAdapter implements MatcherAdapter {
     return this.client().match(request);
   }
 
-  async purge(): Promise<void> {
-    return;
+  async purge(templateRef: string): Promise<void> {
+    // A purge that did nothing would let a withdrawal or erasure report success while the template stayed.
+    const client = this.client();
+    if (!client.purge) {
+      throw new EideticError("BIOMETRIC_PAYLOAD_REFUSED", "This InsightFace client cannot delete templates, so the purge did not happen.", 501, false);
+    }
+    await client.purge(templateRef);
   }
 
   private client(): InsightFaceClient {

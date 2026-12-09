@@ -83,6 +83,12 @@ describe("mock matcher", () => {
     const open = new InsightFaceAdapter({ licenseAccepted: true, client });
     await expect(open.enroll(syntheticFixture("avery-quinn"))).resolves.toMatchObject({ templateRef: "templates/licensed" });
     expect(calls).toBe(1);
+    // No purge on the client: refused, never a silent success that leaves the template behind.
+    await expect(open.purge("templates/licensed")).rejects.toThrow(/cannot delete templates/);
+    const purged: string[] = [];
+    const withPurge = new InsightFaceAdapter({ licenseAccepted: true, client: { ...client, purge: async (ref: string) => void purged.push(ref) } });
+    await withPurge.purge("templates/licensed");
+    expect(purged).toEqual(["templates/licensed"]);
   });
 
   it("keeps mock as the default and refuses InsightFace or MediaPipe without a license, a model, or a sidecar", () => {
