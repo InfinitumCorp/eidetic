@@ -23,7 +23,7 @@ import { resolveAuditSigner, resolveTemplateSealing } from "./startup.js";
 import { cidActorSeeds, createCidVerifier, unverifiedIssuer, type CidProfile } from "./cid.js";
 
 /** An actor, a verified Cumulus ID with no ei·det·ic™ role, or nobody. */
-export type AuthResult = Actor | { noRole: CidProfile } | null;
+export type AuthResult = Actor | { noRole: CidProfile } | { unavailable: true } | null;
 
 export interface RunningApi {
   pool: Pool;

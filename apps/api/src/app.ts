@@ -179,7 +179,7 @@ export const REQUEST_SCHEMAS = {
 export interface AppDeps {
   service: EideticService;
   repos: Repositories;
-  authenticate: (header: string | undefined) => Promise<Actor | { noRole: { cid: string } } | null>;
+  authenticate: (header: string | undefined) => Promise<Actor | { noRole: { cid: string } } | { unavailable: true } | null>;
   demoMode: boolean;
   matcherMode: string;
   milEnabled: boolean;
@@ -312,6 +312,21 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
           },
         },
         401,
+      );
+    }
+    if ("unavailable" in actor) {
+      // The identity issuer could not be reached. The person is not signed out, so this is not a 401.
+      c.header("Retry-After", "5");
+      return c.json(
+        {
+          error: {
+            code: "SIGN_IN_UNAVAILABLE",
+            message: "Sign-in could not be checked right now. Try again in a moment.",
+            matchRan: false,
+            requestId: c.get("requestId"),
+          },
+        },
+        503,
       );
     }
     if ("noRole" in actor) {

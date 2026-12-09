@@ -78,6 +78,45 @@ describe("Cumulus ID sign-in", () => {
     expect(calls).toEqual(["https://id.cumuluscloud.app/api/id/userinfo", "https://ru.example/api/id/userinfo"]);
   });
 
+  it("reports an issuer outage or throttle as unavailable, not as a refused token, and never caches it", async () => {
+    let status = 503;
+    const calls: string[] = [];
+    const fetchImpl = (async (url: string | URL | Request) => {
+      calls.push(String(url));
+      if (status === 0) throw new TypeError("network");
+      return status === 200 ? json(200, { cid: "alice" }) : json(status, { error: "busy" });
+    }) as typeof fetch;
+    const verify = createCidVerifier(readCidConfig({ CID_ADMINS: "alice" }), { fetchImpl });
+    for (const failing of [503, 429, 408, 0]) {
+      status = failing;
+      expect(await verify("tok-alice-000000000000000"), String(failing)).toEqual({ unavailable: true });
+    }
+    // The issuer is back: the same token signs in at once, because none of the failures was cached as a refusal.
+    status = 200;
+    expect(await verify("tok-alice-000000000000000")).toMatchObject({ actor: { role: "admin" } });
+    expect(calls).toHaveLength(5);
+  });
+
+  it("answers 503 SIGN_IN_UNAVAILABLE with Retry-After when sign-in cannot be checked", async () => {
+    const runtime = createMemoryRuntime();
+    await seedReferenceData(runtime.repos, { demoMode: true });
+    const app = createApp({
+      service: runtime.service,
+      repos: runtime.repos,
+      authenticate: async () => ({ unavailable: true }),
+      demoMode: true,
+      matcherMode: "mock",
+      milEnabled: false,
+      dbPing: async () => true,
+      adapters: { policy: "local" },
+    });
+    const res = await app.request("/v1/me", { headers: { authorization: "Bearer tok-alice-000000000000000" } });
+    expect(res.status).toBe(503);
+    expect(res.headers.get("retry-after")).toBe("5");
+    expect((await res.json()).error).toMatchObject({ code: "SIGN_IN_UNAVAILABLE", matchRan: false });
+    expect((await app.request("/v1/health")).status).toBe(200);
+  });
+
   it("answers 403 for a Cumulus ID without a role and shows the signed-in actor at /v1/me", async () => {
     const runtime = createMemoryRuntime();
     await seedReferenceData(runtime.repos, { demoMode: true });

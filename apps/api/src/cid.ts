@@ -28,7 +28,11 @@ export interface CidProfile {
   handle?: string;
 }
 
-export type CidResult = { actor: Actor; profile: CidProfile } | { noRole: CidProfile } | null;
+/**
+ * A signed-in person, a known CID with no role, `{ unavailable }` when no issuer could answer (unreachable, failing or
+ * throttling), or null for a token that is not valid. Only null means "sign in again".
+ */
+export type CidResult = { actor: Actor; profile: CidProfile } | { noRole: CidProfile } | { unavailable: true } | null;
 
 const ROLE_ENV: Record<Role, string> = {
   admin: "CID_ADMINS",
@@ -116,7 +120,7 @@ export function createCidVerifier(config: CidConfig, options: CidVerifierOptions
     while (store.size > MAX_CACHED) store.delete(store.keys().next().value as string);
   };
 
-  /** A profile; "rejected" when an issuer answered that the token is not valid; null when no issuer could be asked. */
+  /** A profile; "rejected" when an issuer answered that the token is not valid; null when no issuer could answer. */
   async function userinfo(token: string): Promise<CidProfile | "rejected" | null> {
     for (const issuer of config.issuers) {
       let response: Response;
@@ -128,7 +132,8 @@ export function createCidVerifier(config: CidConfig, options: CidVerifierOptions
       } catch {
         continue; // Unreachable: try the mirror.
       }
-      if (response.status >= 500) continue;
+      // A failing or throttling issuer has not judged the token: try the mirror, and never cache it as a refusal.
+      if (response.status >= 500 || response.status === 408 || response.status === 429) continue;
       if (!response.ok) return "rejected";
       const body = (await response.json().catch(() => null)) as Partial<CidProfile> | null;
       if (!body || typeof body.cid !== "string" || !body.cid) return "rejected";
@@ -150,6 +155,9 @@ export function createCidVerifier(config: CidConfig, options: CidVerifierOptions
       remember(refused, key, { result: null, until: now() + rejectMs });
       return null;
     }
+    // No issuer could answer. The token may be fine, so the caller is told the check is unavailable, not that the
+    // person is signed out (desks treat a 401 as "sign in again").
+    if (answer === null) return { unavailable: true };
     const profile = answer;
     let result: CidResult = null;
     if (profile) {
