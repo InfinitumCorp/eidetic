@@ -183,7 +183,7 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
         return result.rows[0] ? mapSubject(result.rows[0]) : null;
       },
       async list() {
-        const result = await sql.query("SELECT * FROM subjects ORDER BY enrolled_at ASC");
+        const result = await sql.query("SELECT * FROM subjects ORDER BY enrolled_at ASC, cid ASC");
         return result.rows.map(mapSubject);
       },
       async insert(subject) {
