@@ -22,6 +22,7 @@ Product: ei·det·ic™, civilian and business editions. Military workflows are 
 - **Redaction.** Review notes also have payment card numbers (Luhn-checked) and IP addresses redacted before they enter the audit log.
 - **Analytics.** Event properties are an allowlist (desk name, language, page counter); IP, place, group and advertising-id fields are dropped.
 - **Geo.** IPv4 clients seen as `::ffff:a.b.c.d` get their IPv4 country. The request limiter starts a new window if the clock steps backwards.
+- **Postgres.** Two parallel first requests from a new Cumulus ID user no longer fail with a `500`. Migration `011` indexes the audit page's action filter. A failed migration reports its own error even if the rollback fails.
 
 ### Security and privacy (already in this branch)
 - Sign-in is Cumulus ID only (PKCE). No app-local passwords or PINs. Amazon Cognito is removed from the code, config and docs; `apps/api/src/no-cognito.test.ts` fails if it comes back.
