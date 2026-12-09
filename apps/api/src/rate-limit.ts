@@ -26,7 +26,8 @@ export function createRequestLimiter(options: { perMinute: number; now?: () => n
     take(key) {
       const at = now();
       let window = windows.get(key);
-      if (!window || at - window.startedAt >= WINDOW_MS) {
+      // A clock stepped backwards would otherwise keep a window (and a refusal) open until it caught up.
+      if (!window || at - window.startedAt >= WINDOW_MS || at < window.startedAt) {
         if (!window && windows.size >= maxCallers) {
           const oldest = windows.keys().next().value;
           if (oldest !== undefined) windows.delete(oldest);

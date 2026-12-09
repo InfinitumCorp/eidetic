@@ -26,6 +26,16 @@ describe("request limiter", () => {
     expect(limiter.take("a").allowed).toBe(true);
   });
 
+  it("starts a new window when the clock steps backwards, instead of refusing until it catches up", () => {
+    let now = 1_000_000;
+    const limiter = createRequestLimiter({ perMinute: 1, now: () => now });
+    expect(limiter.take("a").allowed).toBe(true);
+    expect(limiter.take("a").allowed).toBe(false);
+    now = 1_000_000 - 3_600_000;
+    expect(limiter.take("a").allowed).toBe(true);
+    expect(limiter.take("a")).toMatchObject({ allowed: false, retryAfterSeconds: 60 });
+  });
+
   it("forgets the oldest caller once it is full, so memory stays bounded", () => {
     let now = 0;
     const limiter = createRequestLimiter({ perMinute: 1, now: () => now, maxCallers: 2 });

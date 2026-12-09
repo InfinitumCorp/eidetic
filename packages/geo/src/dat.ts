@@ -109,8 +109,10 @@ export class V2RayGeoDataset {
   }
 
   countryForIp(ip: string): string | null {
-    const bytes = parseIp(ip);
-    if (!bytes) return null;
+    const parsed = parseIp(ip);
+    if (!parsed) return null;
+    // A dual-stack server sees IPv4 clients as ::ffff:a.b.c.d. Those are looked up in the IPv4 table.
+    const bytes = isV4Mapped(parsed) ? parsed.subarray(12) : parsed;
     const candidates = bytes.length === 4 ? this.candidates(this.v4, this.v4Wide, bytes[0] ?? 0) : this.candidates(this.v6, this.v6Wide, bytes[0] ?? 0);
     let best: IndexedCidr | null = null;
     let ambiguous = false;
@@ -212,6 +214,12 @@ function parseDomain(bytes: Uint8Array): DomainRule | null {
   const value = textField(fields, 2).trim();
   if (!type || !value) return null;
   return { type, value };
+}
+
+function isV4Mapped(bytes: Uint8Array): boolean {
+  if (bytes.length !== 16) return false;
+  for (let index = 0; index < 10; index += 1) if (bytes[index] !== 0) return false;
+  return bytes[10] === 0xff && bytes[11] === 0xff;
 }
 
 export function parseIp(input: string): Uint8Array | null {

@@ -36,6 +36,9 @@ describe("v2ray geo fixtures", () => {
     expect(dataset.countryForIp("9.9.9.9")).toBeNull();
     expect(dataset.countryForIp("2001:db8::1")).toBe("FR");
     expect(dataset.countryForIp("2001:db9::1")).toBeNull();
+    // IPv4 clients of a dual-stack server arrive as IPv4-mapped IPv6.
+    expect(dataset.countryForIp("::ffff:1.2.3.4")).toBe("CA");
+    expect(dataset.countryForIp("::ffff:9.9.9.9")).toBeNull();
     expect(dataset.countryForIp("not-an-ip")).toBeNull();
     expect(dataset.categoriesForDomain("www.google.com")).toEqual(["google"]);
     expect(dataset.categoriesForDomain("mail.google.com")).toEqual(["google", "workspace"]);
