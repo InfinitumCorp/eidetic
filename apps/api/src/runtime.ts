@@ -94,10 +94,12 @@ export async function createPgRuntime(env: Env, pool = createPool(env.databaseUr
       // A token the configured Keycloak realm issued is a machine token: verify it there, and never send it to
       // the Cumulus ID issuer. (The issuer read here is unverified; it only picks the verifier.)
       const keycloak = env.keycloakIssuer && env.keycloakAudience ? env.keycloakIssuer.replace(/\/+$/, "") : null;
-      if (keycloak && unverifiedIssuer(token)?.replace(/\/+$/, "") === keycloak) {
+      const tokenIssuer = keycloak ? unverifiedIssuer(token) : null;
+      if (keycloak && tokenIssuer && tokenIssuer.replace(/\/+$/, "") === keycloak) {
         const verified = await verifyKeycloakAccessToken(token, {
-          // Keycloak's own iss has no trailing slash; a configured one must not make every machine token fail.
-          issuer: keycloak,
+          // The token's own iss, now known to equal the configured issuer up to a trailing slash, so a slash on
+          // either side does not fail every machine token. The signature check still decides.
+          issuer: tokenIssuer,
           audience: env.keycloakAudience!,
           jwks: env.keycloakJwksUrl ?? `${keycloak}/protocol/openid-connect/certs`,
         });
