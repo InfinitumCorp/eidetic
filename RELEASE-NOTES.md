@@ -28,7 +28,7 @@ Product: ei·det·ic™, civilian and business editions. Military workflows are 
 - **API process.** A database connection lost while a request holds it no longer crashes the process (the request fails and its transaction rolls back). A second `SIGTERM` during a graceful stop joins it instead of killing the process mid-commit.
 - **Captures.** The Python helpers refuse to decode an image over 25 megapixels, so a small PNG that declares a huge canvas cannot exhaust memory.
 - **Model downloads.** `fetch-opencv-zoo-models` takes YuNet and SFace from a pinned opencv_zoo commit and checks each file's SHA-256 before writing it. Every download script and the post-deploy smoke test time out instead of hanging.
-- **Docker Compose demo.** Every published port is bound to `127.0.0.1`, so the demo database password and dev tokens are not reachable from other hosts.
+- **Docker Compose demo.** Every published port is bound to `127.0.0.1`, so the demo database password and dev tokens are not reachable from other hosts. Outside Compose, a demo-mode API listens on `127.0.0.1` unless `API_BIND_ADDRESS` is set; production (`DEMO_MODE=false`) still listens on `0.0.0.0`.
 - **Sign-in settings.** Outside demo mode the API refuses to start when `CID_ISSUER` or `CID_ISSUER_MIRROR` is not an `https://` address, because every sign-in token is sent there.
 - **Audit CLI.** `verify --key` without `--file` is refused instead of checking the database with the key ignored.
 

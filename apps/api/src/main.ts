@@ -76,8 +76,8 @@ const app = createApp({
   },
 });
 
-const server = serve({ fetch: app.fetch, port: env.port, hostname: "0.0.0.0" }, (info) => {
-  console.log(JSON.stringify({ level: "info", product: PRODUCT, company: COMPANY, mil: MIL_PRODUCT, port: info.port }));
+const server = serve({ fetch: app.fetch, port: env.port, hostname: env.bindAddress }, (info) => {
+  console.log(JSON.stringify({ level: "info", product: PRODUCT, company: COMPANY, mil: MIL_PRODUCT, address: env.bindAddress, port: info.port }));
 });
 // docker stop sends SIGTERM: finish in-flight requests (so their audit entries commit), then close the pool.
 installGracefulShutdown({ server, pool });

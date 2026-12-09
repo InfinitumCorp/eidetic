@@ -5,6 +5,11 @@ import path from "node:path";
 import { readCidConfig, type CidConfig } from "./cid.js";
 export interface Env {
   port: number;
+  /**
+   * The address the API listens on: API_BIND_ADDRESS, else 127.0.0.1 in demo mode (it accepts the seeded dev-* tokens,
+   * so it is not reachable from other hosts unless asked for) and 0.0.0.0 otherwise.
+   */
+  bindAddress: string;
   databaseUrl: string;
   /** Whether DATABASE_URL was set. Without it the local default is used, which production refuses. */
   databaseUrlSet: boolean;
@@ -93,8 +98,10 @@ export function readEnv(): Env {
     throw new Error("CAPTURE_PROVIDER must be local or opencv-mediapipe");
   }
   const auditSigner = readAuditSigner(process.env.AUDIT_SIGNER);
+  const demoMode = readFlag("DEMO_MODE", process.env.DEMO_MODE, true);
   return {
     port: readPort(process.env.PORT),
+    bindAddress: emptyToUndefined(process.env.API_BIND_ADDRESS) ?? (demoMode ? "127.0.0.1" : "0.0.0.0"),
     databaseUrl: emptyToUndefined(process.env.DATABASE_URL) ?? "postgres://eidetic:eidetic@127.0.0.1:5432/eidetic",
     databaseUrlSet: emptyToUndefined(process.env.DATABASE_URL) !== undefined,
     biometricStorePath: resolveStorePath(process.env.BIOMETRIC_STORE_PATH ?? "data/templates"),
@@ -102,7 +109,7 @@ export function readEnv(): Env {
     captureProvider,
     opencvZooModelDir: resolveStorePath(process.env.OPENCV_ZOO_MODEL_DIR ?? "data/models/opencv-zoo"),
     milEnabled: readFlag("MIL_ENABLED", process.env.MIL_ENABLED, false),
-    demoMode: readFlag("DEMO_MODE", process.env.DEMO_MODE, true),
+    demoMode,
     geoEnabled: readFlag("INFINITUM_GEO_ENABLED", process.env.INFINITUM_GEO_ENABLED, false),
     geoDataDir: resolveStorePath(process.env.GEO_DATA_DIR ?? "data/geo"),
     geoSettingsPath: resolveStorePath(process.env.GEO_SETTINGS_PATH ?? "data/settings.json"),

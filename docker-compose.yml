@@ -21,6 +21,9 @@ services:
       dockerfile: apps/api/Dockerfile
     environment:
       PORT: "43110"
+      # Demo mode listens on 127.0.0.1 by default; inside the container it must accept the desks on the compose network.
+      # The host side of the port is still bound to 127.0.0.1 below.
+      API_BIND_ADDRESS: 0.0.0.0
       # Local demo stack. The image defaults to NODE_ENV=production, which refuses DEMO_MODE.
       NODE_ENV: development
       DATABASE_URL: postgres://eidetic:eidetic@db:5432/eidetic

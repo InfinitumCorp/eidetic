@@ -97,3 +97,18 @@ describe("blank choices fall back to their defaults", () => {
     expect(() => readEnv()).toThrow(/CAPTURE_PROVIDER/);
   });
 });
+
+describe("API_BIND_ADDRESS", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("keeps a demo API (which accepts the dev-* tokens) on loopback unless an address is asked for", () => {
+    vi.stubEnv("API_BIND_ADDRESS", "");
+    vi.stubEnv("DEMO_MODE", "true");
+    expect(readEnv().bindAddress).toBe("127.0.0.1");
+    vi.stubEnv("DEMO_MODE", "false");
+    expect(readEnv().bindAddress).toBe("0.0.0.0");
+    vi.stubEnv("DEMO_MODE", "true");
+    vi.stubEnv("API_BIND_ADDRESS", " 0.0.0.0 ");
+    expect(readEnv().bindAddress).toBe("0.0.0.0");
+  });
+});
