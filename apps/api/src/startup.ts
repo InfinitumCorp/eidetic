@@ -55,6 +55,24 @@ export function assertProductionConfig(env: Env): void {
       throw new Error("DEMO_MODE is false. CID_ISSUER and CID_ISSUER_MIRROR must be https:// addresses; sign-in tokens are sent to them.");
     }
   }
+  // Machine tokens are verified only when both are set. One without the other would silently send Keycloak tokens
+  // to the Cumulus ID issuer instead.
+  if (Boolean(env.keycloakIssuer) !== Boolean(env.keycloakAudience) || (env.keycloakJwksUrl && !env.keycloakIssuer)) {
+    throw new Error("DEMO_MODE is false. Set KEYCLOAK_ISSUER and KEYCLOAK_AUDIENCE together (KEYCLOAK_JWKS_URL needs both), or none of them.");
+  }
+  // The signing keys that decide who is a machine actor must not be fetched over plain http.
+  for (const url of [env.keycloakIssuer, env.keycloakJwksUrl]) {
+    if (!url) continue;
+    let protocol = "";
+    try {
+      protocol = new URL(url).protocol;
+    } catch {
+      // Reported below.
+    }
+    if (protocol !== "https:") {
+      throw new Error("DEMO_MODE is false. KEYCLOAK_ISSUER and KEYCLOAK_JWKS_URL must be https:// addresses.");
+    }
+  }
 }
 
 export function resolveAuditSigner(env: Env): CheckpointSigner {

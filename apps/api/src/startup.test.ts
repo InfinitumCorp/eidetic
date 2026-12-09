@@ -41,6 +41,21 @@ describe("production startup guards", () => {
     expect(() => assertProductionConfig(env)).toThrow(/must be https/);
     env.cid = readCidConfig({ CID_ADMINS: "admin-cid", CID_ISSUER: "https://id.example", CID_ISSUER_MIRROR: "https://id-mirror.example/" });
     expect(() => assertProductionConfig(env)).not.toThrow();
+    // Keycloak machine tokens: issuer and audience together, https only.
+    env.keycloakIssuer = "https://kc.example/realms/eidetic";
+    env.keycloakAudience = undefined;
+    expect(() => assertProductionConfig(env)).toThrow(/KEYCLOAK_ISSUER and KEYCLOAK_AUDIENCE together/);
+    env.keycloakAudience = "eidetic-api";
+    expect(() => assertProductionConfig(env)).not.toThrow();
+    env.keycloakJwksUrl = "http://kc.example/certs";
+    expect(() => assertProductionConfig(env)).toThrow(/must be https/);
+    env.keycloakJwksUrl = undefined;
+    env.keycloakIssuer = "http://kc.example/realms/eidetic";
+    expect(() => assertProductionConfig(env)).toThrow(/must be https/);
+    env.keycloakIssuer = undefined;
+    env.keycloakAudience = undefined;
+    env.keycloakJwksUrl = "https://kc.example/certs";
+    expect(() => assertProductionConfig(env)).toThrow(/KEYCLOAK_JWKS_URL needs both/);
   });
 
   it("refuses the dev bearer bypass outside demo mode", () => {

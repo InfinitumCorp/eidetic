@@ -82,7 +82,8 @@ export async function createPgRuntime(env: Env, pool = createPool(env.databaseUr
     service,
     geoRouting,
     authenticate: async (header) => {
-      if (!header?.startsWith("Bearer ")) return null;
+      // The scheme name is case-insensitive (RFC 9110 section 11.1).
+      if (!header || !/^bearer /i.test(header)) return null;
       const token = header.slice("Bearer ".length).trim();
       if (!token) return null;
       // Local development only (EIDETIC_DEV_BEARER=true with DEMO_MODE=true): seeded dev-* tokens.
@@ -95,9 +96,10 @@ export async function createPgRuntime(env: Env, pool = createPool(env.databaseUr
       const keycloak = env.keycloakIssuer && env.keycloakAudience ? env.keycloakIssuer.replace(/\/+$/, "") : null;
       if (keycloak && unverifiedIssuer(token)?.replace(/\/+$/, "") === keycloak) {
         const verified = await verifyKeycloakAccessToken(token, {
-          issuer: env.keycloakIssuer!,
+          // Keycloak's own iss has no trailing slash; a configured one must not make every machine token fail.
+          issuer: keycloak,
           audience: env.keycloakAudience!,
-          jwks: env.keycloakJwksUrl ?? `${env.keycloakIssuer}/protocol/openid-connect/certs`,
+          jwks: env.keycloakJwksUrl ?? `${keycloak}/protocol/openid-connect/certs`,
         });
         return verified ? { id: verified.subject, displayName: verified.subject, role: verified.role, machine: true } : null;
       }
