@@ -66,6 +66,11 @@ describe("redaction, expiry and encoded payloads", () => {
       "seen from [redacted-ip] and [redacted-ip], [redacted-ip] and [redacted-ip]",
     );
     // Not cards or addresses: a long number that fails the Luhn check, a clock time, a version.
+    // A card typed after another number is still found, and the other number is kept.
+    expect(redactor.redact("order 12 4111111111111111 paid")).toBe("order 12 [redacted-card] paid");
+    expect(redactor.redact("ref 7-4111-1111-1111-1111-9")).toBe("ref 7-[redacted-card]-9");
+    // A hex word before "::" is not an address.
+    expect(redactor.redact("Face:: seen, beef::")).toBe("Face:: seen, beef::");
     const notPii = "order 1234567890123456 at 14:05:30, build 1.2.3.4.5 ok, addr 10.1.2.3.";
     expect(redactor.redact(notPii)).toBe("order 1234567890123456 at 14:05:30, build 1.2.3.4.5 ok, addr [redacted-ip].");
   });
