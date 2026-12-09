@@ -50,6 +50,13 @@ if (command === "verify" && fileAt >= 0) {
   process.exit(result.ok ? 0 : 1);
 }
 
+// A key pins an export file's signer. The database check below uses the deployment's own signer and has no use for
+// it, so "verify --key" without --file is refused rather than run with the key silently ignored.
+if (command === "verify" && keyAt >= 0) {
+  console.error("--key pins the signer of an export file: pnpm audit:verify -- --file <export.json> --key <public.pem>");
+  process.exit(2);
+}
+
 if (command !== "export" && command !== "verify") {
   // Nothing to do, so the database is not opened or migrated.
   console.error("Usage: audit-cli.ts verify [--file export.json [--key public.pem]] | export [--out file.json] | public-key");

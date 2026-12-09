@@ -102,6 +102,13 @@ describe("audit-cli settings and usage", () => {
     expect(result.stderr).not.toMatch(/ECONNREFUSED|connect/i);
   }, 120_000);
 
+  it("refuses verify --key without --file instead of ignoring the key, without opening the database", () => {
+    const result = run(["verify", "--key", "public.pem"], { DEMO_MODE: "true" });
+    expect(result.status).toBe(2);
+    expect(result.stderr).toMatch(/--key pins the signer of an export file/);
+    expect(result.stderr).not.toMatch(/ECONNREFUSED|connect/i);
+  }, 120_000);
+
   it("refuses wrong production settings before migrating the database", () => {
     const result = run(["export"], {
       DEMO_MODE: "false",
