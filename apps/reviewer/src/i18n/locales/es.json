@@ -307,5 +307,14 @@
   "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Búsqueda rechazada. El consentimiento de la persona para este propósito ha caducado. No se ejecutó la comparación.",
   "Only an admin or an auditor can verify the audit log.": "Solo un administrador o un auditor puede verificar el registro de auditoría.",
   "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Confirmación rechazada. El propósito de esta búsqueda ya no abarca su conjunto de datos o su base jurídica.",
-  "Each purpose can appear only once in an enrollment.": "Cada propósito solo puede aparecer una vez en una inscripción."
+  "Each purpose can appear only once in an enrollment.": "Cada propósito solo puede aparecer una vez en una inscripción.",
+  "{0} Cohorts come from synthetic fixture metadata. Fairlearn was not invoked and no face was classified.": "{0} Las cohortes provienen de metadatos de fixtures sintéticos. No se invocó Fairlearn y no se clasificó ningún rostro.",
+  "At most 32 record attributes.": "Como máximo 32 atributos de registro.",
+  "Erased subject": "Sujeto borrado",
+  "imageBase64 must be standard base64 image bytes, without a data: prefix.": "imageBase64 debe contener los bytes de la imagen en base64 estándar, sin el prefijo data:.",
+  "Only an admin can erase a subject's personal data.": "Solo un administrador puede borrar los datos personales de un sujeto.",
+  "Personal data erased: display name and record attributes removed, consents withdrawn, sealed templates purged. The audit entries keep the pseudonymous CID only.": "Datos personales borrados: se eliminaron el nombre visible y los atributos del registro, se retiraron los consentimientos y se eliminaron las plantillas selladas. Las entradas de auditoría solo conservan el CID seudónimo.",
+  "The request address has a character that cannot be stored.": "La dirección de la solicitud tiene un carácter que no se puede almacenar.",
+  "Too many requests in a minute. Wait a moment and try again.": "Demasiadas solicitudes en un minuto. Espera un momento y vuelve a intentarlo.",
+  "Sign-in could not be checked right now. Try again in a moment.": "No se pudo comprobar el inicio de sesión en este momento. Vuelve a intentarlo en un momento."
 }

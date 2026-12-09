@@ -307,5 +307,14 @@
   "Search refused. The subject's consent for this purpose has expired. The match did not run.": "رُفض البحث. انتهت موافقة صاحب البيانات على هذا الغرض. لم تُجرَ المطابقة.",
   "Only an admin or an auditor can verify the audit log.": "لا يمكن التحقق من سجل التدقيق إلا للمسؤول أو المدقق.",
   "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "رُفض التأكيد. لم يعد الغرض الذي يستند إليه هذا البحث يشمل مجموعة بياناته أو أساسه القانوني.",
-  "Each purpose can appear only once in an enrollment.": "لا يمكن أن يظهر كل غرض إلا مرة واحدة في التسجيل."
+  "Each purpose can appear only once in an enrollment.": "لا يمكن أن يظهر كل غرض إلا مرة واحدة في التسجيل.",
+  "{0} Cohorts come from synthetic fixture metadata. Fairlearn was not invoked and no face was classified.": "{0} تأتي الفئات من بيانات وصفية للعيّنات الاصطناعية. لم يُستدعَ Fairlearn ولم يُصنَّف أي وجه.",
+  "At most 32 record attributes.": "32 سمة سجل كحد أقصى.",
+  "Erased subject": "شخص محذوف",
+  "imageBase64 must be standard base64 image bytes, without a data: prefix.": "يجب أن يحتوي imageBase64 على بايتات الصورة بترميز base64 القياسي، بدون البادئة data:.",
+  "Only an admin can erase a subject's personal data.": "المسؤول وحده يمكنه حذف البيانات الشخصية لشخص ما.",
+  "Personal data erased: display name and record attributes removed, consents withdrawn, sealed templates purged. The audit entries keep the pseudonymous CID only.": "حُذفت البيانات الشخصية: أُزيل الاسم المعروض وسمات السجل، وسُحبت الموافقات، وحُذفت القوالب المُغلقة. لا تحتفظ إدخالات التدقيق إلا بمعرّف CID المستعار.",
+  "The request address has a character that cannot be stored.": "يحتوي عنوان الطلب على حرف لا يمكن تخزينه.",
+  "Too many requests in a minute. Wait a moment and try again.": "طلبات كثيرة جدًا خلال دقيقة. انتظر قليلًا ثم حاول مرة أخرى.",
+  "Sign-in could not be checked right now. Try again in a moment.": "تعذّر التحقق من تسجيل الدخول الآن. حاول مرة أخرى بعد قليل."
 }

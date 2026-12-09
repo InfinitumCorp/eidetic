@@ -118,7 +118,6 @@ export default {
   "No consent": "No consent",
   "Template purged": "Template purged",
   "Template sealed": "Template sealed",
-  "(auditPath(auditAction, 8)), api": "(auditPath(auditAction, 8)), api",
   "Bias evaluations": "Bias evaluations",
   "Edit": "Edit",
   "Enrollments": "Enrollments",
@@ -200,7 +199,6 @@ export default {
   "Capture is too small for the MediaPipe quality gate.": "Capture is too small for the MediaPipe quality gate.",
   "Capture passed the local quality gate.": "Capture passed the local quality gate.",
   "Check a person who enrolled for a facility against that facility's consented access dataset.": "Check a person who enrolled for a facility against that facility's consented access dataset.",
-  "Cohorts come from synthetic fixture metadata. Fairlearn was not invoked and no face was classified.": "Cohorts come from synthetic fixture metadata. Fairlearn was not invoked and no face was classified.",
   "Comment0{0}{1}": "Comment0{0}{1}",
   "Confirmation has to name one of the unconfirmed candidates.": "Confirmation has to name one of the unconfirmed candidates.",
   "Confirmation refused. The purpose behind this search was retired before a person confirmed the match.": "Confirmation refused. The purpose behind this search was retired before a person confirmed the match.",
@@ -382,7 +380,17 @@ export default {
   "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Search refused. The subject's consent for this purpose has expired. The match did not run.",
   "Only an admin or an auditor can verify the audit log.": "Only an admin or an auditor can verify the audit log.",
   "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.",
-  "Each purpose can appear only once in an enrollment.": "Each purpose can appear only once in an enrollment."
+  "Each purpose can appear only once in an enrollment.": "Each purpose can appear only once in an enrollment.",
+  "(auditPath(auditActionRef.current, 8)), api": "(auditPath(auditActionRef.current, 8)), api",
+  "{0} Cohorts come from synthetic fixture metadata. Fairlearn was not invoked and no face was classified.": "{0} Cohorts come from synthetic fixture metadata. Fairlearn was not invoked and no face was classified.",
+  "At most 32 record attributes.": "At most 32 record attributes.",
+  "Erased subject": "Erased subject",
+  "imageBase64 must be standard base64 image bytes, without a data: prefix.": "imageBase64 must be standard base64 image bytes, without a data: prefix.",
+  "Only an admin can erase a subject's personal data.": "Only an admin can erase a subject's personal data.",
+  "Personal data erased: display name and record attributes removed, consents withdrawn, sealed templates purged. The audit entries keep the pseudonymous CID only.": "Personal data erased: display name and record attributes removed, consents withdrawn, sealed templates purged. The audit entries keep the pseudonymous CID only.",
+  "The request address has a character that cannot be stored.": "The request address has a character that cannot be stored.",
+  "Too many requests in a minute. Wait a moment and try again.": "Too many requests in a minute. Wait a moment and try again.",
+  "Sign-in could not be checked right now. Try again in a moment.": "Sign-in could not be checked right now. Try again in a moment."
  },
  "ru": {
   ". Military workflows are not implemented.": ". Военные рабочие процессы не реализованы.",
@@ -767,7 +775,17 @@ export default {
   "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Поиск отклонён. Согласие субъекта на эту цель истекло. Сопоставление не выполнялось.",
   "Only an admin or an auditor can verify the audit log.": "Проверять журнал аудита может только администратор или аудитор.",
   "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Подтверждение отклонено. Цель этого поиска больше не охватывает его набор данных или правовое основание.",
-  "Each purpose can appear only once in an enrollment.": "Каждая цель может указываться в регистрации только один раз."
+  "Each purpose can appear only once in an enrollment.": "Каждая цель может указываться в регистрации только один раз.",
+  "(auditPath(auditActionRef.current, 8)), api": "(auditPath(auditActionRef.current, 8)), api",
+  "{0} Cohorts come from synthetic fixture metadata. Fairlearn was not invoked and no face was classified.": "{0} Когорты берутся из метаданных синтетических фикстур. Fairlearn не вызывался, ни одно лицо не классифицировалось.",
+  "At most 32 record attributes.": "Не более 32 атрибутов записи.",
+  "Erased subject": "Удалённый субъект",
+  "imageBase64 must be standard base64 image bytes, without a data: prefix.": "imageBase64 должно содержать байты изображения в стандартном base64, без префикса data:.",
+  "Only an admin can erase a subject's personal data.": "Удалить персональные данные субъекта может только администратор.",
+  "Personal data erased: display name and record attributes removed, consents withdrawn, sealed templates purged. The audit entries keep the pseudonymous CID only.": "Персональные данные удалены: отображаемое имя и атрибуты записи удалены, согласия отозваны, запечатанные шаблоны удалены. В записях аудита остаётся только псевдонимный CID.",
+  "The request address has a character that cannot be stored.": "В адресе запроса есть символ, который нельзя сохранить.",
+  "Too many requests in a minute. Wait a moment and try again.": "Слишком много запросов за минуту. Подождите немного и повторите попытку.",
+  "Sign-in could not be checked right now. Try again in a moment.": "Сейчас не удаётся проверить вход. Повторите попытку через минуту."
  },
  "uk": {
   ". Military workflows are not implemented.": ". Військові робочі процеси не реалізовано.",
@@ -1152,7 +1170,17 @@ export default {
   "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Пошук відхилено. Згода суб’єкта на цю ціль сплила. Зіставлення не виконувалося.",
   "Only an admin or an auditor can verify the audit log.": "Перевіряти журнал аудиту може лише адміністратор або аудитор.",
   "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Підтвердження відхилено. Ціль цього пошуку більше не охоплює його набір даних або правову підставу.",
-  "Each purpose can appear only once in an enrollment.": "Кожна мета може зазначатися в реєстрації лише один раз."
+  "Each purpose can appear only once in an enrollment.": "Кожна мета може зазначатися в реєстрації лише один раз.",
+  "(auditPath(auditActionRef.current, 8)), api": "(auditPath(auditActionRef.current, 8)), api",
+  "{0} Cohorts come from synthetic fixture metadata. Fairlearn was not invoked and no face was classified.": "{0} Когорти беруться з метаданих синтетичних фікстур. Fairlearn не викликався, жодне обличчя не класифікувалося.",
+  "At most 32 record attributes.": "Не більше 32 атрибутів запису.",
+  "Erased subject": "Видалений суб’єкт",
+  "imageBase64 must be standard base64 image bytes, without a data: prefix.": "imageBase64 має містити байти зображення у стандартному base64, без префікса data:.",
+  "Only an admin can erase a subject's personal data.": "Видалити персональні дані суб’єкта може лише адміністратор.",
+  "Personal data erased: display name and record attributes removed, consents withdrawn, sealed templates purged. The audit entries keep the pseudonymous CID only.": "Персональні дані видалено: відображуване ім’я та атрибути запису видалено, згоди відкликано, запечатані шаблони видалено. У записах аудиту залишається лише псевдонімний CID.",
+  "The request address has a character that cannot be stored.": "Адреса запиту містить символ, який неможливо зберегти.",
+  "Too many requests in a minute. Wait a moment and try again.": "Забагато запитів за хвилину. Зачекайте трохи й спробуйте ще раз.",
+  "Sign-in could not be checked right now. Try again in a moment.": "Зараз не вдається перевірити вхід. Спробуйте ще раз за хвилину."
  },
  "es": {
   ". Military workflows are not implemented.": ". Los flujos de trabajo militares no están implementados.",
@@ -1537,7 +1565,17 @@ export default {
   "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Búsqueda rechazada. El consentimiento de la persona para este propósito ha caducado. No se ejecutó la comparación.",
   "Only an admin or an auditor can verify the audit log.": "Solo un administrador o un auditor puede verificar el registro de auditoría.",
   "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Confirmación rechazada. El propósito de esta búsqueda ya no abarca su conjunto de datos o su base jurídica.",
-  "Each purpose can appear only once in an enrollment.": "Cada propósito solo puede aparecer una vez en una inscripción."
+  "Each purpose can appear only once in an enrollment.": "Cada propósito solo puede aparecer una vez en una inscripción.",
+  "(auditPath(auditActionRef.current, 8)), api": "(auditPath(auditActionRef.current, 8)), api",
+  "{0} Cohorts come from synthetic fixture metadata. Fairlearn was not invoked and no face was classified.": "{0} Las cohortes provienen de metadatos de fixtures sintéticos. No se invocó Fairlearn y no se clasificó ningún rostro.",
+  "At most 32 record attributes.": "Como máximo 32 atributos de registro.",
+  "Erased subject": "Sujeto borrado",
+  "imageBase64 must be standard base64 image bytes, without a data: prefix.": "imageBase64 debe contener los bytes de la imagen en base64 estándar, sin el prefijo data:.",
+  "Only an admin can erase a subject's personal data.": "Solo un administrador puede borrar los datos personales de un sujeto.",
+  "Personal data erased: display name and record attributes removed, consents withdrawn, sealed templates purged. The audit entries keep the pseudonymous CID only.": "Datos personales borrados: se eliminaron el nombre visible y los atributos del registro, se retiraron los consentimientos y se eliminaron las plantillas selladas. Las entradas de auditoría solo conservan el CID seudónimo.",
+  "The request address has a character that cannot be stored.": "La dirección de la solicitud tiene un carácter que no se puede almacenar.",
+  "Too many requests in a minute. Wait a moment and try again.": "Demasiadas solicitudes en un minuto. Espera un momento y vuelve a intentarlo.",
+  "Sign-in could not be checked right now. Try again in a moment.": "No se pudo comprobar el inicio de sesión en este momento. Vuelve a intentarlo en un momento."
  },
  "fr": {
   ". Military workflows are not implemented.": ". Les flux de travail militaires ne sont pas implémentés.",
@@ -1922,7 +1960,17 @@ export default {
   "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Recherche refusée. Le consentement de la personne pour cette finalité a expiré. Le rapprochement n’a pas été exécuté.",
   "Only an admin or an auditor can verify the audit log.": "Seul un administrateur ou un auditeur peut vérifier le journal d’audit.",
   "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Confirmation refusée. La finalité de cette recherche ne couvre plus son jeu de données ou sa base juridique.",
-  "Each purpose can appear only once in an enrollment.": "Chaque finalité ne peut figurer qu’une seule fois dans une inscription."
+  "Each purpose can appear only once in an enrollment.": "Chaque finalité ne peut figurer qu’une seule fois dans une inscription.",
+  "(auditPath(auditActionRef.current, 8)), api": "(auditPath(auditActionRef.current, 8)), api",
+  "{0} Cohorts come from synthetic fixture metadata. Fairlearn was not invoked and no face was classified.": "{0} Les cohortes proviennent des métadonnées des fixtures synthétiques. Fairlearn n’a pas été appelé et aucun visage n’a été classé.",
+  "At most 32 record attributes.": "32 attributs d’enregistrement au maximum.",
+  "Erased subject": "Personne effacée",
+  "imageBase64 must be standard base64 image bytes, without a data: prefix.": "imageBase64 doit contenir les octets de l’image en base64 standard, sans préfixe data:.",
+  "Only an admin can erase a subject's personal data.": "Seul un administrateur peut effacer les données personnelles d’une personne.",
+  "Personal data erased: display name and record attributes removed, consents withdrawn, sealed templates purged. The audit entries keep the pseudonymous CID only.": "Données personnelles effacées : nom affiché et attributs d’enregistrement supprimés, consentements retirés, modèles scellés purgés. Les entrées d’audit ne conservent que le CID pseudonyme.",
+  "The request address has a character that cannot be stored.": "L’adresse de la requête contient un caractère qui ne peut pas être stocké.",
+  "Too many requests in a minute. Wait a moment and try again.": "Trop de requêtes en une minute. Patientez un instant puis réessayez.",
+  "Sign-in could not be checked right now. Try again in a moment.": "La connexion ne peut pas être vérifiée pour le moment. Réessayez dans un instant."
  },
  "de": {
   ". Military workflows are not implemented.": ". Militär-Workflows sind nicht implementiert.",
@@ -2307,7 +2355,17 @@ export default {
   "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Suche abgelehnt. Die Einwilligung der betroffenen Person für diesen Zweck ist abgelaufen. Der Abgleich wurde nicht ausgeführt.",
   "Only an admin or an auditor can verify the audit log.": "Nur ein Administrator oder ein Prüfer kann das Audit-Protokoll verifizieren.",
   "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Bestätigung abgelehnt. Der Zweck dieser Suche deckt ihren Datensatz oder ihre Rechtsgrundlage nicht mehr ab.",
-  "Each purpose can appear only once in an enrollment.": "Jeder Zweck darf in einer Registrierung nur einmal vorkommen."
+  "Each purpose can appear only once in an enrollment.": "Jeder Zweck darf in einer Registrierung nur einmal vorkommen.",
+  "(auditPath(auditActionRef.current, 8)), api": "(auditPath(auditActionRef.current, 8)), api",
+  "{0} Cohorts come from synthetic fixture metadata. Fairlearn was not invoked and no face was classified.": "{0} Kohorten stammen aus Metadaten synthetischer Fixtures. Fairlearn wurde nicht aufgerufen, und kein Gesicht wurde klassifiziert.",
+  "At most 32 record attributes.": "Höchstens 32 Datensatzattribute.",
+  "Erased subject": "Gelöschte Person",
+  "imageBase64 must be standard base64 image bytes, without a data: prefix.": "imageBase64 muss Bildbytes in Standard-Base64 enthalten, ohne data:-Präfix.",
+  "Only an admin can erase a subject's personal data.": "Nur ein Admin kann die personenbezogenen Daten einer Person löschen.",
+  "Personal data erased: display name and record attributes removed, consents withdrawn, sealed templates purged. The audit entries keep the pseudonymous CID only.": "Personenbezogene Daten gelöscht: Anzeigename und Datensatzattribute entfernt, Einwilligungen widerrufen, versiegelte Templates gelöscht. Die Audit-Einträge behalten nur die pseudonyme CID.",
+  "The request address has a character that cannot be stored.": "Die Anfrageadresse enthält ein Zeichen, das nicht gespeichert werden kann.",
+  "Too many requests in a minute. Wait a moment and try again.": "Zu viele Anfragen in einer Minute. Warten Sie kurz und versuchen Sie es erneut.",
+  "Sign-in could not be checked right now. Try again in a moment.": "Die Anmeldung kann gerade nicht geprüft werden. Versuchen Sie es gleich erneut."
  },
  "pt": {
   ". Military workflows are not implemented.": ". Fluxos de trabalho militares não estão implementados.",
@@ -2692,7 +2750,17 @@ export default {
   "Search refused. The subject's consent for this purpose has expired. The match did not run.": "Pesquisa recusada. O consentimento do titular para este propósito expirou. A comparação não foi executada.",
   "Only an admin or an auditor can verify the audit log.": "Apenas um administrador ou um auditor pode verificar o registro de auditoria.",
   "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Confirmação recusada. O propósito desta pesquisa já não abrange o seu conjunto de dados ou a sua base legal.",
-  "Each purpose can appear only once in an enrollment.": "Cada propósito só pode aparecer uma vez em um cadastro."
+  "Each purpose can appear only once in an enrollment.": "Cada propósito só pode aparecer uma vez em um cadastro.",
+  "(auditPath(auditActionRef.current, 8)), api": "(auditPath(auditActionRef.current, 8)), api",
+  "{0} Cohorts come from synthetic fixture metadata. Fairlearn was not invoked and no face was classified.": "{0} As coortes vêm de metadados de fixtures sintéticas. O Fairlearn não foi invocado e nenhum rosto foi classificado.",
+  "At most 32 record attributes.": "No máximo 32 atributos de registro.",
+  "Erased subject": "Titular apagado",
+  "imageBase64 must be standard base64 image bytes, without a data: prefix.": "imageBase64 deve conter os bytes da imagem em base64 padrão, sem o prefixo data:.",
+  "Only an admin can erase a subject's personal data.": "Somente um administrador pode apagar os dados pessoais de um titular.",
+  "Personal data erased: display name and record attributes removed, consents withdrawn, sealed templates purged. The audit entries keep the pseudonymous CID only.": "Dados pessoais apagados: nome de exibição e atributos do registro removidos, consentimentos retirados, modelos selados removidos. As entradas de auditoria mantêm apenas o CID pseudônimo.",
+  "The request address has a character that cannot be stored.": "O endereço da solicitação tem um caractere que não pode ser armazenado.",
+  "Too many requests in a minute. Wait a moment and try again.": "Muitas solicitações em um minuto. Aguarde um momento e tente novamente.",
+  "Sign-in could not be checked right now. Try again in a moment.": "Não foi possível verificar o login agora. Tente novamente em instantes."
  },
  "zh": {
   ". Military workflows are not implemented.": "未实现军事工作流。",
@@ -3077,7 +3145,17 @@ export default {
   "Search refused. The subject's consent for this purpose has expired. The match did not run.": "搜索被拒绝。该主体对此用途的同意已过期。未执行匹配。",
   "Only an admin or an auditor can verify the audit log.": "只有管理员或审计员可以验证审计日志。",
   "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "确认被拒绝。此搜索所依据的用途已不再涵盖其数据集或法律依据。",
-  "Each purpose can appear only once in an enrollment.": "每个用途在一次登记中只能出现一次。"
+  "Each purpose can appear only once in an enrollment.": "每个用途在一次登记中只能出现一次。",
+  "(auditPath(auditActionRef.current, 8)), api": "(auditPath(auditActionRef.current, 8)), api",
+  "{0} Cohorts come from synthetic fixture metadata. Fairlearn was not invoked and no face was classified.": "{0} 群组来自合成样本元数据。未调用 Fairlearn，也未对任何人脸进行分类。",
+  "At most 32 record attributes.": "记录属性最多 32 个。",
+  "Erased subject": "已删除的主体",
+  "imageBase64 must be standard base64 image bytes, without a data: prefix.": "imageBase64 必须是标准 base64 编码的图像字节，且不带 data: 前缀。",
+  "Only an admin can erase a subject's personal data.": "只有管理员可以删除主体的个人数据。",
+  "Personal data erased: display name and record attributes removed, consents withdrawn, sealed templates purged. The audit entries keep the pseudonymous CID only.": "个人数据已删除：显示名称和记录属性已移除，同意已撤回，密封模板已清除。审计条目仅保留假名化 CID。",
+  "The request address has a character that cannot be stored.": "请求地址包含无法存储的字符。",
+  "Too many requests in a minute. Wait a moment and try again.": "一分钟内请求过多。请稍候再试。",
+  "Sign-in could not be checked right now. Try again in a moment.": "目前无法核验登录。请稍后再试。"
  },
  "ar": {
   ". Military workflows are not implemented.": ". لم يتم تنفيذ سير عمل عسكري.",
@@ -3462,6 +3540,16 @@ export default {
   "Search refused. The subject's consent for this purpose has expired. The match did not run.": "رُفض البحث. انتهت موافقة صاحب البيانات على هذا الغرض. لم تُجرَ المطابقة.",
   "Only an admin or an auditor can verify the audit log.": "لا يمكن التحقق من سجل التدقيق إلا للمسؤول أو المدقق.",
   "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "رُفض التأكيد. لم يعد الغرض الذي يستند إليه هذا البحث يشمل مجموعة بياناته أو أساسه القانوني.",
-  "Each purpose can appear only once in an enrollment.": "لا يمكن أن يظهر كل غرض إلا مرة واحدة في التسجيل."
+  "Each purpose can appear only once in an enrollment.": "لا يمكن أن يظهر كل غرض إلا مرة واحدة في التسجيل.",
+  "(auditPath(auditActionRef.current, 8)), api": "(auditPath(auditActionRef.current, 8)), api",
+  "{0} Cohorts come from synthetic fixture metadata. Fairlearn was not invoked and no face was classified.": "{0} تأتي الفئات من بيانات وصفية للعيّنات الاصطناعية. لم يُستدعَ Fairlearn ولم يُصنَّف أي وجه.",
+  "At most 32 record attributes.": "32 سمة سجل كحد أقصى.",
+  "Erased subject": "شخص محذوف",
+  "imageBase64 must be standard base64 image bytes, without a data: prefix.": "يجب أن يحتوي imageBase64 على بايتات الصورة بترميز base64 القياسي، بدون البادئة data:.",
+  "Only an admin can erase a subject's personal data.": "المسؤول وحده يمكنه حذف البيانات الشخصية لشخص ما.",
+  "Personal data erased: display name and record attributes removed, consents withdrawn, sealed templates purged. The audit entries keep the pseudonymous CID only.": "حُذفت البيانات الشخصية: أُزيل الاسم المعروض وسمات السجل، وسُحبت الموافقات، وحُذفت القوالب المُغلقة. لا تحتفظ إدخالات التدقيق إلا بمعرّف CID المستعار.",
+  "The request address has a character that cannot be stored.": "يحتوي عنوان الطلب على حرف لا يمكن تخزينه.",
+  "Too many requests in a minute. Wait a moment and try again.": "طلبات كثيرة جدًا خلال دقيقة. انتظر قليلًا ثم حاول مرة أخرى.",
+  "Sign-in could not be checked right now. Try again in a moment.": "تعذّر التحقق من تسجيل الدخول الآن. حاول مرة أخرى بعد قليل."
  }
 };
