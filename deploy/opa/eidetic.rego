@@ -34,6 +34,15 @@ deny contains "FORBIDDEN" if {
   contains(lower(field), needle)
 }
 
+# The API also sends scopeText: the same fields NFKC-normalized with look-alike letters folded to Latin, which Rego
+# cannot do itself. Checked as well, so "pоlice" with a Cyrillic о is refused here as it is by the embedded decider.
+deny contains "FORBIDDEN" if {
+  input.purpose != null
+  some needle in out_of_scope
+  some field in object.get(input, "scopeText", [])
+  contains(lower(field), needle)
+}
+
 deny contains "PURPOSE_INACTIVE" if {
   input.purpose != null
   input.purpose.active == false

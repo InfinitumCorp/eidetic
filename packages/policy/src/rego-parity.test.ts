@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Actor, PurposeDefinition } from "@eidetic/contracts";
-import { authorizeSearch, type PolicyInput } from "./index.js";
+import { authorizeSearch, opaInput, type PolicyInput } from "./index.js";
 
 const opa = process.env.OPA_BIN || "opa";
 const available = spawnSync(opa, ["version"], { encoding: "utf8" }).status === 0;
@@ -52,6 +52,11 @@ const cases: Array<[string, unknown]> = [
   ["missing", { ...base, consent: { state: "missing" } }],
   ["unknown consent state", { ...base, consent: { state: "revoked" } }],
   ["consent without a state", { ...base, consent: {} }],
+  // Look-alike spellings: the embedded decider folds them before the scope check, and OPA gets the folded text.
+  ["out of scope dataset in Cyrillic letters", { ...base, datasetId: "pоlice_records" }],
+  ["out of scope title in Greek letters", { ...base, purpose: { ...purpose, title: "ροlice desk" } }],
+  ["out of scope code with an invisible character", { ...base, purpose: { ...purpose, code: "pol​ice_lookup" } }],
+  ["out of scope title in full-width letters", { ...base, purpose: { ...purpose, title: "Ｐｏｌｉｃｅ desk" } }],
   ["two refusals: inactive and withdrawn", { ...base, purpose: { ...purpose, active: false }, consent: { state: "withdrawn" } }],
 ];
 
@@ -68,6 +73,6 @@ function viaOpa(input: unknown): { allow: boolean; code: string | null } {
 describe.skipIf(!available)("OPA bundle parity", () => {
   it.each(cases)("%s", (_name, input) => {
     const embedded = authorizeSearch(input as PolicyInput);
-    expect(viaOpa(input)).toEqual({ allow: embedded.allow, code: embedded.allow ? null : embedded.code });
+    expect(viaOpa(opaInput(input as PolicyInput))).toEqual({ allow: embedded.allow, code: embedded.allow ? null : embedded.code });
   });
 });
