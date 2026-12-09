@@ -54,7 +54,7 @@ Product: ei·det·ic™, civilian and business editions. Military workflows are 
 
 ### Upgrade notes
 - New optional variable: `REQUEST_LIMIT_PER_MINUTE`. Unset means 240. Set `0` only for a test environment.
-- No database migration in this release.
+- One database migration: `011` adds an index on the audit log's action column. It runs on start, adds nothing else, and the previous API version runs on the new schema.
 - Rollback: redeploy the previous image tags (see `docs/LAUNCH.md`).
 
 ### Right to erasure

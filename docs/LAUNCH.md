@@ -69,4 +69,4 @@ Then by hand:
 
 ## Rollback
 
-Redeploy the previous image tags. Migrations only add tables and columns, so the previous API version runs on the newer schema. Check this for each release that adds a migration.
+Redeploy the previous image tags. Migrations only add tables, columns and indexes (or tighten guards), so the previous API version runs on the newer schema. Check this for each release that adds a migration.
