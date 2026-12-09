@@ -248,7 +248,8 @@ function parseV6(value: string): Uint8Array | null {
   const right = parseV6Side(halves[1] ?? "");
   if (!right) return null;
   const missing = 8 - left.length - right.length;
-  if (missing < 0) return null;
+  // "::" stands for one or more zero groups, so eight written groups leave no room for it.
+  if (missing < 1) return null;
   return wordsToBytes([...left, ...new Array<number>(missing).fill(0), ...right]);
 }
 
