@@ -179,6 +179,11 @@ describe("OpenCV Zoo synthetic-only gate", () => {
   it("accepts only the exact synthetic portrait bytes, not a photograph carrying the marker", async () => {
     const portrait = syntheticPortraitPng("avery-quinn");
     expect(syntheticPortraitFixtureId(portrait)).toBe("avery-quinn");
+    // Every synthetic portrait is recognized, whatever bytes its chunk CRC happens to start with.
+    for (let index = 0; index < 500; index += 1) {
+      const id = `fixture-${index.toString(36)}-${(index * 7919).toString(36)}`;
+      expect(syntheticPortraitFixtureId(syntheticPortraitPng(id))).toBe(id);
+    }
     // A JPEG with the marker in a comment, and a real PNG with the marker appended after it.
     const jpegWithComment = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xfe, 0x00, 0x30]), Buffer.from("eidetic-synthetic-portrait:avery-quinn"), Buffer.alloc(64, 7)]);
     const pngWithTail = Buffer.concat([Buffer.from(syntheticPortraitPng("someone-else")), Buffer.from("eidetic-synthetic-portrait:avery-quinn")]);

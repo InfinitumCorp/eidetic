@@ -42,9 +42,14 @@ export function syntheticPortraitFixtureId(image: Uint8Array): string | null {
   const text = bytes.toString("latin1");
   const at = text.indexOf(PORTRAIT_MARKER);
   if (at < 0) return null;
-  const id = text.slice(at + PORTRAIT_MARKER.length).split(/[^a-z0-9-]/)[0] ?? "";
-  if (!/^[a-z0-9-]{3,64}$/.test(id)) return null;
-  return bytes.equals(syntheticPortraitPng(id)) ? id : null;
+  // The id is followed directly by the chunk's CRC, whose first bytes can look like id characters, so the run read
+  // here may be longer than the id. The id is the prefix that regenerates exactly these bytes.
+  const run = (text.slice(at + PORTRAIT_MARKER.length).split(/[^a-z0-9-]/)[0] ?? "").slice(0, 68);
+  for (let length = Math.min(run.length, 64); length >= 3; length -= 1) {
+    const id = run.slice(0, length);
+    if (bytes.equals(syntheticPortraitPng(id))) return id;
+  }
+  return null;
 }
 
 export class OpenCvZooMatcher implements MatcherAdapter {
