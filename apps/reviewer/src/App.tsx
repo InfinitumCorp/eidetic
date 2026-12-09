@@ -56,6 +56,12 @@ interface ReviewDetail extends ReviewSummary {
 interface ApiError extends Error {
   code?: string;
   matchRan?: boolean;
+  status?: number;
+}
+
+/** A refusal that clears with time (the API or the sign-in issuer busy or down), not a verdict on who is signed in. */
+function isTransient(reason: ApiError): boolean {
+  return reason.status === 429 || (reason.status !== undefined && reason.status >= 500);
 }
 
 const UNAUTHENTICATED = "eidetic-unauthenticated";
@@ -71,11 +77,13 @@ async function api<T>(path: string, token: string, init?: RequestInit): Promise<
   const body = await response.json().catch(() => ({}));
   // The issuer no longer accepts this sign-in (revoked, or expired before the account bar noticed). Tell the desk, so
   // it shows the sign-in card instead of failing every call with the old token.
-  if (response.status === 401) window.dispatchEvent(new CustomEvent(UNAUTHENTICATED, { detail: body?.error?.message }));
+  // The token used travels with the event, so a late 401 for an older token cannot sign out a newer session.
+  if (response.status === 401) window.dispatchEvent(new CustomEvent(UNAUTHENTICATED, { detail: { message: body?.error?.message, token } }));
   if (!response.ok) {
     const error = new Error(body?.error?.message ?? `Request failed (${response.status})`) as ApiError;
     error.code = body?.error?.code;
     error.matchRan = body?.error?.matchRan;
+    error.status = response.status;
     throw error;
   }
   return body as T;
@@ -86,6 +94,10 @@ export function App() {
   const token = cidToken ?? "";
   const [me, setMe] = useState<Me | null>(null);
   const [meError, setMeError] = useState<string | null>(null);
+  const meRef = useRef<Me | null>(null);
+  meRef.current = me;
+  const tokenRef = useRef(token);
+  tokenRef.current = token;
   const [health, setHealth] = useState<"loading" | "up" | "down">("loading");
   const [demoMode, setDemoMode] = useState(false);
   const [queue, setQueue] = useState<ReviewSummary[]>([]);
@@ -145,6 +157,12 @@ export function App() {
       })
       .catch((reason: ApiError) => {
         if (!current) return;
+        // A transient failure while re-checking a refreshed token keeps the person signed in (and a note being
+        // typed); the reason shows as an ordinary error. Only a real refusal, or no session yet, shows the sign-in card.
+        if (isTransient(reason) && meRef.current) {
+          setError(reason.message);
+          return;
+        }
         setMe(null);
         setMeError(reason.message);
       });
@@ -155,8 +173,10 @@ export function App() {
 
   useEffect(() => {
     const onUnauthenticated = (event: Event) => {
+      const detail = (event as CustomEvent<{ message?: string; token: string }>).detail;
+      if (detail.token !== tokenRef.current) return; // answered for a token the desk no longer uses
       setMe(null);
-      setMeError((event as CustomEvent<string | undefined>).detail ?? "Sign in with Cumulus ID.");
+      setMeError(detail.message ?? "Sign in with Cumulus ID.");
     };
     window.addEventListener(UNAUTHENTICATED, onUnauthenticated);
     return () => window.removeEventListener(UNAUTHENTICATED, onUnauthenticated);

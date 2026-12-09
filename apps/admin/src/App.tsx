@@ -114,19 +114,31 @@ function toggle(list: string[], value: string): string[] {
 }
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const used = cidToken() ?? "";
   const response = await fetch(path, {
     ...init,
     headers: {
-      authorization: `Bearer ${cidToken() ?? ""}`,
+      authorization: `Bearer ${used}`,
       ...(init?.body ? { "content-type": "application/json" } : {}),
     },
   });
   const body = await response.json().catch(() => ({}));
   // The issuer no longer accepts this sign-in (revoked, or expired before the account bar noticed). Tell the desk, so
   // it shows the sign-in card instead of failing every call with the old token.
-  if (response.status === 401) window.dispatchEvent(new CustomEvent(UNAUTHENTICATED, { detail: body?.error?.message }));
-  if (!response.ok) throw new Error(body?.error?.message ?? `Request failed (${response.status})`);
+  // The token used travels with the event, so a late 401 for an older token cannot sign out a newer session.
+  if (response.status === 401) window.dispatchEvent(new CustomEvent(UNAUTHENTICATED, { detail: { message: body?.error?.message, token: used } }));
+  if (!response.ok) {
+    const error = new Error(body?.error?.message ?? `Request failed (${response.status})`) as Error & { status?: number };
+    error.status = response.status;
+    throw error;
+  }
   return body as T;
+}
+
+/** A refusal that clears with time (the API or the sign-in issuer busy or down), not a verdict on who is signed in. */
+function isTransient(reason: unknown): boolean {
+  const status = (reason as { status?: number } | null)?.status;
+  return status === 429 || (status !== undefined && status >= 500);
 }
 
 const UNAUTHENTICATED = "eidetic-unauthenticated";
@@ -160,6 +172,8 @@ export function App() {
   const { token } = useCumulusId();
   const [me, setMe] = useState<Me | null>(null);
   const [meError, setMeError] = useState<string | null>(null);
+  const meRef = useRef<Me | null>(null);
+  meRef.current = me;
   const [form, setForm] = useState({ displayName: "Avery Quinn", fixtureId: "avery-quinn", purposeCodes: ["record_reconciliation"] as string[], validDays: "0" });
 
   async function reload() {
@@ -232,6 +246,12 @@ export function App() {
       })
       .catch((reason: Error) => {
         if (!current) return;
+        // A transient failure while re-checking a refreshed token keeps the person signed in (and their unsaved
+        // work); the reason shows as an ordinary error. Only a real refusal, or no session yet, shows the sign-in card.
+        if (isTransient(reason) && meRef.current) {
+          setError(reason.message);
+          return;
+        }
         setMe(null);
         setMeError(reason.message);
       });
@@ -242,8 +262,10 @@ export function App() {
 
   useEffect(() => {
     const onUnauthenticated = (event: Event) => {
+      const detail = (event as CustomEvent<{ message?: string; token: string }>).detail;
+      if (detail.token !== (cidToken() ?? "")) return; // answered for a token the desk no longer uses
       setMe(null);
-      setMeError((event as CustomEvent<string | undefined>).detail ?? "Sign in with Cumulus ID.");
+      setMeError(detail.message ?? "Sign in with Cumulus ID.");
     };
     window.addEventListener(UNAUTHENTICATED, onUnauthenticated);
     return () => window.removeEventListener(UNAUTHENTICATED, onUnauthenticated);
