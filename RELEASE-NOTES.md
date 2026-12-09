@@ -33,3 +33,6 @@ Product: ei·det·ic™, civilian and business editions. Military workflows are 
 - New optional variable: `REQUEST_LIMIT_PER_MINUTE`. Unset means 240. Set `0` only for a test environment.
 - No database migration in this release.
 - Rollback: redeploy the previous image tags (see `docs/LAUNCH.md`).
+
+## Unreleased: right to erasure
+- New admin endpoint `POST /v1/subjects/:cid/erase` erases one person's personal data: consents withdrawn, sealed template purged, name and attributes removed. The audit chain keeps the pseudonymous CID only.

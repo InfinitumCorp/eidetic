@@ -596,6 +596,48 @@
         }
       }
     },
+    "/v1/subjects/{cid}/erase": {
+      "post": {
+        "tags": [
+          "Subjects and consent"
+        ],
+        "summary": "Right to erasure: withdraw all consent, purge the sealed template and remove the display name and record attributes. The CID stays for the audit chain. Audited.",
+        "description": "Roles: admin.",
+        "operationId": "postV1SubjectsCidErase",
+        "parameters": [
+          {
+            "name": "cid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {}
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/v1/subjects/{cid}/consents/{purposeCode}/withdraw": {
       "post": {
         "tags": [
