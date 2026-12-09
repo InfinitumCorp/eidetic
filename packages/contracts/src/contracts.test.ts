@@ -100,4 +100,11 @@ describe("text clipping and well-formed JSON", () => {
     expect(isWellFormedJson({ list: ["\ude00"] })).toBe(false);
     expect(isWellFormedJson({ ["\ud83d"]: "key" })).toBe(false);
   });
+
+  it("finds a NUL character anywhere in a parsed body, which PostgreSQL cannot store in text or jsonb", () => {
+    expect(isWellFormedJson(JSON.parse('{"notes":"before\\u0000after"}'))).toBe(false);
+    expect(isWellFormedJson({ list: ["\u0000"] })).toBe(false);
+    expect(isWellFormedJson({ ["k\u0000"]: "key" })).toBe(false);
+    expect(isWellFormedJson({ nested: { deeper: ["ok", { notes: "\u0000" }] } })).toBe(false);
+  });
 });

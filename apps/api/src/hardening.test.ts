@@ -79,6 +79,36 @@ describe("HTTP hardening", () => {
     expect(purposes.purposes.some((purpose) => purpose.code === "half_emoji_purpose")).toBe(false);
   });
 
+  it("refuses a body with a NUL character as malformed JSON, before anything is recorded", async () => {
+    const app = await testApp();
+    // PostgreSQL stores no NUL in text or jsonb: without this check the purpose write failed as a 500.
+    const body = '{"code":"nul_purpose","title":"Nul \\u0000 title","description":"A purpose with a NUL in its title.","edition":"business","legalBases":["consent"],"datasetIds":["workforce_records"],"allowedRoles":["operator"]}';
+    const res = await app.request("/v1/purposes", {
+      method: "POST",
+      headers: { authorization: "Bearer dev-admin", "content-type": "application/json" },
+      body,
+    });
+    expect(res.status).toBe(422);
+    expect((await res.json()).error).toMatchObject({ code: "VALIDATION", message: "Request body must be JSON." });
+    const purposes = (await (await app.request("/v1/purposes", { headers: { authorization: "Bearer dev-admin" } })).json()) as { purposes: { code: string }[] };
+    expect(purposes.purposes.some((purpose) => purpose.code === "nul_purpose")).toBe(false);
+  });
+
+  it("refuses a NUL character in the path or the query before any store reads it", async () => {
+    const app = await testApp();
+    const admin = { authorization: "Bearer dev-admin" };
+    for (const path of ["/v1/subjects/cid%00x/access-report", "/v1/reviews/rev%00", "/v1/audit?action=search%00", "/v1/audit?act%00ion=search"]) {
+      const res = await app.request(path, { headers: admin });
+      expect(res.status, path).toBe(422);
+      expect((await res.json()).error, path).toMatchObject({ code: "VALIDATION", matchRan: false });
+    }
+    const withdraw = await app.request("/v1/subjects/cid%00x/withdraw", { method: "POST", headers: admin });
+    expect(withdraw.status).toBe(422);
+    // Nothing was audited for any of them.
+    const audit = (await (await app.request("/v1/audit?action=subject_access", { headers: admin })).json()) as { entries: unknown[] };
+    expect(audit.entries).toHaveLength(0);
+  });
+
   it("allows only the configured browser origins", async () => {
     const app = await testApp(["https://desk.example.com"]);
     const allowed = await app.request("/v1/health", { headers: { origin: "https://desk.example.com" } });
