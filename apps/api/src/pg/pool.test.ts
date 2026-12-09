@@ -24,7 +24,8 @@ describe("connection pool", () => {
     const error = Object.assign(new Error("Connection terminated unexpectedly on db.invalid"), { code: "57P01" });
     // An EventEmitter with no "error" listener throws, which in a real client is an uncaught exception.
     expect(() => client.emit("error", error)).not.toThrow();
-    expect(lines).toEqual([{ level: "error", msg: "database connection lost", name: "Error", code: "57P01" }]);
+    // Logged once, by the pool listener, when the client is idle; not a second time by the client's own listener.
+    expect(lines).toEqual([]);
     await pool.end();
   });
 });

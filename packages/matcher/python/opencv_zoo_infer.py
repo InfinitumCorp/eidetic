@@ -8,7 +8,8 @@ import os
 import sys
 
 # A small, highly compressed PNG can declare a huge canvas. OpenCV's own limit (2^30 pixels) lets one capture
-# allocate gigabytes before detection starts. Cap decoded images at 25 megapixels; above it imdecode refuses.
+# allocate gigabytes before detection starts. Cap decoded images at 25 megapixels; above it imdecode raises cv2.error,
+# this helper exits non-zero, and the API fails the check closed.
 os.environ.setdefault("OPENCV_IO_MAX_IMAGE_PIXELS", str(25_000_000))
 
 import cv2

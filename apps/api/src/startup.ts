@@ -42,6 +42,19 @@ export function assertProductionConfig(env: Env): void {
   if (!env.databaseUrlSet) {
     throw new Error("DEMO_MODE is false. Set DATABASE_URL to the production database; the local default is not used outside demo mode.");
   }
+  // Every request's bearer token is sent to the issuer to be checked, so a plain-http issuer or mirror would put
+  // everyone's sign-in token on the wire in clear text.
+  for (const issuer of env.cid.issuers) {
+    let protocol = "";
+    try {
+      protocol = new URL(issuer).protocol;
+    } catch {
+      // Reported below without the value: it may be a mistyped secret.
+    }
+    if (protocol !== "https:") {
+      throw new Error("DEMO_MODE is false. CID_ISSUER and CID_ISSUER_MIRROR must be https:// addresses; sign-in tokens are sent to them.");
+    }
+  }
 }
 
 export function resolveAuditSigner(env: Env): CheckpointSigner {

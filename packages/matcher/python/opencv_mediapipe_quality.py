@@ -56,6 +56,7 @@ def assess(model: str, raw: bytes) -> dict:
     os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "3")
     os.environ.setdefault("ABSL_MIN_LOG_LEVEL", "3")
     # A small PNG can declare a huge canvas; cap what imdecode will allocate (OpenCV's default is 2^30 pixels).
+    # Above the cap imdecode raises, and main() reports a failed check.
     os.environ.setdefault("OPENCV_IO_MAX_IMAGE_PIXELS", str(25_000_000))
 
     import cv2

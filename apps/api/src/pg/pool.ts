@@ -24,8 +24,10 @@ export function createPool(connectionString: string, log: (line: Record<string, 
   });
   // Name and code only: a driver message can carry the host or user name.
   pool.on("error", (error: Error & { code?: string }) => log({ level: "error", msg: "database connection lost", name: error.name, code: error.code ?? null }));
+  // Silent on purpose: an idle client's drop is already logged by the pool listener above, and a held client's drop
+  // surfaces as the request's next query failing. This listener only keeps the "error" event from being uncaught.
   pool.on("connect", (client) => {
-    client.on("error", (error: Error & { code?: string }) => log({ level: "error", msg: "database connection lost", name: error.name, code: error.code ?? null }));
+    client.on("error", () => undefined);
   });
   return pool;
 }

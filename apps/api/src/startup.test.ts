@@ -35,6 +35,12 @@ describe("production startup guards", () => {
     expect(() => assertProductionConfig(env)).toThrow(/DATABASE_URL/);
     env.databaseUrlSet = true;
     expect(() => assertProductionConfig(env)).not.toThrow();
+    env.cid = readCidConfig({ CID_ADMINS: "admin-cid", CID_ISSUER_MIRROR: "http://id-mirror.example" });
+    expect(() => assertProductionConfig(env)).toThrow(/must be https/);
+    env.cid = readCidConfig({ CID_ADMINS: "admin-cid", CID_ISSUER: "id.example" });
+    expect(() => assertProductionConfig(env)).toThrow(/must be https/);
+    env.cid = readCidConfig({ CID_ADMINS: "admin-cid", CID_ISSUER: "https://id.example", CID_ISSUER_MIRROR: "https://id-mirror.example/" });
+    expect(() => assertProductionConfig(env)).not.toThrow();
   });
 
   it("refuses the dev bearer bypass outside demo mode", () => {
