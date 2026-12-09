@@ -1,6 +1,7 @@
 // © Infinitum Corporation®. All rights reserved.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
+import path from "node:path";
 import { readAuditSigner, readEnv, readFlag, readKeyVersion, readPort, readRequestLimit, readSearchLimit } from "./env.js";
 
 describe("REQUEST_LIMIT_PER_MINUTE", () => {
@@ -110,5 +111,21 @@ describe("API_BIND_ADDRESS", () => {
     vi.stubEnv("DEMO_MODE", "true");
     vi.stubEnv("API_BIND_ADDRESS", " 0.0.0.0 ");
     expect(readEnv().bindAddress).toBe("0.0.0.0");
+  });
+});
+
+describe("store and data paths", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("fall back to their defaults when set to an empty value, never to the repository root", () => {
+    for (const name of ["BIOMETRIC_STORE_PATH", "OPENCV_ZOO_MODEL_DIR", "GEO_DATA_DIR", "GEO_SETTINGS_PATH", "OPENCV_MEDIAPIPE_MODEL_PATH"]) {
+      vi.stubEnv(name, "");
+    }
+    const env = readEnv();
+    expect(env.biometricStorePath.split(path.sep).join("/")).toMatch(/data\/templates$/);
+    expect(env.opencvZooModelDir.split(path.sep).join("/")).toMatch(/data\/models\/opencv-zoo$/);
+    expect(env.geoDataDir.split(path.sep).join("/")).toMatch(/data\/geo$/);
+    expect(env.geoSettingsPath.split(path.sep).join("/")).toMatch(/data\/settings\.json$/);
+    expect(env.opencvMediapipeModelPath.split(path.sep).join("/")).toMatch(/blaze_face_short_range\.tflite$/);
   });
 });

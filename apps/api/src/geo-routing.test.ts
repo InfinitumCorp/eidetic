@@ -183,4 +183,34 @@ describe("geo routing hook", () => {
     });
     expect(lookup.status).toBe(403);
   });
+
+  it("retries a failed dataset load after a pause instead of staying empty until restart", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "eidetic-geo-retry-"));
+    const fixtures = buildSyntheticGeoFixtures();
+    let clock = 0;
+    let available = false;
+    let loads = 0;
+    const geoRouting = createGeoRouting({
+      processOptIn: true,
+      dataDir: dir,
+      settingsPath: path.join(dir, "settings.json"),
+      log: () => {},
+      now: () => clock,
+      retryMs: 1000,
+      loadDataset: () => {
+        loads += 1;
+        if (!available) throw new Error("not fetched yet");
+        return V2RayGeoDataset.fromBytes(fixtures.geoip, fixtures.geosite);
+      },
+    });
+    geoRouting.write(true);
+    expect(geoRouting.lookup({ ip: "1.2.3.4" })).toBeNull();
+    available = true;
+    clock = 500;
+    expect(geoRouting.lookup({ ip: "1.2.3.4" })).toBeNull(); // still inside the pause: no reload
+    expect(loads).toBe(1);
+    clock = 1500;
+    expect(geoRouting.lookup({ ip: "1.2.3.4" })).not.toBeNull();
+    expect(loads).toBe(2);
+  });
 });
