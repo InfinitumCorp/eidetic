@@ -172,4 +172,17 @@ describe("consent decisions under the subject lock", () => {
     expect(avery?.consentStatus).toBe("withdrawn");
     expect(JSON.stringify(search)).not.toContain("Avery Quinn");
   });
+
+  it("the sweep records each purge at the time it happens, not the time the sweep started", async () => {
+    // Every transaction the sweep opens starts five minutes after the sweep did.
+    let beforeTransaction: (() => void) | null = null;
+    const { db, first, admin, advanceTo } = await twoInstances(undefined, async () => beforeTransaction?.());
+    advanceTo("2026-11-09T00:00:00.000Z");
+    beforeTransaction = () => advanceTo("2026-11-09T00:05:00.000Z");
+    const result = await first.sweepLapsedConsent(admin);
+    expect(result.checkedAt).toBe("2026-11-09T00:00:00.000Z");
+    expect(result.purged).toHaveLength(1);
+    const entry = (await db.repos.audit.list()).find((item) => item.seq === result.purged[0]!.seq);
+    expect(entry?.recordedAt).toBe("2026-11-09T00:05:00.000Z");
+  });
 });

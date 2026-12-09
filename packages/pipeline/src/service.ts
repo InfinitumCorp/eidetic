@@ -866,7 +866,7 @@ export class EideticService {
     );
     for (const subject of active) {
       if (!withTemplate.has(subject.cid) || live.has(subject.cid)) continue;
-      const recorded = await this.bySubject(subject.cid, () => this.purgeIfLapsed(actor, subject.cid, at));
+      const recorded = await this.bySubject(subject.cid, () => this.purgeIfLapsed(actor, subject.cid));
       if (recorded) purged.push({ cid: subject.cid, ...recorded });
     }
     return { checkedAt: at, purged };
@@ -876,9 +876,12 @@ export class EideticService {
    * Purge one subject's template if, read again under the subject's lock, it still has no live grant. A renewal,
    * re-enrollment or withdrawal that landed after the sweep's first read wins: the sweep then leaves the subject alone.
    */
-  private async purgeIfLapsed(actor: Actor, cid: string, at: string): Promise<{ seq: number; hash: string } | null> {
+  private async purgeIfLapsed(actor: Actor, cid: string): Promise<{ seq: number; hash: string } | null> {
     const recorded = await this.deps.transaction(async (tx) => {
       const subject = await tx.subjects.lock(cid);
+      // The time is taken under the lock, not at the start of the sweep: a long sweep then records each purge at the
+      // moment it happens, in order with the other audit entries, and judges consent as it stands then.
+      const at = this.deps.now().toISOString();
       if (!subject || subject.status !== "active") return null;
       const template = await tx.templates.activeForCid(cid);
       if (!template) return null;
