@@ -154,7 +154,8 @@ const reviewsQuery = z.object({
 
 const auditQuery = z.object({
   limit: z.coerce.number().int().min(1).max(500).optional(),
-  before: z.coerce.number().int().min(1).optional(),
+  // Capped at the largest exact integer: a larger value would fail the database's bigint cast as a 500, not a 422.
+  before: z.coerce.number().int().min(1).max(Number.MAX_SAFE_INTEGER).optional(),
   action: z.string().regex(/^[a-z_]{1,40}$/).optional(),
 });
 

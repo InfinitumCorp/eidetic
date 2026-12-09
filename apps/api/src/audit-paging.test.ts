@@ -78,6 +78,8 @@ describe("audit paging", () => {
     expect((await app.request("/v1/audit?limit=0", { headers: admin })).status).toBe(422);
     expect((await app.request("/v1/audit?limit=501", { headers: admin })).status).toBe(422);
     expect((await app.request("/v1/audit?before=abc", { headers: admin })).status).toBe(422);
+    expect((await app.request("/v1/audit?before=1e30", { headers: admin })).status).toBe(422);
+    expect((await app.request(`/v1/audit?before=${Number.MAX_SAFE_INTEGER}`, { headers: admin })).status).toBe(200);
     expect((await app.request("/v1/audit?action=DROP%20TABLE", { headers: admin })).status).toBe(422);
   });
 });
