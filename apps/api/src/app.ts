@@ -26,6 +26,7 @@ import type { GeoRoutingService } from "./geo-routing.js";
 import type { OpenClawRouteHandler } from "./openclaw/openclaw.mjs";
 import type { SearchRoutes } from "./search/search.mjs";
 import { buildOpenApi } from "./openapi.js";
+import { createRequestLimiter } from "./rate-limit.js";
 
 export const DEFAULT_ALLOWED_ORIGINS = [
   "http://127.0.0.1:43111",
@@ -193,6 +194,8 @@ export interface AppDeps {
   accessLog?: ((line: AccessLogLine) => void) | null;
   /** Browser origins allowed to call the API cross-origin. Defaults to the local desks. */
   allowedOrigins?: string[];
+  /** Most requests one signed-in actor may make in a minute (REQUEST_LIMIT_PER_MINUTE). Unset or 0: no limit. */
+  requestLimitPerMinute?: number;
   /** @search: Infinitum Search, a web answer with numbered sources (prefix /v1/search). Off when unset and on MIL deployments. */
   search?: SearchRoutes | null;
 }
@@ -242,6 +245,7 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
     });
   });
   const allowedOrigins = new Set(deps.allowedOrigins ?? DEFAULT_ALLOWED_ORIGINS);
+  const limiter = deps.requestLimitPerMinute ? createRequestLimiter({ perMinute: deps.requestLimitPerMinute }) : null;
   app.use("*", secureHeaders({ crossOriginResourcePolicy: "same-site" }));
   app.use(
     "*",
@@ -322,6 +326,24 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
         },
         403,
       );
+    }
+    // Requests per signed-in actor in a minute. Health and the signed-out refusals above are not counted.
+    if (limiter) {
+      const decision = limiter.take(actor.id);
+      if (!decision.allowed) {
+        c.header("Retry-After", String(decision.retryAfterSeconds));
+        return c.json(
+          {
+            error: {
+              code: "RATE_LIMITED",
+              message: "Too many requests in a minute. Wait a moment and try again.",
+              matchRan: false,
+              requestId: c.get("requestId"),
+            },
+          },
+          429,
+        );
+      }
     }
     c.set("actor", actor);
     return next();
