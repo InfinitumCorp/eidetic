@@ -58,6 +58,8 @@ interface ApiError extends Error {
   matchRan?: boolean;
 }
 
+const UNAUTHENTICATED = "eidetic-unauthenticated";
+
 async function api<T>(path: string, token: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, {
     ...init,
@@ -67,6 +69,9 @@ async function api<T>(path: string, token: string, init?: RequestInit): Promise<
     },
   });
   const body = await response.json().catch(() => ({}));
+  // The issuer no longer accepts this sign-in (revoked, or expired before the account bar noticed). Tell the desk, so
+  // it shows the sign-in card instead of failing every call with the old token.
+  if (response.status === 401) window.dispatchEvent(new CustomEvent(UNAUTHENTICATED, { detail: body?.error?.message }));
   if (!response.ok) {
     const error = new Error(body?.error?.message ?? `Request failed (${response.status})`) as ApiError;
     error.code = body?.error?.code;
@@ -126,13 +131,36 @@ export function App() {
   }
 
   useEffect(() => {
-    setMe(null);
     setMeError(null);
-    if (health !== "up" || !token) return;
+    if (health !== "up" || !token) {
+      setMe(null);
+      return;
+    }
+    // A refreshed token for the same person keeps the desk mounted, so a note being typed is not lost. The actor is
+    // replaced only when the API answers for someone else.
+    let current = true;
     api<{ actor: Me }>("/v1/me", token)
-      .then((body) => setMe(body.actor))
-      .catch((reason: ApiError) => setMeError(reason.message));
+      .then((body) => {
+        if (current) setMe((previous) => (previous && previous.id === body.actor.id && previous.role === body.actor.role ? previous : body.actor));
+      })
+      .catch((reason: ApiError) => {
+        if (!current) return;
+        setMe(null);
+        setMeError(reason.message);
+      });
+    return () => {
+      current = false;
+    };
   }, [health, token]);
+
+  useEffect(() => {
+    const onUnauthenticated = (event: Event) => {
+      setMe(null);
+      setMeError((event as CustomEvent<string | undefined>).detail ?? "Sign in with Cumulus ID.");
+    };
+    window.addEventListener(UNAUTHENTICATED, onUnauthenticated);
+    return () => window.removeEventListener(UNAUTHENTICATED, onUnauthenticated);
+  }, []);
 
   useEffect(() => {
     if (!me) return;
@@ -145,7 +173,8 @@ export function App() {
   useEffect(() => {
     if (!selectedId || !me) return;
     let current = true;
-    api<ReviewDetail>(`/v1/reviews/${selectedId}`, token)
+    setError(null);
+    api<ReviewDetail>(`/v1/reviews/${encodeURIComponent(selectedId)}`, token)
       .then((body) => {
         if (!current) return;
         setDetail(body);
@@ -154,12 +183,17 @@ export function App() {
         setReceipt(null);
       })
       .catch((reason: ApiError) => {
-        if (current) setError(reason.message);
+        if (!current) return;
+        // Never leave another review's candidates and notes on screen under this selection.
+        setDetail(null);
+        setError(reason.message);
       });
     return () => {
       current = false;
     };
-  }, [selectedId, me]);
+    // The actor's id, not the object: re-reading /v1/me must not reload the review and clear the note.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedId, me?.id]);
 
   async function seed() {
     setBusy(true);
@@ -182,7 +216,7 @@ export function App() {
     setError(null);
     const reviewId = detail.reviewId;
     try {
-      const result = await api<{ audit: { hash: string }; message: string }>(`/v1/reviews/${reviewId}/decide`, token, {
+      const result = await api<{ audit: { hash: string }; message: string }>(`/v1/reviews/${encodeURIComponent(reviewId)}/decide`, token, {
         method: "POST",
         body: JSON.stringify({
           decision,
@@ -199,7 +233,7 @@ export function App() {
     // consent change may have landed. A failed refresh does not turn a saved decision into a reported failure.
     try {
       await loadQueue();
-      const refreshed = await api<ReviewDetail>(`/v1/reviews/${reviewId}`, token);
+      const refreshed = await api<ReviewDetail>(`/v1/reviews/${encodeURIComponent(reviewId)}`, token);
       // The reviewer may have opened another review while this one was saving. Leave that one on screen.
       if (selectedRef.current === refreshed.reviewId) setDetail(refreshed);
     } catch {
