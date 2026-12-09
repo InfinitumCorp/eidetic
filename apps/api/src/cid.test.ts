@@ -56,6 +56,16 @@ describe("Cumulus ID sign-in", () => {
     expect(unverifiedIssuer("not-a-jwt-000000000000")).toBeNull();
   });
 
+  it("keeps signed-in sessions cached when many bad tokens are refused", async () => {
+    const issuer = fakeIssuer({ "tok-carol-0000000000000000": { cid: "carol" } });
+    const verify = createCidVerifier(readCidConfig({ CID_REVIEWERS: "carol" }), { fetchImpl: issuer.fetchImpl });
+    await verify("tok-carol-0000000000000000");
+    for (let i = 0; i < 1500; i += 1) expect(await verify(`bad-token-${String(i).padStart(12, "0")}`)).toBeNull();
+    const before = issuer.calls.length;
+    expect(await verify("tok-carol-0000000000000000")).toMatchObject({ actor: { id: "cid:carol" } });
+    expect(issuer.calls.length).toBe(before); // still cached: no new issuer call
+  });
+
   it("tries the mirror only when the main issuer cannot be reached", async () => {
     const calls: string[] = [];
     const fetchImpl = (async (url: string | URL | Request) => {
