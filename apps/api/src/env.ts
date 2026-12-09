@@ -84,11 +84,11 @@ export function loadEnvFile(): void {
 
 export function readEnv(): Env {
   loadEnvFile();
-  const matcherMode = process.env.MATCHER_MODE ?? "mock";
+  const matcherMode = emptyToUndefined(process.env.MATCHER_MODE) ?? "mock";
   if (matcherMode !== "mock" && matcherMode !== "insightface" && matcherMode !== "opencv-zoo") {
     throw new Error("MATCHER_MODE must be mock, opencv-zoo, or insightface");
   }
-  const captureProvider = process.env.CAPTURE_PROVIDER ?? "local";
+  const captureProvider = emptyToUndefined(process.env.CAPTURE_PROVIDER) ?? "local";
   if (captureProvider !== "local" && captureProvider !== "opencv-mediapipe") {
     throw new Error("CAPTURE_PROVIDER must be local or opencv-mediapipe");
   }
@@ -132,7 +132,7 @@ export function readEnv(): Env {
     keycloakJwksUrl: emptyToUndefined(process.env.KEYCLOAK_JWKS_URL),
     cid: readCidConfig(process.env),
     devBearer: readFlag("EIDETIC_DEV_BEARER", process.env.EIDETIC_DEV_BEARER, false),
-    migrationsDir: process.env.MIGRATIONS_DIR ?? findMigrations(),
+    migrationsDir: emptyToUndefined(process.env.MIGRATIONS_DIR) ?? findMigrations(),
     searchLimitPerHour: readSearchLimit(process.env.SEARCH_LIMIT_PER_HOUR),
     allowedOrigins: readAllowedOrigins(process.env.ALLOWED_ORIGINS),
     requestLimitPerMinute: readRequestLimit(process.env.REQUEST_LIMIT_PER_MINUTE),

@@ -1,7 +1,7 @@
 // © Infinitum Corporation®. All rights reserved.
 
-import { describe, expect, it } from "vitest";
-import { readAuditSigner, readFlag, readKeyVersion, readPort, readRequestLimit, readSearchLimit } from "./env.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { readAuditSigner, readEnv, readFlag, readKeyVersion, readPort, readRequestLimit, readSearchLimit } from "./env.js";
 
 describe("REQUEST_LIMIT_PER_MINUTE", () => {
   it("defaults to 240, accepts 0 to turn it off, and rejects anything else", () => {
@@ -71,5 +71,29 @@ describe("AUDIT_SIGNER", () => {
     expect(readAuditSigner("openbao")).toBe("openbao");
     expect(readAuditSigner("OpenBao ")).toBe("openbao");
     for (const bad of ["vault", "open-bao", "hsm"]) expect(() => readAuditSigner(bad)).toThrow(/AUDIT_SIGNER must be env or openbao/);
+  });
+});
+
+describe("blank choices fall back to their defaults", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("treats a blank MATCHER_MODE, CAPTURE_PROVIDER or MIGRATIONS_DIR as unset, and trims stray spaces", () => {
+    vi.stubEnv("MATCHER_MODE", "");
+    vi.stubEnv("CAPTURE_PROVIDER", "  ");
+    vi.stubEnv("MIGRATIONS_DIR", "");
+    const env = readEnv();
+    expect(env.matcherMode).toBe("mock");
+    expect(env.captureProvider).toBe("local");
+    expect(env.migrationsDir).toMatch(/migrations$/);
+    vi.stubEnv("MATCHER_MODE", " opencv-zoo ");
+    expect(readEnv().matcherMode).toBe("opencv-zoo");
+  });
+
+  it("still refuses a misspelt matcher or capture provider", () => {
+    vi.stubEnv("MATCHER_MODE", "insightfase");
+    expect(() => readEnv()).toThrow(/MATCHER_MODE/);
+    vi.stubEnv("MATCHER_MODE", "mock");
+    vi.stubEnv("CAPTURE_PROVIDER", "mediapipe");
+    expect(() => readEnv()).toThrow(/CAPTURE_PROVIDER/);
   });
 });
