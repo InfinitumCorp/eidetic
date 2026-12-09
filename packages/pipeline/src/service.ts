@@ -445,7 +445,16 @@ export class EideticService {
           await this.deps.matcher.purge(created.templateRef);
         } catch (purgeError) {
           // Fides still has to hear that its grants were not stored, and the caller gets the error that stopped them.
-          console.error(JSON.stringify({ level: "warn", msg: "unstored template not purged", error: purgeError instanceof Error ? purgeError.name : "unknown" }));
+          // Nothing points at the sealed blob any more, so nothing else will remove it: the log names its opaque
+          // store key (no person's data) so an operator can delete it by hand.
+          console.error(
+            JSON.stringify({
+              level: "error",
+              msg: "unstored template not purged; delete it from the biometric store",
+              storeKey: created.templateRef,
+              error: purgeError instanceof Error ? purgeError.name : "unknown",
+            }),
+          );
         }
       }
       await this.tellFidesLedger(cid, pushed);
