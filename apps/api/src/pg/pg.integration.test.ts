@@ -258,30 +258,30 @@ describe.skipIf(!live)("postgres pipeline", () => {
     expect((await runtime.service.verifyAudit()).ok).toBe(true);
 
     // Right to erasure on the real store: the row keeps its CID, loses the name and attributes, and the chain verifies.
-    const casey = "cid://infinitum/fixture-casey-erased";
+    const erasable = "cid://infinitum/fixture-drew-erased";
     await runtime.service.enroll({
       actor: admin,
-      cid: casey,
-      displayName: "Casey Erased",
-      image: syntheticFixture("casey-erased"),
+      cid: erasable,
+      displayName: "Drew Erased",
+      image: syntheticFixture("drew-erased"),
       legalBasis: "consent",
       purposes: [{ purposeCode: "record_reconciliation", datasetIds: ["workforce_records"] }],
       recordAttributes: { employeeId: "CE-2001" },
     });
-    const erased = await runtime.service.eraseSubject(admin, casey);
+    const erased = await runtime.service.eraseSubject(admin, erasable);
     expect(erased.status).toBe("withdrawn");
     expect(erased.template.present).toBe(false);
-    const row = await pool.query("SELECT display_name, record_attributes, status FROM subjects WHERE cid = $1", [casey]);
-    expect(row.rows[0].display_name).not.toContain("Casey");
+    const row = await pool.query("SELECT display_name, record_attributes, status FROM subjects WHERE cid = $1", [erasable]);
+    expect(row.rows[0].display_name).not.toContain("Drew");
     expect(row.rows[0].record_attributes).toEqual({});
     expect(row.rows[0].status).toBe("withdrawn");
-    const live = await pool.query("SELECT count(*)::int AS n FROM template_pointers WHERE cid = $1 AND purged_at IS NULL", [casey]);
+    const live = await pool.query("SELECT count(*)::int AS n FROM template_pointers WHERE cid = $1 AND purged_at IS NULL", [erasable]);
     expect(live.rows[0].n).toBe(0);
-    const granted = await pool.query("SELECT count(*)::int AS n FROM consents WHERE cid = $1 AND status = 'granted'", [casey]);
+    const granted = await pool.query("SELECT count(*)::int AS n FROM consents WHERE cid = $1 AND status = 'granted'", [erasable]);
     expect(granted.rows[0].n).toBe(0);
-    const erasures = (await runtime.service.listAudit()).filter((entry) => entry.action === "erase" && entry.attestation.subjectCid === casey);
+    const erasures = (await runtime.service.listAudit()).filter((entry) => entry.action === "erase" && entry.attestation.subjectCid === erasable);
     expect(erasures).toHaveLength(1);
-    expect(JSON.stringify(erasures[0].attestation)).not.toContain("Casey");
+    expect(JSON.stringify(erasures[0].attestation)).not.toContain("Drew");
     expect((await runtime.service.verifyAudit()).ok).toBe(true);
   });
 });
