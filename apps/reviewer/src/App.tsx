@@ -182,8 +182,22 @@ export function App() {
     return () => window.removeEventListener(UNAUTHENTICATED, onUnauthenticated);
   }, []);
 
+  // Whose lists are on screen. When someone else signs in on this desk, the previous person's queue, open review,
+  // note and receipt are cleared before anything loads, so a refused or failed load cannot leave them showing.
+  const shownFor = useRef<string | null>(null);
+
   useEffect(() => {
     if (!me) return;
+    if (shownFor.current !== null && shownFor.current !== me.id) {
+      queueRequest.current++; // a queue page still in flight for the previous person is dropped
+      setQueue([]);
+      setSelectedId(null);
+      setDetail(null);
+      setSelectedCid(null);
+      setNotes("");
+      setReceipt(null);
+    }
+    shownFor.current = me.id;
     setError(null);
     loadQueue().catch((reason: ApiError) => setError(reason.message));
     // the signed-in actor and filter are the real dependencies
@@ -315,7 +329,7 @@ export function App() {
         {health === "up" && me && (
           <>
             <section className="space-y-3">
-              {me.role === "operator" && <OperatorSearch call={call} role={me.role} demoMode={demoMode} onQueued={queued} />}
+              {me.role === "operator" && <OperatorSearch key={me.id} call={call} role={me.role} demoMode={demoMode} onQueued={queued} />}
               <div className="flex gap-2">
                 <Button variant={filter === "pending" ? "default" : "outline"} size="sm" onClick={() => setFilter("pending")}>
                   Waiting

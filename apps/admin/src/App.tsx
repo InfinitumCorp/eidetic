@@ -56,6 +56,8 @@ interface GeoRoutingView {
 
 const LEGAL_BASIS_OPTIONS = ["consent", "contract", "legal_obligation"] as const;
 const ROLE_OPTIONS = ["operator", "reviewer", "admin", "auditor"] as const;
+const EMPTY_ENROLL_FORM = { displayName: "Avery Quinn", fixtureId: "avery-quinn", purposeCodes: ["record_reconciliation"] as string[], validDays: "0" };
+
 const EMPTY_PURPOSE = {
   code: "",
   title: "",
@@ -174,12 +176,15 @@ export function App() {
   const [meError, setMeError] = useState<string | null>(null);
   const meRef = useRef<Me | null>(null);
   meRef.current = me;
-  const [form, setForm] = useState({ displayName: "Avery Quinn", fixtureId: "avery-quinn", purposeCodes: ["record_reconciliation"] as string[], validDays: "0" });
+  const [form, setForm] = useState(EMPTY_ENROLL_FORM);
+  // Whose lists are on screen (see the effect that loads them on sign-in).
+  const shownFor = useRef<string | null>(null);
 
   async function reload() {
     // Each list loads on its own: one failed call (a timeout, a role refusal) must not blank the others.
     // The first failure is still reported.
     const auditTicket = ++auditRequest.current;
+    const loadingFor = meRef.current?.id ?? null;
     const [purposeBody, subjectBody, auditBody, seamBody, editionBody] = await Promise.allSettled([
       api<{ purposes: Purpose[] }>("/v1/purposes"),
       api<{ subjects: SubjectView[] }>("/v1/subjects"),
@@ -187,6 +192,8 @@ export function App() {
       api<{ seams: Seam[] }>("/v1/seams"),
       api<{ mil: { enabled: boolean; workflows: string; product: string } }>("/v1/edition"),
     ]);
+    // Someone else signed in while these were loading: they belong to the previous person's desk.
+    if ((meRef.current?.id ?? null) !== loadingFor) return;
     if (purposeBody.status === "fulfilled") setPurposes(purposeBody.value.purposes ?? []);
     if (subjectBody.status === "fulfilled") setSubjects(subjectBody.value.subjects ?? []);
     if (auditBody.status === "fulfilled" && auditTicket === auditRequest.current) {
@@ -273,6 +280,31 @@ export function App() {
 
   useEffect(() => {
     if (!me) return;
+    // Someone else signed in on this desk: the previous person's lists, ledger, filters and half-filled forms are
+    // cleared before anything loads, so a list this person may not read cannot keep showing the previous one's.
+    if (shownFor.current !== null && shownFor.current !== me.id) {
+      auditRequest.current++; // an audit page still in flight for the previous person is dropped
+      auditActionRef.current = "";
+      setAuditAction("");
+      setPurposes([]);
+      setSubjects([]);
+      setEntries([]);
+      setOlderThan(null);
+      setSeams([]);
+      setPendingByPurpose({});
+      setGeoRouting(null);
+      setVerify("Audit chain has not been checked this session.");
+      setSwept(null);
+      setLedgerFilter("");
+      setRetiring(null);
+      setBiasNote(null);
+      setWithdrawing(null);
+      setRenewing(null);
+      setDraft(null);
+      setForm(EMPTY_ENROLL_FORM);
+      setError(null);
+    }
+    shownFor.current = me.id;
     reload().catch((reason: Error) => setError(reason.message));
   }, [me]);
 
@@ -1014,7 +1046,7 @@ export function App() {
               </CardContent>
             </Card>
 
-            <Usage api={api} refresh={entries} />
+            <Usage key={me.id} api={api} refresh={entries} />
 
             <section className="grid gap-4 md:grid-cols-2">
               <Card>
