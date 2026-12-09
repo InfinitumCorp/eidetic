@@ -111,6 +111,35 @@ describe("Cumulus ID sign-in", () => {
     expect(calls).toHaveLength(5);
   });
 
+  it("tries the mirror when a block page or wrong path answers instead of the issuer, and never caches it", async () => {
+    const calls: string[] = [];
+    let main: () => Response = () => new Response("<html>blocked</html>", { status: 403, headers: { "content-type": "text/html" } });
+    const fetchImpl = (async (url: string | URL | Request) => {
+      calls.push(String(url));
+      return String(url).startsWith("https://id.cumuluscloud.app") ? main() : json(200, { cid: "alice" });
+    }) as typeof fetch;
+    const verify = createCidVerifier(readCidConfig({ CID_ISSUER_MIRROR: "https://ru.example", CID_ADMINS: "alice" }), { fetchImpl });
+    expect(await verify("tok-alice-000000000000000")).toMatchObject({ actor: { role: "admin" } });
+    expect(calls).toEqual(["https://id.cumuluscloud.app/api/id/userinfo", "https://ru.example/api/id/userinfo"]);
+    // Without a mirror a 404 page is "unavailable", not "signed out".
+    const lone = createCidVerifier(readCidConfig({ CID_ADMINS: "alice" }), { fetchImpl: (async () => new Response("nope", { status: 404 })) as typeof fetch });
+    expect(await lone("tok-alice-000000000000000")).toEqual({ unavailable: true });
+    // The issuer's own JSON 403 is a refusal.
+    main = () => json(403, { error: "insufficient_scope" });
+    calls.length = 0;
+    const strict = createCidVerifier(readCidConfig({ CID_ISSUER_MIRROR: "https://ru.example", CID_ADMINS: "alice" }), { fetchImpl });
+    expect(await strict("tok-alice-000000000000000")).toBeNull();
+    expect(calls).toHaveLength(1);
+  });
+
+  it("shares one issuer call between concurrent requests with the same token", async () => {
+    const issuer = fakeIssuer({ "tok-alice-000000000000000": { cid: "alice" } });
+    const verify = createCidVerifier(readCidConfig({ CID_ADMINS: "alice" }), { fetchImpl: issuer.fetchImpl });
+    const results = await Promise.all([1, 2, 3, 4].map(() => verify("tok-alice-000000000000000")));
+    for (const r of results) expect(r).toMatchObject({ actor: { role: "admin" } });
+    expect(issuer.calls).toHaveLength(1);
+  });
+
   it("answers 503 SIGN_IN_UNAVAILABLE with Retry-After when sign-in cannot be checked", async () => {
     const runtime = createMemoryRuntime();
     await seedReferenceData(runtime.repos, { demoMode: true });

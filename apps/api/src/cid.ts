@@ -114,6 +114,7 @@ export function createCidVerifier(config: CidConfig, options: CidVerifierOptions
   // well-shaped bad tokens to flush every signed-in operator's session and force a fresh issuer call for each.
   const cache = new Map<string, Cached>();
   const refused = new Map<string, Cached>();
+  const inFlight = new Map<string, Promise<CidProfile | "rejected" | null>>();
   const remember = (store: Map<string, Cached>, key: string, entry: Cached) => {
     store.delete(key);
     store.set(key, entry);
@@ -134,7 +135,14 @@ export function createCidVerifier(config: CidConfig, options: CidVerifierOptions
       }
       // A failing or throttling issuer has not judged the token: try the mirror, and never cache it as a refusal.
       if (response.status >= 500 || response.status === 408 || response.status === 429) continue;
-      if (!response.ok) return "rejected";
+      if (!response.ok) {
+        // Only the issuer itself refuses a token: 401, or 400/403 with its JSON error body. Any other status, or a
+        // 400/403 page that is not JSON (a firewall or block page in front of the issuer, a wrong path), has not
+        // judged the token: try the mirror, and never cache it as a refusal that signs everyone out.
+        const json = (response.headers.get("content-type") ?? "").toLowerCase().includes("application/json");
+        if (response.status === 401 || ((response.status === 400 || response.status === 403) && json)) return "rejected";
+        continue;
+      }
       const body = (await response.json().catch(() => null)) as Partial<CidProfile> | null;
       if (!body || typeof body.cid !== "string" || !body.cid) return "rejected";
       return body as CidProfile;
@@ -155,7 +163,13 @@ export function createCidVerifier(config: CidConfig, options: CidVerifierOptions
       if (hit.until > at) return hit.result;
       store.delete(key);
     }
-    const answer = await userinfo(token);
+    // Concurrent requests with the same uncached token share one issuer call.
+    let pending = inFlight.get(key);
+    if (!pending) {
+      pending = userinfo(token).finally(() => inFlight.delete(key));
+      inFlight.set(key, pending);
+    }
+    const answer = await pending;
     // A token the issuer refused stays refused for a short while, so repeated bad tokens cost one issuer call,
     // not one per request. An unreachable issuer is not cached: it is picked up again as soon as it is back.
     if (answer === "rejected") {
