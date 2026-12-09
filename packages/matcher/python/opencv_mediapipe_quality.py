@@ -55,6 +55,8 @@ def assess(model: str, raw: bytes) -> dict:
     os.environ.setdefault("GLOG_minloglevel", "3")
     os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "3")
     os.environ.setdefault("ABSL_MIN_LOG_LEVEL", "3")
+    # A small PNG can declare a huge canvas; cap what imdecode will allocate (OpenCV's default is 2^30 pixels).
+    os.environ.setdefault("OPENCV_IO_MAX_IMAGE_PIXELS", str(25_000_000))
 
     import cv2
     import numpy as np

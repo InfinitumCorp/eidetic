@@ -92,7 +92,7 @@ Production should run the matcher as its own sealed service. `MatcherAdapter` is
 
 ## Run locally
 
-Requirements: Node.js 22, pnpm 10, PostgreSQL 16. Docker Compose is the other path and publishes Postgres on port 54329.
+Requirements: Node.js 22, pnpm 10, PostgreSQL 16. Docker Compose is the other path and publishes Postgres on port 54329 (on 127.0.0.1 only, like every port of the demo stack).
 
 ```bash
 cp .env.example .env
