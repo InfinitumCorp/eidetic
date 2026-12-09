@@ -179,4 +179,35 @@ describe("HTTP hardening", () => {
     expect(unpadded.length % 4).not.toBe(0);
     expect((await enroll(unpadded, "cid://infinitum/rowan-vale-2")).status).toBe(201);
   });
+
+  it("bounds record attributes and the purpose and dataset lists before anything is stored", async () => {
+    const app = await testApp();
+    const admin = { authorization: "Bearer dev-admin", "content-type": "application/json" };
+    const enroll = (extra: Record<string, unknown>) =>
+      app.request("/v1/subjects", {
+        method: "POST",
+        headers: admin,
+        body: JSON.stringify({
+          displayName: "Rowan Vale",
+          legalBasis: "consent",
+          purposes: [{ purposeCode: "record_reconciliation", datasetIds: ["workforce_records"] }],
+          fixtureId: "synthetic-face-001",
+          ...extra,
+        }),
+      });
+    const manyKeys = Object.fromEntries(Array.from({ length: 33 }, (_, i) => [`k${i}`, "v"]));
+    for (const extra of [
+      { recordAttributes: manyKeys },
+      { recordAttributes: { ["k".repeat(65)]: "v" } },
+      { recordAttributes: { "": "v" } },
+      { purposes: Array.from({ length: 51 }, () => ({ purposeCode: "record_reconciliation", datasetIds: ["workforce_records"] })) },
+      { purposes: [{ purposeCode: "record_reconciliation", datasetIds: Array.from({ length: 51 }, (_, i) => `dataset_${i}`) }] },
+    ]) {
+      const res = await enroll(extra);
+      expect(res.status, JSON.stringify(extra).slice(0, 60)).toBe(422);
+      expect((await res.json()).error).toMatchObject({ code: "VALIDATION", matchRan: false });
+    }
+    const subjects = await app.request("/v1/subjects", { headers: { authorization: "Bearer dev-admin" } });
+    expect(JSON.stringify(await subjects.json())).not.toContain("Rowan Vale");
+  });
 });

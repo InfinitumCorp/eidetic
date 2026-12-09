@@ -1584,6 +1584,7 @@
           },
           "purposes": {
             "minItems": 1,
+            "maxItems": 50,
             "type": "array",
             "items": {
               "type": "object",
@@ -1594,6 +1595,7 @@
                 },
                 "datasetIds": {
                   "minItems": 1,
+                  "maxItems": 50,
                   "type": "array",
                   "items": {
                     "type": "string",
@@ -1615,7 +1617,9 @@
           "recordAttributes": {
             "type": "object",
             "propertyNames": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
             },
             "additionalProperties": {
               "type": "string",
@@ -1675,7 +1679,9 @@
           "recordHints": {
             "type": "object",
             "propertyNames": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
             },
             "additionalProperties": {
               "type": "string",
@@ -1764,6 +1770,7 @@
           },
           "legalBases": {
             "minItems": 1,
+            "maxItems": 3,
             "type": "array",
             "items": {
               "type": "string",
@@ -1776,6 +1783,7 @@
           },
           "datasetIds": {
             "minItems": 1,
+            "maxItems": 50,
             "type": "array",
             "items": {
               "type": "string",
@@ -1784,6 +1792,7 @@
           },
           "allowedRoles": {
             "minItems": 1,
+            "maxItems": 4,
             "type": "array",
             "items": {
               "type": "string",
