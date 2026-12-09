@@ -167,7 +167,7 @@ pip install opencv-python-headless
 MATCHER_MODE=opencv-zoo pnpm --filter @eidetic/api dev
 ```
 
-That path accepts `syntheticPortraitPng` images, which carry the marker `eidetic-synthetic-portrait`. A photograph without that marker is refused unless `EIDETIC_ALLOW_OPERATOR_CAPTURES=true`. Fixture tokens stay on the mock matcher. If YuNet finds no face, enroll stops. The embedding is written only into the sealed template file.
+That path accepts `syntheticPortraitPng` images exactly as that function makes them (they carry the marker `eidetic-synthetic-portrait`). Any other image, including a photograph with the marker pasted into a comment, is refused unless `EIDETIC_ALLOW_OPERATOR_CAPTURES=true`. Fixture tokens stay on the mock matcher. If YuNet finds no face, enroll stops. The embedding is written only into the sealed template file.
 
 [InsightFace](https://github.com/deepinsight/insightface) pretrained weights are often limited to noncommercial research. This repository does not ship those weights. To point at a sidecar you operate inside the sealed boundary:
 
