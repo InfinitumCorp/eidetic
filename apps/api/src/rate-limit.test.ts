@@ -35,6 +35,21 @@ describe("request limiter", () => {
     // "first" was forgotten, so it starts a fresh window and is allowed again inside the minute.
     expect(limiter.take("first").allowed).toBe(true);
   });
+
+  it("evicts the stalest window, not a busy caller who arrived first", () => {
+    let now = 0;
+    const limiter = createRequestLimiter({ perMinute: 1, now: () => now, maxCallers: 2 });
+    expect(limiter.take("busy").allowed).toBe(true);
+    now = 10_000;
+    expect(limiter.take("idle").allowed).toBe(true);
+    now = 60_000;
+    // "busy" opens a new window, so its window is now the newest.
+    expect(limiter.take("busy").allowed).toBe(true);
+    expect(limiter.take("busy").allowed).toBe(false);
+    // A newcomer evicts "idle", whose window is older; "busy" stays limited.
+    expect(limiter.take("newcomer").allowed).toBe(true);
+    expect(limiter.take("busy").allowed).toBe(false);
+  });
 });
 
 describe("HTTP request limit", () => {

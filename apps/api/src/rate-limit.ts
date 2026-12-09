@@ -31,6 +31,9 @@ export function createRequestLimiter(options: { perMinute: number; now?: () => n
           const oldest = windows.keys().next().value;
           if (oldest !== undefined) windows.delete(oldest);
         }
+        // Re-insert so the Map's order is by window start: eviction then drops the stalest window, not a busy
+        // caller who happened to arrive first (evicting them would hand them a fresh count).
+        if (window) windows.delete(key);
         window = { startedAt: at, count: 0 };
         windows.set(key, window);
       }
