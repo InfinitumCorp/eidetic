@@ -50,9 +50,17 @@ if (command === "verify" && fileAt >= 0) {
   process.exit(result.ok ? 0 : 1);
 }
 
+if (command !== "export" && command !== "verify") {
+  // Nothing to do, so the database is not opened or migrated.
+  console.error("Usage: audit-cli.ts verify [--file export.json [--key public.pem]] | export [--out file.json] | public-key");
+  process.exit(2);
+}
+
+// The signer is resolved first: it refuses production settings that are wrong before the database is touched.
+const signer = resolveAuditSigner(env);
 const pool = createPool(env.databaseUrl);
 await migrate(pool, env.migrationsDir);
-const repos = createRepositories(asSql(pool), resolveAuditSigner(env));
+const repos = createRepositories(asSql(pool), signer);
 
 if (command === "export") {
   const payload = await repos.audit.export();
@@ -75,6 +83,3 @@ if (command === "verify") {
   process.exit(result.ok ? 0 : 1);
 }
 
-console.error("Usage: audit-cli.ts verify [--file export.json [--key public.pem]] | export [--out file.json] | public-key");
-await pool.end();
-process.exit(2);

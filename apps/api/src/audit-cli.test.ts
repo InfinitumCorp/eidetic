@@ -81,3 +81,39 @@ describe("audit-cli verify --file", () => {
     expect(missing.verdict.errors[0]).toMatch(/could not be read/);
   }, 120_000);
 });
+
+describe("audit-cli settings and usage", () => {
+  // An address nothing listens on: if the CLI touched the database these runs would fail with a connection error.
+  const unreachable = "postgres://nobody:nothing@127.0.0.1:1/none";
+
+  function run(args: string[], env: Record<string, string>) {
+    return spawnSync(process.execPath, ["--import", "tsx", join(__dirname, "audit-cli.ts"), ...args], {
+      cwd: join(__dirname, ".."),
+      encoding: "utf8",
+      env: { ...process.env, DATABASE_URL: unreachable, ...env },
+      timeout: 60_000,
+    });
+  }
+
+  it("prints the usage and exits 2 for an unknown command, without opening the database", () => {
+    const result = run(["nonsense"], { DEMO_MODE: "true" });
+    expect(result.status).toBe(2);
+    expect(result.stderr).toMatch(/Usage: audit-cli\.ts/);
+    expect(result.stderr).not.toMatch(/ECONNREFUSED|connect/i);
+  }, 120_000);
+
+  it("refuses wrong production settings before migrating the database", () => {
+    const result = run(["export"], {
+      DEMO_MODE: "false",
+      AUDIT_ED25519_PRIVATE_KEY: "",
+      AUDIT_ED25519_KEY_PATH: "",
+      AUDIT_SIGNER: "env",
+      OPENBAO_ADDR: "",
+      OPENBAO_TOKEN: "",
+      EIDETIC_DEV_BEARER: "",
+    });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toMatch(/Refusing to start without OpenBao Transit or an Ed25519 private key/);
+    expect(result.stderr).not.toMatch(/ECONNREFUSED/);
+  }, 120_000);
+});
