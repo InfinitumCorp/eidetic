@@ -8,7 +8,7 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { assertProductionConfig, resolveTemplateSealing } from "./startup.js";
-import { assertUtf8Database } from "./runtime.js";
+import { assertUtf8Database, createPgRuntime } from "./runtime.js";
 
 describe("production startup guards", () => {
   it("refuses non-demo mode without an audit key and a Cumulus ID admin", () => {
@@ -116,5 +116,24 @@ describe("database encoding guard", () => {
     } finally {
       warn.mockRestore();
     }
+  });
+});
+
+describe("runtime start order", () => {
+  it("refuses bad production settings before any database query", async () => {
+    const env = readEnv();
+    env.demoMode = true;
+    env.devBearer = false;
+    const query = vi.fn(async () => ({ rows: [{ encoding: "UTF8" }] }));
+    const previous = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    try {
+      await expect(createPgRuntime(env, { query } as never)).rejects.toThrow(/DEMO_MODE is on and NODE_ENV=production/);
+    } finally {
+      // Assigning undefined to process.env stores the string "undefined", so an unset value is deleted instead.
+      if (previous === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = previous;
+    }
+    expect(query).not.toHaveBeenCalled();
   });
 });

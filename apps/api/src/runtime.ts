@@ -19,7 +19,7 @@ import { createGeoRouting, type GeoRoutingService } from "./geo-routing.js";
 import { migrate } from "./pg/migrate.js";
 import { asSql, createPool } from "./pg/pool.js";
 import { createRepositories, withTransaction } from "./pg/stores.js";
-import { resolveAuditSigner, resolveTemplateSealing } from "./startup.js";
+import { assertProductionConfig, resolveAuditSigner, resolveTemplateSealing } from "./startup.js";
 import { cidActorSeeds, createCidVerifier, unverifiedIssuer, type CidProfile } from "./cid.js";
 
 /** An actor, a verified Cumulus ID with no ei·det·ic™ role, or nobody. */
@@ -34,6 +34,9 @@ export interface RunningApi {
 }
 
 export async function createPgRuntime(env: Env, pool = createPool(env.databaseUrl)): Promise<RunningApi> {
+  // Settings are checked before the database is touched, for every entry point that builds a runtime (the API and
+  // the consent sweep CLI alike): a scheduled job missing DEMO_MODE=false must not migrate or seed anything.
+  assertProductionConfig(env);
   await assertUtf8Database(pool, env.demoMode);
   await migrate(pool, env.migrationsDir);
   const signer = resolveAuditSigner(env);
