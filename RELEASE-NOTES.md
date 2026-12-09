@@ -22,6 +22,8 @@ Product: ei·det·ic™, civilian and business editions. Military workflows are 
 - **Redaction.** Review notes also have payment card numbers (Luhn-checked) and IP addresses redacted before they enter the audit log.
 - **Analytics.** Event properties are an allowlist (desk name, language, page counter); IP, place, group and advertising-id fields are dropped.
 - **Geo.** IPv4 clients seen as `::ffff:a.b.c.d` get their IPv4 country. The request limiter starts a new window if the clock steps backwards.
+- **Search and sweep.** A search reply reads candidate names after the match, so someone erased while it ran is not shown by their old name. The consent sweep records each purge at the time it happens.
+- **Billing.** The admin desk follows only an `https` checkout address from the billing reply.
 - **Postgres.** Two parallel first requests from a new Cumulus ID user no longer fail with a `500`. Migration `011` indexes the audit page's action filter. A failed migration reports its own error even if the rollback fails.
 
 ### Security and privacy (already in this branch)
