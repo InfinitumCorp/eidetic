@@ -63,6 +63,8 @@ Then by hand:
 
 - Matching runs on the mock matcher (`MATCHER_MODE=mock`). A real model needs its own license decision.
 - Desk translations have not had a native-speaker review.
+- Right-to-erasure requests have no desk control yet. An admin sends `POST /v1/subjects/:cid/erase` with their Cumulus ID bearer token; it withdraws every consent, purges the template, and replaces the name and record attributes. The ledger shows it as an `erase` entry (the desk's action filter does not list it yet; it appears under all actions).
+- `REQUEST_LIMIT_PER_MINUTE` (default 240 per signed-in person) answers `429 RATE_LIMITED` past the limit. If the Cumulus ID issuer and mirror are both down, the API answers `503 SIGN_IN_UNAVAILABLE`, and people stay signed in on the desks until it is back.
 - `packages/eon-rf-defense` (an E(O)N defense package) sits in this repo. ei·det·ic is positioned as civilian and business only. Decide whether it belongs here before launch.
 
 ## Rollback
