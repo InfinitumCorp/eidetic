@@ -37,4 +37,27 @@ describe("redactEideticEvent", () => {
       app: "eidetic",
     });
   });
+
+  it("keeps only allowed properties, whatever their values, and drops address, place and group fields", () => {
+    const event = redactEideticEvent(
+      {
+        ip: "10.1.2.3",
+        city: "Moscow",
+        location_lat: 55.7,
+        location_lng: 37.6,
+        groups: { org: "case-77" },
+        group_properties: { owner: "helen@example.com" },
+        session_id: 1733790000000,
+        event_type: "[Amplitude] Page Viewed",
+        event_properties: { foo: "helen@example.com", note: "case 77", "[Amplitude] Page Counter": 3, language: "ru" },
+      } as Record<string, unknown>,
+      "purpose-desk",
+    );
+    expect(event).toEqual({
+      session_id: 1733790000000,
+      event_type: "[Amplitude] Page Viewed",
+      event_properties: { "[Amplitude] Page Counter": 3, language: "ru", page_name: "purpose-desk", app: "eidetic" },
+      eventProperties: { "[Amplitude] Page Counter": 3, language: "ru", page_name: "purpose-desk", app: "eidetic" },
+    });
+  });
 });
