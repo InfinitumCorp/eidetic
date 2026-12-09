@@ -43,6 +43,7 @@ export class MemoryDatabase {
           return actor ? publicActor(actor) : null;
         },
         insert: async (actor) => {
+          if (this.actors.some((item) => item.id === actor.id)) return;
           this.actors.push(actor);
         },
       },

@@ -133,7 +133,8 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
       },
       async insert(actor) {
         await sql.query(
-          "INSERT INTO actors (id, display_name, role, token_hash) VALUES ($1, $2, $3, $4)",
+          // Two first requests from a new person can both find no row: the second insert is a no-op, not a 500.
+          "INSERT INTO actors (id, display_name, role, token_hash) VALUES ($1, $2, $3, $4) ON CONFLICT (id) DO NOTHING",
           [actor.id, actor.displayName, actor.role, actor.tokenHash],
         );
       },

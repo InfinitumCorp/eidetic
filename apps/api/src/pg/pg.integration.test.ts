@@ -51,6 +51,13 @@ describe.skipIf(!live)("postgres pipeline", () => {
     const operator = await runtime.repos.actors.get("actor-operator");
     const reviewer = await runtime.repos.actors.get("actor-reviewer");
     if (!admin || !operator || !reviewer) throw new Error("actors missing");
+    // Two first sign-ins of a new person insert the same actor at once: neither fails, the first row stays.
+    const newcomer = { id: "cid:pg-first-sign-in", displayName: "First Sign-in", role: "operator" as const };
+    await Promise.all([
+      runtime.repos.actors.insert({ ...newcomer, tokenHash: "pg-first-a" }),
+      runtime.repos.actors.insert({ ...newcomer, tokenHash: "pg-first-b" }),
+    ]);
+    expect(await runtime.repos.actors.get(newcomer.id)).toMatchObject({ id: newcomer.id });
     await runtime.service.enroll({
       actor: admin,
       cid: "cid://infinitum/fixture-avery-quinn",

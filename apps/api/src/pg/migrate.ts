@@ -16,6 +16,7 @@ export async function migrate(pool: Pool, directory: string): Promise<void> {
     .filter((file) => file.endsWith(".sql"))
     .sort();
   const client = await pool.connect();
+  let unlockFailed: Error | null = null;
   try {
     await client.query("SELECT pg_advisory_lock($1)", [MIGRATION_LOCK_KEY]);
     try {
@@ -33,14 +34,20 @@ export async function migrate(pool: Pool, directory: string): Promise<void> {
           await client.query("INSERT INTO schema_migrations (id) VALUES ($1)", [file]);
           await client.query("COMMIT");
         } catch (error) {
-          await client.query("ROLLBACK");
+          // A rollback that fails too (the connection dropped) must not hide why the migration failed.
+          await client.query("ROLLBACK").catch(() => undefined);
           throw error;
         }
       }
     } finally {
-      await client.query("SELECT pg_advisory_unlock($1)", [MIGRATION_LOCK_KEY]);
+      try {
+        await client.query("SELECT pg_advisory_unlock($1)", [MIGRATION_LOCK_KEY]);
+      } catch (error) {
+        unlockFailed = error as Error;
+      }
     }
   } finally {
-    client.release();
+    // A connection whose unlock failed may still hold the session lock: destroy it rather than return it to the pool.
+    client.release(unlockFailed ?? undefined);
   }
 }
