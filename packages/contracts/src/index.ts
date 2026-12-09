@@ -317,6 +317,8 @@ export interface AuditAttestation {
   sealedStorePurged?: boolean;
   receiptHash?: string;
   releaseId?: string;
+  /** SHA-256 of the canonical JSON of a stored report (bias evaluations), so a later overwrite is visible in the log. */
+  reportHash?: string;
 }
 
 const ATTESTATION_KEYS = new Set([
@@ -339,6 +341,7 @@ const ATTESTATION_KEYS = new Set([
   "sealedStorePurged",
   "receiptHash",
   "releaseId",
+  "reportHash",
 ]);
 
 export function sealAttestation(input: unknown): AuditAttestation {

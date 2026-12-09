@@ -10,6 +10,7 @@ import {
   LEGAL_BASES,
   LocalPatternRedactor,
   canonicalJson,
+  sha256Hex,
   isOutOfScope,
   ROLES,
   assertRecordAttributes,
@@ -1547,6 +1548,7 @@ export class EideticService {
           outcome: "recorded",
           matchRan: false,
           releaseId,
+          reportHash: sha256Hex(canonicalJson(report)),
           message: `Bias evaluation ${releaseId} recorded from supplied cohort labels. Demographics were not inferred from biometrics.`,
         },
       });
@@ -1578,6 +1580,7 @@ export class EideticService {
           outcome: "recorded",
           matchRan: false,
           releaseId,
+          reportHash: sha256Hex(canonicalJson(report)),
           message: `Bias evaluation ${releaseId} used synthetic fixture cohort metadata. No face was classified.`,
         },
       });
