@@ -256,6 +256,12 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
       exposeHeaders: ["X-Request-Id"],
     }),
   );
+  // Subject, review and audit responses must not sit in browser or proxy caches. It runs first, so the
+  // size and address refusals below carry the header too.
+  app.use("/v1/*", async (c, next) => {
+    await next();
+    c.header("Cache-Control", "no-store");
+  });
   app.use(
     "/v1/*",
     bodyLimit({
@@ -274,11 +280,6 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
       );
     }
     return next();
-  });
-  // Subject, review and audit responses must not sit in browser or proxy caches.
-  app.use("/v1/*", async (c, next) => {
-    await next();
-    c.header("Cache-Control", "no-store");
   });
 
   app.get("/v1/health", async (c) => {

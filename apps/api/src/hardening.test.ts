@@ -61,6 +61,7 @@ describe("HTTP hardening", () => {
       body: "x".repeat(MAX_BODY_BYTES + 1),
     });
     expect(res.status).toBe(413);
+    expect(res.headers.get("cache-control")).toBe("no-store");
     expect((await res.json()).error).toMatchObject({ code: "VALIDATION", matchRan: false });
   });
 
