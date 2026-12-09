@@ -10,6 +10,8 @@ Product: ei·det·ic™, civilian and business editions. Military workflows are 
 
 ### Fixed
 - **Sign-in outage.** When the Cumulus ID issuer and its mirror cannot be reached (or throttle), the API answers `503 SIGN_IN_UNAVAILABLE` with `Retry-After` instead of `401`. A throttled issuer answer is no longer cached as a refused token. Desks keep the person signed in and show the error. Test: `apps/api/src/cid.test.ts`.
+- **Sign-in behind a block page.** A `403`/`400` page that is not the issuer's JSON error (a firewall or block page), a `404`, or any other non-`401` answer now tries `CID_ISSUER_MIRROR` and, if nothing answers, is `503 SIGN_IN_UNAVAILABLE`; before, it signed everyone out for 30 s and the mirror was never tried. Requests that arrive together with the same new token share one issuer call.
+- **Machine tokens (Keycloak).** Outside demo mode the API refuses to start with only one of `KEYCLOAK_ISSUER` / `KEYCLOAK_AUDIENCE`, or with an `http://` issuer or JWKS address. A trailing `/` on `KEYCLOAK_ISSUER` no longer fails every machine token. `bearer` is accepted in any case.
 - **Sign-in cache.** Refused tokens have their own cache, so bad tokens cannot push real sessions out, and an expired session entry no longer hides a cached refusal.
 - **Request limit.** When the limiter is full it drops the stalest window, not a busy caller's count.
 - **Desks.** A late `401` for a token the desk has since replaced is ignored. When a different person signs in on the same desk, the previous person's queue, open review, notes, lists and half-filled forms are cleared before anything loads, so a refused load cannot leave them on screen. No layout or wording changes.
@@ -18,7 +20,7 @@ Product: ei·det·ic™, civilian and business editions. Military workflows are 
 - **Python sidecars.** A sidecar that exits before reading the image no longer crashes the API (unhandled `EPIPE`). The OpenCV Zoo child also has a 30 s timeout and an output cap.
 - **OpenBao audit signer.** Reads the Ed25519 public key in the raw base64 form transit returns, checks every transit signature before a checkpoint is written, and an RSA or EC `AUDIT_ED25519_PRIVATE_KEY` is refused at start.
 - **Audit CLI.** Wrong production settings and unknown commands are refused before the database is opened or migrated (the consent sweep CLI too). `--sign-legacy` verifies the log first and signs nothing if anything else is wrong.
-- **Settings.** A blank `MATCHER_MODE`, `CAPTURE_PROVIDER` or `MIGRATIONS_DIR` means the default.
+- **Settings.** A blank `MATCHER_MODE`, `CAPTURE_PROVIDER`, `MIGRATIONS_DIR`, `BIOMETRIC_STORE_PATH`, `OPENCV_ZOO_MODEL_DIR`, `OPENCV_MEDIAPIPE_MODEL_PATH`, `GEO_DATA_DIR` or `GEO_SETTINGS_PATH` means the default (an empty store path used to put sealed templates in the working directory). Geo datasets that failed to load are tried again a minute later, so fetching them no longer needs a restart.
 - **Redaction.** Review notes also have payment card numbers (Luhn-checked) and IP addresses redacted before they enter the audit log.
 - **Analytics.** Event properties are an allowlist (desk name, language, page counter); IP, place, group and advertising-id fields are dropped.
 - **Geo.** IPv4 clients seen as `::ffff:a.b.c.d` get their IPv4 country. The request limiter starts a new window if the clock steps backwards.
