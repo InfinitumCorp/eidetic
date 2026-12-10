@@ -432,6 +432,29 @@ export function createCrawler({ fetch: fetchImpl, timeoutMs = 7_000, robots = tr
   };
 }
 
+/** Releases a reply body that won't be read (keeps the connection from hanging on to it). */
+function release(res) {
+  try {
+    res?.body?.cancel?.().catch?.(() => {});
+  } catch {}
+}
+
+/** An engine's JSON reply as an object; anything else (HTML block page, null, array) is the engine's own failure. */
+async function engineJson(res, label) {
+  const body = await res.json().catch(() => null);
+  if (!body || typeof body !== "object" || Array.isArray(body)) throw new SearchError(`${label} sent a reply that isn't a JSON object.`, 502);
+  return body;
+}
+
+/** Engine results list -> [{ title, url, snippet }]; entries without a string URL are dropped. */
+function engineResults(list, snippetKey) {
+  if (list === undefined || list === null) return [];
+  if (!Array.isArray(list)) throw new SearchError("A search engine sent results that aren't a list.", 502);
+  return list
+    .filter((r) => r && typeof r === "object" && typeof r.url === "string" && r.url)
+    .map((r) => ({ title: typeof r.title === "string" ? clean(r.title) : "", url: r.url, snippet: typeof r[snippetKey] === "string" ? clean(r[snippetKey]) : "" }));
+}
+
 /* ---------------- search engines ---------------- */
 
 /** Self-hosted SearXNG with the JSON format enabled (search.formats: [html, json]). */
@@ -444,9 +467,11 @@ export function searxngEngine({ url, fetch: fetchImpl, timeoutMs = 8_000 }) {
       const q = new URLSearchParams({ q: query, format: "json", safesearch: "1" });
       if (language) q.set("language", language);
       const res = await timed(doFetch, `${base}/search?${q}`, { headers: { accept: "application/json" } }, timeoutMs, signal);
-      if (!res.ok) throw new SearchError(`SearXNG returned ${res.status}`, 502);
-      const body = await res.json();
-      return (body.results || []).map((r) => ({ title: clean(r.title), url: r.url, snippet: clean(r.content) }));
+      if (!res.ok) {
+        release(res);
+        throw new SearchError(`SearXNG returned ${res.status}`, 502);
+      }
+      return engineResults((await engineJson(res, "SearXNG")).results, "content");
     },
   };
 }
@@ -480,12 +505,21 @@ export function yandexEngine({ apiKey, folderId, fetch: fetchImpl, timeoutMs = 8
           responseFormat: "FORMAT_XML",
           groupSpec: { groupMode: "GROUP_MODE_DEEP", groupsOnPage: "10", docsInGroup: "1" },
         }),
+        redirect: "error",
       }, timeoutMs, signal);
+      if (!res.ok) release(res);
       if (res.status === 401 || res.status === 403) throw new SearchError("Yandex Search refused the API key.", 502);
       if (!res.ok) throw new SearchError(`Yandex Search returned ${res.status}`, 502);
-      const body = await res.json();
-      const raw = body.rawData ? new TextDecoder().decode(Uint8Array.from(atob(body.rawData), (c) => c.charCodeAt(0))) : "";
-      return parseYandexXml(raw);
+      const body = await engineJson(res, "Yandex Search");
+      if (body.rawData === undefined || body.rawData === null || body.rawData === "") return [];
+      if (typeof body.rawData !== "string") throw new SearchError("Yandex Search sent rawData that isn't text.", 502);
+      let bytes;
+      try {
+        bytes = Uint8Array.from(atob(body.rawData), (c) => c.charCodeAt(0));
+      } catch {
+        throw new SearchError("Yandex Search sent rawData that isn't base64.", 502);
+      }
+      return parseYandexXml(new TextDecoder().decode(bytes));
     },
   };
 }
@@ -498,10 +532,13 @@ export function braveEngine({ apiKey, fetch: fetchImpl, timeoutMs = 8_000 }) {
     async search(query, { language, signal } = {}) {
       const q = new URLSearchParams({ q: query, count: "10", safesearch: "moderate" });
       if (language) q.set("search_lang", language.slice(0, 2));
-      const res = await timed(doFetch, `https://api.search.brave.com/res/v1/web/search?${q}`, { headers: { accept: "application/json", "x-subscription-token": apiKey } }, timeoutMs, signal);
-      if (!res.ok) throw new SearchError(`Brave Search returned ${res.status}`, 502);
-      const body = await res.json();
-      return (body.web?.results || []).map((r) => ({ title: clean(r.title), url: r.url, snippet: clean(r.description) }));
+      const res = await timed(doFetch, `https://api.search.brave.com/res/v1/web/search?${q}`, { headers: { accept: "application/json", "x-subscription-token": apiKey }, redirect: "error" }, timeoutMs, signal);
+      if (!res.ok) {
+        release(res);
+        throw new SearchError(`Brave Search returned ${res.status}`, 502);
+      }
+      const web = (await engineJson(res, "Brave Search")).web;
+      return engineResults(web && typeof web === "object" ? web.results : undefined, "description");
     },
   };
 }
@@ -523,7 +560,10 @@ export function openAiChat({ baseUrl, apiKey, model = "auto", fetch: fetchImpl, 
     } catch {
       throw new SearchError("Couldn't reach the answer model.", 502);
     }
-    if (!res.ok) throw new SearchError(`The answer model returned ${res.status}.`, 502);
+    if (!res.ok) {
+      release(res);
+      throw new SearchError(`The answer model returned ${res.status}.`, 502);
+    }
     const body = await res.json().catch(() => null);
     const c = body?.choices?.[0]?.message?.content;
     return typeof c === "string" ? c : Array.isArray(c) ? c.map((p) => p?.text || "").join("") : "";

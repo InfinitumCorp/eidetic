@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { sha256Hex } from "@eidetic/contracts";
 import { createMemoryRuntime, seedReferenceData } from "@eidetic/pipeline";
 import { createApp } from "./app.js";
-import { addressIsPublic, createCrawler, createSearch, createSearchRoutes, isPublicUrl } from "./search/search.mjs";
+import { addressIsPublic, braveEngine, createCrawler, createSearch, createSearchRoutes, isPublicUrl, searxngEngine, yandexEngine } from "./search/search.mjs";
 
 const pages = (async (url: string) =>
   url.endsWith("/robots.txt")
@@ -98,5 +98,50 @@ describe("@search page fetching stays off the internal network", () => {
     expect(asked.some((line) => line.startsWith("http://inward.example/latest"))).toBe(false);
     expect(asked.filter((line) => line.includes("/robots.txt")).every((line) => line.endsWith("manual"))).toBe(true);
     expect((await crawl("https://public.example/doc"))?.title).toBe("Doc");
+  });
+});
+
+describe("@search engine replies", () => {
+  const reply = (body: string, status = 200) => new Response(body, { status, headers: { "content-type": "application/json" } });
+  const engineFetch = (body: string, status = 200) => {
+    const seen: RequestInit[] = [];
+    const f = (async (_url: string, init: RequestInit) => {
+      seen.push(init);
+      return reply(body, status);
+    }) as unknown as typeof fetch;
+    return { f, seen };
+  };
+
+  it("refuses non-object replies and non-list results as the engine's own failure", async () => {
+    const fails = (p: Promise<unknown>) => p.then(() => "ok", (e: Error) => e.name);
+    for (const body of ["null", "[]", "<html>blocked</html>"]) {
+      expect(await fails(searxngEngine({ url: "https://searx.example", fetch: engineFetch(body).f }).search("q"))).toBe("SearchError");
+      expect(await fails(braveEngine({ apiKey: "k", fetch: engineFetch(body).f }).search("q"))).toBe("SearchError");
+    }
+    expect(await fails(searxngEngine({ url: "https://searx.example", fetch: engineFetch('{"results":"oops"}').f }).search("q"))).toBe("SearchError");
+    expect(await fails(braveEngine({ apiKey: "k", fetch: engineFetch('{"web":{"results":{"a":1}}}').f }).search("q"))).toBe("SearchError");
+  });
+
+  it("keeps only entries with a string URL and text fields", async () => {
+    const body = JSON.stringify({ results: [null, 7, { url: 3 }, { title: { x: 1 }, url: "https://a.example/", content: ["x"] }, { title: "<b>T</b>", url: "https://b.example/", content: "s" }] });
+    const out = await searxngEngine({ url: "https://searx.example", fetch: engineFetch(body).f }).search("q");
+    expect(out).toEqual([
+      { title: "", url: "https://a.example/", snippet: "" },
+      { title: "T", url: "https://b.example/", snippet: "s" },
+    ]);
+    expect(await braveEngine({ apiKey: "k", fetch: engineFetch("{}").f }).search("q")).toEqual([]);
+  });
+
+  it("refuses Yandex rawData that isn't base64 text, and keyed engines don't follow redirects", async () => {
+    for (const body of ['{"rawData":"%%%"}', '{"rawData":5}']) {
+      await expect(yandexEngine({ apiKey: "k", folderId: "f", fetch: engineFetch(body).f }).search("q")).rejects.toMatchObject({ name: "SearchError" });
+    }
+    expect(await yandexEngine({ apiKey: "k", folderId: "f", fetch: engineFetch("{}").f }).search("q")).toEqual([]);
+    const y = engineFetch("{}");
+    await yandexEngine({ apiKey: "k", folderId: "f", fetch: y.f }).search("q");
+    const b = engineFetch("{}");
+    await braveEngine({ apiKey: "k", fetch: b.f }).search("q");
+    expect(y.seen[0]?.redirect).toBe("error");
+    expect(b.seen[0]?.redirect).toBe("error");
   });
 });
