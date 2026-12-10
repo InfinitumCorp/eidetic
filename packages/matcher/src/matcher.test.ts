@@ -221,7 +221,7 @@ describe("OpenCV Zoo probe embedding", () => {
         store: new MemoryBiometricStore(),
         zooInfer: { infer: async () => ({ faceFound: true, detectorScore, embedding: new Array(16).fill(0.5) }) },
       });
-      const local = matcher.assess(syntheticPortraitPng("avery-quinn")).score;
+      const local = (await matcher.assess(syntheticPortraitPng("avery-quinn"))).score;
       expect((await matcher.enroll(syntheticPortraitPng("avery-quinn"))).quality).toBe(local);
     }
   });
