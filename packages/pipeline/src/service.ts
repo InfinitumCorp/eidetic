@@ -899,11 +899,19 @@ export class EideticService {
     const live = new Set(
       (await this.deps.repos.consents.listForSubjects(cids)).filter((consent) => consentIsLive(consent, at)).map((consent) => consent.cid),
     );
+    // One subject whose purge fails (a locked or unreadable template file) must not shield every lapsed subject
+    // after it: the sweep goes on, then fails with the first error so the run is still reported as failed and retried.
+    let firstFailure: { error: unknown } | null = null;
     for (const subject of active) {
       if (!withTemplate.has(subject.cid) || live.has(subject.cid)) continue;
-      const recorded = await this.bySubject(subject.cid, () => this.purgeIfLapsed(actor, subject.cid));
-      if (recorded) purged.push({ cid: subject.cid, ...recorded });
+      try {
+        const recorded = await this.bySubject(subject.cid, () => this.purgeIfLapsed(actor, subject.cid));
+        if (recorded) purged.push({ cid: subject.cid, ...recorded });
+      } catch (error) {
+        firstFailure ??= { error };
+      }
     }
+    if (firstFailure) throw firstFailure.error;
     return { checkedAt: at, purged };
   }
 
