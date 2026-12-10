@@ -74,6 +74,8 @@ describe("OpenBao transit key versions", () => {
     const keys = Array.from({ length: versions }, () => generateKeyPairSync("ed25519"));
     const state = { latest: versions, requested: [] as (number | null)[], ignoreVersion: false };
     const fetchImpl = async (url: string, init?: RequestInit) => {
+      // The token header must never follow a redirect to another host.
+      expect(init?.redirect).toBe("error");
       if (String(url).endsWith("/keys/eidetic-audit")) {
         const published = Object.fromEntries(
           keys.slice(0, state.latest).map((pair, index) => [String(index + 1), { public_key: pair.publicKey.export({ type: "spki", format: "pem" }).toString() }]),

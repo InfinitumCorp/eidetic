@@ -170,6 +170,8 @@ export class OpaPolicyDecider implements PolicyDecider {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ input: opaInput(input) }),
+        // A redirect is not a decision: it fails closed like an unreachable OPA.
+        redirect: "error",
         signal: AbortSignal.timeout(this.timeoutMs),
       });
     } catch {

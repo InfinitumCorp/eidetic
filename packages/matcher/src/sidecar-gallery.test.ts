@@ -13,6 +13,8 @@ describe("InsightFace sidecar match", () => {
       store,
       ids: () => `t${(call += 1)}`,
       fetchImpl: async (_url, init) => {
+        // Biometric requests never follow a redirect away from the configured sidecar.
+        expect(init?.redirect).toBe("error");
         const body = JSON.parse(String(init?.body)) as { op: string };
         const payload =
           body.op === "enroll"

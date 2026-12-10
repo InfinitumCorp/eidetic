@@ -128,6 +128,8 @@ export function createOpenBaoTransitSigner(options: {
       if (cachedPem) return cachedPem;
       const response = await fetchImpl(`${base}/v1/transit/keys/${options.keyName}`, {
         headers: { "X-Vault-Token": options.token },
+        // Never follow a redirect: fetch keeps custom headers such as X-Vault-Token when it follows one to another host.
+        redirect: "error",
         signal: AbortSignal.timeout(options.timeoutMs ?? 10_000),
       });
       if (!response.ok) {
@@ -155,6 +157,7 @@ export function createOpenBaoTransitSigner(options: {
         method: "POST",
         headers: { "X-Vault-Token": options.token, "content-type": "application/json" },
         body: JSON.stringify({ input: Buffer.from(message).toString("base64"), key_version: pinnedVersion }),
+        redirect: "error",
         signal: AbortSignal.timeout(options.timeoutMs ?? 10_000),
       });
       if (!response.ok) throw new Error("OpenBao transit sign failed. The checkpoint was not written.");

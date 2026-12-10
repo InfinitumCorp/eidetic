@@ -223,6 +223,7 @@ export class OpenCvMediaPipeQualityGate {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ op: "quality", syntheticFixture: readFixtureId(image) }),
+      redirect: "error",
       signal: AbortSignal.timeout(this.options.timeoutMs ?? SIDECAR_TIMEOUT_MS),
     });
     if (!response.ok) {
@@ -331,6 +332,8 @@ export class InsightFaceSidecar implements MatcherAdapter {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(payload),
+      // Biometric requests go to the configured sidecar only, never on to wherever a redirect points.
+      redirect: "error",
       signal: AbortSignal.timeout(this.options.timeoutMs ?? SIDECAR_TIMEOUT_MS),
     });
     if (!response.ok) {

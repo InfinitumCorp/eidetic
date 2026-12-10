@@ -154,6 +154,19 @@ describe("authorizeSearch", () => {
     expect(await garbled.decide(input())).toMatchObject({ allow: false, code: "POLICY_UNAVAILABLE" });
   });
 
+  it("does not follow a redirect from OPA: the search fails closed", async () => {
+    const seen: RequestInit[] = [];
+    const redirecting = new OpaPolicyDecider("http://opa.local", (_url, init) => {
+      seen.push(init ?? {});
+      // What fetch does with redirect: "error" when the answer is a 3xx.
+      return init?.redirect === "error"
+        ? Promise.reject(new TypeError("fetch failed"))
+        : Promise.resolve(new Response(JSON.stringify({ result: { allow: true } }), { status: 200 }));
+    });
+    expect(await redirecting.decide(input())).toMatchObject({ allow: false, code: "POLICY_UNAVAILABLE" });
+    expect(seen[0]?.redirect).toBe("error");
+  });
+
   it("keeps the Rego bundle aligned with the embedded denial order", () => {
     const rego = readFileSync(path.resolve(process.cwd(), "deploy/opa/eidetic.rego"), "utf8");
     const codes = ["MIL_NOT_ENABLED", "MIL_NOT_IMPLEMENTED", "PURPOSE_UNKNOWN", "FORBIDDEN", "CONSENT_WITHDRAWN", "CONSENT_EXPIRED", "CONSENT_REQUIRED"];
