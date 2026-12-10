@@ -213,6 +213,29 @@ describe("mock matcher", () => {
   });
 });
 
+describe("OpenCV Zoo probe embedding", () => {
+  it("refuses a probe whose embedding is short or not all finite numbers instead of scoring members NaN", async () => {
+    const store = new MemoryBiometricStore();
+    let probeEmbedding: unknown[] = new Array(16).fill(0.5);
+    const matcher = createMatcher({
+      mode: "opencv-zoo",
+      store,
+      zooInfer: { infer: async () => ({ faceFound: true, detectorScore: 0.9, embedding: probeEmbedding as number[] }) },
+    });
+    const enrolled = await matcher.enroll(syntheticPortraitPng("avery-quinn"));
+    const request = {
+      probe: syntheticPortraitPng("avery-quinn"),
+      gallery: [{ cid: "cid://infinitum/fixture-avery-quinn", templateRef: enrolled.templateRef, recordAttributes: {} }],
+      topK: 1,
+    };
+    expect((await matcher.match(request)).candidates[0].confidence).toBe(1);
+    for (const bad of [["0.5", ...new Array(15).fill(0.5)], [null, ...new Array(15).fill(0.5)], new Array(4).fill(0.5)]) {
+      probeEmbedding = bad;
+      await expect(matcher.match(request)).rejects.toThrow(/did not find a face in the probe/);
+    }
+  });
+});
+
 describe("OpenCV Zoo synthetic-only gate", () => {
   it("accepts only the exact synthetic portrait bytes, not a photograph carrying the marker", async () => {
     const portrait = syntheticPortraitPng("avery-quinn");

@@ -87,7 +87,7 @@ export class OpenCvZooMatcher implements MatcherAdapter {
     const quality = this.assess(image);
     if (!quality.accept) throw new EideticError("CAPTURE_REJECTED", quality.reasons.join(" "), 422, false);
     const inferred = await this.options.infer.infer(image);
-    if (!inferred.faceFound || !inferred.embedding || inferred.embedding.length < 8 || inferred.embedding.some((value) => typeof value !== "number")) {
+    if (!inferred.faceFound || !usableEmbedding(inferred.embedding)) {
       throw new EideticError("CAPTURE_REJECTED", "YuNet did not find a face in this synthetic image. The enroll stopped.", 422, false);
     }
     const templateRef = `templates/${(this.options.ids ?? randomId)()}`;
@@ -105,7 +105,9 @@ export class OpenCvZooMatcher implements MatcherAdapter {
     const quality = this.assess(request.probe);
     if (!quality.accept) throw new EideticError("CAPTURE_REJECTED", quality.reasons.join(" "), 422, false);
     const inferred = await this.options.infer.infer(request.probe);
-    if (!inferred.faceFound || !inferred.embedding) {
+    // The probe embedding is held to the enroll rule: a list of at least 8 finite numbers. A short or non-numeric one
+    // (a faulty sidecar) used to score every member NaN, which sorted at random and reached the report as null.
+    if (!inferred.faceFound || !usableEmbedding(inferred.embedding)) {
       throw new EideticError("CAPTURE_REJECTED", "YuNet did not find a face in the probe. The match did not continue.", 422, false);
     }
     const scored: Array<{ cid: string; confidence: number; evidence: EvidenceItem[] }> = [];
@@ -252,6 +254,11 @@ function isPng(image: Uint8Array): boolean {
 
 function isJpeg(image: Uint8Array): boolean {
   return image.length > 3 && image[0] === 0xff && image[1] === 0xd8 && image[2] === 0xff;
+}
+
+/** An embedding the matcher can score: at least 8 finite numbers. */
+function usableEmbedding(embedding: unknown): embedding is number[] {
+  return Array.isArray(embedding) && embedding.length >= 8 && embedding.every((value) => typeof value === "number" && Number.isFinite(value));
 }
 
 /** The embedding of a stored template: a non-empty list of finite numbers, or null for anything else. */
