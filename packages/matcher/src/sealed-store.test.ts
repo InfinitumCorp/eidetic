@@ -132,4 +132,29 @@ describe("filesystem template writes", () => {
     expect(Buffer.from(await store.get("templates/abc")).toString()).toBe("first");
     expect(readdirSync(path.join(root, "templates")).sort()).toEqual(["abc", "def"]);
   });
+
+  it("reports whether a template is stored, through the seal and on disk; a store that cannot tell gives null", async () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), "eidetic-has-"));
+    const disk = new FilesystemBiometricStore(root);
+    const sealed = new SealedBiometricStore(disk, { key: randomBytes(32) });
+    expect(await sealed.has("templates/x1")).toBe(false);
+    await sealed.put("templates/x1", plain);
+    expect(await sealed.has("templates/x1")).toBe(true);
+    expect(await disk.has("templates/x1")).toBe(true);
+    await sealed.delete("templates/x1");
+    expect(await sealed.has("templates/x1")).toBe(false);
+    // A directory where a template file should be is not a template.
+    mkdirSync(path.join(root, "templates", "x2"), { recursive: true });
+    expect(await disk.has("templates/x2")).toBe(false);
+    await expect(disk.has("../escape")).rejects.toThrow(/rejected/);
+
+    const memory = new MemoryBiometricStore();
+    await memory.put("templates/m1", plain);
+    expect(await memory.has("templates/m1")).toBe(true);
+    expect(await memory.has("templates/m2")).toBe(false);
+
+    const blind = { put: async () => {}, get: async () => new Uint8Array(), delete: async () => {} };
+    expect(await new SealedBiometricStore(blind, { key: randomBytes(32) }).has("templates/m1")).toBeNull();
+    expect(await new MockMatcher(blind).holds("templates/m1")).toBeNull();
+  });
 });
