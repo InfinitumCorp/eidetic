@@ -34,7 +34,7 @@ deny contains "FORBIDDEN" if {
   contains(lower(field), needle)
 }
 
-# The API also sends scopeText: the same fields NFKC-normalized with look-alike letters folded to Latin, which Rego
+# The API also sends scopeText: the same fields without accents, NFKC-normalized, look-alike letters folded to Latin, which Rego
 # cannot do itself. Checked as well, so "pоlice" with a Cyrillic о is refused here as it is by the embedded decider.
 deny contains "FORBIDDEN" if {
   input.purpose != null
