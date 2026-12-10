@@ -30,6 +30,11 @@ describe("attestation sealing", () => {
     });
     expect(canonicalJson(attestation)).toBe(canonicalJson({ ...attestation }));
     expect(sha256Hex(canonicalJson(attestation))).toMatch(/^[a-f0-9]{64}$/);
+    // A "__proto__" key is data: it stays in the canonical text, so content added under it changes the hash.
+    const tampered = JSON.parse('{"a":1,"nested":{"__proto__":{"added":true},"b":2}}');
+    expect(canonicalJson(tampered)).toBe('{"a":1,"nested":{"__proto__":{"added":true},"b":2}}');
+    expect(canonicalJson(tampered)).not.toBe(canonicalJson({ a: 1, nested: { b: 2 } }));
+    expect(canonicalJson(JSON.parse('{"__proto__":{"x":1}}'))).toBe('{"__proto__":{"x":1}}');
     expect(() =>
       sealAttestation({
         outcome: "recorded",
