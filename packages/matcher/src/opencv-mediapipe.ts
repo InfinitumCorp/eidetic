@@ -6,7 +6,9 @@ import { spawn } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { EideticError } from "@eidetic/contracts";
-import { syntheticPortraitFixtureId } from "./opencv-zoo.js";
+import { pythonChildEnv, syntheticPortraitFixtureId } from "./opencv-zoo.js";
+
+export { pythonChildEnv };
 import type { CaptureQuality } from "./index.js";
 
 export const MEDIAPIPE_MODEL_FILE = "blaze_face_short_range.tflite";
@@ -160,19 +162,6 @@ export function pythonMediaPipeSignals(modelPath: string, pythonBinary = "python
         imageBase64: Buffer.from(image).toString("base64"),
       }),
     );
-}
-
-// Secrets of the API process (database URL, sealing and signing keys, OpenBao token, ...) that the quality check never
-// needs. A crashed or compromised Python dependency should not be able to read them from its environment.
-const SECRET_ENV = /SECRET|TOKEN|PASSW|CREDENTIAL|PRIVATE|SEALING|_KEY(_|$)|^DATABASE_URL$|^PG(PASSWORD|PASSFILE)$/i;
-
-/** The API's environment without the variables that carry secrets; PATH, HOME, PYTHON* and the like are kept. */
-export function pythonChildEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
-  const kept: NodeJS.ProcessEnv = {};
-  for (const [name, value] of Object.entries(env)) {
-    if (!SECRET_ENV.test(name)) kept[name] = value;
-  }
-  return kept;
 }
 
 function runPython(pythonBinary: string, script: string, payload: string): Promise<unknown> {

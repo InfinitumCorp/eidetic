@@ -171,13 +171,26 @@ export function pythonOpenCvZooInference(modelDir: string, pythonBinary = "pytho
   };
 }
 
+// Secrets of the API process (database URL, sealing and signing keys, OpenBao token, ...) that the quality check never
+// needs (nor do the OpenCV Zoo models). A crashed or compromised Python dependency should not be able to read them from its environment.
+const SECRET_ENV = /SECRET|TOKEN|BEARER|PASSW|CREDENTIAL|PRIVATE|SEALING|_KEY(_|$)|APIKEY|^DATABASE_URL|^PG(PASSWORD|PASSFILE)$/i;
+
+/** The API's environment without the variables that carry secrets; PATH, HOME, PYTHON* and the like are kept. */
+export function pythonChildEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const kept: NodeJS.ProcessEnv = {};
+  for (const [name, value] of Object.entries(env)) {
+    if (!SECRET_ENV.test(name)) kept[name] = value;
+  }
+  return kept;
+}
+
 /** A hung Python child would hold the search; an endless one would fill memory. Both are cut off. */
 const ZOO_TIMEOUT_MS = 30_000;
 const ZOO_STDOUT_LIMIT = 1_048_576;
 
 function runPython(pythonBinary: string, script: string, payload: string): Promise<ZooInferenceResult> {
   return new Promise((resolve, reject) => {
-    const child = spawn(pythonBinary, [script], { stdio: ["pipe", "pipe", "ignore"] });
+    const child = spawn(pythonBinary, [script], { stdio: ["pipe", "pipe", "ignore"], env: pythonChildEnv(process.env) });
     let stdout = "";
     let tooLarge = false;
     let settled = false;
