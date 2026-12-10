@@ -9,14 +9,22 @@ import { serve } from "@hono/node-server";
 import { sha256Hex } from "@eidetic/contracts";
 import { createMemoryRuntime, seedReferenceData, seedSyntheticQueue } from "@eidetic/pipeline";
 import { createApp } from "./app.js";
-import { readFlag, readSearchLimit } from "./env.js";
+import { readFlag, readPort, readSearchLimit } from "./env.js";
 
 if (process.env.NODE_ENV === "production" || !readFlag("DEMO_MODE", process.env.DEMO_MODE, true)) {
   console.error("dev:memory is a local development server. It is refused when NODE_ENV=production or DEMO_MODE=false.");
   process.exit(1);
 }
 
-const port = Number(process.env.PORT ?? 43110);
+// Read like the API's PORT: blank means 43110 (it was port 0, a random port the desks could not find) and anything that
+// is not a port from 1 to 65535 stops the start with a message instead of a listen error.
+let port: number;
+try {
+  port = readPort(process.env.PORT);
+} catch (error) {
+  console.error((error as Error).message);
+  process.exit(1);
+}
 const runtime = createMemoryRuntime({ now: () => new Date(), searchLimitPerHour: readSearchLimit(process.env.SEARCH_LIMIT_PER_HOUR) });
 await seedReferenceData(runtime.repos, { demoMode: true });
 
