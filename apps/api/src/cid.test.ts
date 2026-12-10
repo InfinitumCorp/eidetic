@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { createMemoryRuntime, seedReferenceData } from "@eidetic/pipeline";
 import { createApp } from "./app.js";
-import { cidActorSeeds, createCidVerifier, readCidConfig, unverifiedIssuer } from "./cid.js";
+import { cidActorSeeds, createCidVerifier, readCidConfig, readProfile, unverifiedIssuer } from "./cid.js";
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -185,5 +185,42 @@ describe("Cumulus ID sign-in", () => {
     const me = await app.request("/v1/me", { headers: { authorization: "Bearer tok-carol" } });
     expect(me.status).toBe(200);
     expect((await me.json()).actor).toEqual({ id: "cid:carol", displayName: "carol", role: "reviewer" });
+  });
+});
+
+describe("Cumulus ID profile from the issuer", () => {
+  it("keeps only known string fields, trimmed", () => {
+    expect(readProfile({ cid: " carol ", username: "Carol", email: "c@example.com", role: "admin", extra: { a: 1 } })).toEqual({
+      cid: "carol",
+      username: "Carol",
+      email: "c@example.com",
+    });
+  });
+
+  it("drops fields that are not usable strings", () => {
+    expect(readProfile({ cid: "carol", username: 42, name: { first: "x" }, handle: "", email: "x".repeat(300) })).toEqual({ cid: "carol" });
+    expect(readProfile({ cid: "carol", username: "bad
+name" })).toEqual({ cid: "carol" });
+  });
+
+  it("refuses a body without a usable cid", () => {
+    for (const body of [null, "carol", [], {}, { cid: 7 }, { cid: "   " }, { cid: "a b" }, { cid: "x".repeat(257) }]) {
+      expect(readProfile(body)).toBeNull();
+    }
+  });
+
+  it("a non-string username does not become the display name", async () => {
+    const fetchImpl = (async () => json(200, { cid: "Carol", username: { html: "<b>x</b>" }, name: "Carol C" })) as unknown as typeof fetch;
+    const verify = createCidVerifier(readCidConfig({ CID_REVIEWERS: "carol" }), { fetchImpl });
+    expect(await verify("tok-carol-0000000000000000")).toEqual({
+      profile: { cid: "Carol", name: "Carol C" },
+      actor: { id: "cid:carol", displayName: "Carol C", role: "reviewer" },
+    });
+  });
+
+  it("a body with no usable cid is a refusal", async () => {
+    const fetchImpl = (async () => json(200, { cid: 12 })) as unknown as typeof fetch;
+    const verify = createCidVerifier(readCidConfig({ CID_REVIEWERS: "carol" }), { fetchImpl });
+    expect(await verify("tok-carol-0000000000000000")).toBeNull();
   });
 });

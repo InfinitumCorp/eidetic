@@ -100,6 +100,31 @@ export function unverifiedIssuer(token: string): string | null {
   }
 }
 
+/** Longest profile string kept from the issuer; anything longer is dropped, not cut. */
+const MAX_PROFILE_FIELD = 256;
+
+/**
+ * Only the known profile fields, each a non-empty string of sane length. The issuer's body is outside data: a number or
+ * object in `username` would otherwise become an actor's display name, and unknown fields would ride along.
+ */
+export function readProfile(body: unknown): CidProfile | null {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+  const record = body as Record<string, unknown>;
+  const text = (value: unknown) => {
+    if (typeof value !== "string") return undefined;
+    const trimmed = value.trim();
+    return trimmed && trimmed.length <= MAX_PROFILE_FIELD && !/[\u0000-\u001f\u007f]/.test(trimmed) ? trimmed : undefined;
+  };
+  const cid = text(record.cid);
+  if (!cid) return null;
+  const profile: CidProfile = { cid };
+  for (const field of ["username", "email", "name", "handle"] as const) {
+    const value = text(record[field]);
+    if (value) profile[field] = value;
+  }
+  return profile;
+}
+
 const MAX_CACHED = 1000;
 
 /** Returns a function that turns a bearer token into an actor, a known-but-unlisted CID, or null. */
@@ -143,9 +168,8 @@ export function createCidVerifier(config: CidConfig, options: CidVerifierOptions
         if (response.status === 401 || ((response.status === 400 || response.status === 403) && json)) return "rejected";
         continue;
       }
-      const body = (await response.json().catch(() => null)) as Partial<CidProfile> | null;
-      if (!body || typeof body.cid !== "string" || !body.cid) return "rejected";
-      return body as CidProfile;
+      const body = (await response.json().catch(() => null)) as unknown;
+      return readProfile(body) ?? "rejected";
     }
     return null;
   }
