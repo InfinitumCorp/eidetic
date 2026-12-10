@@ -65,6 +65,48 @@ describe("Fides timeouts", () => {
       status: "granted",
       at: "2026-11-07T12:00:00.000Z",
     });
-    await expect(port.pushPreference(receipt)).rejects.toMatchObject({ name: "TimeoutError" });
+    await expect(port.pushPreference(receipt)).rejects.toMatchObject({ code: "CONSENT_REQUIRED", httpStatus: 502 });
+  });
+
+  it("refuses with a 502 instead of a bare error when Fides cannot be reached", async () => {
+    const unreachable = async () => {
+      throw new TypeError("fetch failed");
+    };
+    const port = new HttpFidesConsentPort("http://fides.internal/api/v1/consent", unreachable);
+    const receipt = buildConsentReceipt({
+      cid: "cid://infinitum/fixture-avery-quinn",
+      purposeCode: "record_reconciliation",
+      datasetIds: ["workforce_records"],
+      legalBasis: "consent",
+      status: "granted",
+      at: "2026-11-07T12:00:00.000Z",
+    });
+    await expect(port.pushPreference(receipt)).rejects.toMatchObject({
+      name: "EideticError",
+      code: "CONSENT_REQUIRED",
+      httpStatus: 502,
+    });
+  });
+
+  it("does not follow redirects with the receipt and releases the response body", async () => {
+    const seen: RequestInit[] = [];
+    let cancelled = false;
+    const ok = async (_url: string, init?: RequestInit) => {
+      seen.push(init ?? {});
+      const body = new ReadableStream({ cancel: () => { cancelled = true; } });
+      return new Response(body, { status: 200 });
+    };
+    const port = new HttpFidesConsentPort("http://fides.internal/api/v1/consent", ok);
+    const receipt = buildConsentReceipt({
+      cid: "cid://infinitum/fixture-avery-quinn",
+      purposeCode: "record_reconciliation",
+      datasetIds: ["workforce_records"],
+      legalBasis: "consent",
+      status: "granted",
+      at: "2026-11-07T12:00:00.000Z",
+    });
+    await expect(port.pushPreference(receipt)).resolves.toEqual({ status: "queued", authoritative: "local" });
+    expect(seen[0]?.redirect).toBe("error");
+    expect(cancelled).toBe(true);
   });
 });
