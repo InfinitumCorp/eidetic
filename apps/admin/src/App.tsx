@@ -317,7 +317,8 @@ export function App() {
     try {
       const pending = await api<{ reviews?: unknown }>("/v1/reviews?status=pending");
       if (switched()) return;
-      const counts: Record<string, number> = {};
+      // No prototype: "constructor" is a valid purpose code and must not read Object's own member as a count.
+      const counts: Record<string, number> = Object.create(null);
       for (const review of Array.isArray(pending.reviews) ? pending.reviews : []) {
         if (record(review) && text(review.purposeCode)) counts[review.purposeCode] = (counts[review.purposeCode] ?? 0) + 1;
       }
