@@ -1090,13 +1090,19 @@ export class EideticService {
       throw new EideticError("MATCHER_UNAVAILABLE", message, 502, false);
     }
     // Whatever the matcher returns, only people in the consented gallery are kept, once each, ranked again from 1.
-    // A faulty or replaced matcher therefore cannot put anyone without live consent in front of a reviewer.
+    // A faulty or replaced matcher therefore cannot put anyone without live consent in front of a reviewer. A candidate
+    // whose confidence is not a number from 0 to 1 (NaN, a text, 7) is dropped too: it would be stored, shown to the
+    // reviewer and written to the audit entry as if it were a score.
     const inGallery = new Set(gallerySubjects.map((subject) => subject.cid));
     const kept = new Set<string>();
+    const scored = (value: unknown) => typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1;
     report = {
       ...report,
       candidates: report.candidates
-        .filter((candidate) => inGallery.has(candidate.cid) && !kept.has(candidate.cid) && Boolean(kept.add(candidate.cid)))
+        .filter(
+          (candidate) =>
+            inGallery.has(candidate.cid) && scored(candidate.confidence) && !kept.has(candidate.cid) && Boolean(kept.add(candidate.cid)),
+        )
         .map((candidate, index) => ({ ...candidate, rank: index + 1 })),
     };
     const now = this.deps.now().toISOString();
