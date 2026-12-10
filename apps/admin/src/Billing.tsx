@@ -36,7 +36,12 @@ async function revenue<T>(path: string, init?: RequestInit): Promise<T> {
     headers: { authorization: `Bearer ${cidToken() ?? ""}`, ...(init?.body ? { "content-type": "application/json" } : {}) },
   });
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body?.error?.message ?? `Billing request failed (${response.status})`);
+  if (!response.ok) {
+    const message = body?.error?.message;
+    throw new Error(typeof message === "string" && message ? message : `Billing request failed (${response.status})`);
+  }
+  // A success without a JSON object (a proxy page, an empty reply) is a faulty billing reply, not data.
+  if (body === null || typeof body !== "object" || Array.isArray(body)) throw new Error(`Billing request failed (${BAD_GATEWAY})`);
   return body as T;
 }
 
@@ -70,15 +75,40 @@ export function Billing({ signedIn }: { signedIn: boolean }) {
 
   useEffect(() => {
     fetch(`${REVENUE_URL}/v1/catalog`)
-      .then((r) => r.json())
-      .then((c: { plans: Plan[] }) => setPlans(c.plans.filter((p) => p.product === PRODUCT && p.channel !== "contract")))
+      .then((r) => {
+        if (!r.ok) throw new Error("catalog");
+        return r.json();
+      })
+      .then((c: { plans?: unknown }) => {
+        if (!Array.isArray(c?.plans)) throw new Error("catalog");
+        // Only well-formed plans are shown: a malformed entry would break the price line.
+        const plans = (c.plans as Plan[]).filter(
+          (p) =>
+            p !== null &&
+            typeof p === "object" &&
+            typeof p.id === "string" &&
+            typeof p.name === "string" &&
+            Number.isFinite(p.priceCents) &&
+            typeof p.interval === "string" &&
+            p.product === PRODUCT &&
+            p.channel !== "contract",
+        );
+        setPlans(plans);
+      })
       .catch(() => setError("Plans could not be loaded."));
   }, []);
 
   useEffect(() => {
     if (!signedIn) return setCurrent(null);
     revenue<{ products: Entitlement[] }>("/v1/me/entitlements")
-      .then((e) => setCurrent(e.products.find((p) => p.product === PRODUCT) ?? null))
+      .then((e) => {
+        // No products list is a faulty reply: showing "no plan" for it could lead someone to buy twice.
+        if (!Array.isArray(e.products)) throw new Error(`Billing request failed (${BAD_GATEWAY})`);
+        const entry = e.products.find((p) => p !== null && typeof p === "object" && p.product === PRODUCT) ?? null;
+        // plan and status are shown as text; anything else would crash the card.
+        if (entry && (typeof entry.plan !== "string" || typeof entry.status !== "string")) throw new Error(`Billing request failed (${BAD_GATEWAY})`);
+        setCurrent(entry);
+      })
       .catch((e: Error) => setError(e.message));
   }, [signedIn]);
 

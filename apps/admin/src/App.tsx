@@ -115,6 +115,12 @@ function toggle(list: string[], value: string): string[] {
   return list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
 }
 
+/** The API's refusal message, when the reply carries one as text (a proxy or a faulty reply may not). */
+function apiMessage(body: unknown): string | undefined {
+  const message = (body as { error?: { message?: unknown } } | null)?.error?.message;
+  return typeof message === "string" && message ? message : undefined;
+}
+
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const used = cidToken() ?? "";
   const response = await fetch(path, {
@@ -128,9 +134,9 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
   // The issuer no longer accepts this sign-in (revoked, or expired before the account bar noticed). Tell the desk, so
   // it shows the sign-in card instead of failing every call with the old token.
   // The token used travels with the event, so a late 401 for an older token cannot sign out a newer session.
-  if (response.status === 401) window.dispatchEvent(new CustomEvent(UNAUTHENTICATED, { detail: { message: body?.error?.message, token: used } }));
+  if (response.status === 401) window.dispatchEvent(new CustomEvent(UNAUTHENTICATED, { detail: { message: apiMessage(body), token: used } }));
   if (!response.ok) {
-    const error = new Error(body?.error?.message ?? `Request failed (${response.status})`) as Error & { status?: number };
+    const error = new Error(apiMessage(body) ?? `Request failed (${response.status})`) as Error & { status?: number };
     error.status = response.status;
     throw error;
   }
