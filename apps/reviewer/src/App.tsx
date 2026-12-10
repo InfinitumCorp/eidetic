@@ -72,6 +72,68 @@ function apiMessage(body: unknown): string | undefined {
   return typeof message === "string" && message ? message : undefined;
 }
 
+const record = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+const text = (value: unknown): value is string => typeof value === "string";
+const score = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
+
+/** A refusal for a success reply the desk cannot show: transient, like a bad gateway, so the sign-in is kept. */
+function faultyReply(): ApiError {
+  const error = new Error("Request failed (502)") as ApiError;
+  error.status = 502;
+  return error;
+}
+
+function isMe(value: unknown): value is Me {
+  return (
+    record(value) &&
+    text(value.id) &&
+    text(value.displayName) &&
+    (value.role === "admin" || value.role === "operator" || value.role === "reviewer" || value.role === "auditor")
+  );
+}
+
+/** Every field the queue and the review panel show, checked so a faulty or mismatched reply cannot crash the desk. */
+function isReviewSummary(value: unknown): value is ReviewSummary {
+  return (
+    record(value) &&
+    text(value.reviewId) &&
+    (value.status === "pending" || value.status === "decided") &&
+    (value.finalDecision === null || value.finalDecision === "confirm" || value.finalDecision === "reject" || value.finalDecision === "inconclusive") &&
+    text(value.purposeCode) &&
+    text(value.datasetId) &&
+    text(value.legalBasis) &&
+    text(value.createdAt) &&
+    (value.topConfidence === null || score(value.topConfidence)) &&
+    (value.subjectName === null || text(value.subjectName)) &&
+    record(value.searchedBy) &&
+    text(value.searchedBy.id) &&
+    text(value.searchedBy.displayName)
+  );
+}
+
+function isCandidate(value: unknown): value is Candidate {
+  return (
+    record(value) &&
+    text(value.cid) &&
+    text(value.displayName) &&
+    score(value.confidence) &&
+    score(value.rank) &&
+    (value.consentStatus === undefined ||
+      value.consentStatus === "granted" ||
+      value.consentStatus === "withdrawn" ||
+      value.consentStatus === "expired") &&
+    Array.isArray(value.evidence) &&
+    value.evidence.every((item) => record(item) && text(item.kind) && text(item.summary))
+  );
+}
+
+function isReviewDetail(value: unknown): value is ReviewDetail {
+  if (!isReviewSummary(value)) return false;
+  const { notes, candidates } = value as unknown as Record<string, unknown>;
+  return (notes === undefined || notes === null || text(notes)) && Array.isArray(candidates) && candidates.every(isCandidate);
+}
+
 async function api<T>(path: string, token: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, {
     ...init,
@@ -149,8 +211,9 @@ export function App() {
 
   async function loadQueue(nextFilter = filter) {
     const request = ++queueRequest.current;
-    const body = await api<{ reviews?: ReviewSummary[] }>(`/v1/reviews?status=${nextFilter}`, token);
-    const reviews = Array.isArray(body.reviews) ? body.reviews : [];
+    const body = await api<{ reviews?: unknown }>(`/v1/reviews?status=${nextFilter}`, token);
+    // Entries the queue cannot show (a faulty or mismatched reply) are left out instead of crashing the desk.
+    const reviews = Array.isArray(body.reviews) ? body.reviews.filter(isReviewSummary) : [];
     if (request === queueRequest.current) setQueue(reviews);
     return reviews;
   }
@@ -164,9 +227,12 @@ export function App() {
     // A refreshed token for the same person keeps the desk mounted, so a note being typed is not lost. The actor is
     // replaced only when the API answers for someone else.
     let current = true;
-    api<{ actor: Me }>("/v1/me", token)
+    api<{ actor?: unknown }>("/v1/me", token)
       .then((body) => {
-        if (current) setMe((previous) => (previous && previous.id === body.actor.id && previous.role === body.actor.role ? previous : body.actor));
+        // A reply without a usable actor is the API's fault, not a refusal of this sign-in: transient, as a 502.
+        if (!isMe(body.actor)) throw faultyReply();
+        const actor = body.actor;
+        if (current) setMe((previous) => (previous && previous.id === actor.id && previous.role === actor.role ? previous : actor));
       })
       .catch((reason: ApiError) => {
         if (!current) return;
@@ -221,9 +287,10 @@ export function App() {
     if (!selectedId || !me) return;
     let current = true;
     setError(null);
-    api<ReviewDetail>(`/v1/reviews/${encodeURIComponent(selectedId)}`, token)
+    api<unknown>(`/v1/reviews/${encodeURIComponent(selectedId)}`, token)
       .then((body) => {
         if (!current) return;
+        if (!isReviewDetail(body)) throw faultyReply();
         setDetail(body);
         setSelectedCid(body.candidates.find((candidate) => !candidate.consentStatus || candidate.consentStatus === "granted")?.cid ?? null);
         setNotes("");
@@ -252,12 +319,12 @@ export function App() {
     setBusy(true);
     setError(null);
     try {
-      const seeded = await api<{ reviewId: string }>("/v1/demo/seed", token, { method: "POST", body: "{}" });
+      const seeded = await api<{ reviewId?: unknown }>("/v1/demo/seed", token, { method: "POST", body: "{}" });
       if (!stillFor(personId)) return;
       setFilter("pending");
       await loadQueue("pending");
       if (!stillFor(personId)) return;
-      setSelectedId(seeded.reviewId);
+      if (text(seeded.reviewId)) setSelectedId(seeded.reviewId);
     } catch (reason) {
       if (stillFor(personId)) setError((reason as ApiError).message);
     } finally {
@@ -272,7 +339,7 @@ export function App() {
     setError(null);
     const reviewId = detail.reviewId;
     try {
-      const result = await api<{ audit: { hash: string }; message: string }>(`/v1/reviews/${encodeURIComponent(reviewId)}/decide`, token, {
+      const result = await api<{ audit?: { hash?: unknown }; message?: unknown }>(`/v1/reviews/${encodeURIComponent(reviewId)}/decide`, token, {
         method: "POST",
         body: JSON.stringify({
           decision,
@@ -280,7 +347,12 @@ export function App() {
           ...(decision === "confirm" && selectedCid ? { selectedCid } : {}),
         }),
       });
-      if (selectedRef.current === reviewId) setReceipt({ message: result.message, hash: result.audit.hash });
+      // The decision is saved once the API says so: a reply short of the message or hash must not turn it into a
+      // reported failure. The receipt shows whatever the reply carries.
+      const hash = record(result.audit) && text(result.audit.hash) ? result.audit.hash : "";
+      if (selectedRef.current === reviewId && (text(result.message) || hash)) {
+        setReceipt({ message: text(result.message) ? result.message : "", hash });
+      }
     } catch (reason) {
       const apiError = reason as ApiError;
       if (stillFor(personId)) setError(apiError.matchRan === false ? { text: apiError.message, note: "No new match was run." } : apiError.message);
@@ -292,7 +364,8 @@ export function App() {
       if (!stillFor(personId)) return;
       await loadQueue();
       if (!stillFor(personId)) return;
-      const refreshed = await api<ReviewDetail>(`/v1/reviews/${encodeURIComponent(reviewId)}`, token);
+      const refreshed = await api<unknown>(`/v1/reviews/${encodeURIComponent(reviewId)}`, token);
+      if (!isReviewDetail(refreshed)) return; // the next queue refresh picks it up
       // The reviewer may have opened another review while this one was saving. Leave that one on screen.
       if (selectedRef.current === refreshed.reviewId) setDetail(refreshed);
     } catch {
