@@ -125,7 +125,7 @@ async function runHttp(base: string): Promise<void> {
       fixtureId: "avery-quinn",
     }),
   });
-  const denial = await denied.json();
+  const denial = (await readBody(denied, `${base}/v1/searches`)) as { error?: { code?: string; matchRan?: boolean } };
   line(`Purpose denial ${denied.status} ${denial.error?.code} matchRan=${String(denial.error?.matchRan)}`);
   const proof = await request<{ ok: boolean; entries: number; head: string | null }>(`${base}/v1/audit/verify`, { headers: { authorization: "Bearer dev-auditor" } });
   line(`Chain ok=${String(proof.ok)} entries=${proof.entries} head=${proof.head}`);
@@ -133,9 +133,21 @@ async function runHttp(base: string): Promise<void> {
 
 async function request<T>(url: string, init: RequestInit): Promise<T> {
   const response = await fetch(url, init);
-  const body = (await response.json()) as T & { error?: { message?: string } };
-  if (!response.ok) throw new Error(body.error?.message ?? response.statusText);
+  const body = (await readBody(response, url)) as T & { error?: { message?: string } };
+  if (!response.ok) throw new Error(body.error?.message ?? `${url} returned ${response.status}`);
   return body;
+}
+
+// Another server on the port (or a proxy error page) answers with HTML: say so instead of a JSON SyntaxError.
+async function readBody(response: Response, url: string): Promise<Record<string, unknown>> {
+  const text = await response.text();
+  try {
+    const parsed: unknown = JSON.parse(text);
+    if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) return parsed as Record<string, unknown>;
+  } catch {
+    // Reported below.
+  }
+  throw new Error(`${url} returned ${response.status} without an ei·det·ic JSON reply. Is API_URL pointing at the API?`);
 }
 
 async function expectDenied(run: () => Promise<unknown>): Promise<void> {
