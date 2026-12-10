@@ -65,6 +65,22 @@ describe("sealed template store", () => {
     expect(await demo.describe("templates/old")).toMatchObject({ sealed: true, current: true });
   });
 
+  it("refuses a sealed file cut short, even where plaintext is allowed, instead of reading it as an old unsealed one", async () => {
+    const inner = new MemoryBiometricStore();
+    const demo = new SealedBiometricStore(inner, { key: randomBytes(32), allowPlaintext: true });
+    await demo.put("templates/cut", plain);
+    const whole = Buffer.from(await inner.get("templates/cut"));
+    for (const length of [5, 20, 40]) {
+      await inner.put("templates/cut", whole.subarray(0, length));
+      await expect(demo.get("templates/cut")).rejects.toThrow(/truncated/);
+      await expect(demo.describe("templates/cut")).rejects.toThrow(/truncated/);
+      await expect(demo.reseal("templates/cut")).rejects.toThrow(/truncated/);
+    }
+    // Header whole but the body cut: the GCM tag catches it.
+    await inner.put("templates/cut", whole.subarray(0, whole.length - 1));
+    await expect(demo.get("templates/cut")).rejects.toThrow(/did not verify/);
+  });
+
   it("reads templates sealed under a previous key and re-seals them under the current one", async () => {
     const inner = new MemoryBiometricStore();
     const oldKey = randomBytes(32);

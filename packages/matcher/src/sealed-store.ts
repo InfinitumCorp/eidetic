@@ -81,6 +81,7 @@ export class SealedBiometricStore implements BiometricStore {
   async describe(key: string): Promise<{ sealed: false } | { sealed: true; keyId: string; current: boolean }> {
     const raw = Buffer.from(await this.inner.get(key));
     if (!isSealed(raw)) return { sealed: false };
+    assertWhole(raw);
     const keyId = raw.subarray(MAGIC.length, MAGIC.length + KEY_ID_BYTES).toString("hex");
     return { sealed: true, keyId, current: keyId === this.keyId };
   }
@@ -107,6 +108,7 @@ export class SealedBiometricStore implements BiometricStore {
       if (this.sealing.allowPlaintext) return raw;
       throw new Error("template is not sealed");
     }
+    assertWhole(raw);
     let offset = MAGIC.length;
     const keyId = raw.subarray(offset, (offset += KEY_ID_BYTES)).toString("hex");
     const iv = raw.subarray(offset, (offset += IV_BYTES));
@@ -124,6 +126,15 @@ export class SealedBiometricStore implements BiometricStore {
   }
 }
 
+/**
+ * Whether a stored file carries the sealed-file marker. A file cut short after the marker still counts as sealed
+ * (and is then refused by assertWhole): treating it as an old unsealed file would, in demo mode, read the broken bytes
+ * as a template and re-seal them as if they were good.
+ */
 function isSealed(raw: Buffer): boolean {
-  return raw.length >= HEADER_BYTES && raw.subarray(0, MAGIC.length).equals(MAGIC);
+  return raw.length >= MAGIC.length && raw.subarray(0, MAGIC.length).equals(MAGIC);
+}
+
+function assertWhole(raw: Buffer): void {
+  if (raw.length < HEADER_BYTES) throw new Error("template seal is truncated");
 }
