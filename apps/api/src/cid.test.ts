@@ -132,6 +132,22 @@ describe("Cumulus ID sign-in", () => {
     expect(calls).toHaveLength(1);
   });
 
+  it("releases the body of every issuer reply it does not read", async () => {
+    const cancelled: number[] = [];
+    const reply = (status: number, type = "text/html") => {
+      const body = new ReadableStream<Uint8Array>({ cancel: () => void cancelled.push(status) });
+      return new Response(body, { status, headers: { "content-type": type } });
+    };
+    const statuses = [503, 429, 404, 401];
+    const fetchImpl = (async () => reply(statuses.shift() as number, "application/json")) as unknown as typeof fetch;
+    const config = readCidConfig({ CID_ISSUER_MIRROR: "https://ru.example", CID_ADMINS: "alice" });
+    const verify = createCidVerifier(config, { fetchImpl });
+    expect(await verify("tok-alice-000000000000000")).toEqual({ unavailable: true }); // 503 then 429
+    expect(await verify("tok-alice-000000000000001")).toBeNull(); // 404 skipped, mirror's 401 refuses
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(cancelled.sort()).toEqual([401, 404, 429, 503]);
+  });
+
   it("shares one issuer call between concurrent requests with the same token", async () => {
     const issuer = fakeIssuer({ "tok-alice-000000000000000": { cid: "alice" } });
     const verify = createCidVerifier(readCidConfig({ CID_ADMINS: "alice" }), { fetchImpl: issuer.fetchImpl });

@@ -146,6 +146,11 @@ export function createCidVerifier(config: CidConfig, options: CidVerifierOptions
     while (store.size > MAX_CACHED) store.delete(store.keys().next().value as string);
   };
 
+  /** An unread reply body holds its connection until it is collected: release it when the reply is not read. */
+  const release = (response: Response) => {
+    void response.body?.cancel().catch(() => undefined);
+  };
+
   /** A profile; "rejected" when an issuer answered that the token is not valid; null when no issuer could answer. */
   async function userinfo(token: string): Promise<CidProfile | "rejected" | null> {
     for (const issuer of config.issuers) {
@@ -159,12 +164,16 @@ export function createCidVerifier(config: CidConfig, options: CidVerifierOptions
         continue; // Unreachable: try the mirror.
       }
       // A failing or throttling issuer has not judged the token: try the mirror, and never cache it as a refusal.
-      if (response.status >= 500 || response.status === 408 || response.status === 429) continue;
+      if (response.status >= 500 || response.status === 408 || response.status === 429) {
+        release(response);
+        continue;
+      }
       if (!response.ok) {
         // Only the issuer itself refuses a token: 401, or 400/403 with its JSON error body. Any other status, or a
         // 400/403 page that is not JSON (a firewall or block page in front of the issuer, a wrong path), has not
         // judged the token: try the mirror, and never cache it as a refusal that signs everyone out.
         const json = (response.headers.get("content-type") ?? "").toLowerCase().includes("application/json");
+        release(response);
         if (response.status === 401 || ((response.status === 400 || response.status === 403) && json)) return "rejected";
         continue;
       }
