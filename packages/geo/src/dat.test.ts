@@ -107,6 +107,13 @@ describe("v2ray geo fixtures", () => {
       loadGeoLock(mutate((files) => (files[0]!.sha256Url = "https://github.com/v2fly/geoip/releases/download/202611080027/cn.dat.sha256sum"))),
     ).toThrow(/own sha256sum/);
     expect(() => loadGeoLock(mutate((files) => (files[0] = null as unknown as Record<string, unknown>)))).toThrow(/not an object/);
+    // Not an object at all, or fields that are not text: the lockfile's own refusal, never a TypeError.
+    expect(() => loadGeoLock("null")).toThrow(/must list v2fly releases/);
+    expect(() => loadGeoLock("[]")).toThrow(/must list v2fly releases/);
+    const url = JSON.parse(text).files[0].url as string;
+    expect(() => loadGeoLock(mutate((files) => (files[0]!.url = [url])))).toThrow(/not text/);
+    expect(() => loadGeoLock(mutate((files) => (files[0]!.sha256Url = [`${url}.sha256sum`])))).toThrow(/not text/);
+    expect(() => loadGeoLock(mutate((files) => (files[0]!.sha256 = ["a".repeat(64)])))).toThrow(/is not sha256/);
   });
 
   it("reads a sha256sum file by asset name and refuses an ambiguous one", () => {

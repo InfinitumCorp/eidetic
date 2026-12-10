@@ -25,6 +25,8 @@ export function sha256Hex(bytes: Uint8Array): string {
 }
 
 export function assertV2FlyUrl(url: string): void {
+  // A list or a number would be turned into text by the pattern test and could pass it; only text is a URL.
+  if (typeof url !== "string") throw new Error("Refusing a geo dataset URL that is not text.");
   if (/loyalsoldier|sing-box|singbox/i.test(url)) {
     throw new Error("Refusing Loyalsoldier and sing-box geo datasets. Those distributions are GPL-3.0.");
   }
@@ -34,8 +36,8 @@ export function assertV2FlyUrl(url: string): void {
 }
 
 export function loadGeoLock(text: string): GeoLockFile {
-  const parsed = JSON.parse(text) as GeoLockFile;
-  if (parsed.source !== "v2fly" || !Array.isArray(parsed.files) || parsed.files.length === 0) {
+  const parsed = JSON.parse(text) as GeoLockFile | null;
+  if (typeof parsed !== "object" || parsed === null || parsed.source !== "v2fly" || !Array.isArray(parsed.files) || parsed.files.length === 0) {
     throw new Error("Geo lockfile must list v2fly releases.");
   }
   const seen = new Set<string>();
@@ -45,7 +47,7 @@ export function loadGeoLock(text: string): GeoLockFile {
     // Two entries for one file would download it twice and keep whichever came last.
     if (seen.has(file.name)) throw new Error(`Geo lockfile lists ${file.name} more than once.`);
     seen.add(file.name);
-    if (!/^[a-f0-9]{64}$/.test(file.sha256)) throw new Error(`Geo lockfile hash for ${file.name} is not sha256.`);
+    if (typeof file.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(file.sha256)) throw new Error(`Geo lockfile hash for ${file.name} is not sha256.`);
     assertV2FlyUrl(file.url);
     assertV2FlyUrl(file.sha256Url);
     // The pinned tag and asset must be the ones the URLs fetch, and the checksum must be the asset's own
