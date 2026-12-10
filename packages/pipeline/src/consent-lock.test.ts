@@ -155,6 +155,60 @@ describe("consent decisions under the subject lock", () => {
     ).resolves.toMatchObject({ finalDecision: "reject", selectedCid: null });
   });
 
+  it("a confirmation refuses when another instance retires the search's purpose just before it is written", async () => {
+    let hook: (() => Promise<unknown>) | null = null;
+    const { first, second, admin, operator, reviewer } = await twoInstances(undefined, async () => {
+      const run = hook;
+      hook = null;
+      await run?.();
+    });
+    const search = await first.search({
+      actor: operator,
+      purposeCode: "record_reconciliation",
+      legalBasis: "consent",
+      datasetId: "workforce_records",
+      edition: "business",
+      image: syntheticFixture("avery-quinn"),
+    });
+    const purpose = (await second.listPurposes()).find((item) => item.code === "record_reconciliation")!;
+    // The confirm's first purpose check passes; the retirement commits on the other instance before the write.
+    hook = () => second.createPurpose(admin, { ...purpose, active: false });
+    await expect(
+      first.decide({ actor: reviewer, reviewId: search.reviewId, decision: "confirm", selectedCid: AVERY, notes: "Badge photo matches the record." }),
+    ).rejects.toMatchObject({ code: "PURPOSE_INACTIVE" });
+    expect(await first.getReview(search.reviewId)).toMatchObject({ status: "pending", selectedCid: null });
+    const last = (await first.listAudit()).at(-1)!;
+    expect(last).toMatchObject({ action: "review", attestation: { outcome: "denied", code: "PURPOSE_INACTIVE", reviewId: search.reviewId } });
+    expect((await first.verifyAudit()).ok).toBe(true);
+  });
+
+  it("a confirmation refuses when another instance narrows the purpose off the search's dataset just before it is written", async () => {
+    let hook: (() => Promise<unknown>) | null = null;
+    const { first, second, admin, operator, reviewer } = await twoInstances(undefined, async () => {
+      const run = hook;
+      hook = null;
+      await run?.();
+    });
+    const search = await first.search({
+      actor: operator,
+      purposeCode: "record_reconciliation",
+      legalBasis: "consent",
+      datasetId: "workforce_records",
+      edition: "business",
+      image: syntheticFixture("avery-quinn"),
+    });
+    const purpose = (await second.listPurposes()).find((item) => item.code === "record_reconciliation")!;
+    hook = () => second.createPurpose(admin, { ...purpose, datasetIds: ["visitor_log"] });
+    await expect(
+      first.decide({ actor: reviewer, reviewId: search.reviewId, decision: "confirm", selectedCid: AVERY, notes: "Badge photo matches the record." }),
+    ).rejects.toMatchObject({ code: "DATASET_OUT_OF_SCOPE" });
+    expect(await first.getReview(search.reviewId)).toMatchObject({ status: "pending" });
+    const last = (await first.listAudit()).at(-1)!;
+    expect(last).toMatchObject({
+      attestation: { outcome: "denied", code: "DATASET_OUT_OF_SCOPE", datasetId: "workforce_records", purposeCode: "record_reconciliation" },
+    });
+  });
+
   it("a search reply shows a withdrawal that landed while the match ran", async () => {
     const { matcher, first, second, admin, operator } = await twoInstances();
     const match = matcher.match.bind(matcher);

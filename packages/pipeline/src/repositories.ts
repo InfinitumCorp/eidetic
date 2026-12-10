@@ -23,6 +23,11 @@ export interface ActorRepository {
 
 export interface PurposeRepository {
   get(code: string): Promise<PurposeDefinition | null>;
+  /**
+   * Read a purpose inside a transaction and hold it until the transaction ends: a retirement or edit of that purpose
+   * on another instance waits for the commit, and one that committed first is the version read here.
+   */
+  lock(code: string): Promise<PurposeDefinition | null>;
   list(): Promise<PurposeDefinition[]>;
   upsert(purpose: PurposeDefinition): Promise<void>;
 }

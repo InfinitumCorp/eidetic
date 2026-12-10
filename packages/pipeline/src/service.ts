@@ -199,6 +199,8 @@ export interface SearchInput {
   routing?: { ip?: string; domain?: string };
 }
 
+type PurposeRefusal = "PURPOSE_INACTIVE" | "DATASET_OUT_OF_SCOPE" | "LEGAL_BASIS_REJECTED";
+
 export class EideticService {
   /** The tail of each account's search queue, while a search limit is set. See search(). */
   private readonly searchQueues = new Map<string, Promise<unknown>>();
@@ -1218,61 +1220,8 @@ export class EideticService {
     // A purpose retired after the search no longer authorizes naming anyone. Reject and inconclusive stay open,
     // so the review can still be closed.
     if (input.decision === "confirm") {
-      const purpose = await this.deps.repos.purposes.get(search.purposeCode);
-      // The same holds for a purpose edited after the search so that it no longer covers the search's dataset or
-      // legal basis: under the purpose as it now stands, that search could not run, so it cannot name anyone.
-      const narrowed = purpose?.active
-        ? !purpose.datasetIds.includes(search.datasetId)
-          ? "DATASET_OUT_OF_SCOPE"
-          : !purpose.legalBases.includes(search.legalBasis)
-            ? "LEGAL_BASIS_REJECTED"
-            : null
-        : null;
-      if (narrowed) {
-        const message = "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.";
-        const checkpoint = await this.deps.transaction(async (tx) => {
-          const recorded = await tx.audit.record({
-            actorId: input.actor.id,
-            action: "review",
-            recordedAt: this.deps.now().toISOString(),
-            attestation: {
-              outcome: "denied",
-              matchRan: false,
-              code: narrowed,
-              searchId: search.id,
-              reviewId: review.id,
-              purposeCode: search.purposeCode,
-              datasetId: search.datasetId,
-              message,
-            },
-          });
-          return recorded.checkpoint;
-        });
-        await this.submit(checkpoint);
-        throw new EideticError(narrowed, message, 403, false);
-      }
-      if (!purpose?.active) {
-        const message = "Confirmation refused. The purpose behind this search was retired before a person confirmed the match.";
-        const checkpoint = await this.deps.transaction(async (tx) => {
-          const recorded = await tx.audit.record({
-            actorId: input.actor.id,
-            action: "review",
-            recordedAt: this.deps.now().toISOString(),
-            attestation: {
-              outcome: "denied",
-              matchRan: false,
-              code: "PURPOSE_INACTIVE",
-              searchId: search.id,
-              reviewId: review.id,
-              purposeCode: search.purposeCode,
-              message,
-            },
-          });
-          return recorded.checkpoint;
-        });
-        await this.submit(checkpoint);
-        throw new EideticError("PURPOSE_INACTIVE", message, 403, false);
-      }
+      const purposeRefusal = this.purposeRefusal(await this.deps.repos.purposes.get(search.purposeCode), search);
+      if (purposeRefusal) await this.refusePurposeConfirmation(input.actor, search, review.id, purposeRefusal);
     }
     const candidates = await this.deps.repos.candidates.listForSearch(search.id);
     if (input.decision === "confirm") {
@@ -1292,8 +1241,13 @@ export class EideticService {
     const auditNotes = redacted.length > 0 ? clipMessage(redacted) : "[redacted]";
     const selectedCid = input.decision === "confirm" ? input.selectedCid ?? null : null;
     let lateRefusal: "CONSENT_EXPIRED" | "CONSENT_WITHDRAWN" | null = null;
+    let latePurposeRefusal: PurposeRefusal | null = null;
     const recorded = await this.deps.transaction(async (tx) => {
       if (selectedCid) {
+        // Same for the purpose: one retired or narrowed on another instance since the check above stops the
+        // confirmation, and a retirement arriving now waits until this decision commits.
+        latePurposeRefusal = this.purposeRefusal(await tx.purposes.lock(search.purposeCode), search);
+        if (latePurposeRefusal) return null;
         // Read the person's consent again under their lock: a withdrawal that landed since the check above (on
         // another API instance) must stop the confirmation, and one arriving now waits until this decision commits.
         lateRefusal = this.confirmRefusal(await tx.subjects.lock(selectedCid), await tx.consents.listForSubject(selectedCid), search);
@@ -1328,6 +1282,7 @@ export class EideticService {
       });
     });
     if (!recorded) {
+      if (latePurposeRefusal) return this.refusePurposeConfirmation(input.actor, search, review.id, latePurposeRefusal);
       return this.refuseConfirmation(input.actor, search.id, review.id, selectedCid!, lateRefusal ?? "CONSENT_WITHDRAWN");
     }
     await this.submit(recorded.checkpoint);
@@ -1662,6 +1617,54 @@ export class EideticService {
     if (subject?.status === "active" && consents.some((consent) => covers(consent) && consentIsLive(consent, at))) return null;
     const lapsed = subject?.status === "active" && consents.some((consent) => covers(consent) && consent.status === "granted");
     return lapsed ? "CONSENT_EXPIRED" : "CONSENT_WITHDRAWN";
+  }
+
+  /**
+   * A purpose retired after the search no longer authorizes naming anyone. The same holds for a purpose edited after
+   * the search so that it no longer covers the search's dataset or legal basis: under the purpose as it now stands,
+   * that search could not run, so it cannot name anyone. Reject and inconclusive stay open, so the review can close.
+   */
+  private purposeRefusal(
+    purpose: PurposeDefinition | null,
+    search: { legalBasis: LegalBasis; datasetId: string },
+  ): PurposeRefusal | null {
+    if (!purpose?.active) return "PURPOSE_INACTIVE";
+    if (!purpose.datasetIds.includes(search.datasetId)) return "DATASET_OUT_OF_SCOPE";
+    if (!purpose.legalBases.includes(search.legalBasis)) return "LEGAL_BASIS_REJECTED";
+    return null;
+  }
+
+  /** Audit a confirmation refused because of its purpose and throw it. The review stays pending. */
+  private async refusePurposeConfirmation(
+    actor: Actor,
+    search: { id: string; purposeCode: string; datasetId: string },
+    reviewId: string,
+    refusal: PurposeRefusal,
+  ): Promise<never> {
+    const inactive = refusal === "PURPOSE_INACTIVE";
+    const message = inactive
+      ? "Confirmation refused. The purpose behind this search was retired before a person confirmed the match."
+      : "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.";
+    const checkpoint = await this.deps.transaction(async (tx) => {
+      const recorded = await tx.audit.record({
+        actorId: actor.id,
+        action: "review",
+        recordedAt: this.deps.now().toISOString(),
+        attestation: {
+          outcome: "denied",
+          matchRan: false,
+          code: refusal,
+          searchId: search.id,
+          reviewId,
+          purposeCode: search.purposeCode,
+          ...(inactive ? {} : { datasetId: search.datasetId }),
+          message,
+        },
+      });
+      return recorded.checkpoint;
+    });
+    await this.submit(checkpoint);
+    throw new EideticError(refusal, message, 403, false);
   }
 
   /** Audit a refused confirmation and throw it. The review stays pending, so it can still be rejected or closed. */
