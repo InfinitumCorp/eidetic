@@ -2,13 +2,8 @@
 // Persists the geo-routing toggle. Default is off.
 // INFINITUM_GEO_ENABLED must also be true before the hook runs.
 
-import {
-  defaultGeoSettingsPath,
-  geoRoutingActive,
-  infinitumGeoEnabled,
-  readGeoRoutingSettings,
-  writeGeoRoutingSettings,
-} from "../packages/geo/src/index.js";
+import { geoRoutingActive, readGeoRoutingSettings, writeGeoRoutingSettings } from "../packages/geo/src/index.js";
+import { loadEnvFile, readFlag, readGeoSettingsPath } from "../apps/api/src/env.js";
 
 const args = process.argv.slice(2).filter((arg) => arg !== "--");
 const on = args.includes("on") || args.includes("--on");
@@ -22,9 +17,19 @@ if (args.some((arg) => !["on", "off", "status", "--on", "--off", "--status"].inc
   process.exit(2);
 }
 
-const file = defaultGeoSettingsPath();
+// The same settings as the API: its .env file, GEO_SETTINGS_PATH, and INFINITUM_GEO_ENABLED read as an on/off flag.
+// Before, this always used data/settings.json, so with GEO_SETTINGS_PATH set "--on" changed a file the API never
+// reads, and INFINITUM_GEO_ENABLED=TRUE (on for the API) or a value from .env was reported as off.
+loadEnvFile();
+let processOptIn: boolean;
+try {
+  processOptIn = readFlag("INFINITUM_GEO_ENABLED", process.env.INFINITUM_GEO_ENABLED, false);
+} catch (error) {
+  console.error((error as Error).message);
+  process.exit(2);
+}
+const file = readGeoSettingsPath(process.env.GEO_SETTINGS_PATH);
 const settings = on ? writeGeoRoutingSettings(file, true) : off ? writeGeoRoutingSettings(file, false) : readGeoRoutingSettings(file);
-const processOptIn = infinitumGeoEnabled();
 console.log(
   JSON.stringify(
     {

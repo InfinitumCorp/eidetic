@@ -113,7 +113,7 @@ export function readEnv(): Env {
     demoMode,
     geoEnabled: readFlag("INFINITUM_GEO_ENABLED", process.env.INFINITUM_GEO_ENABLED, false),
     geoDataDir: resolveStorePath(emptyToUndefined(process.env.GEO_DATA_DIR) ?? "data/geo"),
-    geoSettingsPath: resolveStorePath(emptyToUndefined(process.env.GEO_SETTINGS_PATH) ?? "data/settings.json"),
+    geoSettingsPath: readGeoSettingsPath(process.env.GEO_SETTINGS_PATH),
     insightfaceLicenseAccepted: readFlag("INSIGHTFACE_LICENSE_ACCEPTED", process.env.INSIGHTFACE_LICENSE_ACCEPTED, false),
     insightfaceUrl: emptyToUndefined(process.env.INSIGHTFACE_URL),
     opencvMediapipeUrl: emptyToUndefined(process.env.OPENCV_MEDIAPIPE_URL),
@@ -145,6 +145,11 @@ export function readEnv(): Env {
     allowedOrigins: readAllowedOrigins(process.env.ALLOWED_ORIGINS),
     requestLimitPerMinute: readRequestLimit(process.env.REQUEST_LIMIT_PER_MINUTE),
   };
+}
+
+/** GEO_SETTINGS_PATH, else data/settings.json. Shared with `pnpm geo:routing` so it switches the file the API reads. */
+export function readGeoSettingsPath(value: string | undefined): string {
+  return resolveStorePath(emptyToUndefined(value) ?? "data/settings.json");
 }
 
 /** Default 240 requests a minute per signed-in actor (a busy desk makes a few a second at most). 0 turns it off. */
@@ -207,7 +212,8 @@ export function readAllowedOrigins(value: string | undefined): string[] | undefi
   return items;
 }
 
-function resolveStorePath(value: string): string {
+/** A data path as the API resolves it: absolute as given, else from the repository root (also when run in apps/api). */
+export function resolveStorePath(value: string): string {
   if (path.isAbsolute(value)) return value;
   const root = process.cwd().endsWith(`${path.sep}apps${path.sep}api`)
     ? path.resolve(process.cwd(), "../..")

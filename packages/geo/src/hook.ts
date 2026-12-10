@@ -18,8 +18,9 @@ export interface GeoRoutingAnnotation {
 
 const IDENTITY_HINT = /cid:\/\/|@/i;
 
+/** Read like the API's own flag: "true" in any case, with stray spaces ignored. Anything else is off. */
 export function infinitumGeoEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
-  return env.INFINITUM_GEO_ENABLED === "true";
+  return env.INFINITUM_GEO_ENABLED?.trim().toLowerCase() === "true";
 }
 
 export function geoRoutingActive(processOptIn: boolean, settings: GeoRoutingSettings): boolean {

@@ -65,6 +65,8 @@ describe("v2ray geo fixtures", () => {
     expect(infinitumGeoEnabled({})).toBe(false);
     expect(infinitumGeoEnabled({ INFINITUM_GEO_ENABLED: "false" })).toBe(false);
     expect(infinitumGeoEnabled({ INFINITUM_GEO_ENABLED: "true" })).toBe(true);
+    expect(infinitumGeoEnabled({ INFINITUM_GEO_ENABLED: " TRUE " })).toBe(true);
+    expect(infinitumGeoEnabled({ INFINITUM_GEO_ENABLED: "1" })).toBe(false);
     expect(geoRoutingActive(false, { geoRouting: true })).toBe(false);
     expect(geoRoutingActive(true, { geoRouting: false })).toBe(false);
     expect(geoRoutingActive(true, { geoRouting: true })).toBe(true);
