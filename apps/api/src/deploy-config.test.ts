@@ -20,4 +20,15 @@ describe("demo stack and helper hardening", () => {
       expect(cap).toBeLessThan(text.indexOf("import cv2"));
     }
   });
+
+  it("keeps local .env files, keys and node_modules out of images in every directory", () => {
+    const ignored = readFileSync(resolve(root, ".dockerignore"), "utf8")
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line && !line.startsWith("#"));
+    // Root-only patterns (".env") would let apps/api/.env, which the API loads at start, into the API image.
+    for (const pattern of ["**/.env", "**/.env.local", "**/.env.*.local", "**/node_modules", "**/*.pem", "**/*.key"]) {
+      expect(ignored).toContain(pattern);
+    }
+  });
 });

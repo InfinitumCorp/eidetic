@@ -1,7 +1,13 @@
-node_modules
-dist
+**/node_modules
+**/dist
 .git
 data
-*.log
+**/*.log
 coverage
-.env
+# Local settings and secrets stay out of every image, in any directory: the API reads apps/api/.env when it starts,
+# and Vite builds a desk's .env and .env.local into its bundle. Configure containers with environment variables.
+**/.env
+**/.env.local
+**/.env.*.local
+**/*.pem
+**/*.key
