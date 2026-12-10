@@ -32,11 +32,25 @@ export function checkpointSigningBytes(checkpoint: {
   );
 }
 
-export function verifyEd25519Signature(message: Uint8Array, signatureField: string, publicKeyPem: string): boolean {
-  if (!signatureField.startsWith("ed25519:")) return false;
+/** The Ed25519 public key in a PEM, or null when the text is not one (an RSA or EC key, a private key, garbage). */
+export function ed25519PublicKey(publicKeyPem: string): KeyObject | null {
+  try {
+    const key = createPublicKey(publicKeyPem);
+    return key.asymmetricKeyType === "ed25519" ? key : null;
+  } catch {
+    return null;
+  }
+}
+
+export function verifyEd25519Signature(message: Uint8Array, signatureField: string, publicKey: string | KeyObject | null): boolean {
+  if (typeof signatureField !== "string" || !signatureField.startsWith("ed25519:")) return false;
+  // Checkpoints are Ed25519. With null as the algorithm Node would also verify an RSA or EC signature under an RSA
+  // or EC key, so any other key type is refused instead of accepted as "ed25519".
+  const key = typeof publicKey === "string" ? ed25519PublicKey(publicKey) : publicKey;
+  if (!key || key.type !== "public" || key.asymmetricKeyType !== "ed25519") return false;
   try {
     const raw = Buffer.from(signatureField.slice("ed25519:".length), "base64url");
-    return verify(null, message, publicKeyPem, raw);
+    return verify(null, message, key, raw);
   } catch {
     return false;
   }

@@ -9,6 +9,7 @@ import {
 import {
   checkpointSigningBytes,
   createEphemeralEd25519Signer,
+  ed25519PublicKey,
   verifyEd25519Signature,
   type CheckpointSigner,
 } from "./signer.js";
@@ -263,10 +264,13 @@ export function verifyChain(entries: AuditEntry[], checkpoints: MerkleCheckpoint
     while (cursor < bySeq.length && bySeq[cursor].seq <= checkpoint.throughSeq) accumulator.push(bySeq[cursor++].hash);
     roots[index] = { leafCount: accumulator.size, root: accumulator.root() };
   }
+  // Parsed once: there is one checkpoint per entry.
+  const publicKey = checkpoints.length > 0 ? ed25519PublicKey(publicKeyPem) : null;
+  if (checkpoints.length > 0 && !publicKey) errors.push("the verifier key is not an Ed25519 public key");
   checkpoints.forEach((checkpoint, index) => {
     if (roots[index].leafCount !== checkpoint.leafCount) errors.push(`checkpoint ${checkpoint.throughSeq} leaf count mismatch`);
     if (roots[index].root !== checkpoint.merkleRoot) errors.push(`checkpoint ${checkpoint.throughSeq} merkle root mismatch`);
-    const signed = verifyEd25519Signature(checkpointSigningBytes(checkpoint), checkpoint.signature, publicKeyPem);
+    const signed = verifyEd25519Signature(checkpointSigningBytes(checkpoint), checkpoint.signature, publicKey);
     if (!signed) errors.push(`checkpoint ${checkpoint.throughSeq} signature mismatch`);
   });
   const tip = order.at(-1)?.checkpoint;

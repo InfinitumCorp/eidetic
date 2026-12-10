@@ -2,8 +2,14 @@
 
 import { createPrivateKey, generateKeyPairSync, sign } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { AuditLog, type AuditRepository, type AuditEntry, type MerkleCheckpoint } from "./index.js";
-import { checkpointSigningBytes, createEd25519SignerFromPem, createEphemeralEd25519Signer, createOpenBaoTransitSigner } from "./signer.js";
+import { AuditLog, verifyChain, type AuditRepository, type AuditEntry, type MerkleCheckpoint } from "./index.js";
+import {
+  checkpointSigningBytes,
+  createEd25519SignerFromPem,
+  createEphemeralEd25519Signer,
+  createOpenBaoTransitSigner,
+  verifyEd25519Signature,
+} from "./signer.js";
 
 class MemoryAuditRepository implements AuditRepository {
   entries: AuditEntry[] = [];
@@ -183,6 +189,25 @@ describe("audit signing key type", () => {
     expect(() => createEd25519SignerFromPem(ec)).toThrow(/must be an Ed25519 private key, not ec/);
     const ed = generateKeyPairSync("ed25519").privateKey.export({ type: "pkcs8", format: "pem" }).toString();
     expect(createEd25519SignerFromPem(ed).algorithm).toBe("ed25519");
+  });
+});
+
+describe("audit verification key type", () => {
+  it("does not accept an RSA or EC signature under an RSA or EC key as an ed25519 checkpoint", () => {
+    const message = checkpointSigningBytes({ computedAt: "2026-12-10T00:00:00.000Z", leafCount: 1, merkleRoot: "a".repeat(64), throughSeq: 1 });
+    for (const pair of [generateKeyPairSync("rsa", { modulusLength: 2048 }), generateKeyPairSync("ec", { namedCurve: "P-256" })]) {
+      const forged = `ed25519:${sign(null, message, pair.privateKey).toString("base64url")}`;
+      const pem = pair.publicKey.export({ type: "spki", format: "pem" }).toString();
+      expect(verifyEd25519Signature(message, forged, pem)).toBe(false);
+      const result = verifyChain([], [{ computedAt: "2026-12-10T00:00:00.000Z", leafCount: 0, merkleRoot: "a".repeat(64), throughSeq: 0, signature: forged }], pem);
+      expect(result.ok).toBe(false);
+      expect(result.errors).toContain("the verifier key is not an Ed25519 public key");
+    }
+    const ed = generateKeyPairSync("ed25519");
+    const signature = `ed25519:${sign(null, message, ed.privateKey).toString("base64url")}`;
+    expect(verifyEd25519Signature(message, signature, ed.publicKey.export({ type: "spki", format: "pem" }).toString())).toBe(true);
+    expect(verifyEd25519Signature(message, signature, "not a key")).toBe(false);
+    expect(verifyEd25519Signature(message, 42 as unknown as string, ed.publicKey)).toBe(false);
   });
 });
 
