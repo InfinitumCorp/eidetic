@@ -15,10 +15,6 @@ export interface KeycloakVerifyOptions {
   jwks: JSONWebKeySet | string;
 }
 
-/**
- * Verify a Keycloak access token with jose (MIT).
- * Signature, issuer, audience, and expiry are all required. Any failure returns null.
- */
 /** One remote key set per JWKS URL, so keys are fetched once and refreshed by jose, not fetched per request. */
 const remoteKeySets = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
 
@@ -31,7 +27,29 @@ function remoteKeySet(url: string): ReturnType<typeof createRemoteJWKSet> {
   return set;
 }
 
-export async function verifyKeycloakAccessToken(token: string, options: KeycloakVerifyOptions): Promise<VerifiedKeycloakActor | null> {
+/**
+ * The realm's key set could not be had (Keycloak down, slow, answering an error page or a 404): the token was not
+ * judged, so it is not a refusal. A bad token, a key the realm does not hold or a malformed key set from a
+ * local file are refusals.
+ */
+function keySetUnavailable(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const { code, message, syscall } = error as { code?: unknown; message?: unknown; syscall?: unknown };
+  if (code === "ERR_JWKS_TIMEOUT" || code === "ERR_JWKS_INVALID") return true;
+  if (code === "ERR_JOSE_GENERIC" && typeof message === "string" && message.includes("JSON Web Key Set")) return true;
+  // A socket error from Node (refused, reset, name not found) carries the system call that failed.
+  return typeof syscall === "string";
+}
+
+/**
+ * Verify a Keycloak access token with jose (MIT).
+ * Signature, issuer, audience, and expiry are all required. A refused token returns null; `{ unavailable: true }`
+ * when the realm's remote key set could not be fetched, so the caller can answer "try again" rather than "signed out".
+ */
+export async function verifyKeycloakAccessToken(
+  token: string,
+  options: KeycloakVerifyOptions,
+): Promise<VerifiedKeycloakActor | { unavailable: true } | null> {
   try {
     const key = typeof options.jwks === "string"
       ? remoteKeySet(options.jwks)
@@ -42,8 +60,8 @@ export async function verifyKeycloakAccessToken(token: string, options: Keycloak
       algorithms: ["RS256", "ES256"],
     });
     return actorFromPayload(payload, options.issuer);
-  } catch {
-    return null;
+  } catch (error) {
+    return typeof options.jwks === "string" && keySetUnavailable(error) ? { unavailable: true } : null;
   }
 }
 
