@@ -177,7 +177,14 @@ export function createCidVerifier(config: CidConfig, options: CidVerifierOptions
         if (response.status === 401 || ((response.status === 400 || response.status === 403) && json)) return "rejected";
         continue;
       }
-      const body = (await response.json().catch(() => null)) as unknown;
+      let body: unknown;
+      try {
+        body = await response.json();
+      } catch {
+        // A 200 that is not JSON (a captive portal or block page, often reached by a redirect), or a reply cut off
+        // part way, is not the issuer's answer either: try the mirror, and never cache it as a refusal.
+        continue;
+      }
       return readProfile(body) ?? "rejected";
     }
     return null;
