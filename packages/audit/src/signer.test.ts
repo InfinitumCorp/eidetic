@@ -185,3 +185,65 @@ describe("audit signing key type", () => {
     expect(createEd25519SignerFromPem(ed).algorithm).toBe("ed25519");
   });
 });
+
+describe("OpenBao responses and key names", () => {
+  const ok = (body: unknown) => async () => new Response(JSON.stringify(body), { status: 200 });
+
+  it("refuses a key name that would change the request path before any call is made", () => {
+    for (const keyName of ["../sys/seal", "a/b", "k?x=1", "k#x", ".hidden", ""]) {
+      expect(() => createOpenBaoTransitSigner({ address: "http://o:8200", token: "t", keyName, fetchImpl: ok({}) })).toThrow(/key name may use only/);
+    }
+  });
+
+  it("refuses a latest version that is not a positive whole number", async () => {
+    const { publicKey } = generateKeyPairSync("ed25519");
+    const pem = publicKey.export({ type: "spki", format: "pem" }).toString();
+    for (const latest of ["1", 1.5, 0, -1]) {
+      const signer = createOpenBaoTransitSigner({
+        address: "http://o:8200",
+        token: "t",
+        keyName: "eidetic-audit",
+        fetchImpl: ok({ data: { type: "ed25519", latest_version: latest, keys: { "1": { public_key: pem }, [String(latest)]: { public_key: pem } } } }),
+      });
+      await expect(signer.publicKeyPem()).rejects.toThrow(/unexpected transit key version/);
+    }
+  });
+
+  it("reports a body that is not JSON, or not an object, as an OpenBao error and releases a refused body", async () => {
+    const notJson = createOpenBaoTransitSigner({
+      address: "http://o:8200",
+      token: "t",
+      keyName: "eidetic-audit",
+      fetchImpl: async () => new Response("<html>proxy error</html>", { status: 200 }),
+    });
+    await expect(notJson.publicKeyPem()).rejects.toThrow(/key lookup returned a body that is not JSON/);
+    const arrayBody = createOpenBaoTransitSigner({ address: "http://o:8200", token: "t", keyName: "eidetic-audit", fetchImpl: ok([1]) });
+    await expect(arrayBody.publicKeyPem()).rejects.toThrow(/key lookup returned an unexpected body/);
+
+    let cancelled = false;
+    const refused = createOpenBaoTransitSigner({
+      address: "http://o:8200",
+      token: "t",
+      keyName: "eidetic-audit",
+      fetchImpl: async () =>
+        new Response(new ReadableStream({ cancel: () => void (cancelled = true) }), { status: 403 }),
+    });
+    await expect(refused.publicKeyPem()).rejects.toThrow(/key lookup failed/);
+    expect(cancelled).toBe(true);
+  });
+
+  it("refuses a transit signature that is not a string", async () => {
+    const { publicKey } = generateKeyPairSync("ed25519");
+    const pem = publicKey.export({ type: "spki", format: "pem" }).toString();
+    const signer = createOpenBaoTransitSigner({
+      address: "http://o:8200",
+      token: "t",
+      keyName: "eidetic-audit",
+      fetchImpl: async (url) =>
+        String(url).includes("/keys/")
+          ? new Response(JSON.stringify({ data: { type: "ed25519", latest_version: 1, keys: { "1": { public_key: pem } } } }))
+          : new Response(JSON.stringify({ data: { signature: ["vault", "v1", "x"] } })),
+    });
+    await expect(signer.sign(new Uint8Array([1]))).rejects.toThrow(/unexpected transit signature/);
+  });
+});

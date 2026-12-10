@@ -18,6 +18,7 @@ export {
   createEd25519SignerFromPem,
   createEphemeralEd25519Signer,
   createOpenBaoTransitSigner,
+  isTransitKeyName,
   verifyEd25519Signature,
   type CheckpointSigner,
 } from "./signer.js";
