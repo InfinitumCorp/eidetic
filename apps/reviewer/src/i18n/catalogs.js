@@ -317,7 +317,10 @@ export default {
   "The request address has a character that cannot be stored.": "The request address has a character that cannot be stored.",
   "Too many requests in a minute. Wait a moment and try again.": "Too many requests in a minute. Wait a moment and try again.",
   "Sign-in could not be checked right now. Try again in a moment.": "Sign-in could not be checked right now. Try again in a moment.",
-  "This InsightFace client cannot delete templates, so the purge did not happen.": "This InsightFace client cannot delete templates, so the purge did not happen."
+  "This InsightFace client cannot delete templates, so the purge did not happen.": "This InsightFace client cannot delete templates, so the purge did not happen.",
+  "Geo routing settings could not be saved. Nothing changed.": "Geo routing settings could not be saved. Nothing changed.",
+  "Geo routing was turned off.": "Geo routing was turned off.",
+  "Geo routing was turned on.": "Geo routing was turned on."
  },
  "ru": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Оценка – это доказательство. Решение за вами. Здесь ничего не становится совпадением, пока рецензент не зафиксирует его.",
@@ -638,7 +641,10 @@ export default {
   "The request address has a character that cannot be stored.": "В адресе запроса есть символ, который нельзя сохранить.",
   "Too many requests in a minute. Wait a moment and try again.": "Слишком много запросов за минуту. Подождите немного и повторите попытку.",
   "Sign-in could not be checked right now. Try again in a moment.": "Сейчас не удаётся проверить вход. Повторите попытку через минуту.",
-  "This InsightFace client cannot delete templates, so the purge did not happen.": "Этот клиент InsightFace не умеет удалять шаблоны, поэтому удаление не выполнено."
+  "This InsightFace client cannot delete templates, so the purge did not happen.": "Этот клиент InsightFace не умеет удалять шаблоны, поэтому удаление не выполнено.",
+  "Geo routing settings could not be saved. Nothing changed.": "Настройки геороутинга не удалось сохранить. Ничего не изменилось.",
+  "Geo routing was turned on.": "Геороутинг включён.",
+  "Geo routing was turned off.": "Геороутинг выключен."
  },
  "uk": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Оцінка — це доказ. Решення за вами. Жодне з цього не стане збігом, доки оглядач його не зафіксує.",
@@ -959,7 +965,10 @@ export default {
   "The request address has a character that cannot be stored.": "Адреса запиту містить символ, який неможливо зберегти.",
   "Too many requests in a minute. Wait a moment and try again.": "Забагато запитів за хвилину. Зачекайте трохи й спробуйте ще раз.",
   "Sign-in could not be checked right now. Try again in a moment.": "Зараз не вдається перевірити вхід. Спробуйте ще раз за хвилину.",
-  "This InsightFace client cannot delete templates, so the purge did not happen.": "Цей клієнт InsightFace не вміє видаляти шаблони, тому видалення не виконано."
+  "This InsightFace client cannot delete templates, so the purge did not happen.": "Цей клієнт InsightFace не вміє видаляти шаблони, тому видалення не виконано.",
+  "Geo routing settings could not be saved. Nothing changed.": "Налаштування геомаршрутизації не вдалося зберегти. Нічого не змінилося.",
+  "Geo routing was turned on.": "Геомаршрутизацію увімкнено.",
+  "Geo routing was turned off.": "Геомаршрутизацію вимкнено."
  },
  "es": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Una puntuación es evidencia. La decisión es tuya. Nada aquí se convierte en una coincidencia hasta que un revisor lo registre.",
@@ -1280,7 +1289,10 @@ export default {
   "The request address has a character that cannot be stored.": "La dirección de la solicitud tiene un carácter que no se puede almacenar.",
   "Too many requests in a minute. Wait a moment and try again.": "Demasiadas solicitudes en un minuto. Espera un momento y vuelve a intentarlo.",
   "Sign-in could not be checked right now. Try again in a moment.": "No se pudo comprobar el inicio de sesión en este momento. Vuelve a intentarlo en un momento.",
-  "This InsightFace client cannot delete templates, so the purge did not happen.": "Este cliente de InsightFace no puede eliminar plantillas, así que la eliminación no se realizó."
+  "This InsightFace client cannot delete templates, so the purge did not happen.": "Este cliente de InsightFace no puede eliminar plantillas, así que la eliminación no se realizó.",
+  "Geo routing settings could not be saved. Nothing changed.": "No se pudo guardar la configuración de enrutamiento geográfico. No se cambió nada.",
+  "Geo routing was turned on.": "Se activó el enrutamiento geográfico.",
+  "Geo routing was turned off.": "Se desactivó el enrutamiento geográfico."
  },
  "fr": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Un score est une preuve. La décision vous appartient. Rien ici ne devient un rapprochement jusqu'à ce qu'un examinateur l'enregistre.",
@@ -1601,7 +1613,10 @@ export default {
   "The request address has a character that cannot be stored.": "L’adresse de la requête contient un caractère qui ne peut pas être stocké.",
   "Too many requests in a minute. Wait a moment and try again.": "Trop de requêtes en une minute. Patientez un instant puis réessayez.",
   "Sign-in could not be checked right now. Try again in a moment.": "La connexion ne peut pas être vérifiée pour le moment. Réessayez dans un instant.",
-  "This InsightFace client cannot delete templates, so the purge did not happen.": "Ce client InsightFace ne peut pas supprimer les modèles : la purge n’a donc pas eu lieu."
+  "This InsightFace client cannot delete templates, so the purge did not happen.": "Ce client InsightFace ne peut pas supprimer les modèles : la purge n’a donc pas eu lieu.",
+  "Geo routing settings could not be saved. Nothing changed.": "Les paramètres de routage géographique n'ont pas pu être enregistrés. Rien n'a changé.",
+  "Geo routing was turned on.": "Le routage géographique a été activé.",
+  "Geo routing was turned off.": "Le routage géographique a été désactivé."
  },
  "de": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Ein Score ist ein Beweis. Die Entscheidung liegt bei Ihnen. Hier wird erst dann eine Übereinstimmung, wenn ein Prüfer sie aufzeichnet.",
@@ -1922,7 +1937,10 @@ export default {
   "The request address has a character that cannot be stored.": "Die Anfrageadresse enthält ein Zeichen, das nicht gespeichert werden kann.",
   "Too many requests in a minute. Wait a moment and try again.": "Zu viele Anfragen in einer Minute. Warten Sie kurz und versuchen Sie es erneut.",
   "Sign-in could not be checked right now. Try again in a moment.": "Die Anmeldung kann gerade nicht geprüft werden. Versuchen Sie es gleich erneut.",
-  "This InsightFace client cannot delete templates, so the purge did not happen.": "Dieser InsightFace-Client kann keine Templates löschen, daher wurde nichts gelöscht."
+  "This InsightFace client cannot delete templates, so the purge did not happen.": "Dieser InsightFace-Client kann keine Templates löschen, daher wurde nichts gelöscht.",
+  "Geo routing settings could not be saved. Nothing changed.": "Die Geo-Routing-Einstellungen konnten nicht gespeichert werden. Es wurde nichts geändert.",
+  "Geo routing was turned on.": "Geo-Routing wurde eingeschaltet.",
+  "Geo routing was turned off.": "Geo-Routing wurde ausgeschaltet."
  },
  "pt": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Uma pontuação é evidência. A decisão é sua. Nada aqui se tornará uma correspondência até que um revisor a registre.",
@@ -2243,7 +2261,10 @@ export default {
   "The request address has a character that cannot be stored.": "O endereço da solicitação tem um caractere que não pode ser armazenado.",
   "Too many requests in a minute. Wait a moment and try again.": "Muitas solicitações em um minuto. Aguarde um momento e tente novamente.",
   "Sign-in could not be checked right now. Try again in a moment.": "Não foi possível verificar o login agora. Tente novamente em instantes.",
-  "This InsightFace client cannot delete templates, so the purge did not happen.": "Este cliente do InsightFace não consegue excluir modelos, então a remoção não aconteceu."
+  "This InsightFace client cannot delete templates, so the purge did not happen.": "Este cliente do InsightFace não consegue excluir modelos, então a remoção não aconteceu.",
+  "Geo routing settings could not be saved. Nothing changed.": "Não foi possível salvar as configurações de roteamento geográfico. Nada foi alterado.",
+  "Geo routing was turned on.": "O roteamento geográfico foi ativado.",
+  "Geo routing was turned off.": "O roteamento geográfico foi desativado."
  },
  "zh": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "评分是证据。决定权在您手中。直到审核员记录之前，这里不会产生匹配。",
@@ -2564,7 +2585,10 @@ export default {
   "The request address has a character that cannot be stored.": "请求地址包含无法存储的字符。",
   "Too many requests in a minute. Wait a moment and try again.": "一分钟内请求过多。请稍候再试。",
   "Sign-in could not be checked right now. Try again in a moment.": "目前无法核验登录。请稍后再试。",
-  "This InsightFace client cannot delete templates, so the purge did not happen.": "此 InsightFace 客户端无法删除模板，因此未执行清除。"
+  "This InsightFace client cannot delete templates, so the purge did not happen.": "此 InsightFace 客户端无法删除模板，因此未执行清除。",
+  "Geo routing settings could not be saved. Nothing changed.": "无法保存地理路由设置。没有任何更改。",
+  "Geo routing was turned on.": "地理路由已开启。",
+  "Geo routing was turned off.": "地理路由已关闭。"
  },
  "ar": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "النقاط هي دليل. القرار لك. لا يصبح شيء هنا تطابقًا حتى يسجله المراجع.",
@@ -2885,6 +2909,9 @@ export default {
   "The request address has a character that cannot be stored.": "يحتوي عنوان الطلب على حرف لا يمكن تخزينه.",
   "Too many requests in a minute. Wait a moment and try again.": "طلبات كثيرة جدًا خلال دقيقة. انتظر قليلًا ثم حاول مرة أخرى.",
   "Sign-in could not be checked right now. Try again in a moment.": "تعذّر التحقق من تسجيل الدخول الآن. حاول مرة أخرى بعد قليل.",
-  "This InsightFace client cannot delete templates, so the purge did not happen.": "لا يستطيع عميل InsightFace هذا حذف القوالب، لذلك لم يتم الحذف."
+  "This InsightFace client cannot delete templates, so the purge did not happen.": "لا يستطيع عميل InsightFace هذا حذف القوالب، لذلك لم يتم الحذف.",
+  "Geo routing settings could not be saved. Nothing changed.": "تعذّر حفظ إعدادات التوجيه الجغرافي. لم يتغير شيء.",
+  "Geo routing was turned on.": "تم تشغيل التوجيه الجغرافي.",
+  "Geo routing was turned off.": "تم إيقاف التوجيه الجغرافي."
  }
 };

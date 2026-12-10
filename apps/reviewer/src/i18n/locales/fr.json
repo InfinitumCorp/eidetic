@@ -317,5 +317,8 @@
   "The request address has a character that cannot be stored.": "L’adresse de la requête contient un caractère qui ne peut pas être stocké.",
   "Too many requests in a minute. Wait a moment and try again.": "Trop de requêtes en une minute. Patientez un instant puis réessayez.",
   "Sign-in could not be checked right now. Try again in a moment.": "La connexion ne peut pas être vérifiée pour le moment. Réessayez dans un instant.",
-  "This InsightFace client cannot delete templates, so the purge did not happen.": "Ce client InsightFace ne peut pas supprimer les modèles : la purge n’a donc pas eu lieu."
+  "This InsightFace client cannot delete templates, so the purge did not happen.": "Ce client InsightFace ne peut pas supprimer les modèles : la purge n’a donc pas eu lieu.",
+  "Geo routing settings could not be saved. Nothing changed.": "Les paramètres de routage géographique n'ont pas pu être enregistrés. Rien n'a changé.",
+  "Geo routing was turned on.": "Le routage géographique a été activé.",
+  "Geo routing was turned off.": "Le routage géographique a été désactivé."
 }

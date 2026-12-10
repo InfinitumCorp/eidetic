@@ -317,5 +317,8 @@
   "The request address has a character that cannot be stored.": "请求地址包含无法存储的字符。",
   "Too many requests in a minute. Wait a moment and try again.": "一分钟内请求过多。请稍候再试。",
   "Sign-in could not be checked right now. Try again in a moment.": "目前无法核验登录。请稍后再试。",
-  "This InsightFace client cannot delete templates, so the purge did not happen.": "此 InsightFace 客户端无法删除模板，因此未执行清除。"
+  "This InsightFace client cannot delete templates, so the purge did not happen.": "此 InsightFace 客户端无法删除模板，因此未执行清除。",
+  "Geo routing settings could not be saved. Nothing changed.": "无法保存地理路由设置。没有任何更改。",
+  "Geo routing was turned on.": "地理路由已开启。",
+  "Geo routing was turned off.": "地理路由已关闭。"
 }

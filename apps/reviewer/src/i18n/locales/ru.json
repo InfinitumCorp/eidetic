@@ -317,5 +317,8 @@
   "The request address has a character that cannot be stored.": "В адресе запроса есть символ, который нельзя сохранить.",
   "Too many requests in a minute. Wait a moment and try again.": "Слишком много запросов за минуту. Подождите немного и повторите попытку.",
   "Sign-in could not be checked right now. Try again in a moment.": "Сейчас не удаётся проверить вход. Повторите попытку через минуту.",
-  "This InsightFace client cannot delete templates, so the purge did not happen.": "Этот клиент InsightFace не умеет удалять шаблоны, поэтому удаление не выполнено."
+  "This InsightFace client cannot delete templates, so the purge did not happen.": "Этот клиент InsightFace не умеет удалять шаблоны, поэтому удаление не выполнено.",
+  "Geo routing settings could not be saved. Nothing changed.": "Настройки геороутинга не удалось сохранить. Ничего не изменилось.",
+  "Geo routing was turned on.": "Геороутинг включён.",
+  "Geo routing was turned off.": "Геороутинг выключен."
 }

@@ -1448,7 +1448,7 @@ export class EideticService {
 
   /** Record that an admin changed a process setting (today only geo routing), with its new value. */
   async recordSettingsChange(actor: Actor, setting: "geoRouting", value: boolean): Promise<void> {
-    this.requireRole(actor, "admin", "Only an admin can change settings.");
+    this.requireRole(actor, "admin", "Only an admin can change geo routing.");
     const now = this.deps.now().toISOString();
     const checkpoint = await this.deps.transaction(async (tx) => {
       const recorded = await tx.audit.record({
@@ -1459,7 +1459,7 @@ export class EideticService {
           outcome: "recorded",
           matchRan: false,
           code: setting,
-          message: `Setting ${setting} was set to ${value ? "on" : "off"}.`,
+          message: value ? "Geo routing was turned on." : "Geo routing was turned off.",
         },
       });
       return recorded.checkpoint;

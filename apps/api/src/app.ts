@@ -427,15 +427,31 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
       throw new EideticError("POLICY_UNAVAILABLE", "Geo routing settings are not configured on this process.", 501, false);
     }
     const body = parse(geoSettingsBody, await readJson(c));
+    const geo = deps.geoRouting;
+    const unsaved = (error: unknown) => {
+      console.error(JSON.stringify({ level: "error", msg: "geo routing settings could not be saved", error: (error as Error)?.name }));
+      return new EideticError("POLICY_UNAVAILABLE", "Geo routing settings could not be saved. Nothing changed.", 503, false);
+    };
+    const previous = geo.read().geoRouting;
     let view: ReturnType<GeoRoutingService["write"]>;
     try {
-      view = deps.geoRouting.write(body.geoRouting);
+      view = geo.write(body.geoRouting);
     } catch (error) {
-      console.error(JSON.stringify({ level: "error", msg: "geo routing settings could not be saved", error: (error as Error)?.name }));
-      throw new EideticError("POLICY_UNAVAILABLE", "Geo routing settings could not be saved. Nothing changed.", 503, false);
+      throw unsaved(error);
     }
-    // The settings file is not part of the database transaction: the change is written first, then recorded.
-    await deps.service.recordSettingsChange(c.get("actor"), "geoRouting", body.geoRouting);
+    // The settings file is not part of the database transaction: the change is written first, then recorded. If it
+    // cannot be recorded, the previous value is put back, so no change is live without its audit entry.
+    try {
+      await deps.service.recordSettingsChange(c.get("actor"), "geoRouting", body.geoRouting);
+    } catch (error) {
+      try {
+        geo.write(previous);
+      } catch (restoreError) {
+        console.error(JSON.stringify({ level: "error", msg: "geo routing setting changed without an audit entry", error: (restoreError as Error)?.name }));
+        throw error;
+      }
+      throw unsaved(error);
+    }
     return c.json(view);
   });
   app.post("/v1/geo/lookup", async (c) => {
@@ -634,8 +650,8 @@ function allow(actor: Actor, roles: Role[], refusal: string): void {
   }
 }
 
-function errorStatus(status: number): 400 | 401 | 403 | 404 | 409 | 422 | 429 | 500 | 501 | 502 {
-  if (status === 400 || status === 401 || status === 403 || status === 404 || status === 409 || status === 422 || status === 429 || status === 501 || status === 502) {
+function errorStatus(status: number): 400 | 401 | 403 | 404 | 409 | 422 | 429 | 500 | 501 | 502 | 503 {
+  if (status === 400 || status === 401 || status === 403 || status === 404 || status === 409 || status === 422 || status === 429 || status === 501 || status === 502 || status === 503) {
     return status;
   }
   return 500;

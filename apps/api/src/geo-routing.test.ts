@@ -195,10 +195,22 @@ describe("geo routing hook", () => {
     expect(refused.status).toBe(403);
     const changes = (await runtime.service.listAudit()).filter((entry) => entry.action === "settings_change");
     expect(changes.map((entry) => [entry.actorId, entry.attestation.message])).toEqual([
-      ["actor-admin", "Setting geoRouting was set to on."],
-      ["actor-admin", "Setting geoRouting was set to off."],
+      ["actor-admin", "Geo routing was turned on."],
+      ["actor-admin", "Geo routing was turned off."],
     ]);
     expect((await runtime.service.verifyAudit()).ok).toBe(true);
+  });
+
+  it("puts the previous value back when the change cannot be recorded in the audit log", async () => {
+    const { app, runtime, geoRouting } = appWithGeo(true);
+    await seedReferenceData(runtime.repos, { demoMode: true });
+    runtime.service.recordSettingsChange = async () => {
+      throw new Error("database down");
+    };
+    const res = await app.request("/v1/settings/geo-routing", { method: "PUT", headers: admin, body: JSON.stringify({ geoRouting: true }) });
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toMatchObject({ code: "POLICY_UNAVAILABLE", matchRan: false });
+    expect(geoRouting.read()).toMatchObject({ geoRouting: false, active: false });
   });
 
   it("retries a failed dataset load after a pause instead of staying empty until restart", () => {

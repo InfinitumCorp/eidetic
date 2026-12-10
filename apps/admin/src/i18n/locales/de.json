@@ -392,5 +392,8 @@
   "The request address has a character that cannot be stored.": "Die Anfrageadresse enthält ein Zeichen, das nicht gespeichert werden kann.",
   "Too many requests in a minute. Wait a moment and try again.": "Zu viele Anfragen in einer Minute. Warten Sie kurz und versuchen Sie es erneut.",
   "Sign-in could not be checked right now. Try again in a moment.": "Die Anmeldung kann gerade nicht geprüft werden. Versuchen Sie es gleich erneut.",
-  "This InsightFace client cannot delete templates, so the purge did not happen.": "Dieser InsightFace-Client kann keine Templates löschen, daher wurde nichts gelöscht."
+  "This InsightFace client cannot delete templates, so the purge did not happen.": "Dieser InsightFace-Client kann keine Templates löschen, daher wurde nichts gelöscht.",
+  "Geo routing settings could not be saved. Nothing changed.": "Die Geo-Routing-Einstellungen konnten nicht gespeichert werden. Es wurde nichts geändert.",
+  "Geo routing was turned on.": "Geo-Routing wurde eingeschaltet.",
+  "Geo routing was turned off.": "Geo-Routing wurde ausgeschaltet."
 }
