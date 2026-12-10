@@ -30,6 +30,11 @@ try {
 }
 const file = readGeoSettingsPath(process.env.GEO_SETTINGS_PATH);
 const settings = on ? writeGeoRoutingSettings(file, true) : off ? writeGeoRoutingSettings(file, false) : readGeoRoutingSettings(file);
+if (on || off) {
+  // The purpose desk (PUT /v1/settings/geo-routing) records every change in the audit log and puts the old value back
+  // if it cannot. This script writes the file directly and has no audit log to write to, so it says so.
+  console.error("Geo routing changed from the command line. This change is not in the audit log; use the purpose desk for an audited change.");
+}
 console.log(
   JSON.stringify(
     {

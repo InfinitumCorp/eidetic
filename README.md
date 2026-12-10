@@ -228,7 +228,7 @@ Checkpoints are signed with Ed25519. The export carries the public key, but chec
 
 Country and site-category labels are optional and off by default. They are a cyber routing annotation. They are not used for identity matching, and they do not change who can be searched.
 
-Both switches have to be on. `INFINITUM_GEO_ENABLED=true` is the process opt-in. The persisted toggle lives in `data/settings.json` (or `GEO_SETTINGS_PATH`) and defaults to false. Set it from the purpose desk, or with `pnpm geo:routing -- --on` and `--off`. `pnpm geo:routing -- --status` prints both switches.
+Both switches have to be on. `INFINITUM_GEO_ENABLED=true` is the process opt-in. The persisted toggle lives in `data/settings.json` (or `GEO_SETTINGS_PATH`) and defaults to false. Set it from the purpose desk, or with `pnpm geo:routing -- --on` and `--off`. The desk records each change in the audit log; the command line writes the file directly, is not audited, and says so on stderr. `pnpm geo:routing -- --status` prints both switches.
 
 ```bash
 pnpm geo:fetch

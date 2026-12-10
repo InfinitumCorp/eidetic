@@ -38,6 +38,9 @@ describe("geo:routing CLI", () => {
 
     const status = run(["--status"], { GEO_SETTINGS_PATH: file, INFINITUM_GEO_ENABLED: "false" });
     expect(JSON.parse(status.stdout)).toMatchObject({ geoRouting: true, processOptIn: false, active: false });
+    // A switch is not audited from the command line and says so; a status read does not warn.
+    expect(on.stderr).toMatch(/not in the audit log/);
+    expect(status.stderr).not.toMatch(/audit log/);
   }, 60_000);
 
   it("refuses an opt-in value the API would refuse", () => {
