@@ -639,7 +639,14 @@ export function App() {
     setBusy(true);
     setError(null);
     try {
-      const result = await api<{ purged: Array<{ cid: string }> }>("/v1/consents/sweep", { method: "POST", body: "{}" });
+      const result = await api<{ purged?: unknown }>("/v1/consents/sweep", { method: "POST", body: "{}" });
+      if (!Array.isArray(result.purged)) {
+        // The sweep ran, but the reply does not say what it purged: report the faulty reply and show the new state.
+        setSwept(null);
+        setError(faultyReply().message);
+        await reload();
+        return;
+      }
       setSwept(result.purged.length === 0
           ? "No lapsed consent. Nothing was purged."
           : result.purged.length === 1
@@ -656,8 +663,12 @@ export function App() {
   async function checkChain() {
     setBusy(true);
     try {
-      const proof = await api<{ ok: boolean; entries: number; head: string | null }>("/v1/audit/verify");
-      setVerify(proof.ok ? `Chain intact across ${proof.entries} entries. Head ${proof.head ?? "empty"}.` : "Chain verification failed.");
+      const proof = await api<{ ok?: unknown; entries?: unknown; head?: unknown }>("/v1/audit/verify");
+      // Only an explicit true with a whole entry count reads as intact: a faulty reply ("false" as text, a missing
+      // field) must never be shown as a verified chain.
+      const intact = proof.ok === true && typeof proof.entries === "number" && Number.isInteger(proof.entries) && (proof.head === null || text(proof.head));
+      if (!intact && proof.ok !== false) throw faultyReply();
+      setVerify(intact ? `Chain intact across ${proof.entries} entries. Head ${proof.head ?? "empty"}.` : "Chain verification failed.");
     } catch (reason) {
       setError((reason as Error).message);
     } finally {
@@ -687,7 +698,7 @@ export function App() {
     setBusy(true);
     setError(null);
     try {
-      const report = await api<{ passesLocalThreshold: boolean; metrics: { demographic_parity_difference: number; equalized_odds_difference: number }; note: string }>(
+      const report = await api<{ note?: unknown; metrics?: { demographic_parity_difference?: unknown; equalized_odds_difference?: unknown } }>(
         "/v1/bias/evaluations",
         {
           method: "POST",
@@ -702,8 +713,17 @@ export function App() {
           }),
         },
       );
+      const metrics = report.metrics;
+      if (
+        !text(report.note) ||
+        !record(metrics) ||
+        typeof metrics.demographic_parity_difference !== "number" ||
+        typeof metrics.equalized_odds_difference !== "number"
+      ) {
+        throw faultyReply();
+      }
       setBiasNote(
-        `${report.note} Demographic parity difference ${report.metrics.demographic_parity_difference}. Equalized odds difference ${report.metrics.equalized_odds_difference}.`,
+        `${report.note} Demographic parity difference ${metrics.demographic_parity_difference}. Equalized odds difference ${metrics.equalized_odds_difference}.`,
       );
       await reload();
     } catch (reason) {
