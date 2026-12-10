@@ -289,6 +289,39 @@ export function verifyChain(entries: AuditEntry[], checkpoints: MerkleCheckpoint
   };
 }
 
+/**
+ * An entry someone kept from outside the log: the `seq` and `hash` of any receipt (a search, a decision) or of an
+ * earlier export's head. A log cut back before it, or rewritten up to it, can still be a sound chain with good
+ * signatures; it no longer holds that entry.
+ */
+export interface AuditAnchor {
+  seq: number;
+  hash: string;
+}
+
+/** Reads "<seq>:<64-character hash>", or returns null. */
+export function parseAuditAnchor(text: string): AuditAnchor | null {
+  const match = /^([1-9]\d*):([0-9a-f]{64})$/i.exec(text.trim());
+  if (!match) return null;
+  const seq = Number(match[1]);
+  return Number.isSafeInteger(seq) ? { seq, hash: match[2].toLowerCase() } : null;
+}
+
+function anchorErrors(entries: AuditEntry[], anchors: AuditAnchor[]): string[] {
+  if (anchors.length === 0) return [];
+  const hashes = new Map(entries.map((entry) => [entry.seq, entry.hash]));
+  return anchors.flatMap(({ seq, hash }) => {
+    const found = hashes.get(seq);
+    if (found === undefined) return [`anchored seq ${seq} is not in the log: it was removed, or this copy is older than the receipt`];
+    return found === hash ? [] : [`seq ${seq} does not match the anchored hash: the log was rewritten`];
+  });
+}
+
+function withAnchors(result: VerifyResult, entries: AuditEntry[], anchors: AuditAnchor[]): VerifyResult {
+  const errors = anchorErrors(entries, anchors);
+  return errors.length === 0 ? result : { ...result, ok: false, errors: [...errors, ...result.errors] };
+}
+
 export interface AuditExport {
   version: 1;
   product: "ei·det·ic™";
@@ -313,7 +346,7 @@ export function exportAuditLog(entries: AuditEntry[], checkpoints: MerkleCheckpo
   return payload;
 }
 
-export function verifyExportDocument(document: unknown, options?: { publicKeyPem?: string }): VerifyResult {
+export function verifyExportDocument(document: unknown, options?: { publicKeyPem?: string; anchors?: AuditAnchor[] }): VerifyResult {
   const refuse = (error: string): VerifyResult => ({ ok: false, errors: [error], entries: 0, checkpoints: 0, head: null, merkleRoot: null });
   if (!document || typeof document !== "object") return refuse("export is empty");
   // An export is a file from outside: a damaged or edited one fails verification with a reason, it never crashes the verifier.
@@ -332,7 +365,7 @@ export function verifyExportDocument(document: unknown, options?: { publicKeyPem
   }
   const errors: string[] = [];
   if (pinned && embedded && pinned !== embedded) errors.push("export public key does not match the pinned verifier key");
-  const result = verifyChain(body.entries ?? [], body.checkpoints ?? [], pinned || embedded || "");
+  const result = withAnchors(verifyChain(body.entries ?? [], body.checkpoints ?? [], pinned || embedded || ""), body.entries ?? [], options?.anchors ?? []);
   return { ...result, ok: result.ok && errors.length === 0, errors: [...errors, ...result.errors] };
 }
 
@@ -420,9 +453,9 @@ export class AuditLog {
     });
   }
 
-  async verify(): Promise<VerifyResult> {
+  async verify(anchors: AuditAnchor[] = []): Promise<VerifyResult> {
     const { entries, checkpoints } = await this.snapshot();
-    return verifyChain(entries, checkpoints, await this.signer.publicKeyPem());
+    return withAnchors(verifyChain(entries, checkpoints, await this.signer.publicKeyPem()), entries, anchors);
   }
 
   async export(): Promise<AuditExport> {

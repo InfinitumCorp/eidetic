@@ -82,6 +82,26 @@ describe("audit-cli verify --file", () => {
   }, 120_000);
 });
 
+describe("audit-cli verify --anchor", () => {
+  it("passes while the export still holds the receipt, and fails when it was cut off or differs", () => {
+    const file = join(dir, "anchored.json");
+    writeFileSync(file, exportJson);
+    const head = (JSON.parse(exportJson) as { entries: Array<{ seq: number; hash: string }> }).entries.at(-1)!;
+
+    const held = runVerify(["--file", file, "--anchor", `${head.seq}:${head.hash.toUpperCase()}`]);
+    expect(held.status).toBe(0);
+    expect(held.verdict.ok).toBe(true);
+
+    const later = runVerify(["--file", file, "--anchor", `${head.seq + 1}:${head.hash}`]);
+    expect(later.status).toBe(1);
+    expect(later.verdict.errors[0]).toMatch(/anchored seq \d+ is not in the log/);
+
+    const rewritten = runVerify(["--file", file, "--anchor", `${head.seq}:${head.hash}`, "--anchor", `${head.seq}:${"0".repeat(64)}`]);
+    expect(rewritten.status).toBe(1);
+    expect(rewritten.verdict.errors).toEqual([`seq ${head.seq} does not match the anchored hash: the log was rewritten`]);
+  }, 120_000);
+});
+
 describe("audit-cli settings and usage", () => {
   // An address nothing listens on: if the CLI touched the database these runs would fail with a connection error.
   const unreachable = "postgres://nobody:nothing@127.0.0.1:1/none";
@@ -107,6 +127,15 @@ describe("audit-cli settings and usage", () => {
     expect(result.status).toBe(2);
     expect(result.stderr).toMatch(/--key pins the signer of an export file/);
     expect(result.stderr).not.toMatch(/ECONNREFUSED|connect/i);
+  }, 120_000);
+
+  it("refuses a mistyped or misplaced --anchor with exit code 2, without opening the database", () => {
+    for (const args of [["verify", "--anchor"], ["verify", "--anchor", "12:abc"], ["export", "--anchor", `1:${"a".repeat(64)}`]]) {
+      const result = run(args, { DEMO_MODE: "true" });
+      expect(result.status).toBe(2);
+      expect(result.stderr).toMatch(/--anchor goes with verify/);
+      expect(result.stderr).not.toMatch(/ECONNREFUSED/);
+    }
   }, 120_000);
 
   it("refuses wrong production settings before migrating the database", () => {
