@@ -72,6 +72,18 @@ describe("@search page fetching stays off the internal network", () => {
     expect([addressIsPublic("169.254.169.254"), addressIsPublic("10.1.2.3"), addressIsPublic("::1"), addressIsPublic("93.184.216.34")]).toEqual([false, false, false, true]);
   });
 
+  it("refuses special-purpose IPv4 blocks and IPv6 forms that tunnel an IPv4 address", () => {
+    for (const address of ["192.0.0.8", "192.0.2.10", "198.18.0.1", "198.19.255.254", "198.51.100.7", "203.0.113.9", "2002:a00:1::1", "2002:7f00:1::", "2001:0:4136:e378::1", "2001::1", "2001:db8::1"]) {
+      expect(addressIsPublic(address), address).toBe(false);
+    }
+    expect(isPublicUrl("http://[2002:7f00:1::]/")).toBe(false);
+    expect(isPublicUrl("http://198.18.0.1/")).toBe(false);
+    // Neighbours of those blocks are ordinary public addresses.
+    for (const address of ["192.0.1.1", "198.17.0.1", "198.20.0.1", "198.51.101.1", "203.0.114.1", "2001:4860:4860::8888", "2a00:1450:4010::65"]) {
+      expect(addressIsPublic(address), address).toBe(true);
+    }
+  });
+
   it("refuses a public-looking name that resolves inward, on every redirect hop, and never follows robots.txt redirects", async () => {
     const asked: string[] = [];
     const fetchImpl = (async (url: string, init?: RequestInit) => {

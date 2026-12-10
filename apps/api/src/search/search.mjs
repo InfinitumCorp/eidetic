@@ -109,8 +109,11 @@ const PRIVATE_HOST = /^(localhost|.*\.localhost|.*\.local|.*\.internal|.*\.lan|.
 function privateIPv4(h) {
   const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h);
   if (!m) return false;
-  const [a, b] = [Number(m[1]), Number(m[2])];
-  return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
+  const [a, b, c] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224 ||
+    // Special-purpose blocks that are never a public web server: IETF protocol assignments, the three
+    // documentation nets and the benchmarking range (often routed to lab gear inside a network).
+    (a === 192 && b === 0 && (c === 0 || c === 2)) || (a === 198 && (b === 18 || b === 19)) || (a === 198 && b === 51 && c === 100) || (a === 203 && b === 0 && c === 113);
 }
 
 /**
@@ -136,6 +139,9 @@ export function isPublicUrl(raw) {
   if (host.includes(":")) {
     // IPv6 literal: only public unicast (2000::/3), and never IPv4-mapped.
     if (!/^[23][0-9a-f]{0,3}:/.test(host) || host.includes("::ffff:")) return false;
+    // 6to4 (2002::/16) and Teredo (2001:0::/32) carry an IPv4 address inside, which may be a private one;
+    // 2001:db8::/32 is documentation only.
+    if (/^2002:/.test(host) || /^2001:(0{1,4}:|:)/.test(host) || /^2001:0?db8:/.test(host)) return false;
   }
   if (/^\d+$/.test(host) || /^0x/i.test(host)) return false; // decimal or hex IPv4 forms
   return true;

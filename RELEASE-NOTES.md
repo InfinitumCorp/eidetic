@@ -27,6 +27,7 @@ Product: ei·det·ic™, civilian and business editions. Military workflows are 
 - **Geo.** IPv4 clients seen as `::ffff:a.b.c.d` get their IPv4 country. The request limiter starts a new window if the clock steps backwards.
 - **Search and sweep.** A search reply reads candidate names after the match, so someone erased while it ran is not shown by their old name. The consent sweep records each purge at the time it happens.
 - **Billing.** The admin desk follows only an `https` checkout address from the billing reply.
+- **`@search` page fetching.** Special-purpose IPv4 blocks (`192.0.0.0/24`, the documentation nets, `198.18.0.0/15`) and IPv6 forms that carry an IPv4 address inside (6to4 `2002::/16`, Teredo `2001:0::/32`) or are documentation-only (`2001:db8::/32`) are refused, by URL and by what a name resolves to. Test: `apps/api/src/search.test.ts`.
 - **Postgres.** Two parallel first requests from a new Cumulus ID user no longer fail with a `500`. Migration `011` indexes the audit page's action filter. A failed migration reports its own error even if the rollback fails.
 - **API process.** A database connection lost while a request holds it no longer crashes the process (the request fails and its transaction rolls back). A second `SIGTERM` during a graceful stop joins it instead of killing the process mid-commit.
 - **Captures.** The Python helpers refuse to decode an image over 25 megapixels, so a small PNG that declares a huge canvas cannot exhaust memory.
