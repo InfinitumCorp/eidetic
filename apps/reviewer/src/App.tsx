@@ -92,6 +92,13 @@ async function api<T>(path: string, token: string, init?: RequestInit): Promise<
     error.status = response.status;
     throw error;
   }
+  // The API answers every success with a JSON object. Anything else (JSON null, a list) is a faulty reply, refused
+  // like a bad gateway so the desk shows an error instead of failing on a missing field.
+  if (body === null || typeof body !== "object" || Array.isArray(body)) {
+    const error = new Error("Request failed (502)") as Error & { status?: number };
+    error.status = 502;
+    throw error;
+  }
   return body as T;
 }
 
