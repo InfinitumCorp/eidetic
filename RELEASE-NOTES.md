@@ -5,6 +5,7 @@
 Product: ei·det·ic™, civilian and business editions. Military workflows are not part of this release.
 
 ### Added
+- **Scheduled consent sweep in the API.** `CONSENT_SWEEP_INTERVAL_HOURS` (1-720; unset or `0` is off) makes the API purge the templates of people whose consent has all lapsed, without a cron. Runs never overlap, are audited as `system:consent-sweep`, and a stop waits for the one running. `deploy/production.env.example` sets 24. Test: `apps/api/src/consent-schedule.test.ts`.
 - **Per-person request limit on the API.** Each signed-in person may make `REQUEST_LIMIT_PER_MINUTE` requests a minute (default 240; `0` turns it off). Over the limit the API answers `429 RATE_LIMITED` with a `Retry-After` header. Health checks and signed-out refusals are not counted. Limits are kept in memory per process. Test: `apps/api/src/rate-limit.test.ts`.
 - Config: `REQUEST_LIMIT_PER_MINUTE` is in `.env.example` and `deploy/production.env.example`.
 

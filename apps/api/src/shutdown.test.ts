@@ -86,6 +86,29 @@ describe("graceful shutdown", () => {
     expect(lines.some((line) => String(line.msg).includes("timed out"))).toBe(true);
   });
 
+  it("stops background work at once and closes the pool only after it finishes", async () => {
+    const order: string[] = [];
+    let finish: () => void = () => undefined;
+    const stopped = installGracefulShutdown({
+      server: { close: (done) => done?.() },
+      pool: { end: async () => void order.push("pool") },
+      background: {
+        stop: () => {
+          order.push("background asked to stop");
+          return new Promise<void>((resolve) => (finish = resolve));
+        },
+      },
+      exit: (code) => void order.push(`exit ${code}`),
+      log: () => undefined,
+      on: () => undefined,
+    })("SIGTERM");
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(order).toEqual(["background asked to stop"]);
+    finish();
+    await stopped;
+    expect(order).toEqual(["background asked to stop", "pool", "exit 0"]);
+  });
+
   it("still exits, with code 1, when the pool fails to close", async () => {
     const exit = vi.fn();
     await installGracefulShutdown({
