@@ -3,6 +3,7 @@
 import { serve } from "@hono/node-server";
 import { COMPANY, MIL_PRODUCT, PRODUCT } from "@eidetic/contracts";
 import { createApp } from "./app.js";
+import { startAuditVerifySchedule } from "./audit-schedule.js";
 import { startConsentSweepSchedule } from "./consent-schedule.js";
 import { conjureRoutesFromEnv } from "./conjure/conjure.mjs";
 import { openClawRoutesFromEnv } from "./openclaw/openclaw.mjs";
@@ -80,9 +81,17 @@ const app = createApp({
 const server = serve({ fetch: app.fetch, port: env.port, hostname: env.bindAddress }, (info) => {
   console.log(JSON.stringify({ level: "info", product: PRODUCT, company: COMPANY, mil: MIL_PRODUCT, address: env.bindAddress, port: info.port }));
 });
-const consentSweep =
+const scheduled = [
   env.consentSweepIntervalHours > 0
     ? startConsentSweepSchedule({ service: runtime.service, intervalHours: env.consentSweepIntervalHours })
-    : null;
+    : null,
+  env.auditVerifyIntervalHours > 0
+    ? startAuditVerifySchedule({ service: runtime.service, intervalHours: env.auditVerifyIntervalHours })
+    : null,
+];
 // docker stop sends SIGTERM: finish in-flight requests (so their audit entries commit), then close the pool.
-installGracefulShutdown({ server, pool, background: consentSweep });
+installGracefulShutdown({
+  server,
+  pool,
+  background: { stop: async () => void (await Promise.all(scheduled.map((task) => task?.stop()))) },
+});

@@ -13,7 +13,7 @@ export interface ClosableServer {
 export interface ShutdownOptions {
   server: ClosableServer;
   pool: { end(): Promise<void> };
-  /** Background work to wind down before the pool closes (the scheduled consent sweep). */
+  /** Background work to wind down before the pool closes (the scheduled sweep and audit verification). */
   background?: { stop(): Promise<void> } | null;
   timeoutMs?: number;
   log?: (line: Record<string, unknown>) => void;

@@ -1,8 +1,9 @@
 // © Infinitum Corporation®. All rights reserved.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FIRST_SWEEP_MS, SWEEP_ACTOR, startConsentSweepSchedule } from "./consent-schedule.js";
-import { readSweepInterval } from "./env.js";
+import { SWEEP_ACTOR, startConsentSweepSchedule } from "./consent-schedule.js";
+import { readIntervalHours } from "./env.js";
+import { FIRST_RUN_MS } from "./periodic.js";
 
 const HOUR = 60 * 60 * 1000;
 const nothing = { checkedAt: "2026-12-10T00:00:00.000Z", purged: [] };
@@ -16,7 +17,7 @@ describe("scheduled consent sweep", () => {
     const lines: Record<string, unknown>[] = [];
     const schedule = startConsentSweepSchedule({ service: { sweepLapsedConsent }, intervalHours: 6, log: (line) => lines.push(line) });
 
-    await vi.advanceTimersByTimeAsync(FIRST_SWEEP_MS - 1);
+    await vi.advanceTimersByTimeAsync(FIRST_RUN_MS - 1);
     expect(sweepLapsedConsent).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
     expect(sweepLapsedConsent).toHaveBeenCalledWith(SWEEP_ACTOR);
@@ -34,7 +35,7 @@ describe("scheduled consent sweep", () => {
     const sweepLapsedConsent = vi.fn(async () => nothing).mockRejectedValueOnce(new TypeError("cid://infinitum/someone"));
     const lines: Record<string, unknown>[] = [];
     const schedule = startConsentSweepSchedule({ service: { sweepLapsedConsent }, intervalHours: 1, log: (line) => lines.push(line) });
-    await vi.advanceTimersByTimeAsync(FIRST_SWEEP_MS + HOUR);
+    await vi.advanceTimersByTimeAsync(FIRST_RUN_MS + HOUR);
     expect(sweepLapsedConsent).toHaveBeenCalledTimes(2);
     expect(lines[0]).toEqual({ level: "error", msg: "consent sweep failed", error: "TypeError" });
     await schedule.stop();
@@ -44,7 +45,7 @@ describe("scheduled consent sweep", () => {
     let finish = () => {};
     const sweepLapsedConsent = vi.fn(() => new Promise<typeof nothing>((resolve) => (finish = () => resolve(nothing))));
     const schedule = startConsentSweepSchedule({ service: { sweepLapsedConsent }, intervalHours: 1, log: () => {} });
-    await vi.advanceTimersByTimeAsync(FIRST_SWEEP_MS + 5 * HOUR);
+    await vi.advanceTimersByTimeAsync(FIRST_RUN_MS + 5 * HOUR);
     expect(sweepLapsedConsent).toHaveBeenCalledTimes(1);
 
     let done = false;
@@ -58,10 +59,11 @@ describe("scheduled consent sweep", () => {
   });
 
   it("reads the interval: off unless set, whole hours up to 30 days", () => {
-    expect(readSweepInterval(undefined)).toBe(0);
-    expect(readSweepInterval("  ")).toBe(0);
-    expect(readSweepInterval("0")).toBe(0);
-    expect(readSweepInterval("24")).toBe(24);
-    for (const bad of ["-1", "1.5", "daily", "721"]) expect(() => readSweepInterval(bad)).toThrow(/CONSENT_SWEEP_INTERVAL_HOURS/);
+    const read = (value: string | undefined) => readIntervalHours("CONSENT_SWEEP_INTERVAL_HOURS", value);
+    expect(read(undefined)).toBe(0);
+    expect(read("  ")).toBe(0);
+    expect(read("0")).toBe(0);
+    expect(read("24")).toBe(24);
+    for (const bad of ["-1", "1.5", "daily", "721"]) expect(() => read(bad)).toThrow(/CONSENT_SWEEP_INTERVAL_HOURS/);
   });
 });

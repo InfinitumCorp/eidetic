@@ -64,6 +64,8 @@ export interface Env {
   requestLimitPerMinute: number;
   /** CONSENT_SWEEP_INTERVAL_HOURS: how often the API purges templates of lapsed consent itself. 0 (the default) leaves it to cron or the desk. */
   consentSweepIntervalHours: number;
+  /** AUDIT_VERIFY_INTERVAL_HOURS: how often the API verifies the audit chain and logs its head. 0 (the default) never. */
+  auditVerifyIntervalHours: number;
 }
 
 export function loadEnvFile(): void {
@@ -146,7 +148,8 @@ export function readEnv(): Env {
     searchLimitPerHour: readSearchLimit(process.env.SEARCH_LIMIT_PER_HOUR),
     allowedOrigins: readAllowedOrigins(process.env.ALLOWED_ORIGINS),
     requestLimitPerMinute: readRequestLimit(process.env.REQUEST_LIMIT_PER_MINUTE),
-    consentSweepIntervalHours: readSweepInterval(process.env.CONSENT_SWEEP_INTERVAL_HOURS),
+    consentSweepIntervalHours: readIntervalHours("CONSENT_SWEEP_INTERVAL_HOURS", process.env.CONSENT_SWEEP_INTERVAL_HOURS),
+    auditVerifyIntervalHours: readIntervalHours("AUDIT_VERIFY_INTERVAL_HOURS", process.env.AUDIT_VERIFY_INTERVAL_HOURS),
   };
 }
 
@@ -158,12 +161,12 @@ export function readRequestLimit(value: string | undefined): number {
   return limit;
 }
 
-/** Unset, blank or 0: no scheduled sweep. At most 720 (30 days), well inside what a Node timer can hold. */
-export function readSweepInterval(value: string | undefined): number {
+/** How often a scheduled job runs. Unset, blank or 0: never. At most 720 (30 days), well inside what a Node timer can hold. */
+export function readIntervalHours(name: string, value: string | undefined): number {
   if (value === undefined || value.trim() === "") return 0;
   const hours = Number(value);
   if (!Number.isInteger(hours) || hours < 0 || hours > 720) {
-    throw new Error("CONSENT_SWEEP_INTERVAL_HOURS must be a whole number of hours from 0 to 720.");
+    throw new Error(`${name} must be a whole number of hours from 0 to 720.`);
   }
   return hours;
 }

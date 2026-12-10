@@ -225,6 +225,8 @@ export interface VerifyResult {
   entries: number;
   checkpoints: number;
   head: string | null;
+  /** The sequence number of the head entry. With `head` it makes an anchor (see AuditAnchor). */
+  headSeq: number | null;
   merkleRoot: string | null;
 }
 
@@ -285,6 +287,7 @@ export function verifyChain(entries: AuditEntry[], checkpoints: MerkleCheckpoint
     entries: entries.length,
     checkpoints: checkpoints.length,
     head: headEntry?.hash ?? null,
+    headSeq: headEntry?.seq ?? null,
     merkleRoot: tip?.merkleRoot ?? null,
   };
 }
@@ -347,7 +350,7 @@ export function exportAuditLog(entries: AuditEntry[], checkpoints: MerkleCheckpo
 }
 
 export function verifyExportDocument(document: unknown, options?: { publicKeyPem?: string; anchors?: AuditAnchor[] }): VerifyResult {
-  const refuse = (error: string): VerifyResult => ({ ok: false, errors: [error], entries: 0, checkpoints: 0, head: null, merkleRoot: null });
+  const refuse = (error: string): VerifyResult => ({ ok: false, errors: [error], entries: 0, checkpoints: 0, head: null, headSeq: null, merkleRoot: null });
   if (!document || typeof document !== "object") return refuse("export is empty");
   // An export is a file from outside: a damaged or edited one fails verification with a reason, it never crashes the verifier.
   const malformed = exportShapeError(document);
@@ -361,7 +364,7 @@ export function verifyExportDocument(document: unknown, options?: { publicKeyPem
   const pinned = options?.publicKeyPem?.trim();
   const embedded = body.publicKeyPem?.trim();
   if (!embedded && !pinned) {
-    return { ok: false, errors: ["export has no Ed25519 public key"], entries: 0, checkpoints: 0, head: null, merkleRoot: null };
+    return refuse("export has no Ed25519 public key");
   }
   const errors: string[] = [];
   if (pinned && embedded && pinned !== embedded) errors.push("export public key does not match the pinned verifier key");
