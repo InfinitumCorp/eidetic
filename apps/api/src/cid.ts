@@ -177,7 +177,15 @@ export function createCidVerifier(config: CidConfig, options: CidVerifierOptions
         if (response.status === 401 || ((response.status === 400 || response.status === 403) && json)) return "rejected";
         continue;
       }
-      const body = (await response.json().catch(() => null)) as unknown;
+      // A 200 whose body cannot be read (a block or captive-portal page served as 200, a reply cut off or timed out
+      // mid-body) has not judged the token either: try the mirror. Only a JSON reply without a usable cid refuses.
+      let body: unknown;
+      try {
+        body = await response.json();
+      } catch {
+        release(response);
+        continue;
+      }
       return readProfile(body) ?? "rejected";
     }
     return null;

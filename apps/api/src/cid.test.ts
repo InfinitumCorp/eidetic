@@ -233,6 +233,27 @@ describe("Cumulus ID profile from the issuer", () => {
     });
   });
 
+  it("a 200 whose body is not JSON or is cut off tries the mirror, and is never cached as a refusal", async () => {
+    const calls: string[] = [];
+    let main = () => new Response("<html>blocked</html>", { status: 200, headers: { "content-type": "text/html" } });
+    const fetchImpl = (async (url: string | URL | Request) => {
+      calls.push(String(url));
+      return String(url).startsWith("https://id.cumuluscloud.app") ? main() : json(200, { cid: "alice" });
+    }) as typeof fetch;
+    const verify = createCidVerifier(readCidConfig({ CID_ISSUER_MIRROR: "https://ru.example", CID_ADMINS: "alice" }), { fetchImpl });
+    expect(await verify("tok-alice-000000000000000")).toMatchObject({ actor: { role: "admin" } });
+    expect(calls).toEqual(["https://id.cumuluscloud.app/api/id/userinfo", "https://ru.example/api/id/userinfo"]);
+    // A body cut off mid-JSON, without a mirror, is "unavailable" (503), not "signed out" (401), and is not cached.
+    main = () => new Response('{"cid":"al', { status: 200, headers: { "content-type": "application/json" } });
+    let status = 200;
+    const lone = createCidVerifier(readCidConfig({ CID_ADMINS: "alice" }), {
+      fetchImpl: (async () => (status === 200 ? main() : json(200, { cid: "alice" }))) as typeof fetch,
+    });
+    expect(await lone("tok-alice-000000000000000")).toEqual({ unavailable: true });
+    status = 201;
+    expect(await lone("tok-alice-000000000000000")).toMatchObject({ actor: { role: "admin" } });
+  });
+
   it("a body with no usable cid is a refusal", async () => {
     const fetchImpl = (async () => json(200, { cid: 12 })) as unknown as typeof fetch;
     const verify = createCidVerifier(readCidConfig({ CID_REVIEWERS: "carol" }), { fetchImpl });
