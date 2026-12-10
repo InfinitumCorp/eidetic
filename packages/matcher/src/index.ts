@@ -313,8 +313,10 @@ export class InsightFaceSidecar implements MatcherAdapter {
     for (const member of request.gallery) {
       let fixtureId: string | null = null;
       try {
-        const stored = JSON.parse(Buffer.from(await this.options.store.get(member.templateRef)).toString("utf8")) as { fixtureId?: string | null };
-        fixtureId = stored.fixtureId ?? null;
+        const stored = JSON.parse(Buffer.from(await this.options.store.get(member.templateRef)).toString("utf8")) as { fixtureId?: unknown } | null;
+        // A template that is not an object is skipped; only a text fixture id goes to the sidecar, never a number or object.
+        if (!stored || typeof stored !== "object") continue;
+        fixtureId = typeof stored.fixtureId === "string" ? stored.fixtureId : null;
       } catch {
         continue;
       }

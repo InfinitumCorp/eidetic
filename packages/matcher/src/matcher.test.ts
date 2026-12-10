@@ -139,10 +139,13 @@ describe("mock matcher", () => {
       if (body.op === "enroll") return new Response(JSON.stringify({ quality: 0.91 }), { status: 200 });
       return new Response(JSON.stringify({ scores: [{ cid: "cid://infinitum/fixture-avery-quinn", confidence: 0.93 }] }), { status: 200 });
     };
+    const sidecarStore = new MemoryBiometricStore();
+    await sidecarStore.put("templates/damaged-null", Buffer.from("null"));
+    await sidecarStore.put("templates/odd-fixture", Buffer.from('{"v":1,"fixtureId":{"x":1}}'));
     const matcher = createMatcher({
       mode: "insightface",
       captureProvider: "opencv-mediapipe",
-      store: new MemoryBiometricStore(),
+      store: sidecarStore,
       licenseAccepted: true,
       insightfaceUrl: "http://sidecar.internal/insightface",
       opencvMediapipeUrl: "http://sidecar.internal/quality",
@@ -153,10 +156,18 @@ describe("mock matcher", () => {
     const enrolled = await matcher.enroll(syntheticFixture("avery-quinn"));
     const report = await matcher.match({
       probe: syntheticFixture("avery-quinn"),
-      gallery: [{ cid: "cid://infinitum/fixture-avery-quinn", templateRef: enrolled.templateRef, recordAttributes: {} }],
+      gallery: [
+        { cid: "cid://infinitum/damaged-null", templateRef: "templates/damaged-null", recordAttributes: {} },
+        { cid: "cid://infinitum/odd-fixture", templateRef: "templates/odd-fixture", recordAttributes: {} },
+        { cid: "cid://infinitum/fixture-avery-quinn", templateRef: enrolled.templateRef, recordAttributes: {} },
+      ],
       topK: 1,
     });
     expect(report.candidates[0].confidence).toBe(0.93);
+    // The damaged template is left out; a non-text fixture id is sent as null, never as the object it held.
+    const matchBody = bodies.find((body) => (body as { op?: string }).op === "match") as { gallery: Array<{ cid: string; syntheticFixture: unknown }> };
+    expect(matchBody.gallery.map((member) => member.cid)).toEqual(["cid://infinitum/odd-fixture", "cid://infinitum/fixture-avery-quinn"]);
+    expect(matchBody.gallery[0].syntheticFixture).toBeNull();
     expect(report.quality.provider).toBe("opencv-mediapipe");
     expect(keysOf(report)).not.toContain("embedding");
     expect(JSON.stringify(bodies)).not.toContain("imageBase64");
