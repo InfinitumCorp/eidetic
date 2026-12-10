@@ -49,6 +49,8 @@ export class MemoryDatabase {
       },
       purposes: {
         get: async (code) => clone(this.purposes.find((item) => item.code === code)),
+        // One process, one event loop: a read inside the transaction is already current.
+        lock: async (code) => clone(this.purposes.find((item) => item.code === code)),
         list: async () => this.purposes.map((item) => structuredClone(item)),
         upsert: async (purpose) => {
           const index = this.purposes.findIndex((item) => item.code === purpose.code);

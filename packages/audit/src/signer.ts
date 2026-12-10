@@ -32,11 +32,25 @@ export function checkpointSigningBytes(checkpoint: {
   );
 }
 
-export function verifyEd25519Signature(message: Uint8Array, signatureField: string, publicKeyPem: string): boolean {
-  if (!signatureField.startsWith("ed25519:")) return false;
+/** The Ed25519 public key in a PEM, or null when the text is not one (an RSA or EC key, a private key, garbage). */
+export function ed25519PublicKey(publicKeyPem: string): KeyObject | null {
+  try {
+    const key = createPublicKey(publicKeyPem);
+    return key.asymmetricKeyType === "ed25519" ? key : null;
+  } catch {
+    return null;
+  }
+}
+
+export function verifyEd25519Signature(message: Uint8Array, signatureField: string, publicKey: string | KeyObject | null): boolean {
+  if (typeof signatureField !== "string" || !signatureField.startsWith("ed25519:")) return false;
+  // Checkpoints are Ed25519. With null as the algorithm Node would also verify an RSA or EC signature under an RSA
+  // or EC key, so any other key type is refused instead of accepted as "ed25519".
+  const key = typeof publicKey === "string" ? ed25519PublicKey(publicKey) : publicKey;
+  if (!key || key.type !== "public" || key.asymmetricKeyType !== "ed25519") return false;
   try {
     const raw = Buffer.from(signatureField.slice("ed25519:".length), "base64url");
-    return verify(null, message, publicKeyPem, raw);
+    return verify(null, message, key, raw);
   } catch {
     return false;
   }
@@ -118,6 +132,10 @@ export function createOpenBaoTransitSigner(options: {
    */
   timeoutMs?: number;
 }): CheckpointSigner {
+  // The name goes into the request path: a slash, "..", "?" or "#" would send the token to another OpenBao endpoint.
+  if (!isTransitKeyName(options.keyName)) {
+    throw new Error("The OpenBao transit key name may use only letters, digits, '-', '_' and '.', and must not start with '.'.");
+  }
   const fetchImpl = options.fetchImpl ?? fetch;
   const base = options.address.replace(/\/$/, "");
   let cachedPem: string | null = null;
@@ -128,18 +146,26 @@ export function createOpenBaoTransitSigner(options: {
       if (cachedPem) return cachedPem;
       const response = await fetchImpl(`${base}/v1/transit/keys/${options.keyName}`, {
         headers: { "X-Vault-Token": options.token },
+        // Never follow a redirect: fetch keeps custom headers such as X-Vault-Token when it follows one to another host.
+        redirect: "error",
         signal: AbortSignal.timeout(options.timeoutMs ?? 10_000),
       });
       if (!response.ok) {
+        await response.body?.cancel().catch(() => undefined);
         throw new Error("OpenBao transit key lookup failed. The checkpoint was not signed.");
       }
-      const body = (await response.json()) as {
-        data?: { type?: string; latest_version?: number; keys?: Record<string, { public_key?: string }> };
+      const body = (await readJson(response, "OpenBao transit key lookup")) as {
+        data?: { type?: string; latest_version?: unknown; keys?: Record<string, { public_key?: string }> };
       };
       if (body.data?.type && body.data.type !== "ed25519") {
         throw new Error("OpenBao transit key must be type ed25519. HMAC keys are not accepted.");
       }
-      const version = options.keyVersion ?? body.data?.latest_version ?? 1;
+      const latest = body.data?.latest_version;
+      if (options.keyVersion === undefined && latest !== undefined && !(Number.isSafeInteger(latest) && (latest as number) >= 1)) {
+        // A string or fraction here would be sent back as key_version and never match the "vault:vN" prefix.
+        throw new Error("OpenBao returned an unexpected transit key version. The checkpoint was not signed.");
+      }
+      const version = options.keyVersion ?? (latest as number | undefined) ?? 1;
       const pem = transitPublicKeyPem(body.data?.keys?.[String(version)]?.public_key);
       if (!pem) {
         throw new Error(`OpenBao transit key did not include an Ed25519 public key for version ${version}.`);
@@ -155,11 +181,15 @@ export function createOpenBaoTransitSigner(options: {
         method: "POST",
         headers: { "X-Vault-Token": options.token, "content-type": "application/json" },
         body: JSON.stringify({ input: Buffer.from(message).toString("base64"), key_version: pinnedVersion }),
+        redirect: "error",
         signal: AbortSignal.timeout(options.timeoutMs ?? 10_000),
       });
-      if (!response.ok) throw new Error("OpenBao transit sign failed. The checkpoint was not written.");
-      const body = (await response.json()) as { data?: { signature?: string } };
-      const vaultSignature = body.data?.signature ?? "";
+      if (!response.ok) {
+        await response.body?.cancel().catch(() => undefined);
+        throw new Error("OpenBao transit sign failed. The checkpoint was not written.");
+      }
+      const body = (await readJson(response, "OpenBao transit sign")) as { data?: { signature?: unknown } };
+      const vaultSignature = typeof body.data?.signature === "string" ? body.data.signature : "";
       const parts = vaultSignature.split(":");
       if (parts.length !== 3 || parts[0] !== "vault" || !parts[2]) {
         throw new Error("OpenBao returned an unexpected transit signature.");
@@ -176,4 +206,24 @@ export function createOpenBaoTransitSigner(options: {
     },
   };
   return signer;
+}
+
+/** OpenBao transit key names as this API accepts them: no path separators, query or fragment characters. */
+export function isTransitKeyName(value: string): boolean {
+  return /^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,127}$/.test(value);
+}
+
+async function readJson(response: Response, what: string): Promise<{ data?: unknown } & Record<string, unknown>> {
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch (error) {
+    // A timeout while reading the body stays a TimeoutError; anything else is a body that is not JSON.
+    if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) throw error;
+    throw new Error(`${what} returned a body that is not JSON. The checkpoint was not written.`);
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    throw new Error(`${what} returned an unexpected body. The checkpoint was not written.`);
+  }
+  return body as { data?: unknown } & Record<string, unknown>;
 }

@@ -2,7 +2,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import path from "node:path";
-import { readAuditSigner, readEnv, readFlag, readKeyVersion, readPort, readRequestLimit, readSearchLimit } from "./env.js";
+import { readAuditSigner, readEnv, readFlag, readKeyVersion, readPort, readTransitKeyName, readRequestLimit, readSearchLimit } from "./env.js";
 
 describe("REQUEST_LIMIT_PER_MINUTE", () => {
   it("defaults to 240, accepts 0 to turn it off, and rejects anything else", () => {
@@ -43,6 +43,17 @@ describe("OPENBAO_TRANSIT_KEY_VERSION", () => {
     expect(readKeyVersion(" ")).toBeUndefined();
     expect(readKeyVersion("2")).toBe(2);
     for (const bad of ["0", "-1", "v2", "1.5", "latest"]) expect(() => readKeyVersion(bad)).toThrow(/positive whole number/);
+  });
+});
+
+describe("OPENBAO_TRANSIT_KEY", () => {
+  it("defaults to eidetic-audit and refuses a name that would change the OpenBao request path", () => {
+    expect(readTransitKeyName(undefined)).toBe("eidetic-audit");
+    expect(readTransitKeyName("  ")).toBe("eidetic-audit");
+    expect(readTransitKeyName(" audit-key_2.prod ")).toBe("audit-key_2.prod");
+    for (const bad of ["../sys/seal", "a/b", "key?x=1", "key#x", ".hidden", "a b", "k%2f"]) {
+      expect(() => readTransitKeyName(bad)).toThrow(/OPENBAO_TRANSIT_KEY may use only/);
+    }
   });
 });
 

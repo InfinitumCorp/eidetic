@@ -74,7 +74,9 @@ function sortValue(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(sortValue);
   if (value && typeof value === "object") {
     const source = value as Record<string, unknown>;
-    const sorted: Record<string, unknown> = {};
+    // No prototype: a "__proto__" key (own property after JSON.parse) is kept as data. With a plain {} the
+    // assignment set the prototype instead, so that key and its contents dropped out of the hash.
+    const sorted: Record<string, unknown> = Object.create(null);
     for (const key of Object.keys(source).sort()) {
       if (source[key] !== undefined) sorted[key] = sortValue(source[key]);
     }

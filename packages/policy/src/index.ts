@@ -148,6 +148,13 @@ export function opaInput(input: PolicyInput): PolicyInput & { scopeText: string[
   return { ...input, scopeText: fields.map((field) => foldScopeText(typeof field === "string" ? field : "")) };
 }
 
+/** Longest OPA denial message passed through; a longer one is replaced by the standard refusal. */
+const OPA_MESSAGE_MAX = 500;
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 /** Thin client for an Open Policy Agent deployment. Unreachable OPA fails closed. */
 export class OpaPolicyDecider implements PolicyDecider {
   constructor(
@@ -170,25 +177,34 @@ export class OpaPolicyDecider implements PolicyDecider {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ input: opaInput(input) }),
+        // A redirect is not a decision: it fails closed like an unreachable OPA.
+        redirect: "error",
         signal: AbortSignal.timeout(this.timeoutMs),
       });
     } catch {
       return deny("POLICY_UNAVAILABLE", "OPA was unreachable. ei·det·ic™ failed closed and did not run a search.");
     }
     if (!response.ok) {
+      // The refusal body is never read; release the connection.
+      await response.body?.cancel().catch(() => undefined);
       return deny("POLICY_UNAVAILABLE", "OPA did not accept the decision request. The search did not run.");
     }
-    let body: { result?: { allow?: boolean; code?: unknown; message?: unknown } };
+    let body: unknown;
     try {
-      body = (await response.json()) as typeof body;
+      body = await response.json();
     } catch {
       return deny("POLICY_UNAVAILABLE", "OPA did not return a readable decision. The search did not run.");
     }
-    if (body.result?.allow === true) return { allow: true };
-    const code = isDenialCode(body.result?.code) ? body.result.code : "FORBIDDEN";
+    // JSON null, an array or a bare value is not a decision document; reading .result from null threw (a 500).
+    if (!isPlainObject(body)) {
+      return deny("POLICY_UNAVAILABLE", "OPA did not return a readable decision. The search did not run.");
+    }
+    const result = isPlainObject(body.result) ? body.result : undefined;
+    if (result?.allow === true) return { allow: true };
+    const code = isDenialCode(result?.code) ? result.code : "FORBIDDEN";
     const message =
-      typeof body.result?.message === "string"
-        ? body.result.message
+      typeof result?.message === "string" && result.message.trim() !== "" && result.message.length <= OPA_MESSAGE_MAX
+        ? result.message
         : "OPA did not allow this search. The match did not run.";
     return deny(code, message);
   }
@@ -226,7 +242,8 @@ export { verifyKeycloakAccessToken } from "./keycloak-jwt.js";
 
 export function mapKeycloakRoles(realmRoles: readonly string[]): Role | null {
   const mapped = realmRoles
-    .map((role) => KEYCLOAK_ROLE_MAP[role])
+    // Own entries only: a realm role named "constructor" or "toString" would otherwise map to an inherited function.
+    .map((role) => (typeof role === "string" && Object.hasOwn(KEYCLOAK_ROLE_MAP, role) ? KEYCLOAK_ROLE_MAP[role] : undefined))
     .filter((role): role is Role => Boolean(role));
   const unique = [...new Set(mapped)];
   return unique.length === 1 ? unique[0] : null;

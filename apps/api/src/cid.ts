@@ -100,6 +100,31 @@ export function unverifiedIssuer(token: string): string | null {
   }
 }
 
+/** Longest profile string kept from the issuer; anything longer is dropped, not cut. */
+const MAX_PROFILE_FIELD = 256;
+
+/**
+ * Only the known profile fields, each a non-empty string of sane length. The issuer's body is outside data: a number or
+ * object in `username` would otherwise become an actor's display name, and unknown fields would ride along.
+ */
+export function readProfile(body: unknown): CidProfile | null {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+  const record = body as Record<string, unknown>;
+  const text = (value: unknown) => {
+    if (typeof value !== "string") return undefined;
+    const trimmed = value.trim();
+    return trimmed && trimmed.length <= MAX_PROFILE_FIELD && !/[\u0000-\u001f\u007f]/.test(trimmed) ? trimmed : undefined;
+  };
+  const cid = text(record.cid);
+  if (!cid) return null;
+  const profile: CidProfile = { cid };
+  for (const field of ["username", "email", "name", "handle"] as const) {
+    const value = text(record[field]);
+    if (value) profile[field] = value;
+  }
+  return profile;
+}
+
 const MAX_CACHED = 1000;
 
 /** Returns a function that turns a bearer token into an actor, a known-but-unlisted CID, or null. */
@@ -121,6 +146,11 @@ export function createCidVerifier(config: CidConfig, options: CidVerifierOptions
     while (store.size > MAX_CACHED) store.delete(store.keys().next().value as string);
   };
 
+  /** An unread reply body holds its connection until it is collected: release it when the reply is not read. */
+  const release = (response: Response) => {
+    void response.body?.cancel().catch(() => undefined);
+  };
+
   /** A profile; "rejected" when an issuer answered that the token is not valid; null when no issuer could answer. */
   async function userinfo(token: string): Promise<CidProfile | "rejected" | null> {
     for (const issuer of config.issuers) {
@@ -134,18 +164,21 @@ export function createCidVerifier(config: CidConfig, options: CidVerifierOptions
         continue; // Unreachable: try the mirror.
       }
       // A failing or throttling issuer has not judged the token: try the mirror, and never cache it as a refusal.
-      if (response.status >= 500 || response.status === 408 || response.status === 429) continue;
+      if (response.status >= 500 || response.status === 408 || response.status === 429) {
+        release(response);
+        continue;
+      }
       if (!response.ok) {
         // Only the issuer itself refuses a token: 401, or 400/403 with its JSON error body. Any other status, or a
         // 400/403 page that is not JSON (a firewall or block page in front of the issuer, a wrong path), has not
         // judged the token: try the mirror, and never cache it as a refusal that signs everyone out.
         const json = (response.headers.get("content-type") ?? "").toLowerCase().includes("application/json");
+        release(response);
         if (response.status === 401 || ((response.status === 400 || response.status === 403) && json)) return "rejected";
         continue;
       }
-      const body = (await response.json().catch(() => null)) as Partial<CidProfile> | null;
-      if (!body || typeof body.cid !== "string" || !body.cid) return "rejected";
-      return body as CidProfile;
+      const body = (await response.json().catch(() => null)) as unknown;
+      return readProfile(body) ?? "rejected";
     }
     return null;
   }

@@ -35,6 +35,35 @@ const FIXTURES = [
 ];
 const MAX_PROBE_BYTES = 512 * 1024;
 
+const texts = (value: unknown): value is string[] => Array.isArray(value) && value.every((item) => typeof item === "string");
+const record = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+const whole = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0;
+
+/** A purpose the form can offer: anything else in a faulty reply is skipped instead of breaking the form. */
+function isPurpose(value: unknown): value is Purpose {
+  return (
+    record(value) &&
+    typeof value.code === "string" &&
+    typeof value.title === "string" &&
+    (value.edition === "civilian" || value.edition === "business") &&
+    texts(value.legalBases) &&
+    texts(value.datasetIds) &&
+    texts(value.allowedRoles) &&
+    typeof value.active === "boolean"
+  );
+}
+
+/** The allowance hint is shown only when its figures make sense; the API enforces the limit regardless. */
+function isAllowance(value: unknown): value is Allowance {
+  return (
+    record(value) &&
+    whole(value.used) &&
+    (value.limit === null || whole(value.limit)) &&
+    (value.remaining === null || whole(value.remaining))
+  );
+}
+
 function readBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -61,8 +90,8 @@ export function OperatorSearch({ call, role, demoMode, onQueued }: { call: Call;
 
   // The allowance is a hint for the operator. The API still enforces the limit on every search.
   const loadAllowance = useCallback(() => {
-    call<Allowance>("/v1/searches/allowance")
-      .then(setAllowance)
+    call<unknown>("/v1/searches/allowance")
+      .then((body) => setAllowance(isAllowance(body) ? body : null))
       .catch(() => setAllowance(null));
   }, [call]);
 
@@ -76,8 +105,12 @@ export function OperatorSearch({ call, role, demoMode, onQueued }: { call: Call;
   }, [allowance, loadAllowance]);
 
   useEffect(() => {
-    call<{ purposes: Purpose[] }>("/v1/purposes")
-      .then((body) => setPurposes(body.purposes.filter((purpose) => purpose.active && purpose.allowedRoles.includes(role))))
+    call<{ purposes?: unknown }>("/v1/purposes")
+      .then((body) => {
+        // Same message the desk shows for any other faulty reply.
+        if (!Array.isArray(body.purposes)) throw new Error("Request failed (502)");
+        setPurposes(body.purposes.filter(isPurpose).filter((purpose) => purpose.active && purpose.allowedRoles.includes(role)));
+      })
       .catch((reason: Error) => setOutcome({ ok: false, text: reason.message }));
   }, [call, role]);
 
@@ -105,17 +138,20 @@ export function OperatorSearch({ call, role, demoMode, onQueued }: { call: Call;
     setBusy(true);
     try {
       const probe = file ? { imageBase64: await readBase64(file) } : { fixtureId };
-      const result = await call<SearchResult>("/v1/searches", {
+      const result = await call<Partial<SearchResult>>("/v1/searches", {
         method: "POST",
         body: JSON.stringify({ purposeCode: purpose.code, legalBasis, datasetId, edition: purpose.edition, ...probe }),
       });
-      const waiting = result.candidates.length;
+      // A success means the search ran and a review was queued, so a reply short of a field still opens the queue
+      // (refreshing it) rather than reporting a failure for a search that ran.
+      const waiting = Array.isArray(result.candidates) ? result.candidates.length : null;
       setOutcome({
         ok: true,
-        text: result.message,
-        note: waiting === 1 ? "1 candidate is waiting for a reviewer." : `${waiting} candidates are waiting for a reviewer.`,
+        text: typeof result.message === "string" ? result.message : "",
+        note:
+          waiting === null ? undefined : waiting === 1 ? "1 candidate is waiting for a reviewer." : `${waiting} candidates are waiting for a reviewer.`,
       });
-      onQueued(result.reviewId);
+      onQueued(typeof result.reviewId === "string" ? result.reviewId : "");
     } catch (reason) {
       // Refusals from the API already say whether the match ran.
       setOutcome({ ok: false, text: (reason as Error).message });

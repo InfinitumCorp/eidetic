@@ -93,6 +93,39 @@ describe("v2ray geo fixtures", () => {
     expect(lock.files.every((file) => file.url.includes("github.com/v2fly/"))).toBe(true);
   });
 
+  it("refuses a lockfile whose entries do not pin what they download", () => {
+    const text = readFileSync(fileURLToPath(new URL("../geo.lock.json", import.meta.url)), "utf8");
+    const mutate = (change: (files: Array<Record<string, unknown>>) => void) => {
+      const parsed = JSON.parse(text) as { files: Array<Record<string, unknown>> };
+      change(parsed.files);
+      return JSON.stringify(parsed);
+    };
+    expect(() => loadGeoLock(mutate((files) => files.push({ ...files[0] })))).toThrow(/more than once/);
+    expect(() => loadGeoLock(mutate((files) => (files[0]!.tag = "202601010000")))).toThrow(/does not match its tag and asset/);
+    expect(() => loadGeoLock(mutate((files) => (files[1]!.asset = "geosite.dat")))).toThrow(/does not match its tag and asset/);
+    expect(() =>
+      loadGeoLock(mutate((files) => (files[0]!.sha256Url = "https://github.com/v2fly/geoip/releases/download/202611080027/cn.dat.sha256sum"))),
+    ).toThrow(/own sha256sum/);
+    expect(() => loadGeoLock(mutate((files) => (files[0] = null as unknown as Record<string, unknown>)))).toThrow(/not an object/);
+    // Not an object at all, or fields that are not text: the lockfile's own refusal, never a TypeError.
+    expect(() => loadGeoLock("null")).toThrow(/must list v2fly releases/);
+    expect(() => loadGeoLock("[]")).toThrow(/must list v2fly releases/);
+    const url = JSON.parse(text).files[0].url as string;
+    expect(() => loadGeoLock(mutate((files) => (files[0]!.url = [url])))).toThrow(/not text/);
+    expect(() => loadGeoLock(mutate((files) => (files[0]!.sha256Url = [`${url}.sha256sum`])))).toThrow(/not text/);
+    expect(() => loadGeoLock(mutate((files) => (files[0]!.sha256 = ["a".repeat(64)])))).toThrow(/is not sha256/);
+  });
+
+  it("reads a sha256sum file by asset name and refuses an ambiguous one", () => {
+    const lines = (...items: string[]) => `${items.join("\n")}\n`;
+    expect(parseOfficialSha256Sum(lines(`${GEOSITE_SHA256}  other.dat`, `${GEOIP_SHA256} *geoip.dat`), "geoip.dat")).toBe(GEOIP_SHA256);
+    expect(parseOfficialSha256Sum(lines("# comment", GEOIP_SHA256.toUpperCase()), "geoip.dat")).toBe(GEOIP_SHA256);
+    expect(() => parseOfficialSha256Sum(lines(GEOIP_SHA256, GEOSITE_SHA256), "geoip.dat")).toThrow(/more than one unnamed/);
+    expect(() => parseOfficialSha256Sum(lines(`${GEOSITE_SHA256}  other.dat`), "geoip.dat")).toThrow(/no entry for geoip.dat/);
+    expect(() => parseOfficialSha256Sum(lines("", ""), "geoip.dat")).toThrow(/empty/);
+    expect(() => parseOfficialSha256Sum("<html>Not Found</html>", "geoip.dat")).toThrow(/not a sha256sum line/);
+  });
+
   it("persists the geo routing toggle and defaults to off", () => {
     const dir = mkdtempSync(path.join(tmpdir(), "eidetic-geo-"));
     const file = path.join(dir, "settings.json");

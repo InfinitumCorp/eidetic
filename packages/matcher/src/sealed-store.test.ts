@@ -65,6 +65,22 @@ describe("sealed template store", () => {
     expect(await demo.describe("templates/old")).toMatchObject({ sealed: true, current: true });
   });
 
+  it("refuses a sealed file cut short, even where plaintext is allowed, instead of reading it as an old unsealed one", async () => {
+    const inner = new MemoryBiometricStore();
+    const demo = new SealedBiometricStore(inner, { key: randomBytes(32), allowPlaintext: true });
+    await demo.put("templates/cut", plain);
+    const whole = Buffer.from(await inner.get("templates/cut"));
+    for (const length of [5, 20, 40]) {
+      await inner.put("templates/cut", whole.subarray(0, length));
+      await expect(demo.get("templates/cut")).rejects.toThrow(/truncated/);
+      await expect(demo.describe("templates/cut")).rejects.toThrow(/truncated/);
+      await expect(demo.reseal("templates/cut")).rejects.toThrow(/truncated/);
+    }
+    // Header whole but the body cut: the GCM tag catches it.
+    await inner.put("templates/cut", whole.subarray(0, whole.length - 1));
+    await expect(demo.get("templates/cut")).rejects.toThrow(/did not verify/);
+  });
+
   it("reads templates sealed under a previous key and re-seals them under the current one", async () => {
     const inner = new MemoryBiometricStore();
     const oldKey = randomBytes(32);
@@ -131,5 +147,30 @@ describe("filesystem template writes", () => {
     await expect(store.put("templates/def", Buffer.from("x"))).rejects.toThrow();
     expect(Buffer.from(await store.get("templates/abc")).toString()).toBe("first");
     expect(readdirSync(path.join(root, "templates")).sort()).toEqual(["abc", "def"]);
+  });
+
+  it("reports whether a template is stored, through the seal and on disk; a store that cannot tell gives null", async () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), "eidetic-has-"));
+    const disk = new FilesystemBiometricStore(root);
+    const sealed = new SealedBiometricStore(disk, { key: randomBytes(32) });
+    expect(await sealed.has("templates/x1")).toBe(false);
+    await sealed.put("templates/x1", plain);
+    expect(await sealed.has("templates/x1")).toBe(true);
+    expect(await disk.has("templates/x1")).toBe(true);
+    await sealed.delete("templates/x1");
+    expect(await sealed.has("templates/x1")).toBe(false);
+    // A directory where a template file should be is not a template.
+    mkdirSync(path.join(root, "templates", "x2"), { recursive: true });
+    expect(await disk.has("templates/x2")).toBe(false);
+    await expect(disk.has("../escape")).rejects.toThrow(/rejected/);
+
+    const memory = new MemoryBiometricStore();
+    await memory.put("templates/m1", plain);
+    expect(await memory.has("templates/m1")).toBe(true);
+    expect(await memory.has("templates/m2")).toBe(false);
+
+    const blind = { put: async () => {}, get: async () => new Uint8Array(), delete: async () => {} };
+    expect(await new SealedBiometricStore(blind, { key: randomBytes(32) }).has("templates/m1")).toBeNull();
+    expect(await new MockMatcher(blind).holds("templates/m1")).toBeNull();
   });
 });

@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { createMemoryRuntime, seedReferenceData } from "@eidetic/pipeline";
 import { createApp } from "./app.js";
-import { cidActorSeeds, createCidVerifier, readCidConfig, unverifiedIssuer } from "./cid.js";
+import { cidActorSeeds, createCidVerifier, readCidConfig, readProfile, unverifiedIssuer } from "./cid.js";
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -132,6 +132,22 @@ describe("Cumulus ID sign-in", () => {
     expect(calls).toHaveLength(1);
   });
 
+  it("releases the body of every issuer reply it does not read", async () => {
+    const cancelled: number[] = [];
+    const reply = (status: number, type = "text/html") => {
+      const body = new ReadableStream<Uint8Array>({ cancel: () => void cancelled.push(status) });
+      return new Response(body, { status, headers: { "content-type": type } });
+    };
+    const statuses = [503, 429, 404, 401];
+    const fetchImpl = (async () => reply(statuses.shift() as number, "application/json")) as unknown as typeof fetch;
+    const config = readCidConfig({ CID_ISSUER_MIRROR: "https://ru.example", CID_ADMINS: "alice" });
+    const verify = createCidVerifier(config, { fetchImpl });
+    expect(await verify("tok-alice-000000000000000")).toEqual({ unavailable: true }); // 503 then 429
+    expect(await verify("tok-alice-000000000000001")).toBeNull(); // 404 skipped, mirror's 401 refuses
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(cancelled.sort()).toEqual([401, 404, 429, 503]);
+  });
+
   it("shares one issuer call between concurrent requests with the same token", async () => {
     const issuer = fakeIssuer({ "tok-alice-000000000000000": { cid: "alice" } });
     const verify = createCidVerifier(readCidConfig({ CID_ADMINS: "alice" }), { fetchImpl: issuer.fetchImpl });
@@ -185,5 +201,41 @@ describe("Cumulus ID sign-in", () => {
     const me = await app.request("/v1/me", { headers: { authorization: "Bearer tok-carol" } });
     expect(me.status).toBe(200);
     expect((await me.json()).actor).toEqual({ id: "cid:carol", displayName: "carol", role: "reviewer" });
+  });
+});
+
+describe("Cumulus ID profile from the issuer", () => {
+  it("keeps only known string fields, trimmed", () => {
+    expect(readProfile({ cid: " carol ", username: "Carol", email: "c@example.com", role: "admin", extra: { a: 1 } })).toEqual({
+      cid: "carol",
+      username: "Carol",
+      email: "c@example.com",
+    });
+  });
+
+  it("drops fields that are not usable strings", () => {
+    expect(readProfile({ cid: "carol", username: 42, name: { first: "x" }, handle: "", email: "x".repeat(300) })).toEqual({ cid: "carol" });
+    expect(readProfile({ cid: "carol", username: "bad\nname" })).toEqual({ cid: "carol" });
+  });
+
+  it("refuses a body without a usable cid", () => {
+    for (const body of [null, "carol", [], {}, { cid: 7 }, { cid: "   " }, { cid: "a\u0000b" }, { cid: "x".repeat(257) }]) {
+      expect(readProfile(body)).toBeNull();
+    }
+  });
+
+  it("a non-string username does not become the display name", async () => {
+    const fetchImpl = (async () => json(200, { cid: "Carol", username: { html: "<b>x</b>" }, name: "Carol C" })) as unknown as typeof fetch;
+    const verify = createCidVerifier(readCidConfig({ CID_REVIEWERS: "carol" }), { fetchImpl });
+    expect(await verify("tok-carol-0000000000000000")).toEqual({
+      profile: { cid: "Carol", name: "Carol C" },
+      actor: { id: "cid:carol", displayName: "Carol C", role: "reviewer" },
+    });
+  });
+
+  it("a body with no usable cid is a refusal", async () => {
+    const fetchImpl = (async () => json(200, { cid: 12 })) as unknown as typeof fetch;
+    const verify = createCidVerifier(readCidConfig({ CID_REVIEWERS: "carol" }), { fetchImpl });
+    expect(await verify("tok-carol-0000000000000000")).toBeNull();
   });
 });

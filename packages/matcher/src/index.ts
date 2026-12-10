@@ -2,11 +2,11 @@
 
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { EideticError, type EvidenceItem } from "@eidetic/contracts";
 import { DEFAULT_MEDIAPIPE_MODEL_PATH, LocalOpenCvMediaPipeQualityGate, pythonMediaPipeSignals } from "./opencv-mediapipe.js";
-import { OpenCvZooMatcher, pythonOpenCvZooInference, type ZooInference } from "./opencv-zoo.js";
+import { OpenCvZooMatcher, pythonOpenCvZooInference, sealedEmbedding, type ZooInference } from "./opencv-zoo.js";
 
 export { SealedBiometricStore, parseTemplateKey, templateKeyId, type TemplateSealing } from "./sealed-store.js";
 
@@ -60,6 +60,11 @@ export interface MatcherAdapter {
   enroll(image: Uint8Array): Promise<EnrollResult>;
   match(request: MatchRequest): Promise<MatchReport>;
   purge(templateRef: string): Promise<void>;
+  /**
+   * Whether the store still holds this template. Null when the adapter cannot tell. A pointer whose template is gone
+   * (a withdrawal purged it and then failed to commit) can never match, so re-enrollment captures a new one.
+   */
+  holds?(templateRef: string): Promise<boolean | null>;
 }
 
 export interface InsightFaceClient {
@@ -73,6 +78,13 @@ export interface BiometricStore {
   put(key: string, bytes: Uint8Array): Promise<void>;
   get(key: string): Promise<Uint8Array>;
   delete(key: string): Promise<void>;
+  /** Whether an object is stored under this key; null when this store cannot tell. Optional. */
+  has?(key: string): Promise<boolean | null>;
+}
+
+/** Whether a store holds a template, or null when the store cannot tell. */
+export async function storeHolds(store: BiometricStore, key: string): Promise<boolean | null> {
+  return store.has ? store.has(key) : null;
 }
 
 const FIXTURE_PREFIX = "EIDETIC-SYNTHETIC-v1\n";
@@ -182,6 +194,30 @@ function refuseEmbeddingPayload(body: unknown): void {
   }
 }
 
+/** At most this many capture-quality reasons are kept from a sidecar reply, each cut to this many characters. */
+const SIDECAR_REASONS_MAX = 8;
+const SIDECAR_REASON_LENGTH_MAX = 300;
+
+/**
+ * Reads a sidecar's JSON reply. A refusal status, a body that is not JSON, or JSON that is not an object (null, an
+ * array, a bare value) fails with the sidecar's own 502 refusal instead of a SyntaxError or TypeError (a 500).
+ * A refusal body is never read; its connection is released.
+ */
+async function readSidecarReply(response: Response, refused: () => EideticError): Promise<Record<string, unknown>> {
+  if (!response.ok) {
+    await response.body?.cancel().catch(() => undefined);
+    throw refused();
+  }
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch {
+    throw refused();
+  }
+  if (typeof body !== "object" || body === null || Array.isArray(body)) throw refused();
+  return body as Record<string, unknown>;
+}
+
 /**
  * The longest a matcher or capture sidecar call may take. A sidecar that hangs would otherwise hold the search, and
  * with it the operator's queue of searches, until the TCP connection gave up. A timed-out call fails like an
@@ -211,18 +247,27 @@ export class OpenCvMediaPipeQualityGate {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ op: "quality", syntheticFixture: readFixtureId(image) }),
+      redirect: "error",
       signal: AbortSignal.timeout(this.options.timeoutMs ?? SIDECAR_TIMEOUT_MS),
     });
-    if (!response.ok) {
-      throw new EideticError("CAPTURE_REJECTED", "The OpenCV and MediaPipe sidecar refused the synthetic fixture.", 502, false);
-    }
-    const body = (await response.json()) as { score?: number; accept?: boolean; reasons?: string[]; embedding?: unknown };
+    const refused = () =>
+      new EideticError("CAPTURE_REJECTED", "The OpenCV and MediaPipe sidecar refused the synthetic fixture.", 502, false);
+    const body = await readSidecarReply(response, refused);
     refuseEmbeddingPayload(body);
+    const scoreInRange = typeof body.score === "number" && body.score >= 0 && body.score <= 1;
+    const score = scoreInRange ? (body.score as number) : 0;
+    const reasons = Array.isArray(body.reasons)
+      ? body.reasons
+          .filter((reason): reason is string => typeof reason === "string" && reason.trim() !== "")
+          .slice(0, SIDECAR_REASONS_MAX)
+          .map((reason) => reason.slice(0, SIDECAR_REASON_LENGTH_MAX))
+      : [];
     return {
-      score: typeof body.score === "number" ? body.score : 0,
-      accept: body.accept === true,
+      score,
+      // A score that is present but not a number in [0, 1] is not a usable assessment: the capture is not accepted on it.
+      accept: body.accept === true && (body.score === undefined || scoreInRange),
       provider: "opencv-mediapipe",
-      reasons: body.reasons?.length ? body.reasons : ["OpenCV and MediaPipe sidecar assessed a synthetic fixture."],
+      reasons: reasons.length ? reasons : ["OpenCV and MediaPipe sidecar assessed a synthetic fixture."],
     };
   }
 }
@@ -268,8 +313,10 @@ export class InsightFaceSidecar implements MatcherAdapter {
     for (const member of request.gallery) {
       let fixtureId: string | null = null;
       try {
-        const stored = JSON.parse(Buffer.from(await this.options.store.get(member.templateRef)).toString("utf8")) as { fixtureId?: string | null };
-        fixtureId = stored.fixtureId ?? null;
+        const stored = JSON.parse(Buffer.from(await this.options.store.get(member.templateRef)).toString("utf8")) as { fixtureId?: unknown } | null;
+        // A template that is not an object is skipped; only a text fixture id goes to the sidecar, never a number or object.
+        if (!stored || typeof stored !== "object") continue;
+        fixtureId = typeof stored.fixtureId === "string" ? stored.fixtureId : null;
       } catch {
         continue;
       }
@@ -310,19 +357,27 @@ export class InsightFaceSidecar implements MatcherAdapter {
     await this.options.store.delete(templateRef);
   }
 
+  holds(templateRef: string): Promise<boolean | null> {
+    return storeHolds(this.options.store, templateRef);
+  }
+
   private async post(payload: unknown): Promise<{ quality?: number; scores?: Array<{ cid?: string; confidence?: number }>; embedding?: unknown }> {
     const response = await (this.options.fetchImpl ?? fetch)(this.options.endpoint, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(payload),
+      // Biometric requests go to the configured sidecar only, never on to wherever a redirect points.
+      redirect: "error",
       signal: AbortSignal.timeout(this.options.timeoutMs ?? SIDECAR_TIMEOUT_MS),
     });
-    if (!response.ok) {
-      throw new EideticError("BIOMETRIC_PAYLOAD_REFUSED", INSIGHTFACE_LICENSE_WARNING, 502, false);
-    }
-    const body = (await response.json()) as { quality?: number; scores?: Array<{ cid?: string; confidence?: number }>; embedding?: unknown };
+    const refused = () => new EideticError("BIOMETRIC_PAYLOAD_REFUSED", INSIGHTFACE_LICENSE_WARNING, 502, false);
+    const body = await readSidecarReply(response, refused);
     refuseEmbeddingPayload(body);
-    return body;
+    // A quality outside [0, 1] is a faulty sidecar, not a template to store.
+    if ("quality" in body && body.quality !== undefined) {
+      if (typeof body.quality !== "number" || !(body.quality >= 0 && body.quality <= 1)) throw refused();
+    }
+    return body as { quality?: number; scores?: Array<{ cid?: string; confidence?: number }> };
   }
 }
 
@@ -363,6 +418,11 @@ export class MemoryBiometricStore implements BiometricStore {
     this.objects.delete(key);
   }
 
+  async has(key: string): Promise<boolean> {
+    this.assertKey(key);
+    return this.objects.has(key);
+  }
+
   private assertKey(key: string): void {
     if (!/^templates\/[A-Za-z0-9_-]+$/.test(key)) throw new Error("template key rejected");
   }
@@ -397,6 +457,16 @@ export class FilesystemBiometricStore implements BiometricStore {
 
   async delete(key: string): Promise<void> {
     await rm(this.resolve(key), { force: true });
+  }
+
+  async has(key: string): Promise<boolean> {
+    const full = this.resolve(key);
+    try {
+      return (await stat(full)).isFile();
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException)?.code === "ENOENT") return false;
+      throw error;
+    }
   }
 
   private resolve(key: string): string {
@@ -444,12 +514,14 @@ export class MockMatcher implements MatcherAdapter {
     const probeEmbedding = histogram(request.probe);
     const scored: Array<Omit<MatchCandidate, "rank">> = [];
     for (const member of request.gallery) {
-      let sealed: SealedTemplate;
+      let sealed: SealedTemplate | null;
       try {
-        sealed = JSON.parse(Buffer.from(await this.store.get(member.templateRef)).toString("utf8")) as SealedTemplate;
+        sealed = readSealedTemplate(JSON.parse(Buffer.from(await this.store.get(member.templateRef)).toString("utf8")));
       } catch {
         continue;
       }
+      // A missing or damaged template skips that member; before, a template reading null failed the whole match (500).
+      if (!sealed) continue;
       const confidence = faceScore(probeFixture, probeEmbedding, sealed);
       const evidence: EvidenceItem[] = [
         {
@@ -494,6 +566,17 @@ export class MockMatcher implements MatcherAdapter {
   async purge(templateRef: string): Promise<void> {
     await this.store.delete(templateRef);
   }
+
+  holds(templateRef: string): Promise<boolean | null> {
+    return storeHolds(this.store, templateRef);
+  }
+}
+
+function readSealedTemplate(stored: unknown): SealedTemplate | null {
+  const embedding = sealedEmbedding(stored);
+  if (!embedding) return null;
+  const fixtureId = (stored as { fixtureId?: unknown }).fixtureId;
+  return { v: 1, fixtureId: typeof fixtureId === "string" && fixtureId.length > 0 ? fixtureId : null, embedding };
 }
 
 function faceScore(probeFixture: string | null, probeEmbedding: number[], sealed: SealedTemplate): number {
@@ -650,5 +733,9 @@ class QualityGuardedMatcher implements MatcherAdapter {
 
   purge(templateRef: string) {
     return this.inner.purge(templateRef);
+  }
+
+  holds(templateRef: string): Promise<boolean | null> {
+    return this.inner.holds ? this.inner.holds(templateRef) : Promise.resolve(null);
   }
 }

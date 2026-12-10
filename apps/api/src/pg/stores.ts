@@ -144,6 +144,11 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
         const result = await sql.query("SELECT * FROM purposes WHERE code = $1", [code]);
         return result.rows[0] ? mapPurpose(result.rows[0]) : null;
       },
+      async lock(code) {
+        // FOR SHARE: an upsert of this purpose waits for our commit; one already committed is what we read.
+        const result = await sql.query("SELECT * FROM purposes WHERE code = $1 FOR SHARE", [code]);
+        return result.rows[0] ? mapPurpose(result.rows[0]) : null;
+      },
       async list() {
         const result = await sql.query("SELECT * FROM purposes ORDER BY code ASC");
         return result.rows.map(mapPurpose);

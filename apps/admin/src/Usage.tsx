@@ -18,6 +18,32 @@ interface UsageStats {
 
 type Call = <T>(path: string, init?: RequestInit) => Promise<T>;
 
+const count = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
+const record = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+
+/** True when the reply has every figure the card shows, so a faulty or mismatched reply cannot crash the desk. */
+function isUsageStats(value: unknown): value is UsageStats {
+  if (!record(value) || !count(value.hours)) return false;
+  const { searches, decisions, byPurpose, refusalsByCode } = value;
+  return (
+    record(searches) &&
+    count(searches.total) &&
+    count(searches.ran) &&
+    count(searches.refused) &&
+    record(decisions) &&
+    count(decisions.confirm) &&
+    count(decisions.reject) &&
+    count(decisions.inconclusive) &&
+    count(decisions.refused) &&
+    count(value.pendingReviews) &&
+    Array.isArray(byPurpose) &&
+    byPurpose.every((row) => record(row) && typeof row.purposeCode === "string" && count(row.ran) && count(row.refused)) &&
+    Array.isArray(refusalsByCode) &&
+    refusalsByCode.every((row) => record(row) && typeof row.code === "string" && count(row.count))
+  );
+}
+
 const WINDOWS = [
   { hours: 24, label: "Last 24 hours" },
   { hours: 24 * 7, label: "Last 7 days" },
@@ -32,9 +58,11 @@ export function Usage({ api, refresh }: { api: Call; refresh: unknown }) {
   useEffect(() => {
     // A slower answer for a window the admin already left must not show under the new window's label.
     let live = true;
-    api<UsageStats>(`/v1/stats/usage?hours=${hours}`)
+    api<unknown>(`/v1/stats/usage?hours=${hours}`)
       .then((body) => {
         if (!live) return;
+        // Same message the desk shows for any other faulty reply.
+        if (!isUsageStats(body)) throw new Error("Request failed (502)");
         setStats(body);
         setError(null);
       })

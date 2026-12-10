@@ -2,7 +2,8 @@
 // The InsightFace sidecar can only name people it was given in the consented gallery.
 
 import { describe, expect, it } from "vitest";
-import { InsightFaceSidecar, MemoryBiometricStore, syntheticFixture } from "./index.js";
+import { EideticError } from "@eidetic/contracts";
+import { InsightFaceSidecar, MemoryBiometricStore, OpenCvMediaPipeQualityGate, syntheticFixture } from "./index.js";
 
 describe("InsightFace sidecar match", () => {
   it("drops candidates outside the gallery, duplicates and scores outside [0, 1]", async () => {
@@ -13,6 +14,8 @@ describe("InsightFace sidecar match", () => {
       store,
       ids: () => `t${(call += 1)}`,
       fetchImpl: async (_url, init) => {
+        // Biometric requests never follow a redirect away from the configured sidecar.
+        expect(init?.redirect).toBe("error");
         const body = JSON.parse(String(init?.body)) as { op: string };
         const payload =
           body.op === "enroll"
@@ -41,6 +44,82 @@ describe("InsightFace sidecar match", () => {
     });
     expect(report.candidates.map((candidate) => [candidate.cid, candidate.confidence, candidate.rank])).toEqual([
       ["cid://infinitum/consented", 0.8, 1],
+    ]);
+  });
+});
+
+const replyWith = (body: string, status = 200) => () => Promise.resolve(new Response(body, { status }));
+
+async function refusal(promise: Promise<unknown>): Promise<EideticError> {
+  const error = await promise.then(
+    () => null,
+    (caught: unknown) => caught,
+  );
+  expect(error).toBeInstanceOf(EideticError);
+  return error as EideticError;
+}
+
+describe("sidecar replies that are not a usable answer", () => {
+  it("refuses an InsightFace reply that is not a JSON object with the sidecar's 502, not a 500", async () => {
+    for (const body of ["<html>bad gateway</html>", "null", "[]", "7"]) {
+      const sidecar = new InsightFaceSidecar({ endpoint: "http://sidecar.invalid", store: new MemoryBiometricStore(), fetchImpl: replyWith(body) });
+      const error = await refusal(sidecar.enroll(syntheticFixture("avery-quinn")));
+      expect([error.code, error.httpStatus]).toEqual(["BIOMETRIC_PAYLOAD_REFUSED", 502]);
+    }
+  });
+
+  it("refuses an InsightFace enrollment quality outside [0, 1] and stores no template", async () => {
+    for (const quality of [-0.1, 1.5, "0.9", null]) {
+      const store = new MemoryBiometricStore();
+      const sidecar = new InsightFaceSidecar({
+        endpoint: "http://sidecar.invalid",
+        store,
+        ids: () => "t1",
+        fetchImpl: replyWith(JSON.stringify({ quality })),
+      });
+      const error = await refusal(sidecar.enroll(syntheticFixture("avery-quinn")));
+      expect(error.code).toBe("BIOMETRIC_PAYLOAD_REFUSED");
+      expect(await store.has("templates/t1")).toBe(false);
+    }
+    const ok = new InsightFaceSidecar({ endpoint: "http://sidecar.invalid", store: new MemoryBiometricStore(), fetchImpl: replyWith("{}") });
+    expect((await ok.enroll(syntheticFixture("avery-quinn"))).quality).toBe(0.9);
+  });
+
+  it("releases the body of a refused sidecar reply", async () => {
+    let cancelled = 0;
+    const refusing = () =>
+      Promise.resolve(new Response(new ReadableStream({ cancel: () => void (cancelled += 1) }), { status: 500 }));
+    const sidecar = new InsightFaceSidecar({ endpoint: "http://sidecar.invalid", store: new MemoryBiometricStore(), fetchImpl: refusing });
+    await refusal(sidecar.enroll(syntheticFixture("avery-quinn")));
+    const gate = new OpenCvMediaPipeQualityGate({ endpoint: "http://sidecar.invalid", fetchImpl: refusing });
+    await refusal(gate.assess(syntheticFixture("avery-quinn")));
+    expect(cancelled).toBe(2);
+  });
+
+  it("refuses an OpenCV and MediaPipe reply that is not a JSON object with CAPTURE_REJECTED 502", async () => {
+    for (const body of ["not json", "null", "[1]"]) {
+      const gate = new OpenCvMediaPipeQualityGate({ endpoint: "http://sidecar.invalid", fetchImpl: replyWith(body) });
+      const error = await refusal(gate.assess(syntheticFixture("avery-quinn")));
+      expect([error.code, error.httpStatus]).toEqual(["CAPTURE_REJECTED", 502]);
+    }
+  });
+
+  it("does not accept a capture on an out-of-range score and keeps only short text reasons", async () => {
+    const assess = (body: unknown) =>
+      new OpenCvMediaPipeQualityGate({ endpoint: "http://sidecar.invalid", fetchImpl: replyWith(JSON.stringify(body)) }).assess(
+        syntheticFixture("avery-quinn"),
+      );
+    expect(await assess({ accept: true, score: 7 })).toMatchObject({ accept: false, score: 0 });
+    expect(await assess({ accept: true, score: "0.9" })).toMatchObject({ accept: false, score: 0 });
+    expect(await assess({ accept: true })).toMatchObject({ accept: true, score: 0 });
+    expect(await assess({ accept: true, score: 0.8, reasons: ["Sharp.", 4, "", "x".repeat(400)] })).toMatchObject({
+      accept: true,
+      score: 0.8,
+      reasons: ["Sharp.", "x".repeat(300)],
+    });
+    // A string is not a list of reasons; it used to be passed on as one.
+    expect((await assess({ accept: false, reasons: "blurred" })).reasons).toEqual([
+      "OpenCV and MediaPipe sidecar assessed a synthetic fixture.",
     ]);
   });
 });

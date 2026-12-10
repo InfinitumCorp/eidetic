@@ -110,14 +110,15 @@ export class OpenCvZooMatcher implements MatcherAdapter {
     }
     const scored: Array<{ cid: string; confidence: number; evidence: EvidenceItem[] }> = [];
     for (const member of request.gallery) {
-      let stored: { embedding?: number[] } | null = null;
+      let embedding: number[] | null;
       try {
-        stored = JSON.parse(Buffer.from(await this.options.store.get(member.templateRef)).toString("utf8")) as { embedding?: number[] };
+        embedding = sealedEmbedding(JSON.parse(Buffer.from(await this.options.store.get(member.templateRef)).toString("utf8")));
       } catch {
         continue;
       }
-      if (!stored.embedding) continue;
-      const confidence = round4(cosine(inferred.embedding, stored.embedding));
+      // A missing or damaged template (not an object, no numeric embedding) skips that member instead of failing the match.
+      if (!embedding) continue;
+      const confidence = round4(cosine(inferred.embedding, embedding));
       scored.push({
         cid: member.cid,
         confidence,
@@ -140,6 +141,11 @@ export class OpenCvZooMatcher implements MatcherAdapter {
 
   async purge(templateRef: string): Promise<void> {
     await this.options.store.delete(templateRef);
+  }
+
+  holds(templateRef: string): Promise<boolean | null> {
+    const store = this.options.store;
+    return store.has ? store.has(templateRef) : Promise.resolve(null);
   }
 }
 
@@ -166,13 +172,26 @@ export function pythonOpenCvZooInference(modelDir: string, pythonBinary = "pytho
   };
 }
 
+// Secrets of the API process (database URL, sealing and signing keys, OpenBao token, ...) that the quality check never
+// needs (nor do the OpenCV Zoo models). A crashed or compromised Python dependency should not be able to read them from its environment.
+const SECRET_ENV = /SECRET|TOKEN|BEARER|PASSW|CREDENTIAL|PRIVATE|SEALING|_KEY(_|$)|APIKEY|^DATABASE_URL|^PG(PASSWORD|PASSFILE)$/i;
+
+/** The API's environment without the variables that carry secrets; PATH, HOME, PYTHON* and the like are kept. */
+export function pythonChildEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const kept: NodeJS.ProcessEnv = {};
+  for (const [name, value] of Object.entries(env)) {
+    if (!SECRET_ENV.test(name)) kept[name] = value;
+  }
+  return kept;
+}
+
 /** A hung Python child would hold the search; an endless one would fill memory. Both are cut off. */
 const ZOO_TIMEOUT_MS = 30_000;
 const ZOO_STDOUT_LIMIT = 1_048_576;
 
 function runPython(pythonBinary: string, script: string, payload: string): Promise<ZooInferenceResult> {
   return new Promise((resolve, reject) => {
-    const child = spawn(pythonBinary, [script], { stdio: ["pipe", "pipe", "ignore"] });
+    const child = spawn(pythonBinary, [script], { stdio: ["pipe", "pipe", "ignore"], env: pythonChildEnv(process.env) });
     let stdout = "";
     let tooLarge = false;
     let settled = false;
@@ -233,6 +252,14 @@ function isPng(image: Uint8Array): boolean {
 
 function isJpeg(image: Uint8Array): boolean {
   return image.length > 3 && image[0] === 0xff && image[1] === 0xd8 && image[2] === 0xff;
+}
+
+/** The embedding of a stored template: a non-empty list of finite numbers, or null for anything else. */
+export function sealedEmbedding(stored: unknown): number[] | null {
+  if (!stored || typeof stored !== "object" || Array.isArray(stored)) return null;
+  const embedding = (stored as { embedding?: unknown }).embedding;
+  if (!Array.isArray(embedding) || embedding.length === 0) return null;
+  return embedding.every((value) => typeof value === "number" && Number.isFinite(value)) ? (embedding as number[]) : null;
 }
 
 function cosine(left: number[], right: number[]): number {

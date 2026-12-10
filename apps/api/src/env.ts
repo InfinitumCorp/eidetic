@@ -2,6 +2,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { isTransitKeyName } from "@eidetic/audit";
 import { readCidConfig, type CidConfig } from "./cid.js";
 export interface Env {
   port: number;
@@ -122,7 +123,7 @@ export function readEnv(): Env {
     auditSigner,
     openbaoAddr: emptyToUndefined(process.env.OPENBAO_ADDR),
     openbaoToken: emptyToUndefined(process.env.OPENBAO_TOKEN),
-    openbaoTransitKey: process.env.OPENBAO_TRANSIT_KEY?.trim() || "eidetic-audit",
+    openbaoTransitKey: readTransitKeyName(process.env.OPENBAO_TRANSIT_KEY),
     openbaoTransitKeyVersion: readKeyVersion(process.env.OPENBAO_TRANSIT_KEY_VERSION),
     templateSealingKey: emptyToUndefined(process.env.TEMPLATE_SEALING_KEY),
     templateSealingKeyPath: emptyToUndefined(process.env.TEMPLATE_SEALING_KEY_PATH),
@@ -229,6 +230,15 @@ function findMigrations(): string {
     if (existsSync(candidate)) return candidate;
   }
   throw new Error("Could not find SQL migrations. Set MIGRATIONS_DIR.");
+}
+
+/** The transit key name goes into OpenBao request paths, so a slash, "..", "?" or "#" stops the start. */
+export function readTransitKeyName(value: string | undefined): string {
+  const trimmed = value?.trim() || "eidetic-audit";
+  if (!isTransitKeyName(trimmed)) {
+    throw new Error("OPENBAO_TRANSIT_KEY may use only letters, digits, '-', '_' and '.', and must not start with '.'.");
+  }
+  return trimmed;
 }
 
 export function readKeyVersion(value: string | undefined): number | undefined {
