@@ -199,8 +199,7 @@ describe("Cumulus ID profile from the issuer", () => {
 
   it("drops fields that are not usable strings", () => {
     expect(readProfile({ cid: "carol", username: 42, name: { first: "x" }, handle: "", email: "x".repeat(300) })).toEqual({ cid: "carol" });
-    expect(readProfile({ cid: "carol", username: "bad
-name" })).toEqual({ cid: "carol" });
+    expect(readProfile({ cid: "carol", username: "bad\nname" })).toEqual({ cid: "carol" });
   });
 
   it("refuses a body without a usable cid", () => {
