@@ -73,6 +73,10 @@ export class SealedBiometricStore implements BiometricStore {
     return this.inner.delete(key);
   }
 
+  has(key: string): Promise<boolean | null> {
+    return this.inner.has ? this.inner.has(key) : Promise.resolve(null);
+  }
+
   /** Whether a stored file is sealed, and with which key. For re-sealing after a key rotation. */
   async describe(key: string): Promise<{ sealed: false } | { sealed: true; keyId: string; current: boolean }> {
     const raw = Buffer.from(await this.inner.get(key));

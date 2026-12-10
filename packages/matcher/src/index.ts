@@ -2,7 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { EideticError, type EvidenceItem } from "@eidetic/contracts";
 import { DEFAULT_MEDIAPIPE_MODEL_PATH, LocalOpenCvMediaPipeQualityGate, pythonMediaPipeSignals } from "./opencv-mediapipe.js";
@@ -60,6 +60,11 @@ export interface MatcherAdapter {
   enroll(image: Uint8Array): Promise<EnrollResult>;
   match(request: MatchRequest): Promise<MatchReport>;
   purge(templateRef: string): Promise<void>;
+  /**
+   * Whether the store still holds this template. Null when the adapter cannot tell. A pointer whose template is gone
+   * (a withdrawal purged it and then failed to commit) can never match, so re-enrollment captures a new one.
+   */
+  holds?(templateRef: string): Promise<boolean | null>;
 }
 
 export interface InsightFaceClient {
@@ -73,6 +78,13 @@ export interface BiometricStore {
   put(key: string, bytes: Uint8Array): Promise<void>;
   get(key: string): Promise<Uint8Array>;
   delete(key: string): Promise<void>;
+  /** Whether an object is stored under this key; null when this store cannot tell. Optional. */
+  has?(key: string): Promise<boolean | null>;
+}
+
+/** Whether a store holds a template, or null when the store cannot tell. */
+export async function storeHolds(store: BiometricStore, key: string): Promise<boolean | null> {
+  return store.has ? store.has(key) : null;
 }
 
 const FIXTURE_PREFIX = "EIDETIC-SYNTHETIC-v1\n";
@@ -310,6 +322,10 @@ export class InsightFaceSidecar implements MatcherAdapter {
     await this.options.store.delete(templateRef);
   }
 
+  holds(templateRef: string): Promise<boolean | null> {
+    return storeHolds(this.options.store, templateRef);
+  }
+
   private async post(payload: unknown): Promise<{ quality?: number; scores?: Array<{ cid?: string; confidence?: number }>; embedding?: unknown }> {
     const response = await (this.options.fetchImpl ?? fetch)(this.options.endpoint, {
       method: "POST",
@@ -363,6 +379,11 @@ export class MemoryBiometricStore implements BiometricStore {
     this.objects.delete(key);
   }
 
+  async has(key: string): Promise<boolean> {
+    this.assertKey(key);
+    return this.objects.has(key);
+  }
+
   private assertKey(key: string): void {
     if (!/^templates\/[A-Za-z0-9_-]+$/.test(key)) throw new Error("template key rejected");
   }
@@ -397,6 +418,16 @@ export class FilesystemBiometricStore implements BiometricStore {
 
   async delete(key: string): Promise<void> {
     await rm(this.resolve(key), { force: true });
+  }
+
+  async has(key: string): Promise<boolean> {
+    const full = this.resolve(key);
+    try {
+      return (await stat(full)).isFile();
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException)?.code === "ENOENT") return false;
+      throw error;
+    }
   }
 
   private resolve(key: string): string {
@@ -493,6 +524,10 @@ export class MockMatcher implements MatcherAdapter {
 
   async purge(templateRef: string): Promise<void> {
     await this.store.delete(templateRef);
+  }
+
+  holds(templateRef: string): Promise<boolean | null> {
+    return storeHolds(this.store, templateRef);
   }
 }
 
@@ -650,5 +685,9 @@ class QualityGuardedMatcher implements MatcherAdapter {
 
   purge(templateRef: string) {
     return this.inner.purge(templateRef);
+  }
+
+  holds(templateRef: string): Promise<boolean | null> {
+    return this.inner.holds ? this.inner.holds(templateRef) : Promise.resolve(null);
   }
 }

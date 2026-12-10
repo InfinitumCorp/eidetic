@@ -282,7 +282,10 @@ export class EideticService {
 
     const existing = await this.deps.repos.subjects.get(cid);
     const existingTemplate = existing ? await this.deps.repos.templates.activeForCid(cid) : null;
-    const needTemplate = !existing || existing.status === "withdrawn" || !existingTemplate;
+    // A live pointer whose template is no longer in the store (a withdrawal or sweep purged it, then its commit
+    // failed) can never match. Re-enrolling captures a new template instead of reporting the person matchable.
+    const staleTemplate = existing?.status === "active" && existingTemplate !== null && (await this.templateGone(existingTemplate.storeKey));
+    const needTemplate = !existing || existing.status === "withdrawn" || !existingTemplate || staleTemplate;
     let created: { templateRef: string; quality: number } | null = null;
     const pushed: ConsentReceiptCredential[] = [];
     try {
@@ -352,6 +355,8 @@ export class EideticService {
           }
         } else await tx.subjects.update(subject);
         if (created) {
+          // The stale pointer is retired, so only the new template is live.
+          if (staleTemplate) await tx.templates.markPurged(cid, now);
           await tx.templates.insert({
             id: this.deps.ids.id("tpl"),
             cid,
@@ -707,7 +712,10 @@ export class EideticService {
     if (subject.status !== "active") {
       throw new EideticError("CONSENT_WITHDRAWN", "This subject withdrew all consent. Record a new enrollment instead.", 409, false);
     }
-    if (!(await this.deps.repos.templates.activeForCid(cid))) {
+    const template = await this.deps.repos.templates.activeForCid(cid);
+    // A pointer whose template the store no longer holds is a purge whose commit failed: renewing would grant
+    // consent for a person who cannot be matched.
+    if (!template || (await this.templateGone(template.storeKey))) {
       throw new EideticError("TEMPLATE_MISSING", "This subject's template was purged. Record a new enrollment instead.", 409, false);
     }
     const grants = (await this.deps.repos.consents.listForSubject(cid))
@@ -1825,6 +1833,25 @@ export class EideticService {
       throw new EideticError("PURPOSE_UNKNOWN", `Purpose ${code} is not an active enrolled purpose.`, 403, false);
     }
     return purpose;
+  }
+
+  /**
+   * True only when the matcher's store says the template is gone. An adapter that cannot tell, or a store that
+   * cannot be read just now, counts as holding it: the caller then behaves as it did before this check.
+   */
+  private async templateGone(storeKey: string): Promise<boolean> {
+    if (!this.deps.matcher.holds) return false;
+    try {
+      const held = await this.deps.matcher.holds(storeKey);
+      if (held === false) {
+        console.error(JSON.stringify({ level: "warn", msg: "live template pointer has no stored template; treated as purged" }));
+        return true;
+      }
+      return false;
+    } catch (error) {
+      console.error(JSON.stringify({ level: "warn", msg: "template store check failed", error: error instanceof Error ? error.name : "unknown" }));
+      return false;
+    }
   }
 
   private requireRole(actor: Actor, role: Role, message: string): void {

@@ -141,6 +141,11 @@ export class OpenCvZooMatcher implements MatcherAdapter {
   async purge(templateRef: string): Promise<void> {
     await this.options.store.delete(templateRef);
   }
+
+  holds(templateRef: string): Promise<boolean | null> {
+    const store = this.options.store;
+    return store.has ? store.has(templateRef) : Promise.resolve(null);
+  }
 }
 
 export function pythonOpenCvZooInference(modelDir: string, pythonBinary = "python3"): ZooInference {
