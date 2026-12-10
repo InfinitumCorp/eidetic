@@ -145,7 +145,7 @@ describe("authorizeSearch", () => {
 
   it("refuses border purposes and look-alike spellings of refused words", () => {
     // Cyrillic о and е, a zero-width space, and full-width letters.
-    for (const title of ["Border crossing check", "Pоlice lookup", "Wеapon permits", "Sur​veillance feed", "Ｍｉｌｉｔａｒｙ roster"]) {
+    for (const title of ["Border crossing check", "Pоlice lookup", "Wеapon permits", "Sur​veillance feed", "Ｍｉｌｉｔａｒｙ roster", "Polìce lookup", "POLİCE lookup", "Défense roster", "Bórder crossing"]) {
       expect(authorizeSearch(input({ purpose: { ...purpose, title } }))).toMatchObject({ allow: false, code: "FORBIDDEN" });
     }
     expect(authorizeSearch(input({ purpose: { ...purpose, title: "Сверка записей сотрудников" } }))).toEqual({ allow: true });

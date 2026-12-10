@@ -449,13 +449,18 @@ export function isOutOfScope(text: string): boolean {
 }
 
 /**
- * The text the scope check reads: NFKC-normalized, lowercase, without zero-width characters, look-alike letters folded
- * to Latin. Exported so the OPA bundle, which cannot fold text itself, is handed the same text the embedded check reads.
+ * The text the scope check reads: without accents or other combining marks, NFKC-normalized, lowercase, without
+ * zero-width characters, look-alike letters folded to Latin. Exported so the OPA bundle, which cannot fold text itself, is handed the same text the embedded check reads.
  */
 export function foldScopeText(text: string): string {
+  // Decomposed and stripped of combining marks after lowercasing, so an accent ("polìce", "défense") or the dot of a
+  // Turkish capital İ (which lowercases to i plus a combining dot) cannot split a refused word. Then recomposed.
   return text
-    .normalize("NFKC")
+    .normalize("NFKD")
     .toLowerCase()
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .normalize("NFKC")
     .replace(/[​-‍⁠﻿­]/g, "")
     .replace(/[^\x00-\x7f]/g, (char) => LOOK_ALIKES[char] ?? char);
 }
