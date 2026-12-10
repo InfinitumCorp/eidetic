@@ -35,7 +35,8 @@ export function describeSiteAsset(assetId: string): SiteAsset {
       false,
     );
   }
-  const asset = CATALOG[assetId];
+  // Own entries only: "constructor", "__proto__" and the like are inherited by the object, not catalog assets.
+  const asset = Object.hasOwn(CATALOG, assetId) ? CATALOG[assetId] : undefined;
   if (!asset) {
     throw new EideticError(
       "POLICY_UNAVAILABLE",

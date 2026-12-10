@@ -77,5 +77,10 @@ describe("admin routes: consent sweep, fixture bias, seams, sites", () => {
     expect(unknown.status).toBe(501);
     const tracking = await app.request("/v1/sites/track-person-drone", as("dev-operator"));
     expect([403, 501]).toContain(tracking.status);
+    // Names an empty object inherits are not catalog entries.
+    for (const name of ["constructor", "__proto__", "toString", "hasOwnProperty"]) {
+      const inherited = await app.request(`/v1/sites/${name}`, as("dev-operator"));
+      expect(inherited.status).toBe(501);
+    }
   });
 });

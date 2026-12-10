@@ -87,6 +87,11 @@ describe("authorizeSearch", () => {
     expect(mapKeycloakRoles(["eidetic-reviewer"])).toBe("reviewer");
     expect(mapKeycloakRoles(["eidetic-admin", "eidetic-operator"])).toBeNull();
     expect(mapKeycloakRoles(["offline_access"])).toBeNull();
+    // Names every object inherits are not roles, alone or beside a real one.
+    expect(mapKeycloakRoles(["constructor"])).toBeNull();
+    expect(mapKeycloakRoles(["toString"])).toBeNull();
+    expect(mapKeycloakRoles(["__proto__"])).toBeNull();
+    expect(mapKeycloakRoles(["eidetic-reviewer", "constructor"])).toBe("reviewer");
   });
 
   it("denies withdrawn consent inside the same gate as purpose", () => {

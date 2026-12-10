@@ -242,7 +242,8 @@ export { verifyKeycloakAccessToken } from "./keycloak-jwt.js";
 
 export function mapKeycloakRoles(realmRoles: readonly string[]): Role | null {
   const mapped = realmRoles
-    .map((role) => KEYCLOAK_ROLE_MAP[role])
+    // Own entries only: a realm role named "constructor" or "toString" would otherwise map to an inherited function.
+    .map((role) => (typeof role === "string" && Object.hasOwn(KEYCLOAK_ROLE_MAP, role) ? KEYCLOAK_ROLE_MAP[role] : undefined))
     .filter((role): role is Role => Boolean(role));
   const unique = [...new Set(mapped)];
   return unique.length === 1 ? unique[0] : null;
