@@ -5,7 +5,7 @@
 // Git LFS pointer, so a changed or substituted model is refused instead of being used for identity matching.
 
 import { createHash } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { loadEnvFile, readOpenCvZooModelDir } from "../apps/api/src/env.js";
 
@@ -38,6 +38,15 @@ for (const file of files) {
   if (digest !== file.sha256) {
     throw new Error(`SHA-256 mismatch for ${file.name}. Refusing to write the file.`);
   }
-  writeFileSync(path.join(destination, file.name), bytes);
+  // Written beside the target and renamed over it: a full disk or an interrupted run never leaves a truncated model
+  // under the name the API loads.
+  const temp = path.join(destination, `.${file.name}.partial`);
+  try {
+    writeFileSync(temp, bytes);
+    renameSync(temp, path.join(destination, file.name));
+  } catch (error) {
+    rmSync(temp, { force: true });
+    throw error;
+  }
   console.log(`${file.name} ${bytes.length} bytes ${file.license}`);
 }

@@ -4,7 +4,7 @@
 // This script does not call a Google Cloud vision API and does not need a key.
 
 import { createHash } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { loadEnvFile, readMediapipeModelPath } from "../apps/api/src/env.js";
 
@@ -26,5 +26,14 @@ const digest = createHash("sha256").update(bytes).digest("hex");
 if (digest !== file.sha256) {
   throw new Error(`SHA-256 mismatch for ${file.name}. Refusing to write the file.`);
 }
-writeFileSync(target, bytes);
+// Written beside the target and renamed over it: a full disk or an interrupted run never leaves a truncated model
+// at the path the API loads.
+const temp = path.join(path.dirname(target), `.${path.basename(target)}.partial`);
+try {
+  writeFileSync(temp, bytes);
+  renameSync(temp, target);
+} catch (error) {
+  rmSync(temp, { force: true });
+  throw error;
+}
 console.log(`${file.name} ${bytes.length} bytes ${file.license}`);
