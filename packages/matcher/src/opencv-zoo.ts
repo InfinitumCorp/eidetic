@@ -98,7 +98,11 @@ export class OpenCvZooMatcher implements MatcherAdapter {
       embedding: inferred.embedding,
     };
     await this.options.store.put(templateRef, Buffer.from(JSON.stringify(payload)));
-    return { templateRef, quality: inferred.detectorScore || quality.score };
+    // The template's stored quality: YuNet's score when it is one (0 to 1), else the local score. A faulty sidecar's
+    // 7 or -1 was stored as the template quality before.
+    const detector = inferred.detectorScore;
+    const usable = typeof detector === "number" && detector > 0 && detector <= 1;
+    return { templateRef, quality: usable ? detector : quality.score };
   }
 
   async match(request: MatchRequest): Promise<MatchReport> {

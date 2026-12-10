@@ -214,6 +214,18 @@ describe("mock matcher", () => {
 });
 
 describe("OpenCV Zoo probe embedding", () => {
+  it("stores the local quality score when the detector score is not one from 0 to 1", async () => {
+    for (const detectorScore of [7, -1, Number.NaN]) {
+      const matcher = createMatcher({
+        mode: "opencv-zoo",
+        store: new MemoryBiometricStore(),
+        zooInfer: { infer: async () => ({ faceFound: true, detectorScore, embedding: new Array(16).fill(0.5) }) },
+      });
+      const local = matcher.assess(syntheticPortraitPng("avery-quinn")).score;
+      expect((await matcher.enroll(syntheticPortraitPng("avery-quinn"))).quality).toBe(local);
+    }
+  });
+
   it("refuses a probe whose embedding is short or not all finite numbers instead of scoring members NaN", async () => {
     const store = new MemoryBiometricStore();
     let probeEmbedding: unknown[] = new Array(16).fill(0.5);
@@ -229,6 +241,7 @@ describe("OpenCV Zoo probe embedding", () => {
       topK: 1,
     };
     expect((await matcher.match(request)).candidates[0].confidence).toBe(1);
+    expect(enrolled.quality).toBe(0.9);
     for (const bad of [["0.5", ...new Array(15).fill(0.5)], [null, ...new Array(15).fill(0.5)], new Array(4).fill(0.5)]) {
       probeEmbedding = bad;
       await expect(matcher.match(request)).rejects.toThrow(/did not find a face in the probe/);
