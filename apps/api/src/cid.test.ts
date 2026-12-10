@@ -203,7 +203,7 @@ describe("Cumulus ID profile from the issuer", () => {
   });
 
   it("refuses a body without a usable cid", () => {
-    for (const body of [null, "carol", [], {}, { cid: 7 }, { cid: "   " }, { cid: "a b" }, { cid: "x".repeat(257) }]) {
+    for (const body of [null, "carol", [], {}, { cid: 7 }, { cid: "   " }, { cid: "a\u0000b" }, { cid: "x".repeat(257) }]) {
       expect(readProfile(body)).toBeNull();
     }
   });
