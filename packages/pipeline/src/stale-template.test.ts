@@ -56,6 +56,24 @@ describe("live template pointer with no stored template", () => {
     expect((await search()).candidates.map((candidate) => candidate.cid)).toContain(AVERY);
   });
 
+  it("re-enrolling a withdrawn subject that still has a live template purges that template", async () => {
+    const { repos, store, enroll } = await desk();
+    await enroll();
+    const before = await repos.templates.activeForCid(AVERY);
+    if (!before) throw new Error("no template after enrollment");
+    // A withdrawn subject whose template pointer was left live (the state withdraw() also guards against).
+    const subject = await repos.subjects.get(AVERY);
+    await repos.subjects.update({ ...subject!, status: "withdrawn", withdrawnAt: "2026-11-07T11:00:00.000Z" });
+
+    await enroll();
+    const after = await repos.templates.activeForCids([AVERY]);
+    expect(after).toHaveLength(1);
+    expect(after[0]?.storeKey).not.toBe(before.storeKey);
+    // The old template does not stay behind in the store with nothing left to purge it.
+    expect(await store.has(before.storeKey)).toBe(false);
+    expect(await store.has(after[0]!.storeKey)).toBe(true);
+  });
+
   it("re-enrollment with the template still stored keeps the same template", async () => {
     const { repos, enroll } = await desk();
     await enroll();

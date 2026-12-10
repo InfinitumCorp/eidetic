@@ -357,8 +357,13 @@ export class EideticService {
           }
         } else await tx.subjects.update(subject);
         if (created) {
-          // The stale pointer is retired, so only the new template is live.
-          if (staleTemplate) await tx.templates.markPurged(cid, now);
+          // The old pointer is retired, so only the new template is live. A stale one has no stored template left; a
+          // withdrawn subject's leftover one still has, and it is purged here (before the commit, which fails closed
+          // like a withdrawal). Left live, it stayed in the store with nothing that would ever purge it.
+          if (lockedTemplate) {
+            if (!staleTemplate) await this.deps.matcher.purge(lockedTemplate.storeKey);
+            await tx.templates.markPurged(cid, now);
+          }
           await tx.templates.insert({
             id: this.deps.ids.id("tpl"),
             cid,
