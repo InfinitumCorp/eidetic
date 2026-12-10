@@ -154,6 +154,36 @@ describe("authorizeSearch", () => {
     expect(await garbled.decide(input())).toMatchObject({ allow: false, code: "POLICY_UNAVAILABLE" });
   });
 
+  it("fails closed, without throwing, on a JSON reply that is not a decision document", async () => {
+    const reply = (body: string) => () => Promise.resolve(new Response(body, { status: 200 }));
+    for (const body of ["null", "[]", "true", "42", JSON.stringify({ result: null }), JSON.stringify({ result: [{ allow: true }] })]) {
+      const decider = new OpaPolicyDecider("http://opa.local", reply(body));
+      const decision = await decider.decide(input());
+      expect(decision.allow).toBe(false);
+    }
+    const nullBody = new OpaPolicyDecider("http://opa.local", reply("null"));
+    expect(await nullBody.decide(input())).toMatchObject({ allow: false, code: "POLICY_UNAVAILABLE" });
+  });
+
+  it("replaces an empty or oversized OPA denial message with the standard refusal", async () => {
+    const reply = (message: string) => () =>
+      Promise.resolve(new Response(JSON.stringify({ result: { allow: false, code: "FORBIDDEN", message } }), { status: 200 }));
+    for (const message of ["", "   ", "x".repeat(501)]) {
+      const decision = await new OpaPolicyDecider("http://opa.local", reply(message)).decide(input());
+      expect(decision).toEqual({ allow: false, code: "FORBIDDEN", message: "OPA did not allow this search. The match did not run." });
+    }
+    const kept = await new OpaPolicyDecider("http://opa.local", reply("Refused by the site policy.")).decide(input());
+    expect(kept).toMatchObject({ message: "Refused by the site policy." });
+  });
+
+  it("releases the body of a refused OPA reply", async () => {
+    let cancelled = false;
+    const stream = new ReadableStream({ cancel: () => void (cancelled = true) });
+    const decider = new OpaPolicyDecider("http://opa.local", () => Promise.resolve(new Response(stream, { status: 503 })));
+    expect(await decider.decide(input())).toMatchObject({ allow: false, code: "POLICY_UNAVAILABLE" });
+    expect(cancelled).toBe(true);
+  });
+
   it("does not follow a redirect from OPA: the search fails closed", async () => {
     const seen: RequestInit[] = [];
     const redirecting = new OpaPolicyDecider("http://opa.local", (_url, init) => {

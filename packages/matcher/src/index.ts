@@ -194,6 +194,30 @@ function refuseEmbeddingPayload(body: unknown): void {
   }
 }
 
+/** At most this many capture-quality reasons are kept from a sidecar reply, each cut to this many characters. */
+const SIDECAR_REASONS_MAX = 8;
+const SIDECAR_REASON_LENGTH_MAX = 300;
+
+/**
+ * Reads a sidecar's JSON reply. A refusal status, a body that is not JSON, or JSON that is not an object (null, an
+ * array, a bare value) fails with the sidecar's own 502 refusal instead of a SyntaxError or TypeError (a 500).
+ * A refusal body is never read; its connection is released.
+ */
+async function readSidecarReply(response: Response, refused: () => EideticError): Promise<Record<string, unknown>> {
+  if (!response.ok) {
+    await response.body?.cancel().catch(() => undefined);
+    throw refused();
+  }
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch {
+    throw refused();
+  }
+  if (typeof body !== "object" || body === null || Array.isArray(body)) throw refused();
+  return body as Record<string, unknown>;
+}
+
 /**
  * The longest a matcher or capture sidecar call may take. A sidecar that hangs would otherwise hold the search, and
  * with it the operator's queue of searches, until the TCP connection gave up. A timed-out call fails like an
@@ -226,16 +250,24 @@ export class OpenCvMediaPipeQualityGate {
       redirect: "error",
       signal: AbortSignal.timeout(this.options.timeoutMs ?? SIDECAR_TIMEOUT_MS),
     });
-    if (!response.ok) {
-      throw new EideticError("CAPTURE_REJECTED", "The OpenCV and MediaPipe sidecar refused the synthetic fixture.", 502, false);
-    }
-    const body = (await response.json()) as { score?: number; accept?: boolean; reasons?: string[]; embedding?: unknown };
+    const refused = () =>
+      new EideticError("CAPTURE_REJECTED", "The OpenCV and MediaPipe sidecar refused the synthetic fixture.", 502, false);
+    const body = await readSidecarReply(response, refused);
     refuseEmbeddingPayload(body);
+    const scoreInRange = typeof body.score === "number" && body.score >= 0 && body.score <= 1;
+    const score = scoreInRange ? (body.score as number) : 0;
+    const reasons = Array.isArray(body.reasons)
+      ? body.reasons
+          .filter((reason): reason is string => typeof reason === "string" && reason.trim() !== "")
+          .slice(0, SIDECAR_REASONS_MAX)
+          .map((reason) => reason.slice(0, SIDECAR_REASON_LENGTH_MAX))
+      : [];
     return {
-      score: typeof body.score === "number" ? body.score : 0,
-      accept: body.accept === true,
+      score,
+      // A score that is present but not a number in [0, 1] is not a usable assessment: the capture is not accepted on it.
+      accept: body.accept === true && (body.score === undefined || scoreInRange),
       provider: "opencv-mediapipe",
-      reasons: body.reasons?.length ? body.reasons : ["OpenCV and MediaPipe sidecar assessed a synthetic fixture."],
+      reasons: reasons.length ? reasons : ["OpenCV and MediaPipe sidecar assessed a synthetic fixture."],
     };
   }
 }
@@ -336,12 +368,14 @@ export class InsightFaceSidecar implements MatcherAdapter {
       redirect: "error",
       signal: AbortSignal.timeout(this.options.timeoutMs ?? SIDECAR_TIMEOUT_MS),
     });
-    if (!response.ok) {
-      throw new EideticError("BIOMETRIC_PAYLOAD_REFUSED", INSIGHTFACE_LICENSE_WARNING, 502, false);
-    }
-    const body = (await response.json()) as { quality?: number; scores?: Array<{ cid?: string; confidence?: number }>; embedding?: unknown };
+    const refused = () => new EideticError("BIOMETRIC_PAYLOAD_REFUSED", INSIGHTFACE_LICENSE_WARNING, 502, false);
+    const body = await readSidecarReply(response, refused);
     refuseEmbeddingPayload(body);
-    return body;
+    // A quality outside [0, 1] is a faulty sidecar, not a template to store.
+    if ("quality" in body && body.quality !== undefined) {
+      if (typeof body.quality !== "number" || !(body.quality >= 0 && body.quality <= 1)) throw refused();
+    }
+    return body as { quality?: number; scores?: Array<{ cid?: string; confidence?: number }> };
   }
 }
 
