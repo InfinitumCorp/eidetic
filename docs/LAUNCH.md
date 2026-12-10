@@ -22,6 +22,7 @@ Start from `deploy/production.env.example`. Never commit real values.
 - [ ] Keep `CONSENT_SWEEP_INTERVAL_HOURS` and `AUDIT_VERIFY_INTERVAL_HOURS` set (24 in the example file), and alert on `"level":"error"` lines in the API log: `AUDIT CHAIN FAILED VERIFICATION`, `consent sweep failed`. Keep the logs off the database host: each good verification logs an anchor an auditor can pass to `pnpm audit:verify -- --anchor`.
 - [ ] `CID_ADMINS` holds at least one Cumulus ID. Add `CID_REVIEWERS`, `CID_OPERATORS` and `CID_AUDITORS` as people join.
 - [ ] `DATABASE_URL` points at the production database. Outside demo mode the API refuses to start without it, before it touches any database.
+- [ ] After restoring a backup or moving the template volume, run `pnpm templates:check` with the API's settings. It reports live templates that are missing or do not open, and biometric files the database no longer calls live.
 
 ## 3. Sign-in (William, in Cumulus ID)
 
