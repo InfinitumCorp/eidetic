@@ -132,6 +132,27 @@ describe("Cumulus ID sign-in", () => {
     expect(calls).toHaveLength(1);
   });
 
+  it("treats a 200 that is not JSON, or a reply cut off part way, as no answer, not as a refused token", async () => {
+    const blockPage = () => new Response("<html>access restricted</html>", { status: 200, headers: { "content-type": "text/html" } });
+    const cutOff = () =>
+      new Response(new ReadableStream({ start: (controller) => controller.error(new TypeError("terminated")) }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    for (const main of [blockPage, cutOff]) {
+      const fetchImpl = (async (url: string | URL | Request) =>
+        String(url).startsWith("https://id.cumuluscloud.app") ? main() : json(200, { cid: "alice" })) as typeof fetch;
+      const mirrored = createCidVerifier(readCidConfig({ CID_ISSUER_MIRROR: "https://ru.example", CID_ADMINS: "alice" }), { fetchImpl });
+      expect(await mirrored("tok-alice-000000000000000")).toMatchObject({ actor: { role: "admin" } });
+      let reply = main;
+      const lone = createCidVerifier(readCidConfig({ CID_ADMINS: "alice" }), { fetchImpl: (async () => reply()) as typeof fetch });
+      expect(await lone("tok-alice-000000000000000")).toEqual({ unavailable: true });
+      // Nothing was cached: the same token signs in as soon as the real issuer answers.
+      reply = () => json(200, { cid: "alice" });
+      expect(await lone("tok-alice-000000000000000")).toMatchObject({ actor: { role: "admin" } });
+    }
+  });
+
   it("releases the body of every issuer reply it does not read", async () => {
     const cancelled: number[] = [];
     const reply = (status: number, type = "text/html") => {

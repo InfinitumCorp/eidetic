@@ -13,6 +13,8 @@ export interface ClosableServer {
 export interface ShutdownOptions {
   server: ClosableServer;
   pool: { end(): Promise<void> };
+  /** Background work to wind down before the pool closes (the scheduled sweep and audit verification). */
+  background?: { stop(): Promise<void> } | null;
   timeoutMs?: number;
   log?: (line: Record<string, unknown>) => void;
   exit?: (code: number) => void;
@@ -39,6 +41,8 @@ export function installGracefulShutdown(options: ShutdownOptions): (signal: stri
       exit(1);
     }, timeoutMs);
     timer.unref?.();
+    // Asked to stop now, so no new run starts while requests drain.
+    const background = options.background?.stop();
     stopping = (async () => {
       let code = 0;
       try {
@@ -49,6 +53,12 @@ export function installGracefulShutdown(options: ShutdownOptions): (signal: stri
       } catch (error) {
         code = 1;
         log({ level: "error", msg: "server close failed", name: (error as Error).name });
+      }
+      try {
+        await background;
+      } catch (error) {
+        code = 1;
+        log({ level: "error", msg: "background work did not stop cleanly", name: (error as Error).name });
       }
       try {
         await options.pool.end();

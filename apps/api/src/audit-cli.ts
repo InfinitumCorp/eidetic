@@ -1,7 +1,8 @@
 // © Infinitum Corporation®. All rights reserved.
 
-import { readFileSync, writeFileSync } from "node:fs";
-import { verifyExportDocument } from "@eidetic/audit";
+import { readFileSync } from "node:fs";
+import { parseAuditAnchor, verifyExportDocument, type AuditAnchor } from "@eidetic/audit";
+import { fromInvocationDir, writeOwnerOnly } from "./cli-files.js";
 import { readEnv } from "./env.js";
 import { migrate } from "./pg/migrate.js";
 import { asSql, createPool } from "./pg/pool.js";
@@ -13,6 +14,18 @@ const command = args[0];
 const fileAt = args.indexOf("--file");
 const outAt = args.indexOf("--out");
 const keyAt = args.indexOf("--key");
+// --anchor <seq>:<hash>, as many as wanted: a receipt the auditor kept, which the log must still hold.
+const anchors: AuditAnchor[] = [];
+for (let index = 0; index < args.length; index += 1) {
+  if (args[index] !== "--anchor") continue;
+  const anchor = command === "verify" ? parseAuditAnchor(args[index + 1] ?? "") : null;
+  if (!anchor) {
+    // A mistyped anchor must not pass as a check that was never made.
+    console.error("--anchor goes with verify and takes a receipt as <seq>:<64-character hash>.");
+    process.exit(2);
+  }
+  anchors.push(anchor);
+}
 const env = readEnv();
 
 // The deployment's audit public key, for an auditor to keep and pin later with --key. Needs the signer, not the database.
@@ -24,7 +37,7 @@ if (command === "public-key") {
 if (command === "verify" && fileAt >= 0) {
   let document: unknown;
   try {
-    document = JSON.parse(readFileSync(args[fileAt + 1] ?? "", "utf8")) as unknown;
+    document = JSON.parse(readFileSync(fromInvocationDir(args[fileAt + 1] ?? ""), "utf8")) as unknown;
   } catch (error) {
     // A missing or unreadable file fails verification with the reason, not a stack trace.
     console.log(JSON.stringify({ ok: false, errors: [`export could not be read: ${(error as Error).message}`] }, null, 2));
@@ -34,12 +47,12 @@ if (command === "verify" && fileAt >= 0) {
   // signed it: anyone who edits the file can re-sign it and embed their own key. Pin the deployment's key.
   let pinned: string | undefined;
   try {
-    pinned = keyAt >= 0 ? readFileSync(args[keyAt + 1] ?? "", "utf8") : undefined;
+    pinned = keyAt >= 0 ? readFileSync(fromInvocationDir(args[keyAt + 1] ?? ""), "utf8") : undefined;
   } catch (error) {
     console.log(JSON.stringify({ ok: false, errors: [`public key could not be read: ${(error as Error).message}`] }, null, 2));
     process.exit(1);
   }
-  const result = verifyExportDocument(document, { publicKeyPem: pinned });
+  const result = verifyExportDocument(document, { publicKeyPem: pinned, anchors });
   if (!pinned) {
     console.error(
       "warning: no --key given. This checks the export against the public key inside it, so it does not prove who signed it. " +
@@ -59,7 +72,7 @@ if (command === "verify" && keyAt >= 0) {
 
 if (command !== "export" && command !== "verify") {
   // Nothing to do, so the database is not opened or migrated.
-  console.error("Usage: audit-cli.ts verify [--file export.json [--key public.pem]] | export [--out file.json] | public-key");
+  console.error("Usage: audit-cli.ts verify [--file export.json [--key public.pem]] [--anchor seq:hash] | export [--out file.json] | public-key");
   process.exit(2);
 }
 
@@ -71,9 +84,9 @@ const repos = createRepositories(asSql(pool), signer);
 
 if (command === "export") {
   const payload = await repos.audit.export();
-  const target = outAt >= 0 ? (args[outAt + 1] ?? "audit-export.json") : "audit-export.json";
+  const target = fromInvocationDir(outAt >= 0 ? (args[outAt + 1] ?? "audit-export.json") : "audit-export.json");
   // The export names subjects by CID and carries redacted review notes: readable by the owner only.
-  writeFileSync(target, `${JSON.stringify(payload, null, 2)}\n`, { mode: 0o600 });
+  writeOwnerOnly(target, `${JSON.stringify(payload, null, 2)}\n`);
   console.log(JSON.stringify({ ok: true, entries: payload.entries.length, out: target }));
   await pool.end();
   process.exit(0);
@@ -84,7 +97,7 @@ if (command === "verify") {
     const signed = await repos.audit.signLegacy();
     console.log(JSON.stringify({ signedLegacyCheckpoints: signed }));
   }
-  const result = await repos.audit.verify();
+  const result = await repos.audit.verify(anchors);
   console.log(JSON.stringify(result, null, 2));
   await pool.end();
   process.exit(result.ok ? 0 : 1);

@@ -882,6 +882,8 @@ export class EideticService {
   /**
    * Purge the sealed template of every active subject whose consent grants have all lapsed or been withdrawn.
    * The subject record and consent history stay, so the person can re-enroll. Each purge is audited.
+   * One subject whose purge fails does not keep the others' templates: the sweep goes on, then fails with the
+   * first error, and the next run tries that subject again.
    */
   async sweepLapsedConsent(actor: Actor): Promise<ConsentSweepResult> {
     this.requireRole(actor, "admin", "Only an admin can purge templates for lapsed consent.");
@@ -894,10 +896,29 @@ export class EideticService {
     const live = new Set(
       (await this.deps.repos.consents.listForSubjects(cids)).filter((consent) => consentIsLive(consent, at)).map((consent) => consent.cid),
     );
+    const failures: unknown[] = [];
     for (const subject of active) {
       if (!withTemplate.has(subject.cid) || live.has(subject.cid)) continue;
-      const recorded = await this.bySubject(subject.cid, () => this.purgeIfLapsed(actor, subject.cid));
-      if (recorded) purged.push({ cid: subject.cid, ...recorded });
+      try {
+        const recorded = await this.bySubject(subject.cid, () => this.purgeIfLapsed(actor, subject.cid));
+        if (recorded) purged.push({ cid: subject.cid, ...recorded });
+      } catch (error) {
+        failures.push(error);
+      }
+    }
+    if (failures.length > 0) {
+      const first = failures[0];
+      // No CIDs in process logs. The purges that worked are in the audit log.
+      console.error(
+        JSON.stringify({
+          level: "error",
+          msg: "lapsed-consent sweep left templates unpurged; it will try them again on the next run",
+          failed: failures.length,
+          purged: purged.length,
+          error: first instanceof Error ? first.name : "unknown",
+        }),
+      );
+      throw first;
     }
     return { checkedAt: at, purged };
   }

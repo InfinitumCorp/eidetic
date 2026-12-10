@@ -32,8 +32,11 @@ services:
       MIL_ENABLED: "false"
       DEMO_MODE: "true"
       CID_ISSUER: ${CID_ISSUER:-https://id.cumuluscloud.app}
+      CID_ISSUER_MIRROR: ${CID_ISSUER_MIRROR:-}
       CID_ADMINS: ${CID_ADMINS:-}
       CID_REVIEWERS: ${CID_REVIEWERS:-}
+      CID_OPERATORS: ${CID_OPERATORS:-}
+      CID_AUDITORS: ${CID_AUDITORS:-}
       MIGRATIONS_DIR: /app/apps/api/migrations
     ports:
       - "127.0.0.1:43110:43110"
@@ -50,6 +53,9 @@ services:
     build:
       context: .
       dockerfile: apps/reviewer/Dockerfile
+      args:
+        # The Cumulus ID issuer the desk sends people to (a mirror that loads in Russia, for example).
+        VITE_CID_ISSUER: ${VITE_CID_ISSUER:-https://id.cumuluscloud.app}
     ports:
       - "127.0.0.1:43111:80"
     depends_on:
@@ -59,6 +65,9 @@ services:
     build:
       context: .
       dockerfile: apps/admin/Dockerfile
+      args:
+        # The Cumulus ID issuer the desk sends people to (a mirror that loads in Russia, for example).
+        VITE_CID_ISSUER: ${VITE_CID_ISSUER:-https://id.cumuluscloud.app}
     ports:
       - "127.0.0.1:43112:80"
     depends_on:
