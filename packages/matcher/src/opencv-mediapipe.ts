@@ -154,9 +154,9 @@ export class LocalOpenCvMediaPipeQualityGate {
 export function pythonMediaPipeSignals(modelPath: string, pythonBinary = "python3"): (image: Uint8Array) => Promise<unknown> {
   const script = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../python/opencv_mediapipe_quality.py");
   return (image) =>
-    runPython(
+    runMediaPipeChild(
       pythonBinary,
-      script,
+      [script],
       JSON.stringify({
         modelPath,
         imageBase64: Buffer.from(image).toString("base64"),
@@ -164,9 +164,10 @@ export function pythonMediaPipeSignals(modelPath: string, pythonBinary = "python
     );
 }
 
-function runPython(pythonBinary: string, script: string, payload: string): Promise<unknown> {
+/** Runs the quality child. Exported for tests; `timeoutMs` is the time the child gets before it is stopped. */
+export function runMediaPipeChild(pythonBinary: string, args: string[], payload: string, timeoutMs = 20000): Promise<unknown> {
   return new Promise((resolve, reject) => {
-    const child = spawn(pythonBinary, [script], {
+    const child = spawn(pythonBinary, args, {
       stdio: ["pipe", "pipe", "pipe"],
       env: {
         ...pythonChildEnv(process.env),
@@ -179,8 +180,12 @@ function runPython(pythonBinary: string, script: string, payload: string): Promi
     let stdout = "";
     let stderr = "";
     let tooLarge = false;
+    let timedOut = false;
     let settled = false;
-    const timer = setTimeout(() => child.kill(), 20000);
+    const timer = setTimeout(() => {
+      timedOut = true;
+      child.kill();
+    }, timeoutMs);
     const finish = (error: EideticError | null, value?: unknown) => {
       if (settled) return;
       settled = true;
@@ -204,7 +209,17 @@ function runPython(pythonBinary: string, script: string, payload: string): Promi
       finish(new EideticError("CAPTURE_REJECTED", "Python could not start for the local MediaPipe quality check.", 501, false));
     });
     child.on("close", (code) => {
-      if (tooLarge || code !== 0) {
+      // A child stopped for running too long or writing too much was installed and started: that is a failed check
+      // (502), not "not installed" (501), which is kept for a child that exits with an error by itself.
+      if (timedOut) {
+        finish(new EideticError("CAPTURE_REJECTED", "MediaPipe quality check took too long and was stopped.", 502, false));
+        return;
+      }
+      if (tooLarge) {
+        finish(new EideticError("CAPTURE_REJECTED", "MediaPipe returned an unreadable quality result.", 502, false));
+        return;
+      }
+      if (code !== 0) {
         finish(new EideticError("CAPTURE_REJECTED", failureMessage(stderr), code === 0 ? 502 : 501, false));
         return;
       }

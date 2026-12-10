@@ -7,7 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { MemoryBiometricStore, createMatcher, syntheticFixture } from "./index.js";
-import { pythonChildEnv, qualityFromSignals, readMediaPipeSignals } from "./opencv-mediapipe.js";
+import { pythonChildEnv, qualityFromSignals, readMediaPipeSignals, runMediaPipeChild } from "./opencv-mediapipe.js";
 import { syntheticPortraitPng } from "./opencv-zoo.js";
 
 const script = fileURLToPath(new URL("../python/opencv_mediapipe_quality.py", import.meta.url));
@@ -213,6 +213,18 @@ describe("local opencv-mediapipe capture gate", () => {
     });
     expect(Object.keys(env).sort()).toEqual(["HOME", "OPENCV_MEDIAPIPE_MODEL_PATH", "PATH", "PYTHONPATH", "VIRTUAL_ENV"]);
   });
+
+  it("answers 502 for a child that runs too long or writes too much, and 501 only for one that fails by itself", async () => {
+    // Node stands in for Python: the child's own behaviour is what matters here.
+    const node = process.execPath;
+    const slow = runMediaPipeChild(node, ["-e", "setInterval(() => {}, 1000)"], "{}", 300);
+    await expect(slow).rejects.toMatchObject({ httpStatus: 502, message: expect.stringMatching(/too long/) });
+    const loud = runMediaPipeChild(node, ["-e", "process.stdout.write('x'.repeat(70000)); setInterval(() => {}, 1000)"], "{}", 10000);
+    await expect(loud).rejects.toMatchObject({ httpStatus: 502 });
+    const missing = runMediaPipeChild(node, ["-e", "console.error(\"No module named 'mediapipe'\"); process.exit(1)"], "{}", 10000);
+    await expect(missing).rejects.toMatchObject({ httpStatus: 501, message: expect.stringMatching(/not installed/) });
+    await expect(runMediaPipeChild(node, ["-e", "console.log('{\"ok\":1}')"], "{}", 10000)).resolves.toEqual({ ok: 1 });
+  }, 30_000);
 
   it("refuses a remote model URL before importing MediaPipe", async () => {
     const result = await runScript({
