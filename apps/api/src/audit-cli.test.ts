@@ -62,6 +62,20 @@ describe("audit-cli verify --file", () => {
     expect(unpinned.stderr).toMatch(/no --key given/);
   }, 120_000);
 
+  it("refuses an empty key file instead of checking against the export's own key, and accepts a CRLF key file", () => {
+    const file = join(dir, "good.json");
+    writeFileSync(file, exportJson);
+    const empty = join(dir, "empty.pem");
+    writeFileSync(empty, "\r\n");
+    const blank = runVerify(["--file", file, "--key", empty]);
+    expect(blank.status).toBe(1);
+    expect(blank.verdict).toMatchObject({ ok: false, errors: ["the pinned verifier key is empty"] });
+    expect(blank.stderr).not.toMatch(/no --key given/);
+    const crlf = join(dir, "crlf.pem");
+    writeFileSync(crlf, publicKeyPem.replace(/\r?\n/g, "\r\n"));
+    expect(runVerify(["--file", file, "--key", crlf]).verdict).toMatchObject({ ok: true, keyPinned: true });
+  }, 120_000);
+
   it("fails an edited export, a different pinned key, and a missing file with exit code 1", () => {
     const edited = JSON.parse(exportJson) as { entries: Array<{ actorId: string }> };
     edited.entries[0]!.actorId = "someone-else";

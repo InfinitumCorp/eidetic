@@ -40,13 +40,14 @@ if (command === "verify" && fileAt >= 0) {
     process.exit(1);
   }
   const result = verifyExportDocument(document, { publicKeyPem: pinned });
-  if (!pinned) {
+  // Decided by whether --key was given, not by the file's content: an empty key file is refused by the verifier.
+  if (pinned === undefined) {
     console.error(
       "warning: no --key given. This checks the export against the public key inside it, so it does not prove who signed it. " +
         "Pin the deployment key: pnpm audit:verify -- --file <export.json> --key <public.pem> (get it with pnpm audit:public-key).",
     );
   }
-  console.log(JSON.stringify({ ...result, keyPinned: Boolean(pinned) }, null, 2));
+  console.log(JSON.stringify({ ...result, keyPinned: pinned !== undefined }, null, 2));
   process.exit(result.ok ? 0 : 1);
 }
 

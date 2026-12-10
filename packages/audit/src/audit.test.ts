@@ -124,6 +124,24 @@ describe("hash-chained audit log", () => {
     expect(verifyExportDocument(await real.export(), { publicKeyPem: deploymentKey }).ok).toBe(true);
   });
 
+  it("refuses a blank or non-Ed25519 pinned key, and matches the pinned key as a key, not as text", async () => {
+    const real = new AuditLog(new MemoryAuditRepository());
+    await real.record({ actorId: "actor-admin", action: "withdraw", recordedAt: "2026-11-07T12:00:00.000Z", attestation: attestation("withdrawn") });
+    const exported = await real.export();
+    // An empty key file must not fall back to the export's own key while the caller thinks the signer is pinned.
+    for (const blank of ["", "\n", "   \r\n"]) {
+      expect(verifyExportDocument(exported, { publicKeyPem: blank })).toMatchObject({ ok: false, errors: ["the pinned verifier key is empty"] });
+    }
+    expect(verifyExportDocument(exported, { publicKeyPem: "not a key" })).toMatchObject({
+      ok: false,
+      errors: ["the pinned verifier key is not an Ed25519 public key"],
+    });
+    // The right key saved with Windows line endings is still the right key.
+    const crlf = exported.publicKeyPem.replace(/\n/g, "\r\n");
+    expect(verifyExportDocument(exported, { publicKeyPem: crlf })).toMatchObject({ ok: true, errors: [] });
+    expect(verifyExportDocument({ ...exported, publicKeyPem: crlf }, { publicKeyPem: exported.publicKeyPem }).ok).toBe(true);
+  });
+
   it("signs checkpoints and refuses biometric keys in an export", async () => {
     const repository = new MemoryAuditRepository();
     const log = new AuditLog(repository);

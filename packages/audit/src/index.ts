@@ -326,14 +326,31 @@ export function verifyExportDocument(document: unknown, options?: { publicKeyPem
   }
   const body = document as Partial<AuditExport>;
   const pinned = options?.publicKeyPem?.trim();
+  // A pin that was asked for but is blank (an empty key file) or not an Ed25519 public key is refused. Dropped
+  // silently, the export would be checked against the key it carries while the caller believes the signer is pinned.
+  if (options?.publicKeyPem !== undefined) {
+    if (!pinned) return refuse("the pinned verifier key is empty");
+    if (!ed25519PublicKey(pinned)) return refuse("the pinned verifier key is not an Ed25519 public key");
+  }
   const embedded = body.publicKeyPem?.trim();
   if (!embedded && !pinned) {
     return { ok: false, errors: ["export has no Ed25519 public key"], entries: 0, checkpoints: 0, head: null, merkleRoot: null };
   }
   const errors: string[] = [];
-  if (pinned && embedded && pinned !== embedded) errors.push("export public key does not match the pinned verifier key");
+  if (pinned && embedded && !sameKey(pinned, embedded)) errors.push("export public key does not match the pinned verifier key");
   const result = verifyChain(body.entries ?? [], body.checkpoints ?? [], pinned || embedded || "");
   return { ...result, ok: result.ok && errors.length === 0, errors: [...errors, ...result.errors] };
+}
+
+/**
+ * Whether two PEM texts hold the same Ed25519 key. Compared as keys, not text, so the same key saved with Windows
+ * line endings or other PEM wrapping still matches. Text that is not a key matches only itself.
+ */
+function sameKey(left: string, right: string): boolean {
+  const a = ed25519PublicKey(left);
+  const b = ed25519PublicKey(right);
+  if (!a || !b) return left === right;
+  return a.export({ type: "spki", format: "der" }).equals(b.export({ type: "spki", format: "der" }));
 }
 
 /** Why a parsed export does not have the shape verifyChain() reads, or null when it does. */
