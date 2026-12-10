@@ -7,6 +7,7 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { loadEnvFile, readOpenCvZooModelDir } from "../apps/api/src/env.js";
 
 const commit = "48b10fa505aeb51fbd127fc60a5c660040e823b7";
 const files = [
@@ -24,7 +25,9 @@ const files = [
   },
 ];
 
-const destination = path.resolve(process.cwd(), "data/models/opencv-zoo");
+// Where the API looks for them: OPENCV_ZOO_MODEL_DIR (also from .env), else data/models/opencv-zoo.
+loadEnvFile();
+const destination = readOpenCvZooModelDir(process.env.OPENCV_ZOO_MODEL_DIR);
 mkdirSync(destination, { recursive: true });
 
 for (const file of files) {

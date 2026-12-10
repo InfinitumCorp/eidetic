@@ -6,6 +6,7 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { loadEnvFile, readMediapipeModelPath } from "../apps/api/src/env.js";
 
 const file = {
   name: "blaze_face_short_range.tflite",
@@ -14,8 +15,10 @@ const file = {
   license: "Apache-2.0",
 };
 
-const destination = path.resolve(process.cwd(), "data/models/mediapipe");
-mkdirSync(destination, { recursive: true });
+// Where the API reads it: OPENCV_MEDIAPIPE_MODEL_PATH (also from .env), else data/models/mediapipe/<name>.
+loadEnvFile();
+const target = readMediapipeModelPath(process.env.OPENCV_MEDIAPIPE_MODEL_PATH);
+mkdirSync(path.dirname(target), { recursive: true });
 const response = await fetch(file.url, { signal: AbortSignal.timeout(120_000) });
 if (!response.ok) throw new Error(`Download failed for ${file.name}: ${response.status}`);
 const bytes = Buffer.from(await response.arrayBuffer());
@@ -23,5 +26,5 @@ const digest = createHash("sha256").update(bytes).digest("hex");
 if (digest !== file.sha256) {
   throw new Error(`SHA-256 mismatch for ${file.name}. Refusing to write the file.`);
 }
-writeFileSync(path.join(destination, file.name), bytes);
+writeFileSync(target, bytes);
 console.log(`${file.name} ${bytes.length} bytes ${file.license}`);

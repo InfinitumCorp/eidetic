@@ -2,7 +2,20 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import path from "node:path";
-import { readAuditSigner, readEnv, readFlag, readKeyVersion, readPort, readTransitKeyName, readRequestLimit, readSearchLimit } from "./env.js";
+import {
+  readAuditSigner,
+  readEnv,
+  readFlag,
+  readGeoDataDir,
+  readGeoSettingsPath,
+  readKeyVersion,
+  readMediapipeModelPath,
+  readOpenCvZooModelDir,
+  readPort,
+  readTransitKeyName,
+  readRequestLimit,
+  readSearchLimit,
+} from "./env.js";
 
 describe("REQUEST_LIMIT_PER_MINUTE", () => {
   it("defaults to 240, accepts 0 to turn it off, and rejects anything else", () => {
@@ -138,5 +151,18 @@ describe("store and data paths", () => {
     expect(env.geoDataDir.split(path.sep).join("/")).toMatch(/data\/geo$/);
     expect(env.geoSettingsPath.split(path.sep).join("/")).toMatch(/data\/settings\.json$/);
     expect(env.opencvMediapipeModelPath.split(path.sep).join("/")).toMatch(/blaze_face_short_range\.tflite$/);
+  });
+});
+
+describe("data paths shared with the fetch and geo-routing scripts", () => {
+  it("keeps an absolute path, and a blank value means the data/ default", () => {
+    const absolute = path.resolve("/srv/eidetic/somewhere");
+    for (const read of [readOpenCvZooModelDir, readMediapipeModelPath, readGeoDataDir, readGeoSettingsPath]) {
+      expect(read(absolute)).toBe(absolute);
+      expect(read(` ${absolute} `)).toBe(absolute);
+      expect(read(" ").split(path.sep).join("/")).toMatch(/\/data\//);
+    }
+    expect(readOpenCvZooModelDir(undefined).split(path.sep).join("/")).toMatch(/data\/models\/opencv-zoo$/);
+    expect(readGeoDataDir(undefined).split(path.sep).join("/")).toMatch(/data\/geo$/);
   });
 });

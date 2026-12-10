@@ -234,7 +234,7 @@ Both switches have to be on. `INFINITUM_GEO_ENABLED=true` is the process opt-in.
 pnpm geo:fetch
 ```
 
-That downloads pinned v2fly releases into `data/geo/` and checks them against the official `.sha256sum` files and `packages/geo/geo.lock.json`. The binaries are not committed. The lists are v2fly `geoip.dat` (CC-BY-SA-4.0) and `dlc.dat` saved as `geosite.dat` (MIT). Loyalsoldier and sing-box datasets are not used.
+That downloads pinned v2fly releases into `data/geo/` (or `GEO_DATA_DIR`) and checks them against the official `.sha256sum` files and `packages/geo/geo.lock.json`. The binaries are not committed. The lists are v2fly `geoip.dat` (CC-BY-SA-4.0) and `dlc.dat` saved as `geosite.dat` (MIT). Loyalsoldier and sing-box datasets are not used.
 
 A search can include `routing: { ip, domain }`. When the hook is active, the response and the process log gain a country code and site categories. The raw address is not written to the audit log. The matcher does not see it. When either switch is off, the search response is unchanged.
 
@@ -259,7 +259,7 @@ Leave the URLs unset unless that service is actually running beside this API.
 | Rasterio | `packages/geo` holds site and asset context. The Rasterio library is not imported. Person tracking is refused | [Rasterio](https://rasterio.readthedocs.io/) |
 | Label Studio | The review task shape is in `deploy/label-studio/review.xml` | [Label Studio](https://labelstud.io/) |
 
-File locations can be moved with these variables. A relative model or geo path is read from the repository root, also when the API runs from `apps/api`. `MIGRATIONS_DIR` is read from the working directory.
+File locations can be moved with these variables. A relative model or geo path is read from the repository root, also when the API runs from `apps/api`. `MIGRATIONS_DIR` is read from the working directory. The fetch scripts (`pnpm matcher:fetch-models`, `pnpm matcher:fetch-mediapipe-model`, `pnpm geo:fetch`) and `pnpm geo:routing` save to the same places the API reads.
 
 | Variable | Default |
 | --- | --- |

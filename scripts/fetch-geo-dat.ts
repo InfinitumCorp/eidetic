@@ -12,10 +12,13 @@ import {
   parseOfficialSha256Sum,
   sha256Hex,
 } from "../packages/geo/src/index.js";
+import { loadEnvFile, readGeoDataDir } from "../apps/api/src/env.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const lockPath = path.join(root, "packages/geo/geo.lock.json");
-const destination = defaultGeoDataDir(root);
+// Where the API loads them: GEO_DATA_DIR (also from .env), else data/geo under the repository.
+loadEnvFile();
+const destination = process.env.GEO_DATA_DIR?.trim() ? readGeoDataDir(process.env.GEO_DATA_DIR) : defaultGeoDataDir(root);
 const lock = loadGeoLock(readFileSync(lockPath, "utf8"));
 
 mkdirSync(destination, { recursive: true });

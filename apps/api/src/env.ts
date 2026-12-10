@@ -108,16 +108,16 @@ export function readEnv(): Env {
     biometricStorePath: resolveStorePath(emptyToUndefined(process.env.BIOMETRIC_STORE_PATH) ?? "data/templates"),
     matcherMode,
     captureProvider,
-    opencvZooModelDir: resolveStorePath(emptyToUndefined(process.env.OPENCV_ZOO_MODEL_DIR) ?? "data/models/opencv-zoo"),
+    opencvZooModelDir: readOpenCvZooModelDir(process.env.OPENCV_ZOO_MODEL_DIR),
     milEnabled: readFlag("MIL_ENABLED", process.env.MIL_ENABLED, false),
     demoMode,
     geoEnabled: readFlag("INFINITUM_GEO_ENABLED", process.env.INFINITUM_GEO_ENABLED, false),
-    geoDataDir: resolveStorePath(emptyToUndefined(process.env.GEO_DATA_DIR) ?? "data/geo"),
+    geoDataDir: readGeoDataDir(process.env.GEO_DATA_DIR),
     geoSettingsPath: readGeoSettingsPath(process.env.GEO_SETTINGS_PATH),
     insightfaceLicenseAccepted: readFlag("INSIGHTFACE_LICENSE_ACCEPTED", process.env.INSIGHTFACE_LICENSE_ACCEPTED, false),
     insightfaceUrl: emptyToUndefined(process.env.INSIGHTFACE_URL),
     opencvMediapipeUrl: emptyToUndefined(process.env.OPENCV_MEDIAPIPE_URL),
-    opencvMediapipeModelPath: resolveStorePath(emptyToUndefined(process.env.OPENCV_MEDIAPIPE_MODEL_PATH) ?? "data/models/mediapipe/blaze_face_short_range.tflite"),
+    opencvMediapipeModelPath: readMediapipeModelPath(process.env.OPENCV_MEDIAPIPE_MODEL_PATH),
     opencvMediapipePython: process.env.OPENCV_MEDIAPIPE_PYTHON?.trim() || "python3",
     allowOperatorCaptures: readFlag("EIDETIC_ALLOW_OPERATOR_CAPTURES", process.env.EIDETIC_ALLOW_OPERATOR_CAPTURES, false),
     auditSigner,
@@ -150,6 +150,21 @@ export function readEnv(): Env {
 /** GEO_SETTINGS_PATH, else data/settings.json. Shared with `pnpm geo:routing` so it switches the file the API reads. */
 export function readGeoSettingsPath(value: string | undefined): string {
   return resolveStorePath(emptyToUndefined(value) ?? "data/settings.json");
+}
+
+/** OPENCV_ZOO_MODEL_DIR, else data/models/opencv-zoo. Shared with `pnpm matcher:fetch-models`. */
+export function readOpenCvZooModelDir(value: string | undefined): string {
+  return resolveStorePath(emptyToUndefined(value) ?? "data/models/opencv-zoo");
+}
+
+/** OPENCV_MEDIAPIPE_MODEL_PATH, else the BlazeFace file under data/models/mediapipe. Shared with its fetch script. */
+export function readMediapipeModelPath(value: string | undefined): string {
+  return resolveStorePath(emptyToUndefined(value) ?? "data/models/mediapipe/blaze_face_short_range.tflite");
+}
+
+/** GEO_DATA_DIR, else data/geo. Shared with `pnpm geo:fetch`. */
+export function readGeoDataDir(value: string | undefined): string {
+  return resolveStorePath(emptyToUndefined(value) ?? "data/geo");
 }
 
 /** Default 240 requests a minute per signed-in actor (a busy desk makes a few a second at most). 0 turns it off. */
