@@ -15,11 +15,11 @@ const dir = mkdtempSync(join(tmpdir(), "eidetic-audit-cli-"));
 let exportJson = "";
 let publicKeyPem = "";
 
-function runVerify(args: string[]) {
+function runVerify(args: string[], env: Record<string, string> = {}) {
   const result = spawnSync(process.execPath, ["--import", "tsx", join(__dirname, "audit-cli.ts"), "verify", ...args], {
     cwd: join(__dirname, ".."),
     encoding: "utf8",
-    env: { ...process.env, DEMO_MODE: "true", DATABASE_URL: "" },
+    env: { ...process.env, DEMO_MODE: "true", DATABASE_URL: "", ...env },
     timeout: 60_000,
   });
   const verdict = JSON.parse(result.stdout) as { ok: boolean; keyPinned?: boolean; errors: string[] };
@@ -79,6 +79,17 @@ describe("audit-cli verify --file", () => {
     const missing = runVerify(["--file", join(dir, "nope.json")]);
     expect(missing.status).toBe(1);
     expect(missing.verdict.errors[0]).toMatch(/could not be read/);
+  }, 120_000);
+});
+
+describe("audit-cli relative paths", () => {
+  it("reads --file and --key from the folder the command was typed in, as `pnpm audit:verify` at the root needs", () => {
+    writeFileSync(join(dir, "relative.json"), exportJson);
+    writeFileSync(join(dir, "relative.pem"), publicKeyPem);
+    // pnpm runs the script inside apps/api and says where it was started in INIT_CWD.
+    const result = runVerify(["--file", "relative.json", "--key", "relative.pem"], { INIT_CWD: dir });
+    expect(result.status).toBe(0);
+    expect(result.verdict).toMatchObject({ ok: true, keyPinned: true });
   }, 120_000);
 });
 

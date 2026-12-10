@@ -1,7 +1,8 @@
 // © Infinitum Corporation®. All rights reserved.
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { parseAuditAnchor, verifyExportDocument, type AuditAnchor } from "@eidetic/audit";
+import { fromInvocationDir, writeOwnerOnly } from "./cli-files.js";
 import { readEnv } from "./env.js";
 import { migrate } from "./pg/migrate.js";
 import { asSql, createPool } from "./pg/pool.js";
@@ -36,7 +37,7 @@ if (command === "public-key") {
 if (command === "verify" && fileAt >= 0) {
   let document: unknown;
   try {
-    document = JSON.parse(readFileSync(args[fileAt + 1] ?? "", "utf8")) as unknown;
+    document = JSON.parse(readFileSync(fromInvocationDir(args[fileAt + 1] ?? ""), "utf8")) as unknown;
   } catch (error) {
     // A missing or unreadable file fails verification with the reason, not a stack trace.
     console.log(JSON.stringify({ ok: false, errors: [`export could not be read: ${(error as Error).message}`] }, null, 2));
@@ -46,7 +47,7 @@ if (command === "verify" && fileAt >= 0) {
   // signed it: anyone who edits the file can re-sign it and embed their own key. Pin the deployment's key.
   let pinned: string | undefined;
   try {
-    pinned = keyAt >= 0 ? readFileSync(args[keyAt + 1] ?? "", "utf8") : undefined;
+    pinned = keyAt >= 0 ? readFileSync(fromInvocationDir(args[keyAt + 1] ?? ""), "utf8") : undefined;
   } catch (error) {
     console.log(JSON.stringify({ ok: false, errors: [`public key could not be read: ${(error as Error).message}`] }, null, 2));
     process.exit(1);
@@ -83,9 +84,9 @@ const repos = createRepositories(asSql(pool), signer);
 
 if (command === "export") {
   const payload = await repos.audit.export();
-  const target = outAt >= 0 ? (args[outAt + 1] ?? "audit-export.json") : "audit-export.json";
+  const target = fromInvocationDir(outAt >= 0 ? (args[outAt + 1] ?? "audit-export.json") : "audit-export.json");
   // The export names subjects by CID and carries redacted review notes: readable by the owner only.
-  writeFileSync(target, `${JSON.stringify(payload, null, 2)}\n`, { mode: 0o600 });
+  writeOwnerOnly(target, `${JSON.stringify(payload, null, 2)}\n`);
   console.log(JSON.stringify({ ok: true, entries: payload.entries.length, out: target }));
   await pool.end();
   process.exit(0);
