@@ -3,6 +3,7 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { deflateSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { EideticError, type EvidenceItem } from "@eidetic/contracts";
 import type { BiometricStore, EnrollResult, MatchReport, MatchRequest, MatcherAdapter, MatcherModel } from "./index.js";
@@ -31,12 +32,24 @@ export function syntheticPortraitPng(fixtureId: string): Uint8Array {
   return pngRgb(8, 8, fixtureId);
 }
 
+/**
+ * The fixture id of an image made by `syntheticPortraitPng`, or null. The image has to be exactly those bytes: a
+ * photograph with the marker pasted into a comment or appended at the end is not a synthetic portrait, and is refused
+ * unless operator captures are allowed.
+ */
 export function syntheticPortraitFixtureId(image: Uint8Array): string | null {
-  const text = Buffer.from(image).toString("latin1");
+  const bytes = Buffer.from(image.buffer, image.byteOffset, image.byteLength);
+  const text = bytes.toString("latin1");
   const at = text.indexOf(PORTRAIT_MARKER);
   if (at < 0) return null;
-  const id = text.slice(at + PORTRAIT_MARKER.length).split(/[^a-z0-9-]/)[0] ?? "";
-  return /^[a-z0-9-]{3,64}$/.test(id) ? id : null;
+  // The id is followed directly by the chunk's CRC, whose first bytes can look like id characters, so the run read
+  // here may be longer than the id. The id is the prefix that regenerates exactly these bytes.
+  const run = (text.slice(at + PORTRAIT_MARKER.length).split(/[^a-z0-9-]/)[0] ?? "").slice(0, 68);
+  for (let length = Math.min(run.length, 64); length >= 3; length -= 1) {
+    const id = run.slice(0, length);
+    if (bytes.equals(syntheticPortraitPng(id))) return id;
+  }
+  return null;
 }
 
 export class OpenCvZooMatcher implements MatcherAdapter {
@@ -153,19 +166,41 @@ export function pythonOpenCvZooInference(modelDir: string, pythonBinary = "pytho
   };
 }
 
+/** A hung Python child would hold the search; an endless one would fill memory. Both are cut off. */
+const ZOO_TIMEOUT_MS = 30_000;
+const ZOO_STDOUT_LIMIT = 1_048_576;
+
 function runPython(pythonBinary: string, script: string, payload: string): Promise<ZooInferenceResult> {
   return new Promise((resolve, reject) => {
-    const child = spawn(pythonBinary, [script], { stdio: ["pipe", "pipe", "pipe"] });
+    const child = spawn(pythonBinary, [script], { stdio: ["pipe", "pipe", "ignore"] });
     let stdout = "";
+    let tooLarge = false;
+    let settled = false;
+    const timer = setTimeout(() => child.kill(), ZOO_TIMEOUT_MS);
+    const fail = (error: EideticError) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      reject(error);
+    };
     child.stdout.on("data", (chunk: Buffer) => {
       stdout += chunk.toString("utf8");
+      if (stdout.length > ZOO_STDOUT_LIMIT) {
+        tooLarge = true;
+        child.kill();
+      }
     });
-    child.on("error", () => reject(new EideticError("CAPTURE_REJECTED", "Python could not start for the OpenCV Zoo sidecar.", 501, false)));
+    // Python that exits before reading the image (a missing module) closes the pipe: EPIPE here must not crash the API.
+    child.stdin.on("error", () => undefined);
+    child.on("error", () => fail(new EideticError("CAPTURE_REJECTED", "Python could not start for the OpenCV Zoo sidecar.", 501, false)));
     child.on("close", (code) => {
-      if (code !== 0) {
-        reject(new EideticError("CAPTURE_REJECTED", "OpenCV Zoo inference failed.", 502, false));
+      if (settled) return;
+      if (tooLarge || code !== 0) {
+        fail(new EideticError("CAPTURE_REJECTED", "OpenCV Zoo inference failed.", 502, false));
         return;
       }
+      settled = true;
+      clearTimeout(timer);
       try {
         const parsed = JSON.parse(stdout) as ZooInferenceResult;
         resolve({
@@ -224,7 +259,6 @@ function randomId(): string {
 }
 
 function pngRgb(width: number, height: number, fixtureId: string): Uint8Array {
-  const zlib = require("node:zlib") as typeof import("node:zlib");
   const raw = Buffer.alloc((width * 3 + 1) * height);
   for (let y = 0; y < height; y += 1) {
     const row = y * (width * 3 + 1);
@@ -236,7 +270,7 @@ function pngRgb(width: number, height: number, fixtureId: string): Uint8Array {
       raw[pixel + 2] = 180;
     }
   }
-  const compressed = zlib.deflateSync(raw);
+  const compressed = deflateSync(raw);
   const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(width, 0);

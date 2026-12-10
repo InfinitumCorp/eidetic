@@ -26,7 +26,9 @@ export function installGracefulShutdown(options: ShutdownOptions): (signal: stri
   const timeoutMs = options.timeoutMs ?? 10_000;
   const log = options.log ?? ((line) => console.log(JSON.stringify(line)));
   const exit = options.exit ?? ((code) => process.exit(code));
-  const on = options.on ?? ((signal, handler) => process.once(signal, handler));
+  // process.on, not once: a second SIGTERM during the stop would otherwise hit Node's default handler and kill the
+  // process at once, cutting off requests whose audit entries are still committing. Repeats join the stop under way.
+  const on = options.on ?? ((signal, handler) => process.on(signal, handler));
   let stopping: Promise<void> | null = null;
 
   const stop = (signal: string): Promise<void> => {

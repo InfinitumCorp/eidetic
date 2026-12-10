@@ -57,3 +57,49 @@ describe("search candidates", () => {
     expect(JSON.stringify(await runtime.service.listAudit())).not.toContain(OUTSIDER);
   });
 });
+
+describe("the gallery a search hands to the matcher", () => {
+  it("is in CID order whatever order people enrolled in, so a tie in confidence ranks the same on every store", async () => {
+    // The matchers sort by confidence with a stable sort, so on a tie the gallery order decides who is rank 1.
+    // PostgreSQL returns the gallery in CID order; the memory store returned it in enrollment order.
+    const mock = new MockMatcher(new MemoryBiometricStore());
+    const seen: string[][] = [];
+    const recording: MatcherAdapter = {
+      model: mock.model,
+      assess: (image) => mock.assess(image),
+      enroll: (image) => mock.enroll(image),
+      purge: (ref) => mock.purge(ref),
+      async match(request) {
+        seen.push(request.gallery.map((member) => member.cid));
+        return mock.match(request);
+      },
+    };
+    const runtime = createMemoryRuntime({ matcher: recording });
+    await seedReferenceData(runtime.repos, { demoMode: true });
+    const admin = (await runtime.repos.actors.get("actor-admin"))!;
+    const operator = (await runtime.repos.actors.get("actor-operator"))!;
+    for (const [cid, fixture] of [
+      ["cid://infinitum/zeta", "jordan-blake"],
+      ["cid://infinitum/alpha", "avery-quinn"],
+      ["cid://infinitum/mid", "casey-morgan"],
+    ] as const) {
+      await runtime.service.enroll({
+        actor: admin,
+        cid,
+        displayName: fixture,
+        image: syntheticFixture(fixture),
+        legalBasis: "consent",
+        purposes: [{ purposeCode: "record_reconciliation", datasetIds: ["workforce_records"] }],
+      });
+    }
+    await runtime.service.search({
+      actor: operator,
+      purposeCode: "record_reconciliation",
+      legalBasis: "consent",
+      datasetId: "workforce_records",
+      edition: "business",
+      image: syntheticFixture("avery-quinn"),
+    });
+    expect(seen).toEqual([["cid://infinitum/alpha", "cid://infinitum/mid", "cid://infinitum/zeta"]]);
+  });
+});

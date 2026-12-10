@@ -8,7 +8,7 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { assertProductionConfig, resolveTemplateSealing } from "./startup.js";
-import { assertUtf8Database } from "./runtime.js";
+import { assertUtf8Database, createPgRuntime } from "./runtime.js";
 
 describe("production startup guards", () => {
   it("refuses non-demo mode without an audit key and a Cumulus ID admin", () => {
@@ -35,6 +35,27 @@ describe("production startup guards", () => {
     expect(() => assertProductionConfig(env)).toThrow(/DATABASE_URL/);
     env.databaseUrlSet = true;
     expect(() => assertProductionConfig(env)).not.toThrow();
+    env.cid = readCidConfig({ CID_ADMINS: "admin-cid", CID_ISSUER_MIRROR: "http://id-mirror.example" });
+    expect(() => assertProductionConfig(env)).toThrow(/must be https/);
+    env.cid = readCidConfig({ CID_ADMINS: "admin-cid", CID_ISSUER: "id.example" });
+    expect(() => assertProductionConfig(env)).toThrow(/must be https/);
+    env.cid = readCidConfig({ CID_ADMINS: "admin-cid", CID_ISSUER: "https://id.example", CID_ISSUER_MIRROR: "https://id-mirror.example/" });
+    expect(() => assertProductionConfig(env)).not.toThrow();
+    // Keycloak machine tokens: issuer and audience together, https only.
+    env.keycloakIssuer = "https://kc.example/realms/eidetic";
+    env.keycloakAudience = undefined;
+    expect(() => assertProductionConfig(env)).toThrow(/KEYCLOAK_ISSUER and KEYCLOAK_AUDIENCE together/);
+    env.keycloakAudience = "eidetic-api";
+    expect(() => assertProductionConfig(env)).not.toThrow();
+    env.keycloakJwksUrl = "http://kc.example/certs";
+    expect(() => assertProductionConfig(env)).toThrow(/must be https/);
+    env.keycloakJwksUrl = undefined;
+    env.keycloakIssuer = "http://kc.example/realms/eidetic";
+    expect(() => assertProductionConfig(env)).toThrow(/must be https/);
+    env.keycloakIssuer = undefined;
+    env.keycloakAudience = undefined;
+    env.keycloakJwksUrl = "https://kc.example/certs";
+    expect(() => assertProductionConfig(env)).toThrow(/KEYCLOAK_JWKS_URL needs both/);
   });
 
   it("refuses the dev bearer bypass outside demo mode", () => {
@@ -116,5 +137,24 @@ describe("database encoding guard", () => {
     } finally {
       warn.mockRestore();
     }
+  });
+});
+
+describe("runtime start order", () => {
+  it("refuses bad production settings before any database query", async () => {
+    const env = readEnv();
+    env.demoMode = true;
+    env.devBearer = false;
+    const query = vi.fn(async () => ({ rows: [{ encoding: "UTF8" }] }));
+    const previous = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    try {
+      await expect(createPgRuntime(env, { query } as never)).rejects.toThrow(/DEMO_MODE is on and NODE_ENV=production/);
+    } finally {
+      // Assigning undefined to process.env stores the string "undefined", so an unset value is deleted instead.
+      if (previous === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = previous;
+    }
+    expect(query).not.toHaveBeenCalled();
   });
 });

@@ -10,6 +10,7 @@ import {
   LEGAL_BASES,
   LocalPatternRedactor,
   canonicalJson,
+  sha256Hex,
   isOutOfScope,
   ROLES,
   assertRecordAttributes,
@@ -32,6 +33,9 @@ import type { MatcherAdapter } from "@eidetic/matcher";
 import { evaluateMilEdition } from "@eidetic/mil";
 import type { GeoRoutingAnnotation, PolicyDecider, PolicyDecision } from "@eidetic/policy";
 import type { Repositories, ReviewQueueOptions } from "./repositories.js";
+
+/** Replaces a person's display name after an erasure. The CID stays so the audit chain remains verifiable. */
+const ERASED_DISPLAY_NAME = "Erased subject";
 
 export interface IdFactory {
   id: (prefix: string) => string;
@@ -286,15 +290,17 @@ export class EideticService {
       const now = enrolledAt.toISOString();
       const existingConsents = existing ? await this.deps.repos.consents.listForSubject(cid) : [];
       // An expired grant does not cover a new request, so re-enrolling renews it.
-      const fresh = input.purposes.filter((requested) => {
-        return !existingConsents.some(
-          (consent) =>
-            consentIsLive(consent, now) &&
-            consent.purposeCode === requested.purposeCode &&
-            consent.legalBasis === input.legalBasis &&
-            sameSet(consent.datasetIds, requested.datasetIds),
-        );
-      });
+      const freshAgainst = (consents: typeof existingConsents) =>
+        input.purposes.filter((requested) => {
+          return !consents.some(
+            (consent) =>
+              consentIsLive(consent, now) &&
+              consent.purposeCode === requested.purposeCode &&
+              consent.legalBasis === input.legalBasis &&
+              sameSet(consent.datasetIds, requested.datasetIds),
+          );
+        });
+      const fresh = freshAgainst(existingConsents);
       const receipts = fresh.map((requested) => {
         const receipt = buildConsentReceipt({
           cid,
@@ -321,6 +327,14 @@ export class EideticService {
         const lockedTemplate = locked ? await tx.templates.activeForCid(cid) : null;
         if ((locked?.status ?? null) !== (existing?.status ?? null) || (lockedTemplate?.id ?? null) !== (existingTemplate?.id ?? null)) {
           throw new EideticError("CONSENT_WITHDRAWN", "This subject's consent changed while enrolling. Nothing was recorded. Try again.", 409, false);
+        }
+        // A purpose withdrawn (or granted) by another instance since the read above changes which grants this
+        // enrollment must record. Refuse rather than answer that a now-withdrawn purpose is still covered.
+        if (existing) {
+          const lockedFresh = freshAgainst(await tx.consents.listForSubject(cid));
+          if (lockedFresh.length !== fresh.length || lockedFresh.some((requested, i) => requested !== fresh[i])) {
+            throw new EideticError("CONSENT_WITHDRAWN", "This subject's consent changed while enrolling. Nothing was recorded. Try again.", 409, false);
+          }
         }
         const subject = {
           cid,
@@ -432,7 +446,16 @@ export class EideticService {
           await this.deps.matcher.purge(created.templateRef);
         } catch (purgeError) {
           // Fides still has to hear that its grants were not stored, and the caller gets the error that stopped them.
-          console.error(JSON.stringify({ level: "warn", msg: "unstored template not purged", error: purgeError instanceof Error ? purgeError.name : "unknown" }));
+          // Nothing points at the sealed blob any more, so nothing else will remove it: the log names its opaque
+          // store key (no person's data) so an operator can delete it by hand.
+          console.error(
+            JSON.stringify({
+              level: "error",
+              msg: "unstored template not purged; delete it from the biometric store",
+              storeKey: created.templateRef,
+              error: purgeError instanceof Error ? purgeError.name : "unknown",
+            }),
+          );
         }
       }
       await this.tellFidesLedger(cid, pushed);
@@ -551,6 +574,55 @@ export class EideticService {
           subjectCid: cid,
           sealedStorePurged: true,
           message: "Consent withdrawn. Sealed templates were purged. This attestation has no biometric payload.",
+        },
+      });
+      return recorded.checkpoint;
+    });
+    await this.submit(checkpoint);
+    await this.tellFidesWithdrawn(withdrawn, now);
+    return this.subjectView(cid);
+  }
+
+  /**
+   * Erase one person's personal data (a right-to-erasure request). Consents are withdrawn and any sealed template is
+   * purged, as in a full withdrawal. The display name and record attributes are then replaced with a neutral
+   * placeholder. The CID stays: audit entries and the hash chain refer to it, and the chain must stay verifiable.
+   * The erasure is one transaction with one audit entry. Repeating it is safe: it records another entry and changes nothing.
+   */
+  async eraseSubject(actor: Actor, cid: string): Promise<SubjectView> {
+    this.requireRole(actor, "admin", "Only an admin can erase a subject's personal data.");
+    return this.bySubject(cid, () => this.eraseSubjectData(actor, cid));
+  }
+
+  private async eraseSubjectData(actor: Actor, cid: string): Promise<SubjectView> {
+    const now = this.deps.now().toISOString();
+    let withdrawn: ConsentGrant[] = [];
+    const checkpoint = await this.deps.transaction(async (tx) => {
+      const subject = await tx.subjects.lock(cid);
+      if (!subject) throw new EideticError("NOT_FOUND", "No enrolled subject uses that CID.", 404, false);
+      const active = await tx.templates.activeForCid(cid);
+      if (active) await this.deps.matcher.purge(active.storeKey);
+      withdrawn = (await tx.consents.listForSubject(cid)).filter((consent) => consent.status === "granted");
+      await tx.subjects.update({
+        ...subject,
+        displayName: ERASED_DISPLAY_NAME,
+        recordAttributes: {},
+        status: "withdrawn",
+        withdrawnAt: subject.withdrawnAt ?? now,
+      });
+      await tx.consents.withdrawAll(cid, now);
+      await tx.templates.markPurged(cid, now);
+      const recorded = await tx.audit.record({
+        actorId: actor.id,
+        action: "erase",
+        recordedAt: now,
+        attestation: {
+          outcome: "recorded",
+          matchRan: false,
+          subjectCid: cid,
+          sealedStorePurged: true,
+          message:
+            "Personal data erased: display name and record attributes removed, consents withdrawn, sealed templates purged. The audit entries keep the pseudonymous CID only.",
         },
       });
       return recorded.checkpoint;
@@ -814,7 +886,7 @@ export class EideticService {
     );
     for (const subject of active) {
       if (!withTemplate.has(subject.cid) || live.has(subject.cid)) continue;
-      const recorded = await this.bySubject(subject.cid, () => this.purgeIfLapsed(actor, subject.cid, at));
+      const recorded = await this.bySubject(subject.cid, () => this.purgeIfLapsed(actor, subject.cid));
       if (recorded) purged.push({ cid: subject.cid, ...recorded });
     }
     return { checkedAt: at, purged };
@@ -824,9 +896,12 @@ export class EideticService {
    * Purge one subject's template if, read again under the subject's lock, it still has no live grant. A renewal,
    * re-enrollment or withdrawal that landed after the sweep's first read wins: the sweep then leaves the subject alone.
    */
-  private async purgeIfLapsed(actor: Actor, cid: string, at: string): Promise<{ seq: number; hash: string } | null> {
+  private async purgeIfLapsed(actor: Actor, cid: string): Promise<{ seq: number; hash: string } | null> {
     const recorded = await this.deps.transaction(async (tx) => {
       const subject = await tx.subjects.lock(cid);
+      // The time is taken under the lock, not at the start of the sweep: a long sweep then records each purge at the
+      // moment it happens, in order with the other audit entries, and judges consent as it stands then.
+      const at = this.deps.now().toISOString();
       if (!subject || subject.status !== "active") return null;
       const template = await tx.templates.activeForCid(cid);
       if (!template) return null;
@@ -948,7 +1023,11 @@ export class EideticService {
     if (input.subjectCid) eligible = eligible.filter((subject) => subject.cid === input.subjectCid);
     const pointers = await this.deps.repos.templates.activeForCids(eligible.map((subject) => subject.cid));
     const byCid = new Map(pointers.map((pointer) => [pointer.cid, pointer]));
-    const gallerySubjects = eligible.filter((subject) => byCid.has(subject.cid));
+    // In CID order (by code unit, not by a database collation): the matchers rank with a stable sort on confidence, so
+    // on a tie this order decides who is rank 1, and it must be the same on every store and every database locale.
+    const gallerySubjects = eligible
+      .filter((subject) => byCid.has(subject.cid))
+      .sort((left, right) => (left.cid < right.cid ? -1 : left.cid > right.cid ? 1 : 0));
     if (gallerySubjects.length === 0) {
       const code: DenialCode = eligible.length === 0 ? "CONSENT_REQUIRED" : "TEMPLATE_MISSING";
       const message =
@@ -1010,7 +1089,6 @@ export class EideticService {
         .filter((candidate) => inGallery.has(candidate.cid) && !kept.has(candidate.cid) && Boolean(kept.add(candidate.cid)))
         .map((candidate, index) => ({ ...candidate, rank: index + 1 })),
     };
-    const names = new Map(gallerySubjects.map((subject) => [subject.cid, subject.displayName]));
     const now = this.deps.now().toISOString();
     const searchId = this.deps.ids.id("sch");
     const reviewId = this.deps.ids.id("rev");
@@ -1077,8 +1155,12 @@ export class EideticService {
     // way the review desk shows it.
     const consentAt = this.deps.now().toISOString();
     const consentStatus = new Map<string, CandidateConsent>();
+    // Names are read again too: a person erased while the match ran must not have their old name in this reply.
+    const names = new Map<string, string>();
     for (const candidate of report.candidates) {
       consentStatus.set(candidate.cid, await this.candidateConsent(candidate.cid, input, consentAt));
+      const subject = await this.deps.repos.subjects.get(candidate.cid);
+      if (subject) names.set(candidate.cid, subject.displayName);
     }
     return {
       searchId,
@@ -1364,6 +1446,27 @@ export class EideticService {
     await this.submit(checkpoint);
   }
 
+  /** Record that an admin changed a process setting (today only geo routing), with its new value. */
+  async recordSettingsChange(actor: Actor, setting: "geoRouting", value: boolean): Promise<void> {
+    this.requireRole(actor, "admin", "Only an admin can change geo routing.");
+    const now = this.deps.now().toISOString();
+    const checkpoint = await this.deps.transaction(async (tx) => {
+      const recorded = await tx.audit.record({
+        actorId: actor.id,
+        action: "settings_change",
+        recordedAt: now,
+        attestation: {
+          outcome: "recorded",
+          matchRan: false,
+          code: setting,
+          message: value ? "Geo routing was turned on." : "Geo routing was turned off.",
+        },
+      });
+      return recorded.checkpoint;
+    });
+    await this.submit(checkpoint);
+  }
+
   /**
    * How the desk was used over the last `hours`: searches that ran or were refused (by purpose and by refusal
    * code), review decisions, and the open review queue. Read from the audit log, so it counts what was recorded.
@@ -1445,6 +1548,7 @@ export class EideticService {
           outcome: "recorded",
           matchRan: false,
           releaseId,
+          reportHash: sha256Hex(canonicalJson(report)),
           message: `Bias evaluation ${releaseId} recorded from supplied cohort labels. Demographics were not inferred from biometrics.`,
         },
       });
@@ -1476,6 +1580,7 @@ export class EideticService {
           outcome: "recorded",
           matchRan: false,
           releaseId,
+          reportHash: sha256Hex(canonicalJson(report)),
           message: `Bias evaluation ${releaseId} used synthetic fixture cohort metadata. No face was classified.`,
         },
       });

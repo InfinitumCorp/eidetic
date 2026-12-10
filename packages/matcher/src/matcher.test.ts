@@ -1,5 +1,6 @@
 // © Infinitum Corporation®. All rights reserved.
 
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -11,7 +12,7 @@ import {
   createMatcher,
   syntheticFixture,
 } from "./index.js";
-import { syntheticPortraitPng } from "./opencv-zoo.js";
+import { pythonOpenCvZooInference, syntheticPortraitFixtureId, syntheticPortraitPng } from "./opencv-zoo.js";
 
 function keysOf(value: unknown, found: string[] = []): string[] {
   if (Array.isArray(value)) value.forEach((item) => keysOf(item, found));
@@ -82,6 +83,12 @@ describe("mock matcher", () => {
     const open = new InsightFaceAdapter({ licenseAccepted: true, client });
     await expect(open.enroll(syntheticFixture("avery-quinn"))).resolves.toMatchObject({ templateRef: "templates/licensed" });
     expect(calls).toBe(1);
+    // No purge on the client: refused, never a silent success that leaves the template behind.
+    await expect(open.purge("templates/licensed")).rejects.toThrow(/cannot delete templates/);
+    const purged: string[] = [];
+    const withPurge = new InsightFaceAdapter({ licenseAccepted: true, client: { ...client, purge: async (ref: string) => void purged.push(ref) } });
+    await withPurge.purge("templates/licensed");
+    expect(purged).toEqual(["templates/licensed"]);
   });
 
   it("keeps mock as the default and refuses InsightFace or MediaPipe without a license, a model, or a sidecar", () => {
@@ -166,4 +173,47 @@ describe("mock matcher", () => {
     expect(stored.embedding?.length).toBe(16);
     expect(() => createMatcher({ mode: "opencv-zoo", store: new MemoryBiometricStore(), opencvZooModelDir: "/tmp/eidetic-missing-models" })).toThrow(/missing/);
   });
+});
+
+describe("OpenCV Zoo synthetic-only gate", () => {
+  it("accepts only the exact synthetic portrait bytes, not a photograph carrying the marker", async () => {
+    const portrait = syntheticPortraitPng("avery-quinn");
+    expect(syntheticPortraitFixtureId(portrait)).toBe("avery-quinn");
+    // Every synthetic portrait is recognized, whatever bytes its chunk CRC happens to start with.
+    for (let index = 0; index < 500; index += 1) {
+      const id = `fixture-${index.toString(36)}-${(index * 7919).toString(36)}`;
+      expect(syntheticPortraitFixtureId(syntheticPortraitPng(id))).toBe(id);
+    }
+    // A JPEG with the marker in a comment, and a real PNG with the marker appended after it.
+    const jpegWithComment = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xfe, 0x00, 0x30]), Buffer.from("eidetic-synthetic-portrait:avery-quinn"), Buffer.alloc(64, 7)]);
+    const pngWithTail = Buffer.concat([Buffer.from(syntheticPortraitPng("someone-else")), Buffer.from("eidetic-synthetic-portrait:avery-quinn")]);
+    const portraitWithTail = Buffer.concat([Buffer.from(portrait), Buffer.from([0])]);
+    for (const image of [jpegWithComment, pngWithTail, portraitWithTail]) expect(syntheticPortraitFixtureId(image)).toBeNull();
+
+    let calls = 0;
+    const matcher = createMatcher({
+      mode: "opencv-zoo",
+      store: new MemoryBiometricStore(),
+      zooInfer: { infer: async () => ((calls += 1), { faceFound: true, detectorScore: 0.9, embedding: new Array(16).fill(0.5) }) },
+    });
+    await expect(matcher.enroll(jpegWithComment)).rejects.toThrow(/synthetic portrait/i);
+    await expect(matcher.enroll(pngWithTail)).rejects.toThrow(/synthetic portrait/i);
+    expect(calls).toBe(0);
+    // A view into a larger buffer is read at its own offset.
+    const inside = Buffer.concat([Buffer.alloc(5), Buffer.from(portrait), Buffer.alloc(5)]);
+    expect(syntheticPortraitFixtureId(inside.subarray(5, 5 + portrait.length))).toBe("avery-quinn");
+  });
+
+  it("rejects, without crashing the process, when the sidecar exits before reading a large image", async () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), "eidetic-zoo-"));
+    try {
+      writeFileSync(path.join(dir, "face_detection_yunet_2023mar.onnx"), "");
+      writeFileSync(path.join(dir, "face_recognition_sface_2021dec.onnx"), "");
+      // Node cannot run the Python script: it exits at once without reading stdin, so writing 4 MB hits EPIPE.
+      const infer = pythonOpenCvZooInference(dir, process.execPath);
+      await expect(infer.infer(Buffer.alloc(4 * 1024 * 1024, 1))).rejects.toThrow(/OpenCV Zoo inference failed/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 30_000);
 });

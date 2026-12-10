@@ -1,3 +1,5 @@
+# Local demo stack: DEMO_MODE accepts the seeded dev-* tokens and the database password is "eidetic", so every
+# published port is bound to 127.0.0.1 only. Do not change these to 0.0.0.0 on a shared or public host.
 services:
   db:
     image: postgres:16-alpine
@@ -6,7 +8,7 @@ services:
       POSTGRES_PASSWORD: eidetic
       POSTGRES_DB: eidetic
     ports:
-      - "54329:5432"
+      - "127.0.0.1:54329:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U eidetic -d eidetic"]
       interval: 5s
@@ -19,6 +21,9 @@ services:
       dockerfile: apps/api/Dockerfile
     environment:
       PORT: "43110"
+      # Demo mode listens on 127.0.0.1 by default; inside the container it must accept the desks on the compose network.
+      # The host side of the port is still bound to 127.0.0.1 below.
+      API_BIND_ADDRESS: 0.0.0.0
       # Local demo stack. The image defaults to NODE_ENV=production, which refuses DEMO_MODE.
       NODE_ENV: development
       DATABASE_URL: postgres://eidetic:eidetic@db:5432/eidetic
@@ -31,7 +36,7 @@ services:
       CID_REVIEWERS: ${CID_REVIEWERS:-}
       MIGRATIONS_DIR: /app/apps/api/migrations
     ports:
-      - "43110:43110"
+      - "127.0.0.1:43110:43110"
     volumes:
       - biometric:/data/templates
       # The demo template sealing key and demo audit key live here, so a rebuilt container still opens the templates
@@ -46,7 +51,7 @@ services:
       context: .
       dockerfile: apps/reviewer/Dockerfile
     ports:
-      - "43111:80"
+      - "127.0.0.1:43111:80"
     depends_on:
       - api
 
@@ -55,7 +60,7 @@ services:
       context: .
       dockerfile: apps/admin/Dockerfile
     ports:
-      - "43112:80"
+      - "127.0.0.1:43112:80"
     depends_on:
       - api
 

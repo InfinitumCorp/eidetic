@@ -27,6 +27,7 @@ export const GENESIS = "0".repeat(64);
 export type AuditAction =
   | "enroll"
   | "withdraw"
+  | "erase"
   | "search"
   | "review"
   | "purpose_upsert"
@@ -35,7 +36,8 @@ export type AuditAction =
   | "consent_lapsed"
   | "consent_renewed"
   | "audit_export"
-  | "assistant_call";
+  | "assistant_call"
+  | "settings_change";
 
 export interface AuditEntry {
   seq: number;
@@ -437,12 +439,25 @@ export class AuditLog {
     return { entries, checkpoints };
   }
 
-  /** Replace HMAC or blank checkpoint signatures with Ed25519. An existing Ed25519 signature is left untouched. */
+  /**
+   * Replace HMAC or blank checkpoint signatures with Ed25519. An existing Ed25519 signature is left untouched.
+   * Signing vouches for a checkpoint, so the log is verified first: if any entry, root or existing Ed25519 signature
+   * does not check out, nothing is signed. Only the legacy signatures themselves are allowed to fail that check.
+   */
   async signLegacy(): Promise<number> {
-    const checkpoints = await this.repository.checkpoints();
+    const { entries, checkpoints } = await this.snapshot();
+    const legacy = new Set(checkpoints.filter((checkpoint) => !checkpoint.signature.startsWith("ed25519:")).map((checkpoint) => checkpoint.throughSeq));
+    if (legacy.size === 0) return 0;
+    const problems = verifyChain(entries, checkpoints, await this.signer.publicKeyPem()).errors.filter((error) => {
+      const unsigned = /^checkpoint (\d+) signature mismatch$/.exec(error);
+      return !(unsigned && legacy.has(Number(unsigned[1])));
+    });
+    if (problems.length > 0) {
+      throw new Error(`The audit log does not verify, so no legacy checkpoint was signed: ${problems.slice(0, 5).join("; ")}`);
+    }
     let signed = 0;
     for (const checkpoint of checkpoints) {
-      if (checkpoint.signature.startsWith("ed25519:")) continue;
+      if (!legacy.has(checkpoint.throughSeq)) continue;
       await this.repository.sealBlank(checkpoint.throughSeq, await this.signer.sign(checkpointSigningBytes(checkpoint)));
       signed += 1;
     }

@@ -183,4 +183,63 @@ describe("geo routing hook", () => {
     });
     expect(lookup.status).toBe(403);
   });
+
+  it("records each geo routing change in the audit log, with who made it and the new value", async () => {
+    const { app, runtime } = appWithGeo(true);
+    await seedReferenceData(runtime.repos, { demoMode: true });
+    for (const geoRouting of [true, false]) {
+      const res = await app.request("/v1/settings/geo-routing", { method: "PUT", headers: admin, body: JSON.stringify({ geoRouting }) });
+      expect(res.status).toBe(200);
+    }
+    const refused = await app.request("/v1/settings/geo-routing", { method: "PUT", headers: operator, body: JSON.stringify({ geoRouting: true }) });
+    expect(refused.status).toBe(403);
+    const changes = (await runtime.service.listAudit()).filter((entry) => entry.action === "settings_change");
+    expect(changes.map((entry) => [entry.actorId, entry.attestation.message])).toEqual([
+      ["actor-admin", "Geo routing was turned on."],
+      ["actor-admin", "Geo routing was turned off."],
+    ]);
+    expect((await runtime.service.verifyAudit()).ok).toBe(true);
+  });
+
+  it("puts the previous value back when the change cannot be recorded in the audit log", async () => {
+    const { app, runtime, geoRouting } = appWithGeo(true);
+    await seedReferenceData(runtime.repos, { demoMode: true });
+    runtime.service.recordSettingsChange = async () => {
+      throw new Error("database down");
+    };
+    const res = await app.request("/v1/settings/geo-routing", { method: "PUT", headers: admin, body: JSON.stringify({ geoRouting: true }) });
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toMatchObject({ code: "POLICY_UNAVAILABLE", matchRan: false });
+    expect(geoRouting.read()).toMatchObject({ geoRouting: false, active: false });
+  });
+
+  it("retries a failed dataset load after a pause instead of staying empty until restart", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "eidetic-geo-retry-"));
+    const fixtures = buildSyntheticGeoFixtures();
+    let clock = 0;
+    let available = false;
+    let loads = 0;
+    const geoRouting = createGeoRouting({
+      processOptIn: true,
+      dataDir: dir,
+      settingsPath: path.join(dir, "settings.json"),
+      log: () => {},
+      now: () => clock,
+      retryMs: 1000,
+      loadDataset: () => {
+        loads += 1;
+        if (!available) throw new Error("not fetched yet");
+        return V2RayGeoDataset.fromBytes(fixtures.geoip, fixtures.geosite);
+      },
+    });
+    geoRouting.write(true);
+    expect(geoRouting.lookup({ ip: "1.2.3.4" })).toBeNull();
+    available = true;
+    clock = 500;
+    expect(geoRouting.lookup({ ip: "1.2.3.4" })).toBeNull(); // still inside the pause: no reload
+    expect(loads).toBe(1);
+    clock = 1500;
+    expect(geoRouting.lookup({ ip: "1.2.3.4" })).not.toBeNull();
+    expect(loads).toBe(2);
+  });
 });

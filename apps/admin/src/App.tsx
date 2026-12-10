@@ -56,6 +56,8 @@ interface GeoRoutingView {
 
 const LEGAL_BASIS_OPTIONS = ["consent", "contract", "legal_obligation"] as const;
 const ROLE_OPTIONS = ["operator", "reviewer", "admin", "auditor"] as const;
+const EMPTY_ENROLL_FORM = { displayName: "Avery Quinn", fixtureId: "avery-quinn", purposeCodes: ["record_reconciliation"] as string[], validDays: "0" };
+
 const EMPTY_PURPOSE = {
   code: "",
   title: "",
@@ -106,7 +108,7 @@ function daysLeft(consent: ConsentView, now: number): number | null {
 }
 
 function auditPath(action: string, limit: number): string {
-  return `/v1/audit?limit=${limit}${action ? `&action=${action}` : ""}`;
+  return `/v1/audit?limit=${limit}${action ? `&action=${encodeURIComponent(action)}` : ""}`;
 }
 
 function toggle(list: string[], value: string): string[] {
@@ -114,17 +116,34 @@ function toggle(list: string[], value: string): string[] {
 }
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const used = cidToken() ?? "";
   const response = await fetch(path, {
     ...init,
     headers: {
-      authorization: `Bearer ${cidToken() ?? ""}`,
+      authorization: `Bearer ${used}`,
       ...(init?.body ? { "content-type": "application/json" } : {}),
     },
   });
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body?.error?.message ?? `Request failed (${response.status})`);
+  // The issuer no longer accepts this sign-in (revoked, or expired before the account bar noticed). Tell the desk, so
+  // it shows the sign-in card instead of failing every call with the old token.
+  // The token used travels with the event, so a late 401 for an older token cannot sign out a newer session.
+  if (response.status === 401) window.dispatchEvent(new CustomEvent(UNAUTHENTICATED, { detail: { message: body?.error?.message, token: used } }));
+  if (!response.ok) {
+    const error = new Error(body?.error?.message ?? `Request failed (${response.status})`) as Error & { status?: number };
+    error.status = response.status;
+    throw error;
+  }
   return body as T;
 }
+
+/** A refusal that clears with time (the API or the sign-in issuer busy or down), not a verdict on who is signed in. */
+function isTransient(reason: unknown): boolean {
+  const status = (reason as { status?: number } | null)?.status;
+  return status === 429 || (status !== undefined && status >= 500);
+}
+
+const UNAUTHENTICATED = "eidetic-unauthenticated";
 
 export function App() {
   const [health, setHealth] = useState<"loading" | "up" | "down">("loading");
@@ -155,12 +174,17 @@ export function App() {
   const { token } = useCumulusId();
   const [me, setMe] = useState<Me | null>(null);
   const [meError, setMeError] = useState<string | null>(null);
-  const [form, setForm] = useState({ displayName: "Avery Quinn", fixtureId: "avery-quinn", purposeCodes: ["record_reconciliation"] as string[], validDays: "0" });
+  const meRef = useRef<Me | null>(null);
+  meRef.current = me;
+  const [form, setForm] = useState(EMPTY_ENROLL_FORM);
+  // Whose lists are on screen (see the effect that loads them on sign-in).
+  const shownFor = useRef<string | null>(null);
 
   async function reload() {
     // Each list loads on its own: one failed call (a timeout, a role refusal) must not blank the others.
     // The first failure is still reported.
     const auditTicket = ++auditRequest.current;
+    const loadingFor = meRef.current?.id ?? null;
     const [purposeBody, subjectBody, auditBody, seamBody, editionBody] = await Promise.allSettled([
       api<{ purposes: Purpose[] }>("/v1/purposes"),
       api<{ subjects: SubjectView[] }>("/v1/subjects"),
@@ -168,6 +192,10 @@ export function App() {
       api<{ seams: Seam[] }>("/v1/seams"),
       api<{ mil: { enabled: boolean; workflows: string; product: string } }>("/v1/edition"),
     ]);
+    // Someone else signed in while these were loading: they belong to the previous person's desk. Checked again
+    // after every later wait, since the switch can land during any of them.
+    const switched = () => (meRef.current?.id ?? null) !== loadingFor;
+    if (switched()) return;
     if (purposeBody.status === "fulfilled") setPurposes(purposeBody.value.purposes ?? []);
     if (subjectBody.status === "fulfilled") setSubjects(subjectBody.value.subjects ?? []);
     if (auditBody.status === "fulfilled" && auditTicket === auditRequest.current) {
@@ -186,15 +214,20 @@ export function App() {
     // Pending reviews per purpose, so retiring a purpose can say what it leaves stranded.
     try {
       const pending = await api<{ reviews: Array<{ purposeCode: string }> }>("/v1/reviews?status=pending");
+      if (switched()) return;
       const counts: Record<string, number> = {};
       for (const review of pending.reviews) counts[review.purposeCode] = (counts[review.purposeCode] ?? 0) + 1;
       setPendingByPurpose(counts);
     } catch {
+      if (switched()) return;
       setPendingByPurpose({});
     }
     try {
-      setGeoRouting(await api<GeoRoutingView>("/v1/settings/geo-routing"));
+      const routing = await api<GeoRoutingView>("/v1/settings/geo-routing");
+      if (switched()) return;
+      setGeoRouting(routing);
     } catch {
+      if (switched()) return;
       setGeoRouting({ geoRouting: false, processOptIn: false, active: false, identityMatch: false });
     }
     if (failed) throw failed.reason;
@@ -210,21 +243,75 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    setMe(null);
     setMeError(null);
-    if (health !== "up" || !token) return;
+    if (health !== "up" || !token) {
+      setMe(null);
+      return;
+    }
+    // A refreshed token for the same person keeps the desk mounted, so a half-filled form is not lost. The actor is
+    // replaced only when the API answers for someone else.
+    let current = true;
     api<{ actor: Me }>("/v1/me")
       .then((body) => {
         if (body.actor.role !== "admin" && body.actor.role !== "auditor") {
           throw new Error(`This Cumulus ID is a ${body.actor.role}. The purpose desk needs the admin or auditor role.`);
         }
-        setMe(body.actor);
+        if (current) setMe((previous) => (previous && previous.id === body.actor.id && previous.role === body.actor.role ? previous : body.actor));
       })
-      .catch((reason: Error) => setMeError(reason.message));
+      .catch((reason: Error) => {
+        if (!current) return;
+        // A transient failure while re-checking a refreshed token keeps the person signed in (and their unsaved
+        // work); the reason shows as an ordinary error. Only a real refusal, or no session yet, shows the sign-in card.
+        if (isTransient(reason) && meRef.current) {
+          setError(reason.message);
+          return;
+        }
+        setMe(null);
+        setMeError(reason.message);
+      });
+    return () => {
+      current = false;
+    };
   }, [health, token]);
 
   useEffect(() => {
+    const onUnauthenticated = (event: Event) => {
+      const detail = (event as CustomEvent<{ message?: string; token: string }>).detail;
+      if (detail.token !== (cidToken() ?? "")) return; // answered for a token the desk no longer uses
+      setMe(null);
+      setMeError(detail.message ?? "Sign in with Cumulus ID.");
+    };
+    window.addEventListener(UNAUTHENTICATED, onUnauthenticated);
+    return () => window.removeEventListener(UNAUTHENTICATED, onUnauthenticated);
+  }, []);
+
+  useEffect(() => {
     if (!me) return;
+    // Someone else signed in on this desk: the previous person's lists, ledger, filters and half-filled forms are
+    // cleared before anything loads, so a list this person may not read cannot keep showing the previous one's.
+    if (shownFor.current !== null && shownFor.current !== me.id) {
+      auditRequest.current++; // an audit page still in flight for the previous person is dropped
+      auditActionRef.current = "";
+      setAuditAction("");
+      setPurposes([]);
+      setSubjects([]);
+      setEntries([]);
+      setOlderThan(null);
+      setSeams([]);
+      setPendingByPurpose({});
+      setGeoRouting(null);
+      setVerify("Audit chain has not been checked this session.");
+      setSwept(null);
+      setLedgerFilter("");
+      setRetiring(null);
+      setBiasNote(null);
+      setWithdrawing(null);
+      setRenewing(null);
+      setDraft(null);
+      setForm(EMPTY_ENROLL_FORM);
+      setError(null);
+    }
+    shownFor.current = me.id;
     reload().catch((reason: Error) => setError(reason.message));
   }, [me]);
 
@@ -966,7 +1053,7 @@ export function App() {
               </CardContent>
             </Card>
 
-            <Usage api={api} refresh={entries} />
+            <Usage key={me.id} api={api} refresh={entries} />
 
             <section className="grid gap-4 md:grid-cols-2">
               <Card>

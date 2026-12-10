@@ -49,6 +49,10 @@ export function createEphemeralEd25519Signer(): CheckpointSigner {
 
 export function createEd25519SignerFromPem(pem: string): CheckpointSigner {
   const privateKey = createPrivateKey(pem);
+  // An RSA or EC key would sign, but every checkpoint would fail verification as Ed25519.
+  if (privateKey.asymmetricKeyType !== "ed25519") {
+    throw new Error(`The audit signing key must be an Ed25519 private key, not ${privateKey.asymmetricKeyType ?? "an unknown type"}.`);
+  }
   return signerFromKeys(privateKey, createPublicKey(privateKey));
 }
 
@@ -65,6 +69,33 @@ function signerFromKeys(privateKey: KeyObject, publicKey: KeyObject): Checkpoint
 }
 
 type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
+
+/** DER prefix of an Ed25519 SubjectPublicKeyInfo; the 32 raw key bytes follow it. */
+const ED25519_SPKI_PREFIX = Buffer.from("302a300506032b6570032100", "hex");
+
+/**
+ * The transit key's public key as PEM. Vault and OpenBao return an Ed25519 public key as the base64 of its 32 raw
+ * bytes (ECDSA and RSA keys come as PEM), so both forms are read. Anything that is not an Ed25519 key is refused.
+ */
+export function transitPublicKeyPem(value: string | undefined): string | null {
+  const text = value?.trim();
+  if (!text) return null;
+  try {
+    let key: KeyObject;
+    if (text.includes("BEGIN PUBLIC KEY")) {
+      key = createPublicKey(text);
+    } else {
+      if (!/^[A-Za-z0-9+/]+={0,2}$/.test(text)) return null;
+      const raw = Buffer.from(text, "base64");
+      if (raw.length !== 32) return null;
+      key = createPublicKey({ key: Buffer.concat([ED25519_SPKI_PREFIX, raw]), format: "der", type: "spki" });
+    }
+    if (key.asymmetricKeyType !== "ed25519") return null;
+    return key.export({ type: "spki", format: "pem" }).toString();
+  } catch {
+    return null;
+  }
+}
 
 /**
  * OpenBao Transit signer. OpenBao is the MPL-2.0 open-source fork of Vault.
@@ -109,8 +140,8 @@ export function createOpenBaoTransitSigner(options: {
         throw new Error("OpenBao transit key must be type ed25519. HMAC keys are not accepted.");
       }
       const version = options.keyVersion ?? body.data?.latest_version ?? 1;
-      const pem = body.data?.keys?.[String(version)]?.public_key;
-      if (!pem?.includes("BEGIN PUBLIC KEY")) {
+      const pem = transitPublicKeyPem(body.data?.keys?.[String(version)]?.public_key);
+      if (!pem) {
         throw new Error(`OpenBao transit key did not include an Ed25519 public key for version ${version}.`);
       }
       cachedPem = pem;
@@ -119,7 +150,7 @@ export function createOpenBaoTransitSigner(options: {
     },
     async sign(message: Uint8Array) {
       // Resolve the version first, so the signature always matches the public key verify uses.
-      if (pinnedVersion === null) await signer.publicKeyPem();
+      const publicKeyPem = await signer.publicKeyPem();
       const response = await fetchImpl(`${base}/v1/transit/sign/${options.keyName}`, {
         method: "POST",
         headers: { "X-Vault-Token": options.token, "content-type": "application/json" },
@@ -136,8 +167,12 @@ export function createOpenBaoTransitSigner(options: {
       if (parts[1] !== `v${pinnedVersion}`) {
         throw new Error(`OpenBao signed with key ${parts[1]}, not v${pinnedVersion}. The checkpoint was not written.`);
       }
-      const raw = Buffer.from(parts[2], "base64");
-      return `ed25519:${raw.toString("base64url")}`;
+      const signature = `ed25519:${Buffer.from(parts[2], "base64").toString("base64url")}`;
+      // A signature that does not verify would only be found at the next audit verify, as a broken log. Refuse it now.
+      if (!verifyEd25519Signature(message, signature, publicKeyPem)) {
+        throw new Error("OpenBao returned a signature that does not verify against the transit public key. The checkpoint was not written.");
+      }
+      return signature;
     },
   };
   return signer;

@@ -17,6 +17,7 @@ import type {
 export interface ActorRepository {
   findByTokenHash(tokenHash: string): Promise<Actor | null>;
   get(id: string): Promise<Actor | null>;
+  /** Adds the actor; an actor with the same id already there is kept as it is (concurrent first sign-ins). */
   insert(actor: Actor & { tokenHash: string }): Promise<void>;
 }
 

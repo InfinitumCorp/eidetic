@@ -38,17 +38,25 @@ export function createGeoRouting(options: {
   settingsPath: string;
   log?: (line: Record<string, unknown>) => void;
   loadDataset?: () => V2RayGeoDataset;
+  now?: () => number;
+  retryMs?: number;
 }): GeoRoutingService {
   const log = options.log ?? ((line) => console.log(JSON.stringify(line)));
-  let loaded: V2RayGeoDataset | null | undefined;
+  const now = options.now ?? Date.now;
+  const retryMs = options.retryMs ?? 60_000;
+  let loaded: V2RayGeoDataset | undefined;
+  let failedAt: number | undefined;
   let warned = false;
 
   function dataset(): V2RayGeoDataset | null {
-    if (loaded !== undefined) return loaded;
+    if (loaded) return loaded;
+    // A failed load is retried after a pause, so datasets fetched while the API runs are picked up without a restart.
+    if (failedAt !== undefined && now() - failedAt < retryMs) return null;
     try {
       loaded = options.loadDataset ? options.loadDataset() : loadV2RayDataset(options.dataDir);
+      failedAt = undefined;
     } catch {
-      loaded = null;
+      failedAt = now();
       if (!warned) {
         warned = true;
         log({
@@ -58,7 +66,7 @@ export function createGeoRouting(options: {
         });
       }
     }
-    return loaded;
+    return loaded ?? null;
   }
 
   function view(): GeoRoutingView {

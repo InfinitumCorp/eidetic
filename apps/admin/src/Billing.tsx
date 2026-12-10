@@ -45,7 +45,18 @@ export const formatPrice = (p: Pick<Plan, "priceCents" | "interval" | "perSeat">
     ? "Free"
     : `$${(p.priceCents / 100).toLocaleString("en-US", { minimumFractionDigits: p.priceCents % 100 ? 2 : 0 })} / ${p.interval}${p.perSeat ? " per seat" : ""}`;
 
-const returnUrl = () => `${window.location.origin}${window.location.pathname}`;
+const BAD_GATEWAY = 502;
+
+export function isHttpsUrl(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  try {
+    return new URL(value).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+const returnUrl = () =>`${window.location.origin}${window.location.pathname}`;
 
 export function Billing({ signedIn }: { signedIn: boolean }) {
   const [plans, setPlans] = useState<Plan[]>([]);
@@ -76,6 +87,8 @@ export function Billing({ signedIn }: { signedIn: boolean }) {
     setError(null);
     try {
       const { url } = await revenue<{ url: string }>(path, { method: "POST", body: JSON.stringify({ ...payload, returnUrl: returnUrl() }) });
+      // Only an https checkout page is followed: a javascript: or http: address from a faulty billing reply is refused.
+      if (!isHttpsUrl(url)) throw new Error(`Billing request failed (${BAD_GATEWAY})`);
       window.location.assign(url);
     } catch (e) {
       setError((e as Error).message);

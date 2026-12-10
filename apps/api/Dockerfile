@@ -8,6 +8,9 @@ COPY scripts ./scripts
 RUN pnpm install --frozen-lockfile
 ENV NODE_ENV=production
 ENV PORT=43110
+# Inside a container the API must listen on every interface for a published port to reach it; who can reach it is
+# decided where the port is published (docker run -p / compose ports). Outside a container demo mode keeps 127.0.0.1.
+ENV API_BIND_ADDRESS=0.0.0.0
 ENV MIGRATIONS_DIR=/app/apps/api/migrations
 ENV BIOMETRIC_STORE_PATH=/data/templates
 # Run as the image's unprivileged node user (uid 1000). It owns the sealed template store and the settings directory.

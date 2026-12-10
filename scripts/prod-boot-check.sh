@@ -38,6 +38,8 @@ NODE_ENV=production DEMO_MODE=false PORT="$PORT" BIOMETRIC_STORE_PATH="$work/tem
   pnpm --filter @eidetic/api start >"$work/boot.log" 2>&1 &
 api=$!
 for _ in $(seq 1 60); do
+  # A start that exited fails here with its log, instead of after a minute (or against some other listener on the port).
+  kill -0 "$api" 2>/dev/null || { echo "FAIL: the API exited during start"; cat "$work/boot.log"; exit 1; }
   body="$(curl -fsS "http://127.0.0.1:$PORT/v1/health" 2>/dev/null || true)"
   [ -n "$body" ] && break
   sleep 1

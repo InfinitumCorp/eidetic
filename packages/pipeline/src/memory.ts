@@ -43,6 +43,7 @@ export class MemoryDatabase {
           return actor ? publicActor(actor) : null;
         },
         insert: async (actor) => {
+          if (this.actors.some((item) => item.id === actor.id)) return;
           this.actors.push(actor);
         },
       },
@@ -254,7 +255,10 @@ function latestActive(templates: TemplatePointer[], cids: string[]): TemplatePoi
   for (const pointer of templates) {
     if (!wanted.has(pointer.cid) || pointer.purgedAt) continue;
     const current = best.get(pointer.cid);
-    if (!current || current.createdAt < pointer.createdAt) best.set(pointer.cid, pointer);
+    // Newest first, then the higher id, the same total order the PostgreSQL store uses.
+    if (!current || current.createdAt < pointer.createdAt || (current.createdAt === pointer.createdAt && current.id < pointer.id)) {
+      best.set(pointer.cid, pointer);
+    }
   }
   return [...best.values()].map((item) => structuredClone(item));
 }

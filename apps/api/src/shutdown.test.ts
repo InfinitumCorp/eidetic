@@ -26,6 +26,19 @@ describe("graceful shutdown", () => {
     expect(exit).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps its handlers for repeated signals, so a second SIGTERM joins the stop instead of killing the process", () => {
+    const on = vi.spyOn(process, "on").mockImplementation(() => process);
+    const once = vi.spyOn(process, "once").mockImplementation(() => process);
+    try {
+      installGracefulShutdown({ server: { close: (done) => done?.() }, pool: { end: async () => undefined }, exit: () => undefined, log: () => undefined });
+      expect(on.mock.calls.map(([signal]) => signal)).toEqual(["SIGTERM", "SIGINT"]);
+      expect(once).not.toHaveBeenCalled();
+    } finally {
+      on.mockRestore();
+      once.mockRestore();
+    }
+  });
+
   it("waits for an in-flight request before closing the pool", async () => {
     const order: string[] = [];
     let finish: () => void = () => undefined;

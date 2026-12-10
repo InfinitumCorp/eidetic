@@ -46,13 +46,14 @@ flowchart LR
 - When every consent grant a person gave has lapsed or been withdrawn, the sweep purges their sealed template and audits it as `consent_lapsed`. Run it from the purpose desk (**Purge lapsed templates**), with `POST /v1/consents/sweep` as an admin, or on a schedule with `pnpm consent:sweep`. The subject record and consent history stay, so the person can re-enroll with fresh consent.
 - A subject can withdraw. Withdrawal marks consent withdrawn and deletes the sealed template. Later searches for that CID fail closed. Withdrawing again answers `409 CONSENT_WITHDRAWN` and records nothing, so a retried request cannot add a second withdrawal to the audit log.
 - A subject can also withdraw consent for one purpose and keep the others (`POST /v1/subjects/:cid/consents/:purposeCode/withdraw`, or **Withdraw <purpose> only** on the purpose desk). Searches under that purpose stop finding them at once; the template stays sealed for the purposes still granted. Withdrawing the last purpose is a full withdrawal and purges the template.
+- An admin can erase a person's personal data (`POST /v1/subjects/:cid/erase`, a right-to-erasure request). It withdraws every consent, purges the sealed template and replaces the display name and record attributes with a placeholder. The CID stays, so the hash-chained audit log still verifies; the audit entry records the CID only. Repeating it is safe.
 - A subject access report (`GET /v1/subjects/{cid}/access-report`, or **Access report** on the purpose desk) lists one person's consents and every audit entry that names them or lists them as a match candidate. Templates show as present or absent only. Admins and auditors can export it, and each export is written to the audit log as `subject_access`.
 - Gallery search only considers subjects who granted the requested purpose, legal basis, and dataset.
 - Every response carries `X-Request-Id` (the caller's own if it is 8 to 128 safe characters, otherwise a new UUID), and error bodies repeat it. The API writes one JSON access-log line per request: route pattern, status, duration and actor id. Raw paths, query strings, headers, bodies and tokens are never logged, so subject CIDs stay out of process logs.
-- Review notes are redacted for email addresses, phone numbers, and SSN-shaped strings before they enter the audit attestation. The case file kept for the reviewer desk can still hold the original note.
+- Review notes are redacted for email addresses, phone numbers, payment card numbers (Luhn-checked), IP addresses, and SSN-shaped strings before they enter the audit attestation. The case file kept for the reviewer desk can still hold the original note.
 - Log fields are classed safe, unsafe, or DoNotLog. Biometric names (`template`, `embedding`, `image`, and the rest of that list) are DoNotLog. The vocabulary follows Palantir's public [safe-logging](https://github.com/palantir/safe-logging) projects. Those libraries are not dependencies. See [Reference vendors](#reference-vendors).
 - People sign in to both desks with [Cumulus ID](https://id.cumuluscloud.app). The API checks each bearer at the issuer and maps the Cumulus ID to a role from `CID_ADMINS`, `CID_OPERATORS`, `CID_REVIEWERS` and `CID_AUDITORS`. The seeded `dev-*` tokens work only with `EIDETIC_DEV_BEARER=true` and `DEMO_MODE=true`, for local development.
-- Reads are limited by role. The subject list, the audit log and bias reports are open to admins and auditors. Reviewers, admins and auditors see the whole review queue. An operator sees only the reviews for searches they ran. Chain verification (`/v1/audit/verify`) returns hashes only and is open to every role.
+- Reads are limited by role. The subject list, the audit log and bias reports are open to admins and auditors. Reviewers, admins and auditors see the whole review queue. An operator sees only the reviews for searches they ran. Chain verification (`/v1/audit/verify`) returns hashes only. It re-reads the whole log, so it is open to admins and auditors only.
 - `$EIDT` on Base is a marketing stub. `attestConsentHash` accepts a 64-character sha256 and returns `broadcast: false`. Biometric payloads are refused.
 - This MVP does not scrape social networks, run plate recognition, build watchlists, or track people from overhead imagery.
 
@@ -91,7 +92,7 @@ Production should run the matcher as its own sealed service. `MatcherAdapter` is
 
 ## Run locally
 
-Requirements: Node.js 22, pnpm 10, PostgreSQL 16. Docker Compose is the other path and publishes Postgres on port 54329.
+Requirements: Node.js 22, pnpm 10, PostgreSQL 16. Docker Compose is the other path and publishes Postgres on port 54329 (on 127.0.0.1 only, like every port of the demo stack).
 
 ```bash
 cp .env.example .env
@@ -133,7 +134,7 @@ Starts the API with in-memory stores and the mock matcher, plus both desks signe
 docker compose up --build
 ```
 
-The review and purpose desks proxy `/v1` to the API, so they are same-origin. A desk served from another origin needs that origin in `ALLOWED_ORIGINS`. The API sends standard security headers, marks every `/v1` response `Cache-Control: no-store`, and refuses request bodies over 1MB. Postgres is on host port 54329. Set `DEMO_MODE=false` before any shared deployment, and do not rely on the dev tokens.
+The review and purpose desks proxy `/v1` to the API, so they are same-origin. A desk served from another origin needs that origin in `ALLOWED_ORIGINS`. The API sends standard security headers, marks every `/v1` response `Cache-Control: no-store`, and refuses request bodies over 1MB. Postgres is on host port 54329. Set `DEMO_MODE=false` before any shared deployment, and do not rely on the dev tokens. In demo mode the API listens on `127.0.0.1` unless `API_BIND_ADDRESS` says otherwise (the Compose file sets `0.0.0.0` inside the container and publishes the port on `127.0.0.1` only); with `DEMO_MODE=false` it listens on `0.0.0.0`.
 
 ### Demo
 
@@ -166,7 +167,7 @@ pip install opencv-python-headless
 MATCHER_MODE=opencv-zoo pnpm --filter @eidetic/api dev
 ```
 
-That path accepts `syntheticPortraitPng` images, which carry the marker `eidetic-synthetic-portrait`. A photograph without that marker is refused unless `EIDETIC_ALLOW_OPERATOR_CAPTURES=true`. Fixture tokens stay on the mock matcher. If YuNet finds no face, enroll stops. The embedding is written only into the sealed template file.
+That path accepts `syntheticPortraitPng` images exactly as that function makes them (they carry the marker `eidetic-synthetic-portrait`). Any other image, including a photograph with the marker pasted into a comment, is refused unless `EIDETIC_ALLOW_OPERATOR_CAPTURES=true`. Fixture tokens stay on the mock matcher. If YuNet finds no face, enroll stops. The embedding is written only into the sealed template file.
 
 [InsightFace](https://github.com/deepinsight/insightface) pretrained weights are often limited to noncommercial research. This repository does not ship those weights. To point at a sidecar you operate inside the sealed boundary:
 
@@ -200,7 +201,7 @@ To use a sidecar you operate instead of the local process, set `OPENCV_MEDIAPIPE
 
 The API uses the embedded policy decider, which applies the same denial order as `deploy/opa/eidetic.rego`: edition, purpose, role, legal basis, dataset, then consent when a subject CID is named. Set `OPA_URL` to hand that decision to [Open Policy Agent](https://www.openpolicyagent.org/). An unreachable OPA fails closed.
 
-People sign in with Cumulus ID (OAuth 2.0 code + PKCE in the desk through the Cumulus://ID account bar, `/cumulus-bar.js`, a copy of `https://id.cumuluscloud.app/id/bar.js`). The API calls `{CID_ISSUER}/api/id/userinfo` with the bearer, caches the answer for a minute, and maps the CID to a role. A Cumulus ID that is on no role list gets 403. `CID_ISSUER` (default `https://id.cumuluscloud.app`) and `CID_ISSUER_MIRROR` (tried only when the issuer cannot be reached) let a mirror that loads in Russia be used; build the desks with `VITE_CID_ISSUER` to match. With `DEMO_MODE=false`, `CID_ADMINS` is required.
+People sign in with Cumulus ID (OAuth 2.0 code + PKCE in the desk through the Cumulus://ID account bar, `/cumulus-bar.js`, a copy of `https://id.cumuluscloud.app/id/bar.js`). The API calls `{CID_ISSUER}/api/id/userinfo` with the bearer, caches the answer for a minute, and maps the CID to a role. A Cumulus ID that is on no role list gets 403. `CID_ISSUER` (default `https://id.cumuluscloud.app`) and `CID_ISSUER_MIRROR` (tried only when the issuer cannot be reached, fails or throttles) let a mirror that loads in Russia be used; build the desks with `VITE_CID_ISSUER` to match. A token the issuer refuses gets 401 and the desks return to sign-in; when no issuer can answer, the API answers `503 SIGN_IN_UNAVAILABLE` with `Retry-After`, so an issuer outage does not sign anyone out. With `DEMO_MODE=false`, `CID_ADMINS` is required and both issuer addresses must be `https://`.
 
 Machines can still use [Keycloak](https://www.keycloak.org/) client tokens: with `KEYCLOAK_ISSUER` and `KEYCLOAK_AUDIENCE` set, the API also verifies access tokens with [`jose`](https://github.com/panva/jose) (MIT) against the realm JWKS (`KEYCLOAK_JWKS_URL`, or `{issuer}/protocol/openid-connect/certs`).
 
@@ -257,6 +258,16 @@ Leave the URLs unset unless that service is actually running beside this API.
 | Verifiable Credentials | Local sha256 consent receipt in the W3C shape. Not a Digital Bazaar signature | [vc](https://github.com/digitalbazaar/vc), [VC data model](https://www.w3.org/TR/vc-data-model-2.0/) |
 | Rasterio | `packages/geo` holds site and asset context. The Rasterio library is not imported. Person tracking is refused | [Rasterio](https://rasterio.readthedocs.io/) |
 | Label Studio | The review task shape is in `deploy/label-studio/review.xml` | [Label Studio](https://labelstud.io/) |
+
+File locations can be moved with these variables. A relative model or geo path is read from the repository root, also when the API runs from `apps/api`. `MIGRATIONS_DIR` is read from the working directory.
+
+| Variable | Default |
+| --- | --- |
+| `OPENCV_ZOO_MODEL_DIR` | `data/models/opencv-zoo` |
+| `OPENCV_MEDIAPIPE_MODEL_PATH` | `data/models/mediapipe/blaze_face_short_range.tflite` |
+| `GEO_DATA_DIR` | `data/geo` |
+| `GEO_SETTINGS_PATH` | `data/settings.json` |
+| `MIGRATIONS_DIR` | `migrations` or `apps/api/migrations` under the working directory, whichever exists |
 
 Cohort labels for the bias hook are supplied by the evaluation designer. The software does not infer demographics from a face.
 

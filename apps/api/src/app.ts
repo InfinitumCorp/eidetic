@@ -10,6 +10,7 @@ import {
   CONTACT_EMAIL,
   CONTACT_PHONE,
   EideticError,
+  isStorableText,
   isWellFormedJson,
   MIL_PRODUCT,
   PRODUCT,
@@ -25,6 +26,7 @@ import type { GeoRoutingService } from "./geo-routing.js";
 import type { OpenClawRouteHandler } from "./openclaw/openclaw.mjs";
 import type { SearchRoutes } from "./search/search.mjs";
 import { buildOpenApi } from "./openapi.js";
+import { createRequestLimiter } from "./rate-limit.js";
 
 export const DEFAULT_ALLOWED_ORIGINS = [
   "http://127.0.0.1:43111",
@@ -38,7 +40,12 @@ export const MAX_BODY_BYTES = 1024 * 1024;
 
 const code = z.string().regex(/^[a-z][a-z0-9_]{2,64}$/);
 const legalBasis = z.enum(["consent", "contract", "legal_obligation"]);
-const attributes = z.record(z.string(), z.string().max(80)).optional();
+// Record attributes are short labels (employee id, department). A cap on how many and how long keeps a 1MB body of
+// keys from being stored, sealed and written to the audit log.
+const attributes = z
+  .record(z.string().min(1).max(64), z.string().max(80))
+  .refine((record) => Object.keys(record).length <= 32, { message: "At most 32 record attributes." })
+  .optional();
 
 const enrollBody = z.object({
   displayName: z.string().min(1).max(80),
@@ -48,11 +55,12 @@ const enrollBody = z.object({
     .array(
       z.object({
         purposeCode: code,
-        datasetIds: z.array(code).min(1),
+        datasetIds: z.array(code).min(1).max(50),
         expiresAt: z.string().datetime({ offset: true }).optional(),
       }),
     )
-    .min(1),
+    .min(1)
+    .max(50),
   recordAttributes: attributes,
   fixtureId: z.string().regex(/^[a-z0-9-]{3,64}$/).optional(),
   imageBase64: z.string().max(700_000).optional(),
@@ -88,9 +96,9 @@ const purposeBody = z.object({
   title: z.string().min(3).max(80),
   description: z.string().min(8).max(400),
   edition: z.enum(["civilian", "business"]),
-  legalBases: z.array(legalBasis).min(1),
-  datasetIds: z.array(code).min(1),
-  allowedRoles: z.array(z.enum(["admin", "operator", "reviewer", "auditor"])).min(1),
+  legalBases: z.array(legalBasis).min(1).max(3),
+  datasetIds: z.array(code).min(1).max(50),
+  allowedRoles: z.array(z.enum(["admin", "operator", "reviewer", "auditor"])).min(1).max(4),
   active: z.boolean().default(true),
 });
 
@@ -146,7 +154,8 @@ const reviewsQuery = z.object({
 
 const auditQuery = z.object({
   limit: z.coerce.number().int().min(1).max(500).optional(),
-  before: z.coerce.number().int().min(1).optional(),
+  // Capped at the largest exact integer: a larger value would fail the database's bigint cast as a 500, not a 422.
+  before: z.coerce.number().int().min(1).max(Number.MAX_SAFE_INTEGER).optional(),
   action: z.string().regex(/^[a-z_]{1,40}$/).optional(),
 });
 
@@ -171,7 +180,7 @@ export const REQUEST_SCHEMAS = {
 export interface AppDeps {
   service: EideticService;
   repos: Repositories;
-  authenticate: (header: string | undefined) => Promise<Actor | { noRole: { cid: string } } | null>;
+  authenticate: (header: string | undefined) => Promise<Actor | { noRole: { cid: string } } | { unavailable: true } | null>;
   demoMode: boolean;
   matcherMode: string;
   milEnabled: boolean;
@@ -186,6 +195,8 @@ export interface AppDeps {
   accessLog?: ((line: AccessLogLine) => void) | null;
   /** Browser origins allowed to call the API cross-origin. Defaults to the local desks. */
   allowedOrigins?: string[];
+  /** Most requests one signed-in actor may make in a minute (REQUEST_LIMIT_PER_MINUTE). Unset or 0: no limit. */
+  requestLimitPerMinute?: number;
   /** @search: Infinitum Search, a web answer with numbered sources (prefix /v1/search). Off when unset and on MIL deployments. */
   search?: SearchRoutes | null;
 }
@@ -206,6 +217,9 @@ export interface AccessLogLine {
 }
 
 const REQUEST_ID = /^[A-Za-z0-9._:-]{8,128}$/;
+
+/** Standard base64: whole groups of four, then an optional last group, padded or not. */
+const BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}(?:==)?|[A-Za-z0-9+/]{3}=?)?$/;
 
 type Variables = { actor: Actor; requestId: string };
 
@@ -232,6 +246,7 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
     });
   });
   const allowedOrigins = new Set(deps.allowedOrigins ?? DEFAULT_ALLOWED_ORIGINS);
+  const limiter = deps.requestLimitPerMinute ? createRequestLimiter({ perMinute: deps.requestLimitPerMinute }) : null;
   app.use("*", secureHeaders({ crossOriginResourcePolicy: "same-site" }));
   app.use(
     "*",
@@ -241,6 +256,12 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
       exposeHeaders: ["X-Request-Id"],
     }),
   );
+  // Subject, review and audit responses must not sit in browser or proxy caches. It runs first, so the
+  // size and address refusals below carry the header too.
+  app.use("/v1/*", async (c, next) => {
+    await next();
+    c.header("Cache-Control", "no-store");
+  });
   app.use(
     "/v1/*",
     bodyLimit({
@@ -249,10 +270,16 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
         c.json({ error: { code: "VALIDATION", message: "Request body is larger than 1MB.", matchRan: false, requestId: c.get("requestId") } }, 413),
     }),
   );
-  // Subject, review and audit responses must not sit in browser or proxy caches.
+  // A path or query that decodes to text PostgreSQL cannot store (a NUL from %00) would fail the store read as a 500.
+  // Nothing can be stored under such a name, so the request is refused before any store sees it.
   app.use("/v1/*", async (c, next) => {
-    await next();
-    c.header("Cache-Control", "no-store");
+    if (!isStorableUrl(c.req.url)) {
+      return c.json(
+        { error: { code: "VALIDATION", message: "The request address has a character that cannot be stored.", matchRan: false, requestId: c.get("requestId") } },
+        422,
+      );
+    }
+    return next();
   });
 
   app.get("/v1/health", async (c) => {
@@ -289,6 +316,21 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
         401,
       );
     }
+    if ("unavailable" in actor) {
+      // The identity issuer could not be reached. The person is not signed out, so this is not a 401.
+      c.header("Retry-After", "5");
+      return c.json(
+        {
+          error: {
+            code: "SIGN_IN_UNAVAILABLE",
+            message: "Sign-in could not be checked right now. Try again in a moment.",
+            matchRan: false,
+            requestId: c.get("requestId"),
+          },
+        },
+        503,
+      );
+    }
     if ("noRole" in actor) {
       return c.json(
         {
@@ -301,6 +343,24 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
         },
         403,
       );
+    }
+    // Requests per signed-in actor in a minute. Health and the signed-out refusals above are not counted.
+    if (limiter) {
+      const decision = limiter.take(actor.id);
+      if (!decision.allowed) {
+        c.header("Retry-After", String(decision.retryAfterSeconds));
+        return c.json(
+          {
+            error: {
+              code: "RATE_LIMITED",
+              message: "Too many requests in a minute. Wait a moment and try again.",
+              matchRan: false,
+              requestId: c.get("requestId"),
+            },
+          },
+          429,
+        );
+      }
     }
     c.set("actor", actor);
     return next();
@@ -367,7 +427,32 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
       throw new EideticError("POLICY_UNAVAILABLE", "Geo routing settings are not configured on this process.", 501, false);
     }
     const body = parse(geoSettingsBody, await readJson(c));
-    return c.json(deps.geoRouting.write(body.geoRouting));
+    const geo = deps.geoRouting;
+    const unsaved = (error: unknown) => {
+      console.error(JSON.stringify({ level: "error", msg: "geo routing settings could not be saved", error: (error as Error)?.name }));
+      return new EideticError("POLICY_UNAVAILABLE", "Geo routing settings could not be saved. Nothing changed.", 503, false);
+    };
+    const previous = geo.read().geoRouting;
+    let view: ReturnType<GeoRoutingService["write"]>;
+    try {
+      view = geo.write(body.geoRouting);
+    } catch (error) {
+      throw unsaved(error);
+    }
+    // The settings file is not part of the database transaction: the change is written first, then recorded. If it
+    // cannot be recorded, the previous value is put back, so no change is live without its audit entry.
+    try {
+      await deps.service.recordSettingsChange(c.get("actor"), "geoRouting", body.geoRouting);
+    } catch (error) {
+      try {
+        geo.write(previous);
+      } catch (restoreError) {
+        console.error(JSON.stringify({ level: "error", msg: "geo routing setting changed without an audit entry", error: (restoreError as Error)?.name }));
+        throw error;
+      }
+      throw unsaved(error);
+    }
+    return c.json(view);
   });
   app.post("/v1/geo/lookup", async (c) => {
     if (c.get("actor").role !== "admin") {
@@ -418,6 +503,11 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
 
   app.post("/v1/subjects/:cid/withdraw", async (c) => {
     const subject = await deps.service.withdraw(c.get("actor"), c.req.param("cid"));
+    return c.json({ subject });
+  });
+  // Right to erasure: withdraws everything, purges the sealed template and removes the name and attributes. Admin only.
+  app.post("/v1/subjects/:cid/erase", async (c) => {
+    const subject = await deps.service.eraseSubject(c.get("actor"), c.req.param("cid"));
     return c.json({ subject });
   });
   // Withdraw consent for one purpose. Withdrawing the last one is a full withdrawal and purges the template.
@@ -560,8 +650,8 @@ function allow(actor: Actor, roles: Role[], refusal: string): void {
   }
 }
 
-function errorStatus(status: number): 400 | 401 | 403 | 404 | 409 | 422 | 429 | 500 | 501 | 502 {
-  if (status === 400 || status === 401 || status === 403 || status === 404 || status === 409 || status === 422 || status === 429 || status === 501 || status === 502) {
+function errorStatus(status: number): 400 | 401 | 403 | 404 | 409 | 422 | 429 | 500 | 501 | 502 | 503 {
+  if (status === 400 || status === 401 || status === 403 || status === 404 || status === 409 || status === 422 || status === 429 || status === 501 || status === 502 || status === 503) {
     return status;
   }
   return 500;
@@ -578,6 +668,22 @@ async function readJson(c: { req: { json: () => Promise<unknown> } }): Promise<u
   // Postgres refuse the jsonb insert and the request fail with a 500. Refuse it here, as malformed JSON.
   if (!isWellFormedJson(body)) throw new EideticError("VALIDATION", "Request body must be JSON.", 422, false);
   return body;
+}
+
+/** False when the decoded path, or a decoded query name or value, holds text that cannot be stored. */
+function isStorableUrl(raw: string): boolean {
+  const url = new URL(raw);
+  let path = url.pathname;
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    // Not valid percent-encoding: the router keeps such a segment as it was sent, so check it as sent.
+  }
+  if (!isStorableText(path)) return false;
+  for (const [name, value] of url.searchParams) {
+    if (!isStorableText(name) || !isStorableText(value)) return false;
+  }
+  return true;
 }
 
 function parse<T>(schema: z.ZodType<T>, body: unknown): T {
@@ -603,7 +709,14 @@ function probeBytes(fixtureId: string | undefined, imageBase64: string | undefin
     }
     return syntheticFixture(fixtureId);
   }
-  const bytes = Buffer.from(imageBase64 ?? "", "base64");
+  // Node's base64 decoder skips any character it does not know, so a data URL sent whole, URL-safe base64 or a cut-off
+  // upload would decode to damaged bytes that could be sealed as a person's template. Only line breaks and spaces
+  // (base64 wrapped at 76 columns) are dropped; anything else that is not standard base64 is refused.
+  const text = (imageBase64 ?? "").replace(/[\r\n\t ]+/g, "");
+  if (!BASE64.test(text)) {
+    throw new EideticError("VALIDATION", "imageBase64 must be standard base64 image bytes, without a data: prefix.", 422, false);
+  }
+  const bytes = Buffer.from(text, "base64");
   if (bytes.length === 0 || bytes.length > 512 * 1024) {
     throw new EideticError("CAPTURE_REJECTED", "Image must be between 1 byte and 512KB.", 422, false);
   }

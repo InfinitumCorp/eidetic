@@ -133,7 +133,8 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
       },
       async insert(actor) {
         await sql.query(
-          "INSERT INTO actors (id, display_name, role, token_hash) VALUES ($1, $2, $3, $4)",
+          // Two first requests from a new person can both find no row: the second insert is a no-op, not a 500.
+          "INSERT INTO actors (id, display_name, role, token_hash) VALUES ($1, $2, $3, $4) ON CONFLICT (id) DO NOTHING",
           [actor.id, actor.displayName, actor.role, actor.tokenHash],
         );
       },
@@ -182,7 +183,7 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
         return result.rows[0] ? mapSubject(result.rows[0]) : null;
       },
       async list() {
-        const result = await sql.query("SELECT * FROM subjects ORDER BY enrolled_at ASC");
+        const result = await sql.query("SELECT * FROM subjects ORDER BY enrolled_at ASC, cid ASC");
         return result.rows.map(mapSubject);
       },
       async insert(subject) {
@@ -281,7 +282,7 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
           `SELECT DISTINCT ON (cid) *
            FROM template_pointers
            WHERE cid = ANY ($1::text[]) AND purged_at IS NULL
-           ORDER BY cid, created_at DESC`,
+           ORDER BY cid, created_at DESC, id DESC`,
           [cids],
         );
         return result.rows.map(mapTemplate);

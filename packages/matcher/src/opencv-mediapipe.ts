@@ -196,6 +196,8 @@ function runPython(pythonBinary: string, script: string, payload: string): Promi
     child.stderr.on("data", (chunk: Buffer) => {
       if (stderr.length < 500) stderr += chunk.toString("utf8");
     });
+    // Python that exits before reading the image (mediapipe not installed) closes the pipe: EPIPE must not crash the API.
+    child.stdin.on("error", () => undefined);
     child.on("error", () => {
       finish(new EideticError("CAPTURE_REJECTED", "Python could not start for the local MediaPipe quality check.", 501, false));
     });
