@@ -115,6 +115,94 @@ function toggle(list: string[], value: string): string[] {
   return list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
 }
 
+const record = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+const text = (value: unknown): value is string => typeof value === "string";
+const texts = (value: unknown): value is string[] => Array.isArray(value) && value.every(text);
+
+/** A refusal for a success reply the desk cannot show: transient, like a bad gateway, so the sign-in is kept. */
+function faultyReply(): Error {
+  const error = new Error("Request failed (502)") as Error & { status?: number };
+  error.status = 502;
+  return error;
+}
+
+// Checks for every field the desk shows, so an entry from a faulty or mismatched reply is left out instead of
+// crashing the desk.
+function isMe(value: unknown): value is Me {
+  return record(value) && text(value.id) && text(value.displayName) && text(value.role);
+}
+
+function isPurpose(value: unknown): value is Purpose {
+  return (
+    record(value) &&
+    text(value.code) &&
+    text(value.title) &&
+    text(value.description) &&
+    text(value.edition) &&
+    texts(value.legalBases) &&
+    texts(value.datasetIds) &&
+    texts(value.allowedRoles) &&
+    typeof value.active === "boolean"
+  );
+}
+
+function isSubject(value: unknown): value is SubjectView {
+  return (
+    record(value) &&
+    text(value.cid) &&
+    text(value.displayName) &&
+    (value.status === "active" || value.status === "withdrawn") &&
+    record(value.template) &&
+    typeof value.template.present === "boolean" &&
+    Array.isArray(value.consents) &&
+    value.consents.every(
+      (consent) =>
+        record(consent) &&
+        text(consent.purposeCode) &&
+        text(consent.status) &&
+        texts(consent.datasetIds) &&
+        (consent.expiresAt === undefined || consent.expiresAt === null || text(consent.expiresAt)) &&
+        (consent.expired === undefined || typeof consent.expired === "boolean"),
+    )
+  );
+}
+
+function isAuditEntry(value: unknown): value is AuditEntry {
+  return (
+    record(value) &&
+    typeof value.seq === "number" &&
+    Number.isInteger(value.seq) &&
+    text(value.action) &&
+    text(value.hash) &&
+    record(value.attestation) &&
+    (value.attestation.message === undefined || text(value.attestation.message))
+  );
+}
+
+function isSeam(value: unknown): value is Seam {
+  return record(value) && text(value.system) && text(value.status) && text(value.summary);
+}
+
+function isGeoRouting(value: unknown): value is GeoRoutingView {
+  return (
+    record(value) &&
+    typeof value.geoRouting === "boolean" &&
+    typeof value.processOptIn === "boolean" &&
+    typeof value.active === "boolean" &&
+    value.identityMatch === false
+  );
+}
+
+/** A page of the audit log; a reply without a list of entries or a usable cursor is refused as faulty. */
+function auditPage(body: { entries?: unknown; nextBefore?: unknown }): { entries: AuditEntry[]; nextBefore: number | null } {
+  const { entries, nextBefore } = body;
+  if (!Array.isArray(entries) || !(nextBefore === null || nextBefore === undefined || (typeof nextBefore === "number" && Number.isInteger(nextBefore)))) {
+    throw faultyReply();
+  }
+  return { entries: entries.filter(isAuditEntry), nextBefore: nextBefore ?? null };
+}
+
 /** The API's refusal message, when the reply carries one as text (a proxy or a faulty reply may not). */
 function apiMessage(body: unknown): string | undefined {
   const message = (body as { error?: { message?: unknown } } | null)?.error?.message;
@@ -199,25 +287,26 @@ export function App() {
     const auditTicket = ++auditRequest.current;
     const loadingFor = meRef.current?.id ?? null;
     const [purposeBody, subjectBody, auditBody, seamBody, editionBody] = await Promise.allSettled([
-      api<{ purposes: Purpose[] }>("/v1/purposes"),
-      api<{ subjects: SubjectView[] }>("/v1/subjects"),
-      api<{ entries: AuditEntry[]; nextBefore: number | null }>(auditPath(auditActionRef.current, 8)),
-      api<{ seams: Seam[] }>("/v1/seams"),
+      api<{ purposes?: unknown }>("/v1/purposes"),
+      api<{ subjects?: unknown }>("/v1/subjects"),
+      api<{ entries?: unknown; nextBefore?: unknown }>(auditPath(auditActionRef.current, 8)).then(auditPage),
+      api<{ seams?: unknown }>("/v1/seams"),
       api<{ mil: { enabled: boolean; workflows: string; product: string } }>("/v1/edition"),
     ]);
     // Someone else signed in while these were loading: they belong to the previous person's desk. Checked again
     // after every later wait, since the switch can land during any of them.
     const switched = () => (meRef.current?.id ?? null) !== loadingFor;
     if (switched()) return;
-    if (purposeBody.status === "fulfilled") setPurposes(purposeBody.value.purposes ?? []);
-    if (subjectBody.status === "fulfilled") setSubjects(subjectBody.value.subjects ?? []);
+    const list = (value: unknown) => (Array.isArray(value) ? value : []);
+    if (purposeBody.status === "fulfilled") setPurposes(list(purposeBody.value.purposes).filter(isPurpose));
+    if (subjectBody.status === "fulfilled") setSubjects(list(subjectBody.value.subjects).filter(isSubject));
     if (auditBody.status === "fulfilled" && auditTicket === auditRequest.current) {
-      setEntries(auditBody.value.entries ?? []);
-      setOlderThan(auditBody.value.nextBefore ?? null);
+      setEntries(auditBody.value.entries);
+      setOlderThan(auditBody.value.nextBefore);
     }
-    if (seamBody.status === "fulfilled") setSeams(seamBody.value.seams ?? []);
-    if (editionBody.status === "fulfilled" && editionBody.value.mil) {
-      const mil = editionBody.value.mil;
+    if (seamBody.status === "fulfilled") setSeams(list(seamBody.value.seams).filter(isSeam));
+    const mil = editionBody.status === "fulfilled" ? (editionBody.value as { mil?: unknown }).mil : undefined;
+    if (record(mil) && typeof mil.enabled === "boolean" && text(mil.workflows) && text(mil.product)) {
       setMilEnabled(mil.enabled);
       setEdition(`${mil.product} flag ${mil.enabled ? "on" : "off"} · ${mil.workflows}`);
     }
@@ -226,18 +315,21 @@ export function App() {
     );
     // Pending reviews per purpose, so retiring a purpose can say what it leaves stranded.
     try {
-      const pending = await api<{ reviews: Array<{ purposeCode: string }> }>("/v1/reviews?status=pending");
+      const pending = await api<{ reviews?: unknown }>("/v1/reviews?status=pending");
       if (switched()) return;
       const counts: Record<string, number> = {};
-      for (const review of pending.reviews) counts[review.purposeCode] = (counts[review.purposeCode] ?? 0) + 1;
+      for (const review of Array.isArray(pending.reviews) ? pending.reviews : []) {
+        if (record(review) && text(review.purposeCode)) counts[review.purposeCode] = (counts[review.purposeCode] ?? 0) + 1;
+      }
       setPendingByPurpose(counts);
     } catch {
       if (switched()) return;
       setPendingByPurpose({});
     }
     try {
-      const routing = await api<GeoRoutingView>("/v1/settings/geo-routing");
+      const routing = await api<unknown>("/v1/settings/geo-routing");
       if (switched()) return;
+      if (!isGeoRouting(routing)) throw faultyReply();
       setGeoRouting(routing);
     } catch {
       if (switched()) return;
@@ -264,12 +356,15 @@ export function App() {
     // A refreshed token for the same person keeps the desk mounted, so a half-filled form is not lost. The actor is
     // replaced only when the API answers for someone else.
     let current = true;
-    api<{ actor: Me }>("/v1/me")
+    api<{ actor?: unknown }>("/v1/me")
       .then((body) => {
-        if (body.actor.role !== "admin" && body.actor.role !== "auditor") {
-          throw new Error(`This Cumulus ID is a ${body.actor.role}. The purpose desk needs the admin or auditor role.`);
+        // A reply without a usable actor is the API's fault, not a refusal of this sign-in: transient, as a 502.
+        if (!isMe(body.actor)) throw faultyReply();
+        const actor = body.actor;
+        if (actor.role !== "admin" && actor.role !== "auditor") {
+          throw new Error(`This Cumulus ID is a ${actor.role}. The purpose desk needs the admin or auditor role.`);
         }
-        if (current) setMe((previous) => (previous && previous.id === body.actor.id && previous.role === body.actor.role ? previous : body.actor));
+        if (current) setMe((previous) => (previous && previous.id === actor.id && previous.role === actor.role ? previous : actor));
       })
       .catch((reason: Error) => {
         if (!current) return;
@@ -469,7 +564,7 @@ export function App() {
     setBusy(true);
     setError(null);
     try {
-      const page = await api<{ entries: AuditEntry[]; nextBefore: number | null }>(auditPath(action, 8));
+      const page = auditPage(await api<{ entries?: unknown; nextBefore?: unknown }>(auditPath(action, 8)));
       if (ticket !== auditRequest.current) return;
       setEntries(page.entries);
       setOlderThan(page.nextBefore);
@@ -485,7 +580,7 @@ export function App() {
     const ticket = ++auditRequest.current;
     setBusy(true);
     try {
-      const page = await api<{ entries: AuditEntry[]; nextBefore: number | null }>(`${auditPath(auditActionRef.current, 20)}&before=${olderThan}`);
+      const page = auditPage(await api<{ entries?: unknown; nextBefore?: unknown }>(`${auditPath(auditActionRef.current, 20)}&before=${olderThan}`));
       if (ticket !== auditRequest.current) return;
       setEntries((current) => [...current, ...page.entries]);
       setOlderThan(page.nextBefore);
@@ -575,10 +670,11 @@ export function App() {
     setBusy(true);
     setError(null);
     try {
-      const next = await api<GeoRoutingView>("/v1/settings/geo-routing", {
+      const next = await api<unknown>("/v1/settings/geo-routing", {
         method: "PUT",
         body: JSON.stringify({ geoRouting: !geoRouting.geoRouting }),
       });
+      if (!isGeoRouting(next)) throw faultyReply();
       setGeoRouting(next);
     } catch (reason) {
       setError((reason as Error).message);
