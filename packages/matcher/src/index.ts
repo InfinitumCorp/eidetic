@@ -6,7 +6,7 @@ import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { EideticError, type EvidenceItem } from "@eidetic/contracts";
 import { DEFAULT_MEDIAPIPE_MODEL_PATH, LocalOpenCvMediaPipeQualityGate, pythonMediaPipeSignals } from "./opencv-mediapipe.js";
-import { OpenCvZooMatcher, pythonOpenCvZooInference, type ZooInference } from "./opencv-zoo.js";
+import { OpenCvZooMatcher, pythonOpenCvZooInference, sealedEmbedding, type ZooInference } from "./opencv-zoo.js";
 
 export { SealedBiometricStore, parseTemplateKey, templateKeyId, type TemplateSealing } from "./sealed-store.js";
 
@@ -512,12 +512,14 @@ export class MockMatcher implements MatcherAdapter {
     const probeEmbedding = histogram(request.probe);
     const scored: Array<Omit<MatchCandidate, "rank">> = [];
     for (const member of request.gallery) {
-      let sealed: SealedTemplate;
+      let sealed: SealedTemplate | null;
       try {
-        sealed = JSON.parse(Buffer.from(await this.store.get(member.templateRef)).toString("utf8")) as SealedTemplate;
+        sealed = readSealedTemplate(JSON.parse(Buffer.from(await this.store.get(member.templateRef)).toString("utf8")));
       } catch {
         continue;
       }
+      // A missing or damaged template skips that member; before, a template reading null failed the whole match (500).
+      if (!sealed) continue;
       const confidence = faceScore(probeFixture, probeEmbedding, sealed);
       const evidence: EvidenceItem[] = [
         {
@@ -566,6 +568,13 @@ export class MockMatcher implements MatcherAdapter {
   holds(templateRef: string): Promise<boolean | null> {
     return storeHolds(this.store, templateRef);
   }
+}
+
+function readSealedTemplate(stored: unknown): SealedTemplate | null {
+  const embedding = sealedEmbedding(stored);
+  if (!embedding) return null;
+  const fixtureId = (stored as { fixtureId?: unknown }).fixtureId;
+  return { v: 1, fixtureId: typeof fixtureId === "string" && fixtureId.length > 0 ? fixtureId : null, embedding };
 }
 
 function faceScore(probeFixture: string | null, probeEmbedding: number[], sealed: SealedTemplate): number {

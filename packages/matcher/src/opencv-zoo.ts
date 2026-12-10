@@ -110,14 +110,15 @@ export class OpenCvZooMatcher implements MatcherAdapter {
     }
     const scored: Array<{ cid: string; confidence: number; evidence: EvidenceItem[] }> = [];
     for (const member of request.gallery) {
-      let stored: { embedding?: number[] } | null = null;
+      let embedding: number[] | null;
       try {
-        stored = JSON.parse(Buffer.from(await this.options.store.get(member.templateRef)).toString("utf8")) as { embedding?: number[] };
+        embedding = sealedEmbedding(JSON.parse(Buffer.from(await this.options.store.get(member.templateRef)).toString("utf8")));
       } catch {
         continue;
       }
-      if (!stored.embedding) continue;
-      const confidence = round4(cosine(inferred.embedding, stored.embedding));
+      // A missing or damaged template (not an object, no numeric embedding) skips that member instead of failing the match.
+      if (!embedding) continue;
+      const confidence = round4(cosine(inferred.embedding, embedding));
       scored.push({
         cid: member.cid,
         confidence,
@@ -251,6 +252,14 @@ function isPng(image: Uint8Array): boolean {
 
 function isJpeg(image: Uint8Array): boolean {
   return image.length > 3 && image[0] === 0xff && image[1] === 0xd8 && image[2] === 0xff;
+}
+
+/** The embedding of a stored template: a non-empty list of finite numbers, or null for anything else. */
+export function sealedEmbedding(stored: unknown): number[] | null {
+  if (!stored || typeof stored !== "object" || Array.isArray(stored)) return null;
+  const embedding = (stored as { embedding?: unknown }).embedding;
+  if (!Array.isArray(embedding) || embedding.length === 0) return null;
+  return embedding.every((value) => typeof value === "number" && Number.isFinite(value)) ? (embedding as number[]) : null;
 }
 
 function cosine(left: number[], right: number[]): number {

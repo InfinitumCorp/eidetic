@@ -12,7 +12,7 @@ import {
   createMatcher,
   syntheticFixture,
 } from "./index.js";
-import { pythonOpenCvZooInference, syntheticPortraitFixtureId, syntheticPortraitPng } from "./opencv-zoo.js";
+import { pythonOpenCvZooInference, sealedEmbedding, syntheticPortraitFixtureId, syntheticPortraitPng } from "./opencv-zoo.js";
 
 function keysOf(value: unknown, found: string[] = []): string[] {
   if (Array.isArray(value)) value.forEach((item) => keysOf(item, found));
@@ -45,6 +45,28 @@ describe("mock matcher", () => {
     expect(report.candidates[0].evidence.some((item) => item.kind === "record_attribute")).toBe(true);
     expect(keysOf(report)).not.toContain("embedding");
     expect(keysOf(report)).not.toContain("templateRef");
+  });
+
+  it("skips a damaged sealed template instead of failing the whole match", async () => {
+    const store = new MemoryBiometricStore();
+    const matcher = new MockMatcher(store);
+    const avery = await matcher.enroll(syntheticFixture("avery-quinn"));
+    await store.put("templates/damaged-null", Buffer.from("null"));
+    await store.put("templates/damaged-vector", Buffer.from('{"v":1,"fixtureId":null,"embedding":["x"]}'));
+    const report = await matcher.match({
+      probe: syntheticFixture("avery-quinn"),
+      gallery: [
+        { cid: "cid://infinitum/damaged-null", templateRef: "templates/damaged-null", recordAttributes: {} },
+        { cid: "cid://infinitum/damaged-vector", templateRef: "templates/damaged-vector", recordAttributes: {} },
+        { cid: "cid://infinitum/fixture-avery-quinn", templateRef: avery.templateRef, recordAttributes: {} },
+      ],
+      topK: 3,
+    });
+    expect(report.candidates.map((candidate) => candidate.cid)).toEqual(["cid://infinitum/fixture-avery-quinn"]);
+    expect(sealedEmbedding(null)).toBeNull();
+    expect(sealedEmbedding({ embedding: [] })).toBeNull();
+    expect(sealedEmbedding({ embedding: [0.1, Number.NaN] })).toBeNull();
+    expect(sealedEmbedding({ embedding: [0.1, 0.2] })).toEqual([0.1, 0.2]);
   });
 
   it("rejects a tiny capture and purges a template", async () => {
@@ -161,11 +183,16 @@ describe("mock matcher", () => {
     expect(calls).toBe(0);
     await expect(matcher.enroll(Buffer.from([0xff, 0xd8, 0xff, 0x00]))).rejects.toThrow(/synthetic portrait|Public-figure/i);
     const enrolled = await matcher.enroll(syntheticPortraitPng("avery-quinn"));
+    await store.put("templates/damaged-null", Buffer.from("null"));
     const report = await matcher.match({
       probe: syntheticPortraitPng("avery-quinn"),
-      gallery: [{ cid: "cid://infinitum/fixture-avery-quinn", templateRef: enrolled.templateRef, recordAttributes: {} }],
+      gallery: [
+        { cid: "cid://infinitum/damaged-null", templateRef: "templates/damaged-null", recordAttributes: {} },
+        { cid: "cid://infinitum/fixture-avery-quinn", templateRef: enrolled.templateRef, recordAttributes: {} },
+      ],
       topK: 1,
     });
+    expect(report.candidates.map((candidate) => candidate.cid)).toEqual(["cid://infinitum/fixture-avery-quinn"]);
     expect(report.model.name).toBe("opencv-zoo-sface");
     expect(report.candidates[0].confidence).toBeGreaterThan(0.99);
     expect(keysOf(report)).not.toContain("embedding");
