@@ -105,7 +105,11 @@ async function runLocal(): Promise<void> {
 
 async function runHttp(base: string): Promise<void> {
   section(`HTTP demo against ${base}`);
-  const health = await fetch(`${base}/v1/health`);
+  // No API listening is the usual mistake: say what to start instead of printing a fetch stack trace.
+  const health = await fetch(`${base}/v1/health`).catch((reason: unknown) => {
+    console.error(`No API answered at ${base} (${(reason as Error).message}). Start it first, for example with \`pnpm dev:memory\` and EIDETIC_DEV_BEARER=true, or set API_URL.`);
+    process.exit(1);
+  });
   if (!health.ok) throw new Error(`API health returned ${health.status}. Start the API first.`);
   const admin = { authorization: "Bearer dev-admin", "content-type": "application/json" };
   const seeded = await request<{ reviewId: string }>(`${base}/v1/demo/seed`, { method: "POST", headers: admin, body: "{}" });
