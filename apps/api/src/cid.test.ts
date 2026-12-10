@@ -254,6 +254,31 @@ describe("Cumulus ID profile from the issuer", () => {
     expect(await lone("tok-alice-000000000000000")).toMatchObject({ actor: { role: "admin" } });
   });
 
+  it("caps issuer lookups running at once; past the cap a new token is unavailable, cached sessions still work", async () => {
+    let calls = 0;
+    const waiting: Array<() => void> = [];
+    let hold = false;
+    const fetchImpl = (async () => {
+      calls += 1;
+      if (hold) await new Promise<void>((resolve) => waiting.push(resolve));
+      return json(200, { cid: "alice" });
+    }) as unknown as typeof fetch;
+    const verify = createCidVerifier(readCidConfig({ CID_ADMINS: "alice" }), { fetchImpl, maxInFlight: 2 });
+    expect(await verify("tok-alice-000000000000000")).toMatchObject({ actor: { role: "admin" } });
+    hold = true;
+    const slow = [verify("tok-made-up-00000000000001"), verify("tok-made-up-00000000000002")];
+    // The same token as a running lookup shares it; a third distinct token is refused a lookup.
+    const shared = verify("tok-made-up-00000000000001");
+    expect(await verify("tok-made-up-00000000000003")).toEqual({ unavailable: true });
+    // A cached session does not need a lookup.
+    expect(await verify("tok-alice-000000000000000")).toMatchObject({ actor: { role: "admin" } });
+    expect(calls).toBe(3);
+    for (const resolve of waiting) resolve();
+    await Promise.all([...slow, shared]);
+    hold = false;
+    expect(await verify("tok-made-up-00000000000003")).toMatchObject({ actor: { role: "admin" } });
+  });
+
   it("a body with no usable cid is a refusal", async () => {
     const fetchImpl = (async () => json(200, { cid: 12 })) as unknown as typeof fetch;
     const verify = createCidVerifier(readCidConfig({ CID_REVIEWERS: "carol" }), { fetchImpl });

@@ -83,6 +83,12 @@ export interface CidVerifierOptions {
   timeoutMs?: number;
   /** How long a token the issuer refused is refused without asking again. */
   rejectMs?: number;
+  /**
+   * Most issuer lookups running at once. Sign-in happens before the per-person request limit, so a flood of distinct
+   * made-up tokens would otherwise start one issuer call each. Past the cap a new token is answered "unavailable"
+   * (503 with Retry-After); signed-in sessions in the cache are not affected.
+   */
+  maxInFlight?: number;
 }
 
 /** The two token shapes the Cumulus ID issuer hands out: an opaque session token, or a JWT. */
@@ -134,6 +140,7 @@ export function createCidVerifier(config: CidConfig, options: CidVerifierOptions
   const cacheMs = options.cacheMs ?? 60_000;
   const timeoutMs = options.timeoutMs ?? 8_000;
   const rejectMs = options.rejectMs ?? 30_000;
+  const maxInFlight = options.maxInFlight ?? 256;
   // Signed-in sessions and refused tokens live in separate bounded caches, and a full cache drops its oldest entry
   // (a Map iterates in insertion order). One shared cache that cleared itself when full would let anyone spray
   // well-shaped bad tokens to flush every signed-in operator's session and force a fresh issuer call for each.
@@ -206,6 +213,7 @@ export function createCidVerifier(config: CidConfig, options: CidVerifierOptions
     }
     // Concurrent requests with the same uncached token share one issuer call.
     let pending = inFlight.get(key);
+    if (!pending && inFlight.size >= maxInFlight) return { unavailable: true };
     if (!pending) {
       pending = userinfo(token).finally(() => inFlight.delete(key));
       inFlight.set(key, pending);
