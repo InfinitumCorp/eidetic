@@ -23,6 +23,7 @@ Start from `deploy/production.env.example`. Never commit real values.
 - [ ] `CID_ADMINS` holds at least one Cumulus ID. Add `CID_REVIEWERS`, `CID_OPERATORS` and `CID_AUDITORS` as people join.
 - [ ] `DATABASE_URL` points at the production database. Outside demo mode the API refuses to start without it, before it touches any database.
 - [ ] After restoring a backup or moving the template volume, run `pnpm templates:check` with the API's settings. It reports live templates that are missing or do not open, and biometric files the database no longer calls live.
+- [ ] To run a maintenance command inside the API container, call it with `node`; it already has the API's settings and needs no pnpm download: `docker exec <api> node --import tsx src/templates-check-cli.ts`. The others are `src/consent-cli.ts`, `src/templates-cli.ts` (reseal) and `src/audit-cli.ts verify`.
 
 ## 3. Sign-in (William, in Cumulus ID)
 
