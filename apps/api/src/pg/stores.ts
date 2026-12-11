@@ -150,7 +150,7 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
         return result.rows[0] ? mapPurpose(result.rows[0]) : null;
       },
       async list() {
-        const result = await sql.query("SELECT * FROM purposes ORDER BY code ASC");
+        const result = await sql.query("SELECT * FROM purposes ORDER BY code COLLATE \"C\" ASC");
         return result.rows.map(mapPurpose);
       },
       async upsert(purpose) {
@@ -188,7 +188,7 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
         return result.rows[0] ? mapSubject(result.rows[0]) : null;
       },
       async list() {
-        const result = await sql.query("SELECT * FROM subjects ORDER BY enrolled_at ASC, cid ASC");
+        const result = await sql.query("SELECT * FROM subjects ORDER BY enrolled_at ASC, cid COLLATE \"C\" ASC");
         return result.rows.map(mapSubject);
       },
       async insert(subject) {

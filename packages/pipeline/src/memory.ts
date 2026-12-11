@@ -51,7 +51,8 @@ export class MemoryDatabase {
         get: async (code) => clone(this.purposes.find((item) => item.code === code)),
         // One process, one event loop: a read inside the transaction is already current.
         lock: async (code) => clone(this.purposes.find((item) => item.code === code)),
-        list: async () => this.purposes.map((item) => structuredClone(item)),
+        // As PostgreSQL lists them: by code, compared byte by byte (not by the database's locale).
+        list: async () => this.purposes.map((item) => structuredClone(item)).sort((left, right) => codeUnitOrder(left.code, right.code)),
         upsert: async (purpose) => {
           const index = this.purposes.findIndex((item) => item.code === purpose.code);
           if (index === -1) this.purposes.push(purpose);
@@ -61,7 +62,11 @@ export class MemoryDatabase {
       subjects: {
         get: async (cid) => clone(this.subjects.find((item) => item.cid === cid)),
         lock: async (cid) => clone(this.subjects.find((item) => item.cid === cid)),
-        list: async () => this.subjects.map((item) => structuredClone(item)),
+        // As PostgreSQL lists them: oldest enrolment first, then by CID.
+        list: async () =>
+          this.subjects
+            .map((item) => structuredClone(item))
+            .sort((left, right) => Date.parse(left.enrolledAt) - Date.parse(right.enrolledAt) || codeUnitOrder(left.cid, right.cid)),
         insert: async (subject) => {
           if (this.subjects.some((item) => item.cid === subject.cid)) return false;
           this.subjects.push(subject);
@@ -307,4 +312,8 @@ class MemoryAuditRepository implements AuditRepository {
     if (checkpoint && !checkpoint.signature.startsWith("ed25519:")) checkpoint.signature = signature;
     return Promise.resolve();
   }
+}
+
+function codeUnitOrder(left: string, right: string): number {
+  return left < right ? -1 : left > right ? 1 : 0;
 }
