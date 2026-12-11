@@ -1,6 +1,7 @@
 // © Infinitum Corporation®. All rights reserved.
 
 import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { deflateSync } from "node:zlib";
@@ -281,8 +282,9 @@ function round4(value: number): number {
   return Math.round(value * 10000) / 10000;
 }
 
+/** A template ref nobody can guess or repeat: a repeat would overwrite another person's template. */
 function randomId(): string {
-  return Math.random().toString(16).slice(2).padEnd(16, "0");
+  return randomUUID().replace(/-/g, "");
 }
 
 function pngRgb(width: number, height: number, fixtureId: string): Uint8Array {

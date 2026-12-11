@@ -13,6 +13,7 @@ Product: ei·det·ic™, civilian and business editions. Military workflows are 
 - Config: `REQUEST_LIMIT_PER_MINUTE` is in `.env.example` and `deploy/production.env.example`.
 
 ### Fixed
+- **OpenCV Zoo template names.** The OpenCV Zoo matcher named template files with `Math.random()`; it now uses a secure random UUID like the other matchers, so a name cannot be guessed or repeat and overwrite another person's template. Templates already stored keep their names. Test: `packages/matcher/src/matcher.test.ts`.
 - **Audit command file paths.** `pnpm audit:verify -- --file export.json --key public.pem` at the repository root now reads those files from the folder you are in; they were looked for in `apps/api`, and `pnpm audit:export` wrote there too. An export that replaces an existing file is owner-only again, and a failed write keeps the old one. Tests: `apps/api/src/cli-files.test.ts`, `audit-cli.test.ts`.
 - **Compose sign-in settings.** `docker compose` now passes `CID_OPERATORS`, `CID_AUDITORS` and `CID_ISSUER_MIRROR` to the API and `VITE_CID_ISSUER` to the desk builds. Setting them in `.env` did nothing before. Test: `apps/api/src/deploy-config.test.ts`.
 - **Lapsed-consent sweep.** One person whose template could not be removed (a file permission, a store error) stopped the sweep there, so everyone after them kept their template on every run. The sweep now purges the rest, then fails with the first error and logs how many are left (no CIDs). Test: `packages/pipeline/src/consent-sweep.test.ts`.

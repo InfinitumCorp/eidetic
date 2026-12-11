@@ -194,6 +194,8 @@ describe("mock matcher", () => {
     expect(calls).toBe(0);
     await expect(matcher.enroll(Buffer.from([0xff, 0xd8, 0xff, 0x00]))).rejects.toThrow(/synthetic portrait|Public-figure/i);
     const enrolled = await matcher.enroll(syntheticPortraitPng("avery-quinn"));
+    // 32 hex characters from a secure UUID, as the other matchers name templates (it was Math.random).
+    expect(enrolled.templateRef).toMatch(/^templates\/[0-9a-f]{12}4[0-9a-f]{19}$/);
     await store.put("templates/damaged-null", Buffer.from("null"));
     const report = await matcher.match({
       probe: syntheticPortraitPng("avery-quinn"),
