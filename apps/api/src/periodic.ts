@@ -1,6 +1,7 @@
 // © Infinitum Corporation®. All rights reserved.
 //
-// A task on a timer inside the API process, for the scheduled consent sweep and audit verification.
+// A task on a timer inside the API process, for the scheduled consent sweep, audit verification and
+// template store check.
 
 /** The first run comes this long after the start, so it does not compete with the boot. */
 export const FIRST_RUN_MS = 60_000;

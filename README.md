@@ -72,6 +72,8 @@ Templates are encrypted at rest. Each file is sealed with AES-256-GCM under `TEM
 
 `pnpm templates:check` compares the template folder with the database: every live template present and readable, and no biometric file left on disk that the database does not call live (a purge that failed, a crash mid-write). It prints counts only and exits 1 when something is wrong. It changes nothing unless run as `pnpm templates:check -- --delete-leftovers`, which removes purged, unknown and half-written files. Unknown files are kept when the database and folder clearly do not belong together. Do not delete right after restoring an older database backup, because enrollments made since the backup would count as unknown.
 
+With `TEMPLATE_CHECK_INTERVAL_HOURS` (1-720) the API runs the same check itself, without ever deleting anything, and logs `TEMPLATE STORE DOES NOT MATCH THE DATABASE` at level `error` when it finds drift.
+
 Production should run the matcher as its own sealed service. `MatcherAdapter` is the seam. `MATCHER_MODE=insightface` constructs `InsightFaceAdapter`, which refuses to run unless a license flag and an injected client are both present. This repository does not download InsightFace weights. Those weights are often noncommercial.
 
 ## Layout

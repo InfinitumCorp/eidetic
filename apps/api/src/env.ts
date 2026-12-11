@@ -66,6 +66,8 @@ export interface Env {
   consentSweepIntervalHours: number;
   /** AUDIT_VERIFY_INTERVAL_HOURS: how often the API verifies the audit chain and logs its head. 0 (the default) never. */
   auditVerifyIntervalHours: number;
+  /** TEMPLATE_CHECK_INTERVAL_HOURS: how often the API checks the template store against the database (read-only). 0 (the default) never. */
+  templateCheckIntervalHours: number;
 }
 
 export function loadEnvFile(): void {
@@ -150,6 +152,7 @@ export function readEnv(): Env {
     requestLimitPerMinute: readRequestLimit(process.env.REQUEST_LIMIT_PER_MINUTE),
     consentSweepIntervalHours: readIntervalHours("CONSENT_SWEEP_INTERVAL_HOURS", process.env.CONSENT_SWEEP_INTERVAL_HOURS),
     auditVerifyIntervalHours: readIntervalHours("AUDIT_VERIFY_INTERVAL_HOURS", process.env.AUDIT_VERIFY_INTERVAL_HOURS),
+    templateCheckIntervalHours: readIntervalHours("TEMPLATE_CHECK_INTERVAL_HOURS", process.env.TEMPLATE_CHECK_INTERVAL_HOURS),
   };
 }
 

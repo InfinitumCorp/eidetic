@@ -31,6 +31,8 @@ export interface RunningApi {
   service: EideticService;
   authenticate: (header: string | undefined) => Promise<AuthResult>;
   geoRouting: GeoRoutingService;
+  /** The sealed template store the matcher writes to. */
+  templateStore: SealedBiometricStore;
 }
 
 export async function createPgRuntime(env: Env, pool = createPool(env.databaseUrl)): Promise<RunningApi> {
@@ -50,14 +52,15 @@ export async function createPgRuntime(env: Env, pool = createPool(env.databaseUr
     dataDir: env.geoDataDir,
     settingsPath: env.geoSettingsPath,
   });
+  // Templates are sealed (AES-256-GCM) before they reach the disk.
+  const templateStore = new SealedBiometricStore(new FilesystemBiometricStore(env.biometricStorePath), resolveTemplateSealing(env));
   const service = new EideticService({
     repos,
     transaction: (fn) => withTransaction(pool, fn, signer),
     matcher: createMatcher({
       mode: env.matcherMode,
       captureProvider: env.captureProvider,
-      // Templates are sealed (AES-256-GCM) before they reach the disk.
-      store: new SealedBiometricStore(new FilesystemBiometricStore(env.biometricStorePath), resolveTemplateSealing(env)),
+      store: templateStore,
       licenseAccepted: env.insightfaceLicenseAccepted,
       insightfaceUrl: env.insightfaceUrl,
       opencvMediapipeUrl: env.opencvMediapipeUrl,
@@ -81,6 +84,7 @@ export async function createPgRuntime(env: Env, pool = createPool(env.databaseUr
     repos,
     service,
     geoRouting,
+    templateStore,
     authenticate: async (header) => {
       // The scheme name is case-insensitive (RFC 9110 section 11.1).
       if (!header || !/^bearer /i.test(header)) return null;

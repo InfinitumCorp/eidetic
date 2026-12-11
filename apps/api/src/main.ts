@@ -13,6 +13,8 @@ import { createPool } from "./pg/pool.js";
 import { createPgRuntime, waitForDatabase } from "./runtime.js";
 import { installGracefulShutdown } from "./shutdown.js";
 import { assertProductionConfig } from "./startup.js";
+import { checkTemplateStore } from "./templates-check.js";
+import { startTemplateCheckSchedule } from "./templates-schedule.js";
 
 const env = readEnv();
 // Refuse a bad production configuration before touching the database: no wait, no migrations, no seed.
@@ -87,6 +89,12 @@ const scheduled = [
     : null,
   env.auditVerifyIntervalHours > 0
     ? startAuditVerifySchedule({ service: runtime.service, intervalHours: env.auditVerifyIntervalHours })
+    : null,
+  env.templateCheckIntervalHours > 0
+    ? startTemplateCheckSchedule({
+        check: () => checkTemplateStore({ db: pool, store: runtime.templateStore, root: env.biometricStorePath }),
+        intervalHours: env.templateCheckIntervalHours,
+      })
     : null,
 ];
 // docker stop sends SIGTERM: finish in-flight requests (so their audit entries commit), then close the pool.
