@@ -40,6 +40,10 @@ export interface GeoSiteEntry {
 
 const DOMAIN_TYPES: DomainType[] = ["plain", "regex", "domain", "full"];
 const SAFE_LABEL = /^[A-Za-z0-9_.:!+-]{1,80}$/;
+// geoip.dat also holds lists that are not countries ("PRIVATE", "CLOUDFLARE", "GOOGLE", "TELEGRAM"). Their ranges overlap
+// country ranges, so indexing them made an address answer "CLOUDFLARE" as its country, or no country at all when the
+// two prefixes tied. Only two-letter ISO 3166-1 codes are countries.
+const COUNTRY_CODE = /^[A-Za-z]{2}$/;
 
 interface IndexedCidr {
   country: string;
@@ -70,9 +74,10 @@ export class V2RayGeoDataset {
     readonly sites: GeoSiteEntry[],
   ) {
     for (const entry of countries) {
-      if (entry.reverseMatch || !SAFE_LABEL.test(entry.countryCode)) continue;
+      if (entry.reverseMatch || !COUNTRY_CODE.test(entry.countryCode)) continue;
+      const country = entry.countryCode.toUpperCase();
       for (const cidr of entry.cidrs) {
-        const indexed = { country: entry.countryCode, ip: cidr.ip, prefix: cidr.prefix };
+        const indexed = { country, ip: cidr.ip, prefix: cidr.prefix };
         if (cidr.ip.length === 4) this.addCidr(this.v4, this.v4Wide, indexed);
         else if (cidr.ip.length === 16) this.addCidr(this.v6, this.v6Wide, indexed);
       }

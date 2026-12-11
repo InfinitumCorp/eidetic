@@ -22,6 +22,7 @@ import {
   writeGeoRoutingSettings,
   V2RayGeoDataset,
 } from "./index.js";
+import { encodeBytesField, encodeMessageField, encodeStringField, encodeVarintField, packBytes } from "./protobuf.js";
 
 const fixtures = buildSyntheticGeoFixtures();
 const dataset = V2RayGeoDataset.fromBytes(fixtures.geoip, fixtures.geosite);
@@ -148,5 +149,24 @@ describe("v2ray geo fixtures", () => {
     for (const bad of ["192.0.2", "192.0.2.256", "01.2.3.4", "1::2::3", "::1:2:3:4:5:6:7:8", "1:2:3:4:5:6:7:8::", "1:2:3:4:5:6:7", "fe80::1%eth0", "10.0.0.0/8", ""]) {
       expect(parseIp(bad), bad).toBeNull();
     }
+  });
+
+  it("answers countries only from two-letter country lists, not from PRIVATE / CLOUDFLARE style lists", () => {
+    const list = (code: string, ip: number[], prefix: number) => [
+      ...encodeStringField(1, code),
+      ...encodeMessageField(2, [...encodeBytesField(1, Uint8Array.from(ip)), ...encodeVarintField(2, prefix)]),
+    ];
+    const geoip = packBytes([
+      encodeMessageField(1, list("US", [104, 16, 0, 0], 12)),
+      encodeMessageField(1, list("CLOUDFLARE", [104, 16, 0, 0], 13)),
+      encodeMessageField(1, list("au", [1, 1, 1, 0], 24)),
+      encodeMessageField(1, list("GOOGLE", [1, 1, 1, 0], 24)),
+      encodeMessageField(1, list("PRIVATE", [10, 0, 0, 0], 8)),
+    ]);
+    const data = V2RayGeoDataset.fromBytes(geoip, packBytes([]));
+    // A longer CLOUDFLARE prefix used to win; a tied GOOGLE prefix used to make the answer ambiguous (null).
+    expect(data.countryForIp("104.16.1.1")).toBe("US");
+    expect(data.countryForIp("1.1.1.1")).toBe("AU");
+    expect(data.countryForIp("10.1.2.3")).toBeNull();
   });
 });
