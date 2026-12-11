@@ -169,4 +169,25 @@ describe("v2ray geo fixtures", () => {
     expect(data.countryForIp("1.1.1.1")).toBe("AU");
     expect(data.countryForIp("10.1.2.3")).toBeNull();
   });
+
+  it("finds IPv6 ranges shorter and longer than the 16-bit lookup key", () => {
+    const list = (code: string, ip: number[], prefix: number) => [
+      ...encodeStringField(1, code),
+      ...encodeMessageField(2, [...encodeBytesField(1, Uint8Array.from([...ip, ...new Array(16 - ip.length).fill(0)])), ...encodeVarintField(2, prefix)]),
+    ];
+    const geoip = packBytes([
+      encodeMessageField(1, list("DE", [0x2a, 0x00], 12)),
+      encodeMessageField(1, list("NL", [0x2a, 0x02, 0x00, 0x10], 32)),
+      encodeMessageField(1, list("JP", [0x24, 0x00], 7)),
+      encodeMessageField(1, list("GB", [0x20, 0x01, 0x0d, 0xb8], 32)),
+    ]);
+    const data = V2RayGeoDataset.fromBytes(geoip, packBytes([]));
+    expect(data.countryForIp("2a00:1::1")).toBe("DE");
+    expect(data.countryForIp("2a0f:ffff::1")).toBe("DE");
+    expect(data.countryForIp("2a02:10::1")).toBe("NL");
+    expect(data.countryForIp("2a10::1")).toBeNull();
+    expect(data.countryForIp("2500::1")).toBe("JP");
+    expect(data.countryForIp("2001:db8:1::1")).toBe("GB");
+    expect(data.countryForIp("2001:db9::1")).toBeNull();
+  });
 });

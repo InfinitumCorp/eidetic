@@ -78,8 +78,8 @@ export class V2RayGeoDataset {
       const country = entry.countryCode.toUpperCase();
       for (const cidr of entry.cidrs) {
         const indexed = { country, ip: cidr.ip, prefix: cidr.prefix };
-        if (cidr.ip.length === 4) this.addCidr(this.v4, this.v4Wide, indexed);
-        else if (cidr.ip.length === 16) this.addCidr(this.v6, this.v6Wide, indexed);
+        if (cidr.ip.length === 4) this.addCidr(this.v4, this.v4Wide, indexed, 1);
+        else if (cidr.ip.length === 16) this.addCidr(this.v6, this.v6Wide, indexed, 2);
       }
     }
     sites.forEach((entry, order) => {
@@ -118,7 +118,8 @@ export class V2RayGeoDataset {
     if (!parsed) return null;
     // A dual-stack server sees IPv4 clients as ::ffff:a.b.c.d. Those are looked up in the IPv4 table.
     const bytes = isV4Mapped(parsed) ? parsed.subarray(12) : parsed;
-    const candidates = bytes.length === 4 ? this.candidates(this.v4, this.v4Wide, bytes[0] ?? 0) : this.candidates(this.v6, this.v6Wide, bytes[0] ?? 0);
+    const candidates =
+      bytes.length === 4 ? this.candidates(this.v4, this.v4Wide, bucketKey(bytes, 1)) : this.candidates(this.v6, this.v6Wide, bucketKey(bytes, 2));
     let best: IndexedCidr | null = null;
     let ambiguous = false;
     for (const cidr of candidates) {
@@ -158,12 +159,17 @@ export class V2RayGeoDataset {
     return categories;
   }
 
-  private addCidr(bucket: Map<number, IndexedCidr[]>, wide: IndexedCidr[], cidr: IndexedCidr): void {
-    if (cidr.prefix < 8) {
+  /**
+   * Ranges are grouped by their first `keyBytes` bytes (one for IPv4, two for IPv6: nearly every IPv6 range starts
+   * 2001: or 2a0x:, so a one-byte key put most of them in two groups scanned on every lookup). A range shorter than
+   * the key goes in `wide`, which every lookup scans.
+   */
+  private addCidr(bucket: Map<number, IndexedCidr[]>, wide: IndexedCidr[], cidr: IndexedCidr, keyBytes: number): void {
+    if (cidr.prefix < keyBytes * 8) {
       wide.push(cidr);
       return;
     }
-    const key = cidr.ip[0] ?? 0;
+    const key = bucketKey(cidr.ip, keyBytes);
     const list = bucket.get(key) ?? [];
     list.push(cidr);
     bucket.set(key, list);
@@ -219,6 +225,10 @@ function parseDomain(bytes: Uint8Array): DomainRule | null {
   const value = textField(fields, 2).trim();
   if (!type || !value) return null;
   return { type, value };
+}
+
+function bucketKey(bytes: Uint8Array, keyBytes: number): number {
+  return keyBytes === 2 ? ((bytes[0] ?? 0) << 8) | (bytes[1] ?? 0) : (bytes[0] ?? 0);
 }
 
 function isV4Mapped(bytes: Uint8Array): boolean {
