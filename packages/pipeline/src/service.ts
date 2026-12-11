@@ -1095,7 +1095,7 @@ export class EideticService {
           templateRef: byCid.get(subject.cid)!.storeKey,
           recordAttributes: subject.recordAttributes,
         })),
-        topK: 3,
+        topK: SEARCH_TOP_K,
         recordHints: hints,
       });
     } catch (error) {
@@ -1116,13 +1116,16 @@ export class EideticService {
     const inGallery = new Set(gallerySubjects.map((subject) => subject.cid));
     const kept = new Set<string>();
     const scored = (value: unknown) => typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1;
+    // The kept candidates are put in confidence order (a stable sort, so ties keep the matcher's order) before
+    // duplicates are dropped, and at most SEARCH_TOP_K stay: rank 1 and the audited top confidence are then always the
+    // best score, and a matcher that answers fifty names or an unsorted list cannot put them all in front of a reviewer.
     report = {
       ...report,
       candidates: report.candidates
-        .filter(
-          (candidate) =>
-            inGallery.has(candidate.cid) && scored(candidate.confidence) && !kept.has(candidate.cid) && Boolean(kept.add(candidate.cid)),
-        )
+        .filter((candidate) => inGallery.has(candidate.cid) && scored(candidate.confidence))
+        .sort((left, right) => right.confidence - left.confidence)
+        .filter((candidate) => !kept.has(candidate.cid) && Boolean(kept.add(candidate.cid)))
+        .slice(0, SEARCH_TOP_K)
         .map((candidate, index) => ({ ...candidate, rank: index + 1 })),
     };
     const now = this.deps.now().toISOString();
@@ -1914,6 +1917,9 @@ export class EideticService {
 }
 
 /** The receipt for the audit entry this call wrote: its own seq and hash, not whatever is at the head by now. */
+/** Most candidates one search keeps and shows a reviewer. */
+const SEARCH_TOP_K = 3;
+
 function receipt(recorded: { entry: { seq: number; hash: string }; checkpoint: MerkleCheckpoint }): AuditReceipt {
   return { seq: recorded.entry.seq, hash: recorded.entry.hash, merkleRoot: recorded.checkpoint.merkleRoot };
 }
