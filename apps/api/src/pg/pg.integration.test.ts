@@ -295,7 +295,9 @@ describe.skipIf(!live)("postgres pipeline", () => {
     expect(erased.template.present).toBe(false);
     const row = await pool.query("SELECT display_name, record_attributes, status FROM subjects WHERE cid = $1", [erasable]);
     expect(row.rows[0].display_name).not.toContain("Drew");
-    expect(row.rows[0].record_attributes).toEqual({});
+    // The column may hold sealed text at rest, so check what the store reads back, and that the raw value no longer holds the old attribute.
+    expect(erased.recordAttributes).toEqual({});
+    expect(JSON.stringify(row.rows[0].record_attributes)).not.toContain("CE-2001");
     expect(row.rows[0].status).toBe("withdrawn");
     const live = await pool.query("SELECT count(*)::int AS n FROM template_pointers WHERE cid = $1 AND purged_at IS NULL", [erasable]);
     expect(live.rows[0].n).toBe(0);
