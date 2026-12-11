@@ -86,11 +86,21 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
     },
     async page(query) {
       // One row past the limit tells us whether an older page exists.
+      // recorded_at is ISO-8601 UTC text written by the API, so text order is time order.
       const result = await sql.query(
         `SELECT * FROM audit_entries
          WHERE ($1::bigint IS NULL OR seq < $1) AND ($2::text IS NULL OR action = $2)
-         ORDER BY seq DESC LIMIT $3`,
-        [query.beforeSeq ?? null, query.action ?? null, query.limit + 1],
+           AND ($3::text IS NULL OR actor_id = $3)
+           AND ($4::text IS NULL OR recorded_at >= $4) AND ($5::text IS NULL OR recorded_at < $5)
+         ORDER BY seq DESC LIMIT $6`,
+        [
+          query.beforeSeq ?? null,
+          query.action ?? null,
+          query.actorId ?? null,
+          query.recordedFrom ?? null,
+          query.recordedBefore ?? null,
+          query.limit + 1,
+        ],
       );
       const rows = result.rows.map(mapAudit);
       const entries = rows.slice(0, query.limit);

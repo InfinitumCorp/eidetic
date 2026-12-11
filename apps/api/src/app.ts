@@ -152,11 +152,21 @@ const reviewsQuery = z.object({
   limit: z.coerce.number().int().min(1).max(500).optional(),
 });
 
+// A time with its zone, rewritten the way the log writes them so the two compare as text. A year outside 0000-9999
+// would be written with a sign and sort wrongly, so it is refused.
+const auditTime = z.iso
+  .datetime({ offset: true, error: "Use an ISO time with a zone, such as 2026-01-31T00:00:00Z." })
+  .transform((value) => new Date(value).toISOString())
+  .refine((value) => /^\d{4}-/.test(value), "The year must be between 0000 and 9999.");
+
 const auditQuery = z.object({
   limit: z.coerce.number().int().min(1).max(500).optional(),
   // Capped at the largest exact integer: a larger value would fail the database's bigint cast as a 500, not a 422.
   before: z.coerce.number().int().min(1).max(Number.MAX_SAFE_INTEGER).optional(),
   action: z.string().regex(/^[a-z_]{1,40}$/).optional(),
+  actor: z.string().min(1).max(300).optional(),
+  from: auditTime.optional(),
+  to: auditTime.optional(),
 });
 
 /** The request schemas the routes parse with. The OpenAPI document is generated from these, so it cannot drift. */
@@ -566,11 +576,21 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
     return c.json(result);
   });
 
-  // Newest first. ?limit= (1-500, default 50), ?before=<seq> for the next page, ?action= to filter.
+  // Newest first. ?limit= (1-500, default 50), ?before=<seq> for the next page. Filters: ?action=, ?actor= (an actor
+  // id), ?from= (recorded at or after) and ?to= (recorded before). Keep the filters on every page.
   app.get("/v1/audit", async (c) => {
     allow(c.get("actor"), ["admin", "auditor"], "Only an admin or an auditor can view the audit log.");
     const query = parse(auditQuery, c.req.query());
-    return c.json(await deps.service.pageAudit({ limit: query.limit, beforeSeq: query.before, action: query.action }));
+    return c.json(
+      await deps.service.pageAudit({
+        limit: query.limit,
+        beforeSeq: query.before,
+        action: query.action,
+        actorId: query.actor,
+        recordedFrom: query.from,
+        recordedBefore: query.to,
+      }),
+    );
   });
   // Re-verifies every entry and checkpoint, so it is as costly as the log is long: admins and auditors only.
   app.get("/v1/audit/verify", async (c) => {
