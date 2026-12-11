@@ -90,20 +90,28 @@ export class HttpFidesConsentPort implements FidesConsentPort {
   ) {}
 
   async pushPreference(receipt: ConsentReceiptCredential): Promise<FidesPushResult> {
-    const response = await this.fetchImpl(this.url, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(receipt),
-      signal: AbortSignal.timeout(this.timeoutMs),
-    });
-    if (!response.ok) {
-      throw new EideticError(
-        "CONSENT_REQUIRED",
-        "Fides refused the consent receipt. The subject was not enrolled.",
-        502,
-        false,
-      );
+    let response: Response;
+    try {
+      response = await this.fetchImpl(this.url, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(receipt),
+        // A redirect could carry the receipt to another host; Fides is configured by its exact URL.
+        redirect: "error",
+        signal: AbortSignal.timeout(this.timeoutMs),
+      });
+    } catch {
+      // Unreachable, timed out or redirected: Fides did not take the receipt. Refuse the same way as a Fides
+      // refusal (502, already translated on the desks) instead of an unexplained 500.
+      throw fidesRefused();
     }
+    // The body is never read; release the connection.
+    await response.body?.cancel().catch(() => undefined);
+    if (!response.ok) throw fidesRefused();
     return { status: "queued", authoritative: "local" };
   }
+}
+
+function fidesRefused(): EideticError {
+  return new EideticError("CONSENT_REQUIRED", "Fides refused the consent receipt. The subject was not enrolled.", 502, false);
 }

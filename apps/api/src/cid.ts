@@ -28,7 +28,11 @@ export interface CidProfile {
   handle?: string;
 }
 
-export type CidResult = { actor: Actor; profile: CidProfile } | { noRole: CidProfile } | null;
+/**
+ * A signed-in person, a known CID with no role, `{ unavailable }` when no issuer could answer (unreachable, failing or
+ * throttling), or null for a token that is not valid. Only null means "sign in again".
+ */
+export type CidResult = { actor: Actor; profile: CidProfile } | { noRole: CidProfile } | { unavailable: true } | null;
 
 const ROLE_ENV: Record<Role, string> = {
   admin: "CID_ADMINS",
@@ -96,6 +100,33 @@ export function unverifiedIssuer(token: string): string | null {
   }
 }
 
+/** Longest profile string kept from the issuer; anything longer is dropped, not cut. */
+const MAX_PROFILE_FIELD = 256;
+
+/**
+ * Only the known profile fields, each a non-empty string of sane length. The issuer's body is outside data: a number or
+ * object in `username` would otherwise become an actor's display name, and unknown fields would ride along.
+ */
+export function readProfile(body: unknown): CidProfile | null {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+  const record = body as Record<string, unknown>;
+  const text = (value: unknown) => {
+    if (typeof value !== "string") return undefined;
+    const trimmed = value.trim();
+    return trimmed && trimmed.length <= MAX_PROFILE_FIELD && !/[\u0000-\u001f\u007f]/.test(trimmed) ? trimmed : undefined;
+  };
+  const cid = text(record.cid);
+  if (!cid) return null;
+  const profile: CidProfile = { cid };
+  for (const field of ["username", "email", "name", "handle"] as const) {
+    const value = text(record[field]);
+    if (value) profile[field] = value;
+  }
+  return profile;
+}
+
+const MAX_CACHED = 1000;
+
 /** Returns a function that turns a bearer token into an actor, a known-but-unlisted CID, or null. */
 export function createCidVerifier(config: CidConfig, options: CidVerifierOptions = {}) {
   const fetchImpl = options.fetchImpl ?? fetch;
@@ -103,9 +134,24 @@ export function createCidVerifier(config: CidConfig, options: CidVerifierOptions
   const cacheMs = options.cacheMs ?? 60_000;
   const timeoutMs = options.timeoutMs ?? 8_000;
   const rejectMs = options.rejectMs ?? 30_000;
+  // Signed-in sessions and refused tokens live in separate bounded caches, and a full cache drops its oldest entry
+  // (a Map iterates in insertion order). One shared cache that cleared itself when full would let anyone spray
+  // well-shaped bad tokens to flush every signed-in operator's session and force a fresh issuer call for each.
   const cache = new Map<string, Cached>();
+  const refused = new Map<string, Cached>();
+  const inFlight = new Map<string, Promise<CidProfile | "rejected" | null>>();
+  const remember = (store: Map<string, Cached>, key: string, entry: Cached) => {
+    store.delete(key);
+    store.set(key, entry);
+    while (store.size > MAX_CACHED) store.delete(store.keys().next().value as string);
+  };
 
-  /** A profile; "rejected" when an issuer answered that the token is not valid; null when no issuer could be asked. */
+  /** An unread reply body holds its connection until it is collected: release it when the reply is not read. */
+  const release = (response: Response) => {
+    void response.body?.cancel().catch(() => undefined);
+  };
+
+  /** A profile; "rejected" when an issuer answered that the token is not valid; null when no issuer could answer. */
   async function userinfo(token: string): Promise<CidProfile | "rejected" | null> {
     for (const issuer of config.issuers) {
       let response: Response;
@@ -117,11 +163,29 @@ export function createCidVerifier(config: CidConfig, options: CidVerifierOptions
       } catch {
         continue; // Unreachable: try the mirror.
       }
-      if (response.status >= 500) continue;
-      if (!response.ok) return "rejected";
-      const body = (await response.json().catch(() => null)) as Partial<CidProfile> | null;
-      if (!body || typeof body.cid !== "string" || !body.cid) return "rejected";
-      return body as CidProfile;
+      // A failing or throttling issuer has not judged the token: try the mirror, and never cache it as a refusal.
+      if (response.status >= 500 || response.status === 408 || response.status === 429) {
+        release(response);
+        continue;
+      }
+      if (!response.ok) {
+        // Only the issuer itself refuses a token: 401, or 400/403 with its JSON error body. Any other status, or a
+        // 400/403 page that is not JSON (a firewall or block page in front of the issuer, a wrong path), has not
+        // judged the token: try the mirror, and never cache it as a refusal that signs everyone out.
+        const json = (response.headers.get("content-type") ?? "").toLowerCase().includes("application/json");
+        release(response);
+        if (response.status === 401 || ((response.status === 400 || response.status === 403) && json)) return "rejected";
+        continue;
+      }
+      let body: unknown;
+      try {
+        body = await response.json();
+      } catch {
+        // A 200 that is not JSON (a captive portal or block page, often reached by a redirect), or a reply cut off
+        // part way, is not the issuer's answer either: try the mirror, and never cache it as a refusal.
+        continue;
+      }
+      return readProfile(body) ?? "rejected";
     }
     return null;
   }
@@ -130,16 +194,31 @@ export function createCidVerifier(config: CidConfig, options: CidVerifierOptions
     // A token that is not shaped like one the issuer issues is refused here, without a call to the issuer.
     if (!token || token.length > 8000 || !TOKEN_SHAPE.test(token)) return null;
     const key = createHash("sha256").update(token).digest("hex");
-    const hit = cache.get(key);
-    if (hit && hit.until > now()) return hit.result;
-    const answer = await userinfo(token);
+    // Each cache is checked on its own: an expired session entry must not hide a fresh refusal for the same token
+    // (a revoked token would otherwise cost an issuer call on every request).
+    const at = now();
+    for (const store of [cache, refused]) {
+      const hit = store.get(key);
+      if (!hit) continue;
+      if (hit.until > at) return hit.result;
+      store.delete(key);
+    }
+    // Concurrent requests with the same uncached token share one issuer call.
+    let pending = inFlight.get(key);
+    if (!pending) {
+      pending = userinfo(token).finally(() => inFlight.delete(key));
+      inFlight.set(key, pending);
+    }
+    const answer = await pending;
     // A token the issuer refused stays refused for a short while, so repeated bad tokens cost one issuer call,
     // not one per request. An unreachable issuer is not cached: it is picked up again as soon as it is back.
     if (answer === "rejected") {
-      if (cache.size > 1000) cache.clear();
-      cache.set(key, { result: null, until: now() + rejectMs });
+      remember(refused, key, { result: null, until: now() + rejectMs });
       return null;
     }
+    // No issuer could answer. The token may be fine, so the caller is told the check is unavailable, not that the
+    // person is signed out (desks treat a 401 as "sign in again").
+    if (answer === null) return { unavailable: true };
     const profile = answer;
     let result: CidResult = null;
     if (profile) {
@@ -152,8 +231,7 @@ export function createCidVerifier(config: CidConfig, options: CidVerifierOptions
         : { noRole: profile };
     }
     if (result) {
-      if (cache.size > 1000) cache.clear();
-      cache.set(key, { result, until: now() + cacheMs });
+      remember(cache, key, { result, until: now() + cacheMs });
     }
     return result;
   };

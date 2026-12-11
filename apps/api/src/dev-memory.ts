@@ -9,9 +9,9 @@ import { serve } from "@hono/node-server";
 import { sha256Hex } from "@eidetic/contracts";
 import { createMemoryRuntime, seedReferenceData, seedSyntheticQueue } from "@eidetic/pipeline";
 import { createApp } from "./app.js";
-import { readSearchLimit } from "./env.js";
+import { readFlag, readSearchLimit } from "./env.js";
 
-if (process.env.NODE_ENV === "production" || process.env.DEMO_MODE === "false") {
+if (process.env.NODE_ENV === "production" || !readFlag("DEMO_MODE", process.env.DEMO_MODE, true)) {
   console.error("dev:memory is a local development server. It is refused when NODE_ENV=production or DEMO_MODE=false.");
   process.exit(1);
 }

@@ -3,6 +3,8 @@
 import { serve } from "@hono/node-server";
 import { COMPANY, MIL_PRODUCT, PRODUCT } from "@eidetic/contracts";
 import { createApp } from "./app.js";
+import { startAuditVerifySchedule } from "./audit-schedule.js";
+import { startConsentSweepSchedule } from "./consent-schedule.js";
 import { conjureRoutesFromEnv } from "./conjure/conjure.mjs";
 import { openClawRoutesFromEnv } from "./openclaw/openclaw.mjs";
 import { searchRoutesFromEnv } from "./search/search.mjs";
@@ -11,6 +13,8 @@ import { createPool } from "./pg/pool.js";
 import { createPgRuntime, waitForDatabase } from "./runtime.js";
 import { installGracefulShutdown } from "./shutdown.js";
 import { assertProductionConfig } from "./startup.js";
+import { checkTemplateStore } from "./templates-check.js";
+import { startTemplateCheckSchedule } from "./templates-schedule.js";
 
 const env = readEnv();
 // Refuse a bad production configuration before touching the database: no wait, no migrations, no seed.
@@ -44,6 +48,7 @@ const app = createApp({
   milEnabled: env.milEnabled,
   accessLog: (line) => console.log(JSON.stringify(line)),
   allowedOrigins: env.allowedOrigins,
+  requestLimitPerMinute: env.requestLimitPerMinute,
   conjure: env.milEnabled ? null : conjureRoutesFromEnv(process.env, { prefix: "/v1/conjure", source: "eidetic" }),
   openclaw: env.milEnabled ? null : openClawRoutesFromEnv(process.env, { prefix: "/v1/openclaw", product: "eidetic" }),
   search: env.milEnabled ? null : searchRoutesFromEnv(process.env, { prefix: "/v1/search" }),
@@ -75,8 +80,26 @@ const app = createApp({
   },
 });
 
-const server = serve({ fetch: app.fetch, port: env.port, hostname: "0.0.0.0" }, (info) => {
-  console.log(JSON.stringify({ level: "info", product: PRODUCT, company: COMPANY, mil: MIL_PRODUCT, port: info.port }));
+const server = serve({ fetch: app.fetch, port: env.port, hostname: env.bindAddress }, (info) => {
+  console.log(JSON.stringify({ level: "info", product: PRODUCT, company: COMPANY, mil: MIL_PRODUCT, address: env.bindAddress, port: info.port }));
 });
+const scheduled = [
+  env.consentSweepIntervalHours > 0
+    ? startConsentSweepSchedule({ service: runtime.service, intervalHours: env.consentSweepIntervalHours })
+    : null,
+  env.auditVerifyIntervalHours > 0
+    ? startAuditVerifySchedule({ service: runtime.service, intervalHours: env.auditVerifyIntervalHours })
+    : null,
+  env.templateCheckIntervalHours > 0
+    ? startTemplateCheckSchedule({
+        check: () => checkTemplateStore({ db: pool, store: runtime.templateStore, root: env.biometricStorePath }),
+        intervalHours: env.templateCheckIntervalHours,
+      })
+    : null,
+];
 // docker stop sends SIGTERM: finish in-flight requests (so their audit entries commit), then close the pool.
-installGracefulShutdown({ server, pool });
+installGracefulShutdown({
+  server,
+  pool,
+  background: { stop: async () => void (await Promise.all(scheduled.map((task) => task?.stop()))) },
+});

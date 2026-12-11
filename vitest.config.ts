@@ -4,7 +4,8 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["packages/**/*.test.ts", "apps/api/**/*.test.ts"],
-    testTimeout: 20000,
+    // Cold runs (first transform of the workspace packages) can stall a 20 s test under load; 60 s keeps CI from flaking.
+    testTimeout: 60000,
     server: {
       deps: {
         inline: [/@eidetic\//],

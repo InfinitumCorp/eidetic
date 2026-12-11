@@ -1,6 +1,6 @@
 // © Infinitum Corporation®. All rights reserved.
 
-import type { MerkleCheckpoint, TrillianCheckpointPort } from "@eidetic/audit";
+import type { AuditPageQuery, MerkleCheckpoint, TrillianCheckpointPort } from "@eidetic/audit";
 import { evaluateFairness, evaluateFixtureFairness, type EvaluationCase, type FairnessReport } from "@eidetic/bias";
 import { buildConsentReceipt, type ConsentReceiptCredential, type FidesConsentPort } from "@eidetic/consent";
 import {
@@ -10,6 +10,7 @@ import {
   LEGAL_BASES,
   LocalPatternRedactor,
   canonicalJson,
+  sha256Hex,
   isOutOfScope,
   ROLES,
   assertRecordAttributes,
@@ -32,6 +33,9 @@ import type { MatcherAdapter } from "@eidetic/matcher";
 import { evaluateMilEdition } from "@eidetic/mil";
 import type { GeoRoutingAnnotation, PolicyDecider, PolicyDecision } from "@eidetic/policy";
 import type { Repositories, ReviewQueueOptions } from "./repositories.js";
+
+/** Replaces a person's display name after an erasure. The CID stays so the audit chain remains verifiable. */
+const ERASED_DISPLAY_NAME = "Erased subject";
 
 export interface IdFactory {
   id: (prefix: string) => string;
@@ -195,6 +199,8 @@ export interface SearchInput {
   routing?: { ip?: string; domain?: string };
 }
 
+type PurposeRefusal = "PURPOSE_INACTIVE" | "DATASET_OUT_OF_SCOPE" | "LEGAL_BASIS_REJECTED";
+
 export class EideticService {
   /** The tail of each account's search queue, while a search limit is set. See search(). */
   private readonly searchQueues = new Map<string, Promise<unknown>>();
@@ -278,7 +284,10 @@ export class EideticService {
 
     const existing = await this.deps.repos.subjects.get(cid);
     const existingTemplate = existing ? await this.deps.repos.templates.activeForCid(cid) : null;
-    const needTemplate = !existing || existing.status === "withdrawn" || !existingTemplate;
+    // A live pointer whose template is no longer in the store (a withdrawal or sweep purged it, then its commit
+    // failed) can never match. Re-enrolling captures a new template instead of reporting the person matchable.
+    const staleTemplate = existing?.status === "active" && existingTemplate !== null && (await this.templateGone(existingTemplate.storeKey));
+    const needTemplate = !existing || existing.status === "withdrawn" || !existingTemplate || staleTemplate;
     let created: { templateRef: string; quality: number } | null = null;
     const pushed: ConsentReceiptCredential[] = [];
     try {
@@ -286,15 +295,17 @@ export class EideticService {
       const now = enrolledAt.toISOString();
       const existingConsents = existing ? await this.deps.repos.consents.listForSubject(cid) : [];
       // An expired grant does not cover a new request, so re-enrolling renews it.
-      const fresh = input.purposes.filter((requested) => {
-        return !existingConsents.some(
-          (consent) =>
-            consentIsLive(consent, now) &&
-            consent.purposeCode === requested.purposeCode &&
-            consent.legalBasis === input.legalBasis &&
-            sameSet(consent.datasetIds, requested.datasetIds),
-        );
-      });
+      const freshAgainst = (consents: typeof existingConsents) =>
+        input.purposes.filter((requested) => {
+          return !consents.some(
+            (consent) =>
+              consentIsLive(consent, now) &&
+              consent.purposeCode === requested.purposeCode &&
+              consent.legalBasis === input.legalBasis &&
+              sameSet(consent.datasetIds, requested.datasetIds),
+          );
+        });
+      const fresh = freshAgainst(existingConsents);
       const receipts = fresh.map((requested) => {
         const receipt = buildConsentReceipt({
           cid,
@@ -322,6 +333,14 @@ export class EideticService {
         if ((locked?.status ?? null) !== (existing?.status ?? null) || (lockedTemplate?.id ?? null) !== (existingTemplate?.id ?? null)) {
           throw new EideticError("CONSENT_WITHDRAWN", "This subject's consent changed while enrolling. Nothing was recorded. Try again.", 409, false);
         }
+        // A purpose withdrawn (or granted) by another instance since the read above changes which grants this
+        // enrollment must record. Refuse rather than answer that a now-withdrawn purpose is still covered.
+        if (existing) {
+          const lockedFresh = freshAgainst(await tx.consents.listForSubject(cid));
+          if (lockedFresh.length !== fresh.length || lockedFresh.some((requested, i) => requested !== fresh[i])) {
+            throw new EideticError("CONSENT_WITHDRAWN", "This subject's consent changed while enrolling. Nothing was recorded. Try again.", 409, false);
+          }
+        }
         const subject = {
           cid,
           displayName,
@@ -338,6 +357,8 @@ export class EideticService {
           }
         } else await tx.subjects.update(subject);
         if (created) {
+          // The stale pointer is retired, so only the new template is live.
+          if (staleTemplate) await tx.templates.markPurged(cid, now);
           await tx.templates.insert({
             id: this.deps.ids.id("tpl"),
             cid,
@@ -432,7 +453,16 @@ export class EideticService {
           await this.deps.matcher.purge(created.templateRef);
         } catch (purgeError) {
           // Fides still has to hear that its grants were not stored, and the caller gets the error that stopped them.
-          console.error(JSON.stringify({ level: "warn", msg: "unstored template not purged", error: purgeError instanceof Error ? purgeError.name : "unknown" }));
+          // Nothing points at the sealed blob any more, so nothing else will remove it: the log names its opaque
+          // store key (no person's data) so an operator can delete it by hand.
+          console.error(
+            JSON.stringify({
+              level: "error",
+              msg: "unstored template not purged; delete it from the biometric store",
+              storeKey: created.templateRef,
+              error: purgeError instanceof Error ? purgeError.name : "unknown",
+            }),
+          );
         }
       }
       await this.tellFidesLedger(cid, pushed);
@@ -561,6 +591,55 @@ export class EideticService {
   }
 
   /**
+   * Erase one person's personal data (a right-to-erasure request). Consents are withdrawn and any sealed template is
+   * purged, as in a full withdrawal. The display name and record attributes are then replaced with a neutral
+   * placeholder. The CID stays: audit entries and the hash chain refer to it, and the chain must stay verifiable.
+   * The erasure is one transaction with one audit entry. Repeating it is safe: it records another entry and changes nothing.
+   */
+  async eraseSubject(actor: Actor, cid: string): Promise<SubjectView> {
+    this.requireRole(actor, "admin", "Only an admin can erase a subject's personal data.");
+    return this.bySubject(cid, () => this.eraseSubjectData(actor, cid));
+  }
+
+  private async eraseSubjectData(actor: Actor, cid: string): Promise<SubjectView> {
+    const now = this.deps.now().toISOString();
+    let withdrawn: ConsentGrant[] = [];
+    const checkpoint = await this.deps.transaction(async (tx) => {
+      const subject = await tx.subjects.lock(cid);
+      if (!subject) throw new EideticError("NOT_FOUND", "No enrolled subject uses that CID.", 404, false);
+      const active = await tx.templates.activeForCid(cid);
+      if (active) await this.deps.matcher.purge(active.storeKey);
+      withdrawn = (await tx.consents.listForSubject(cid)).filter((consent) => consent.status === "granted");
+      await tx.subjects.update({
+        ...subject,
+        displayName: ERASED_DISPLAY_NAME,
+        recordAttributes: {},
+        status: "withdrawn",
+        withdrawnAt: subject.withdrawnAt ?? now,
+      });
+      await tx.consents.withdrawAll(cid, now);
+      await tx.templates.markPurged(cid, now);
+      const recorded = await tx.audit.record({
+        actorId: actor.id,
+        action: "erase",
+        recordedAt: now,
+        attestation: {
+          outcome: "recorded",
+          matchRan: false,
+          subjectCid: cid,
+          sealedStorePurged: true,
+          message:
+            "Personal data erased: display name and record attributes removed, consents withdrawn, sealed templates purged. The audit entries keep the pseudonymous CID only.",
+        },
+      });
+      return recorded.checkpoint;
+    });
+    await this.submit(checkpoint);
+    await this.tellFidesWithdrawn(withdrawn, now);
+    return this.subjectView(cid);
+  }
+
+  /**
    * Withdraw consent for one purpose and keep the rest. Searches under that purpose stop finding the person at
    * once. If no granted consent is left, this is a full withdrawal: the sealed template is purged and the subject
    * is marked withdrawn, in the same transaction and the same audit entry.
@@ -635,7 +714,10 @@ export class EideticService {
     if (subject.status !== "active") {
       throw new EideticError("CONSENT_WITHDRAWN", "This subject withdrew all consent. Record a new enrollment instead.", 409, false);
     }
-    if (!(await this.deps.repos.templates.activeForCid(cid))) {
+    const template = await this.deps.repos.templates.activeForCid(cid);
+    // A pointer whose template the store no longer holds is a purge whose commit failed: renewing would grant
+    // consent for a person who cannot be matched.
+    if (!template || (await this.templateGone(template.storeKey))) {
       throw new EideticError("TEMPLATE_MISSING", "This subject's template was purged. Record a new enrollment instead.", 409, false);
     }
     const grants = (await this.deps.repos.consents.listForSubject(cid))
@@ -800,6 +882,8 @@ export class EideticService {
   /**
    * Purge the sealed template of every active subject whose consent grants have all lapsed or been withdrawn.
    * The subject record and consent history stay, so the person can re-enroll. Each purge is audited.
+   * One subject whose purge fails does not keep the others' templates: the sweep goes on, then fails with the
+   * first error, and the next run tries that subject again.
    */
   async sweepLapsedConsent(actor: Actor): Promise<ConsentSweepResult> {
     this.requireRole(actor, "admin", "Only an admin can purge templates for lapsed consent.");
@@ -812,10 +896,29 @@ export class EideticService {
     const live = new Set(
       (await this.deps.repos.consents.listForSubjects(cids)).filter((consent) => consentIsLive(consent, at)).map((consent) => consent.cid),
     );
+    const failures: unknown[] = [];
     for (const subject of active) {
       if (!withTemplate.has(subject.cid) || live.has(subject.cid)) continue;
-      const recorded = await this.bySubject(subject.cid, () => this.purgeIfLapsed(actor, subject.cid, at));
-      if (recorded) purged.push({ cid: subject.cid, ...recorded });
+      try {
+        const recorded = await this.bySubject(subject.cid, () => this.purgeIfLapsed(actor, subject.cid));
+        if (recorded) purged.push({ cid: subject.cid, ...recorded });
+      } catch (error) {
+        failures.push(error);
+      }
+    }
+    if (failures.length > 0) {
+      const first = failures[0];
+      // No CIDs in process logs. The purges that worked are in the audit log.
+      console.error(
+        JSON.stringify({
+          level: "error",
+          msg: "lapsed-consent sweep left templates unpurged; it will try them again on the next run",
+          failed: failures.length,
+          purged: purged.length,
+          error: first instanceof Error ? first.name : "unknown",
+        }),
+      );
+      throw first;
     }
     return { checkedAt: at, purged };
   }
@@ -824,9 +927,12 @@ export class EideticService {
    * Purge one subject's template if, read again under the subject's lock, it still has no live grant. A renewal,
    * re-enrollment or withdrawal that landed after the sweep's first read wins: the sweep then leaves the subject alone.
    */
-  private async purgeIfLapsed(actor: Actor, cid: string, at: string): Promise<{ seq: number; hash: string } | null> {
+  private async purgeIfLapsed(actor: Actor, cid: string): Promise<{ seq: number; hash: string } | null> {
     const recorded = await this.deps.transaction(async (tx) => {
       const subject = await tx.subjects.lock(cid);
+      // The time is taken under the lock, not at the start of the sweep: a long sweep then records each purge at the
+      // moment it happens, in order with the other audit entries, and judges consent as it stands then.
+      const at = this.deps.now().toISOString();
       if (!subject || subject.status !== "active") return null;
       const template = await tx.templates.activeForCid(cid);
       if (!template) return null;
@@ -948,7 +1054,11 @@ export class EideticService {
     if (input.subjectCid) eligible = eligible.filter((subject) => subject.cid === input.subjectCid);
     const pointers = await this.deps.repos.templates.activeForCids(eligible.map((subject) => subject.cid));
     const byCid = new Map(pointers.map((pointer) => [pointer.cid, pointer]));
-    const gallerySubjects = eligible.filter((subject) => byCid.has(subject.cid));
+    // In CID order (by code unit, not by a database collation): the matchers rank with a stable sort on confidence, so
+    // on a tie this order decides who is rank 1, and it must be the same on every store and every database locale.
+    const gallerySubjects = eligible
+      .filter((subject) => byCid.has(subject.cid))
+      .sort((left, right) => (left.cid < right.cid ? -1 : left.cid > right.cid ? 1 : 0));
     if (gallerySubjects.length === 0) {
       const code: DenialCode = eligible.length === 0 ? "CONSENT_REQUIRED" : "TEMPLATE_MISSING";
       const message =
@@ -1010,7 +1120,6 @@ export class EideticService {
         .filter((candidate) => inGallery.has(candidate.cid) && !kept.has(candidate.cid) && Boolean(kept.add(candidate.cid)))
         .map((candidate, index) => ({ ...candidate, rank: index + 1 })),
     };
-    const names = new Map(gallerySubjects.map((subject) => [subject.cid, subject.displayName]));
     const now = this.deps.now().toISOString();
     const searchId = this.deps.ids.id("sch");
     const reviewId = this.deps.ids.id("rev");
@@ -1077,8 +1186,12 @@ export class EideticService {
     // way the review desk shows it.
     const consentAt = this.deps.now().toISOString();
     const consentStatus = new Map<string, CandidateConsent>();
+    // Names are read again too: a person erased while the match ran must not have their old name in this reply.
+    const names = new Map<string, string>();
     for (const candidate of report.candidates) {
       consentStatus.set(candidate.cid, await this.candidateConsent(candidate.cid, input, consentAt));
+      const subject = await this.deps.repos.subjects.get(candidate.cid);
+      if (subject) names.set(candidate.cid, subject.displayName);
     }
     return {
       searchId,
@@ -1128,61 +1241,8 @@ export class EideticService {
     // A purpose retired after the search no longer authorizes naming anyone. Reject and inconclusive stay open,
     // so the review can still be closed.
     if (input.decision === "confirm") {
-      const purpose = await this.deps.repos.purposes.get(search.purposeCode);
-      // The same holds for a purpose edited after the search so that it no longer covers the search's dataset or
-      // legal basis: under the purpose as it now stands, that search could not run, so it cannot name anyone.
-      const narrowed = purpose?.active
-        ? !purpose.datasetIds.includes(search.datasetId)
-          ? "DATASET_OUT_OF_SCOPE"
-          : !purpose.legalBases.includes(search.legalBasis)
-            ? "LEGAL_BASIS_REJECTED"
-            : null
-        : null;
-      if (narrowed) {
-        const message = "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.";
-        const checkpoint = await this.deps.transaction(async (tx) => {
-          const recorded = await tx.audit.record({
-            actorId: input.actor.id,
-            action: "review",
-            recordedAt: this.deps.now().toISOString(),
-            attestation: {
-              outcome: "denied",
-              matchRan: false,
-              code: narrowed,
-              searchId: search.id,
-              reviewId: review.id,
-              purposeCode: search.purposeCode,
-              datasetId: search.datasetId,
-              message,
-            },
-          });
-          return recorded.checkpoint;
-        });
-        await this.submit(checkpoint);
-        throw new EideticError(narrowed, message, 403, false);
-      }
-      if (!purpose?.active) {
-        const message = "Confirmation refused. The purpose behind this search was retired before a person confirmed the match.";
-        const checkpoint = await this.deps.transaction(async (tx) => {
-          const recorded = await tx.audit.record({
-            actorId: input.actor.id,
-            action: "review",
-            recordedAt: this.deps.now().toISOString(),
-            attestation: {
-              outcome: "denied",
-              matchRan: false,
-              code: "PURPOSE_INACTIVE",
-              searchId: search.id,
-              reviewId: review.id,
-              purposeCode: search.purposeCode,
-              message,
-            },
-          });
-          return recorded.checkpoint;
-        });
-        await this.submit(checkpoint);
-        throw new EideticError("PURPOSE_INACTIVE", message, 403, false);
-      }
+      const purposeRefusal = this.purposeRefusal(await this.deps.repos.purposes.get(search.purposeCode), search);
+      if (purposeRefusal) await this.refusePurposeConfirmation(input.actor, search, review.id, purposeRefusal);
     }
     const candidates = await this.deps.repos.candidates.listForSearch(search.id);
     if (input.decision === "confirm") {
@@ -1202,8 +1262,13 @@ export class EideticService {
     const auditNotes = redacted.length > 0 ? clipMessage(redacted) : "[redacted]";
     const selectedCid = input.decision === "confirm" ? input.selectedCid ?? null : null;
     let lateRefusal: "CONSENT_EXPIRED" | "CONSENT_WITHDRAWN" | null = null;
+    let latePurposeRefusal: PurposeRefusal | null = null;
     const recorded = await this.deps.transaction(async (tx) => {
       if (selectedCid) {
+        // Same for the purpose: one retired or narrowed on another instance since the check above stops the
+        // confirmation, and a retirement arriving now waits until this decision commits.
+        latePurposeRefusal = this.purposeRefusal(await tx.purposes.lock(search.purposeCode), search);
+        if (latePurposeRefusal) return null;
         // Read the person's consent again under their lock: a withdrawal that landed since the check above (on
         // another API instance) must stop the confirmation, and one arriving now waits until this decision commits.
         lateRefusal = this.confirmRefusal(await tx.subjects.lock(selectedCid), await tx.consents.listForSubject(selectedCid), search);
@@ -1238,6 +1303,7 @@ export class EideticService {
       });
     });
     if (!recorded) {
+      if (latePurposeRefusal) return this.refusePurposeConfirmation(input.actor, search, review.id, latePurposeRefusal);
       return this.refuseConfirmation(input.actor, search.id, review.id, selectedCid!, lateRefusal ?? "CONSENT_WITHDRAWN");
     }
     await this.submit(recorded.checkpoint);
@@ -1364,6 +1430,27 @@ export class EideticService {
     await this.submit(checkpoint);
   }
 
+  /** Record that an admin changed a process setting (today only geo routing), with its new value. */
+  async recordSettingsChange(actor: Actor, setting: "geoRouting", value: boolean): Promise<void> {
+    this.requireRole(actor, "admin", "Only an admin can change geo routing.");
+    const now = this.deps.now().toISOString();
+    const checkpoint = await this.deps.transaction(async (tx) => {
+      const recorded = await tx.audit.record({
+        actorId: actor.id,
+        action: "settings_change",
+        recordedAt: now,
+        attestation: {
+          outcome: "recorded",
+          matchRan: false,
+          code: setting,
+          message: value ? "Geo routing was turned on." : "Geo routing was turned off.",
+        },
+      });
+      return recorded.checkpoint;
+    });
+    await this.submit(checkpoint);
+  }
+
   /**
    * How the desk was used over the last `hours`: searches that ran or were refused (by purpose and by refusal
    * code), review decisions, and the open review queue. Read from the audit log, so it counts what was recorded.
@@ -1418,9 +1505,9 @@ export class EideticService {
   }
 
   /** The log a page at a time, newest first, so a long log never ships whole to a desk. */
-  async pageAudit(query: { limit?: number; beforeSeq?: number; action?: string }) {
+  async pageAudit(query: Omit<AuditPageQuery, "limit"> & { limit?: number }) {
     const limit = Math.min(Math.max(Math.trunc(query.limit ?? 50), 1), 500);
-    return this.deps.repos.audit.page({ limit, beforeSeq: query.beforeSeq, action: query.action });
+    return this.deps.repos.audit.page({ ...query, limit });
   }
 
   verifyAudit() {
@@ -1445,6 +1532,7 @@ export class EideticService {
           outcome: "recorded",
           matchRan: false,
           releaseId,
+          reportHash: sha256Hex(canonicalJson(report)),
           message: `Bias evaluation ${releaseId} recorded from supplied cohort labels. Demographics were not inferred from biometrics.`,
         },
       });
@@ -1476,6 +1564,7 @@ export class EideticService {
           outcome: "recorded",
           matchRan: false,
           releaseId,
+          reportHash: sha256Hex(canonicalJson(report)),
           message: `Bias evaluation ${releaseId} used synthetic fixture cohort metadata. No face was classified.`,
         },
       });
@@ -1549,6 +1638,54 @@ export class EideticService {
     if (subject?.status === "active" && consents.some((consent) => covers(consent) && consentIsLive(consent, at))) return null;
     const lapsed = subject?.status === "active" && consents.some((consent) => covers(consent) && consent.status === "granted");
     return lapsed ? "CONSENT_EXPIRED" : "CONSENT_WITHDRAWN";
+  }
+
+  /**
+   * A purpose retired after the search no longer authorizes naming anyone. The same holds for a purpose edited after
+   * the search so that it no longer covers the search's dataset or legal basis: under the purpose as it now stands,
+   * that search could not run, so it cannot name anyone. Reject and inconclusive stay open, so the review can close.
+   */
+  private purposeRefusal(
+    purpose: PurposeDefinition | null,
+    search: { legalBasis: LegalBasis; datasetId: string },
+  ): PurposeRefusal | null {
+    if (!purpose?.active) return "PURPOSE_INACTIVE";
+    if (!purpose.datasetIds.includes(search.datasetId)) return "DATASET_OUT_OF_SCOPE";
+    if (!purpose.legalBases.includes(search.legalBasis)) return "LEGAL_BASIS_REJECTED";
+    return null;
+  }
+
+  /** Audit a confirmation refused because of its purpose and throw it. The review stays pending. */
+  private async refusePurposeConfirmation(
+    actor: Actor,
+    search: { id: string; purposeCode: string; datasetId: string },
+    reviewId: string,
+    refusal: PurposeRefusal,
+  ): Promise<never> {
+    const inactive = refusal === "PURPOSE_INACTIVE";
+    const message = inactive
+      ? "Confirmation refused. The purpose behind this search was retired before a person confirmed the match."
+      : "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.";
+    const checkpoint = await this.deps.transaction(async (tx) => {
+      const recorded = await tx.audit.record({
+        actorId: actor.id,
+        action: "review",
+        recordedAt: this.deps.now().toISOString(),
+        attestation: {
+          outcome: "denied",
+          matchRan: false,
+          code: refusal,
+          searchId: search.id,
+          reviewId,
+          purposeCode: search.purposeCode,
+          ...(inactive ? {} : { datasetId: search.datasetId }),
+          message,
+        },
+      });
+      return recorded.checkpoint;
+    });
+    await this.submit(checkpoint);
+    throw new EideticError(refusal, message, 403, false);
   }
 
   /** Audit a refused confirmation and throw it. The review stays pending, so it can still be rejected or closed. */
@@ -1720,6 +1857,25 @@ export class EideticService {
       throw new EideticError("PURPOSE_UNKNOWN", `Purpose ${code} is not an active enrolled purpose.`, 403, false);
     }
     return purpose;
+  }
+
+  /**
+   * True only when the matcher's store says the template is gone. An adapter that cannot tell, or a store that
+   * cannot be read just now, counts as holding it: the caller then behaves as it did before this check.
+   */
+  private async templateGone(storeKey: string): Promise<boolean> {
+    if (!this.deps.matcher.holds) return false;
+    try {
+      const held = await this.deps.matcher.holds(storeKey);
+      if (held === false) {
+        console.error(JSON.stringify({ level: "warn", msg: "live template pointer has no stored template; treated as purged" }));
+        return true;
+      }
+      return false;
+    } catch (error) {
+      console.error(JSON.stringify({ level: "warn", msg: "template store check failed", error: error instanceof Error ? error.name : "unknown" }));
+      return false;
+    }
   }
 
   private requireRole(actor: Actor, role: Role, message: string): void {

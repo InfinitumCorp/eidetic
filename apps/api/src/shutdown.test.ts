@@ -26,6 +26,19 @@ describe("graceful shutdown", () => {
     expect(exit).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps its handlers for repeated signals, so a second SIGTERM joins the stop instead of killing the process", () => {
+    const on = vi.spyOn(process, "on").mockImplementation(() => process);
+    const once = vi.spyOn(process, "once").mockImplementation(() => process);
+    try {
+      installGracefulShutdown({ server: { close: (done) => done?.() }, pool: { end: async () => undefined }, exit: () => undefined, log: () => undefined });
+      expect(on.mock.calls.map(([signal]) => signal)).toEqual(["SIGTERM", "SIGINT"]);
+      expect(once).not.toHaveBeenCalled();
+    } finally {
+      on.mockRestore();
+      once.mockRestore();
+    }
+  });
+
   it("waits for an in-flight request before closing the pool", async () => {
     const order: string[] = [];
     let finish: () => void = () => undefined;
@@ -71,6 +84,29 @@ describe("graceful shutdown", () => {
     vi.advanceTimersByTime(5_001);
     expect(exit).toHaveBeenCalledWith(1);
     expect(lines.some((line) => String(line.msg).includes("timed out"))).toBe(true);
+  });
+
+  it("stops background work at once and closes the pool only after it finishes", async () => {
+    const order: string[] = [];
+    let finish: () => void = () => undefined;
+    const stopped = installGracefulShutdown({
+      server: { close: (done) => done?.() },
+      pool: { end: async () => void order.push("pool") },
+      background: {
+        stop: () => {
+          order.push("background asked to stop");
+          return new Promise<void>((resolve) => (finish = resolve));
+        },
+      },
+      exit: (code) => void order.push(`exit ${code}`),
+      log: () => undefined,
+      on: () => undefined,
+    })("SIGTERM");
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(order).toEqual(["background asked to stop"]);
+    finish();
+    await stopped;
+    expect(order).toEqual(["background asked to stop", "pool", "exit 0"]);
   });
 
   it("still exits, with code 1, when the pool fails to close", async () => {

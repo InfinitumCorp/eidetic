@@ -596,6 +596,48 @@
         }
       }
     },
+    "/v1/subjects/{cid}/erase": {
+      "post": {
+        "tags": [
+          "Subjects and consent"
+        ],
+        "summary": "Right to erasure: withdraw all consent, purge the sealed template and remove the display name and record attributes. The CID stays for the audit chain. Audited.",
+        "description": "Roles: admin.",
+        "operationId": "postV1SubjectsCidErase",
+        "parameters": [
+          {
+            "name": "cid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {}
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/v1/subjects/{cid}/consents/{purposeCode}/withdraw": {
       "post": {
         "tags": [
@@ -1022,7 +1064,7 @@
         "tags": [
           "Audit"
         ],
-        "summary": "The hash-chained audit log, newest first, paged.",
+        "summary": "The hash-chained audit log, newest first, paged. Filter by ?action=, ?actor= (actor id), ?from= (at or after) and ?to= (before).",
         "description": "Roles: admin, auditor.",
         "operationId": "getV1Audit",
         "parameters": [
@@ -1053,6 +1095,36 @@
             "schema": {
               "type": "string",
               "pattern": "^[a-z_]{1,40}$"
+            }
+          },
+          {
+            "name": "actor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
             }
           }
         ],
@@ -1089,7 +1161,7 @@
           "Audit"
         ],
         "summary": "Recompute the hash chain and Merkle checkpoints.",
-        "description": "Any signed-in role.",
+        "description": "Roles: admin, auditor.",
         "operationId": "getV1AuditVerify",
         "responses": {
           "200": {
@@ -1584,6 +1656,7 @@
           },
           "purposes": {
             "minItems": 1,
+            "maxItems": 50,
             "type": "array",
             "items": {
               "type": "object",
@@ -1594,6 +1667,7 @@
                 },
                 "datasetIds": {
                   "minItems": 1,
+                  "maxItems": 50,
                   "type": "array",
                   "items": {
                     "type": "string",
@@ -1615,7 +1689,9 @@
           "recordAttributes": {
             "type": "object",
             "propertyNames": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
             },
             "additionalProperties": {
               "type": "string",
@@ -1675,7 +1751,9 @@
           "recordHints": {
             "type": "object",
             "propertyNames": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
             },
             "additionalProperties": {
               "type": "string",
@@ -1764,6 +1842,7 @@
           },
           "legalBases": {
             "minItems": 1,
+            "maxItems": 3,
             "type": "array",
             "items": {
               "type": "string",
@@ -1776,6 +1855,7 @@
           },
           "datasetIds": {
             "minItems": 1,
+            "maxItems": 50,
             "type": "array",
             "items": {
               "type": "string",
@@ -1784,6 +1864,7 @@
           },
           "allowedRoles": {
             "minItems": 1,
+            "maxItems": 4,
             "type": "array",
             "items": {
               "type": "string",
@@ -1989,6 +2070,21 @@
           "action": {
             "type": "string",
             "pattern": "^[a-z_]{1,40}$"
+          },
+          "actor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           }
         }
       },

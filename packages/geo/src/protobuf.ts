@@ -28,6 +28,8 @@ export function readFields(buf: Uint8Array): ProtoField[] {
   while (offset < buf.length) {
     const key = readVarint(buf, offset);
     offset = key.offset;
+    // Field numbers stop at 2^29 - 1, so a key never needs more than 32 bits. A bigger one would wrap under >>>.
+    if (key.value > 0xffff_ffff) throw new Error("protobuf field key is out of range");
     const field = key.value >>> 3;
     const wire = key.value & 7;
     if (field === 0) throw new Error("protobuf field number is missing");

@@ -16,7 +16,7 @@ const file = {
 
 const destination = path.resolve(process.cwd(), "data/models/mediapipe");
 mkdirSync(destination, { recursive: true });
-const response = await fetch(file.url);
+const response = await fetch(file.url, { signal: AbortSignal.timeout(120_000) });
 if (!response.ok) throw new Error(`Download failed for ${file.name}: ${response.status}`);
 const bytes = Buffer.from(await response.arrayBuffer());
 const digest = createHash("sha256").update(bytes).digest("hex");

@@ -1,7 +1,9 @@
 // © Infinitum Corporation®. All rights reserved.
 
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { verifyKeycloakAccessToken } from "./keycloak-jwt.js";
 
 const issuer = "https://idp.example/realms/eidetic";
@@ -55,5 +57,45 @@ describe("Keycloak JWT verification", () => {
     expect(await verifyKeycloakAccessToken(await token(privateKey, { realm_access: { roles: ["eidetic-reviewer"] } }, "-1m"), { issuer, audience, jwks })).toBeNull();
     expect(await verifyKeycloakAccessToken(await token(privateKey, { realm_access: { roles: ["eidetic-admin", "eidetic-operator"] } }), { issuer, audience, jwks })).toBeNull();
     expect(await verifyKeycloakAccessToken("not-a-jwt", { issuer, audience, jwks })).toBeNull();
+  });
+
+  describe("from the realm's key set URL", () => {
+    const servers: Server[] = [];
+    async function serve(status: number, body: string): Promise<string> {
+      const server = createServer((_req, res) => {
+        res.writeHead(status, { "content-type": "application/json" });
+        res.end(body);
+      });
+      servers.push(server);
+      await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+      return `http://127.0.0.1:${(server.address() as AddressInfo).port}/certs`;
+    }
+    afterAll(async () => {
+      await Promise.all(servers.map((server) => new Promise((resolve) => server.close(resolve))));
+    });
+
+    it("accepts a good token and refuses a token signed by another key", async () => {
+      const { privateKey, otherKey, jwks: keys } = await fixture();
+      const jwks = await serve(200, JSON.stringify(keys));
+      const claims = { realm_access: { roles: ["eidetic-auditor"] } };
+      expect(await verifyKeycloakAccessToken(await token(privateKey, claims), { issuer, audience, jwks })).toEqual({ role: "auditor", subject: "user-1" });
+      expect(await verifyKeycloakAccessToken(await token(otherKey, claims), { issuer, audience, jwks })).toBeNull();
+      expect(await verifyKeycloakAccessToken(await token(privateKey, claims, "-1m"), { issuer, audience, jwks })).toBeNull();
+    });
+
+    it("is unavailable, not a refusal, when the key set cannot be had", async () => {
+      const { privateKey } = await fixture();
+      const good = await token(privateKey, { realm_access: { roles: ["eidetic-reviewer"] } });
+      const failing = await serve(503, "{}");
+      const blockPage = await serve(200, "<html>blocked</html>");
+      const notKeys = await serve(200, JSON.stringify({ keys: "none" }));
+      const closed = await serve(200, "{}");
+      await new Promise((resolve) => servers.pop()!.close(resolve));
+      for (const jwks of [failing, blockPage, notKeys, closed]) {
+        expect(await verifyKeycloakAccessToken(good, { issuer, audience, jwks })).toEqual({ unavailable: true });
+      }
+      // A token that is not a JWT is refused before any key is needed.
+      expect(await verifyKeycloakAccessToken("not-a-jwt", { issuer, audience, jwks: failing })).toBeNull();
+    });
   });
 });

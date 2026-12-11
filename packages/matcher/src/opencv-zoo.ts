@@ -1,8 +1,10 @@
 // © Infinitum Corporation®. All rights reserved.
 
 import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { deflateSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { EideticError, type EvidenceItem } from "@eidetic/contracts";
 import type { BiometricStore, EnrollResult, MatchReport, MatchRequest, MatcherAdapter, MatcherModel } from "./index.js";
@@ -31,12 +33,24 @@ export function syntheticPortraitPng(fixtureId: string): Uint8Array {
   return pngRgb(8, 8, fixtureId);
 }
 
+/**
+ * The fixture id of an image made by `syntheticPortraitPng`, or null. The image has to be exactly those bytes: a
+ * photograph with the marker pasted into a comment or appended at the end is not a synthetic portrait, and is refused
+ * unless operator captures are allowed.
+ */
 export function syntheticPortraitFixtureId(image: Uint8Array): string | null {
-  const text = Buffer.from(image).toString("latin1");
+  const bytes = Buffer.from(image.buffer, image.byteOffset, image.byteLength);
+  const text = bytes.toString("latin1");
   const at = text.indexOf(PORTRAIT_MARKER);
   if (at < 0) return null;
-  const id = text.slice(at + PORTRAIT_MARKER.length).split(/[^a-z0-9-]/)[0] ?? "";
-  return /^[a-z0-9-]{3,64}$/.test(id) ? id : null;
+  // The id is followed directly by the chunk's CRC, whose first bytes can look like id characters, so the run read
+  // here may be longer than the id. The id is the prefix that regenerates exactly these bytes.
+  const run = (text.slice(at + PORTRAIT_MARKER.length).split(/[^a-z0-9-]/)[0] ?? "").slice(0, 68);
+  for (let length = Math.min(run.length, 64); length >= 3; length -= 1) {
+    const id = run.slice(0, length);
+    if (bytes.equals(syntheticPortraitPng(id))) return id;
+  }
+  return null;
 }
 
 export class OpenCvZooMatcher implements MatcherAdapter {
@@ -97,14 +111,15 @@ export class OpenCvZooMatcher implements MatcherAdapter {
     }
     const scored: Array<{ cid: string; confidence: number; evidence: EvidenceItem[] }> = [];
     for (const member of request.gallery) {
-      let stored: { embedding?: number[] } | null = null;
+      let embedding: number[] | null;
       try {
-        stored = JSON.parse(Buffer.from(await this.options.store.get(member.templateRef)).toString("utf8")) as { embedding?: number[] };
+        embedding = sealedEmbedding(JSON.parse(Buffer.from(await this.options.store.get(member.templateRef)).toString("utf8")));
       } catch {
         continue;
       }
-      if (!stored.embedding) continue;
-      const confidence = round4(cosine(inferred.embedding, stored.embedding));
+      // A missing or damaged template (not an object, no numeric embedding) skips that member instead of failing the match.
+      if (!embedding) continue;
+      const confidence = round4(cosine(inferred.embedding, embedding));
       scored.push({
         cid: member.cid,
         confidence,
@@ -127,6 +142,11 @@ export class OpenCvZooMatcher implements MatcherAdapter {
 
   async purge(templateRef: string): Promise<void> {
     await this.options.store.delete(templateRef);
+  }
+
+  holds(templateRef: string): Promise<boolean | null> {
+    const store = this.options.store;
+    return store.has ? store.has(templateRef) : Promise.resolve(null);
   }
 }
 
@@ -153,19 +173,54 @@ export function pythonOpenCvZooInference(modelDir: string, pythonBinary = "pytho
   };
 }
 
+// Secrets of the API process (database URL, sealing and signing keys, OpenBao token, ...) that the quality check never
+// needs (nor do the OpenCV Zoo models). A crashed or compromised Python dependency should not be able to read them from its environment.
+const SECRET_ENV = /SECRET|TOKEN|BEARER|PASSW|CREDENTIAL|PRIVATE|SEALING|_KEY(_|$)|APIKEY|^DATABASE_URL|^PG(PASSWORD|PASSFILE)$/i;
+
+/** The API's environment without the variables that carry secrets; PATH, HOME, PYTHON* and the like are kept. */
+export function pythonChildEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const kept: NodeJS.ProcessEnv = {};
+  for (const [name, value] of Object.entries(env)) {
+    if (!SECRET_ENV.test(name)) kept[name] = value;
+  }
+  return kept;
+}
+
+/** A hung Python child would hold the search; an endless one would fill memory. Both are cut off. */
+const ZOO_TIMEOUT_MS = 30_000;
+const ZOO_STDOUT_LIMIT = 1_048_576;
+
 function runPython(pythonBinary: string, script: string, payload: string): Promise<ZooInferenceResult> {
   return new Promise((resolve, reject) => {
-    const child = spawn(pythonBinary, [script], { stdio: ["pipe", "pipe", "pipe"] });
+    const child = spawn(pythonBinary, [script], { stdio: ["pipe", "pipe", "ignore"], env: pythonChildEnv(process.env) });
     let stdout = "";
+    let tooLarge = false;
+    let settled = false;
+    const timer = setTimeout(() => child.kill(), ZOO_TIMEOUT_MS);
+    const fail = (error: EideticError) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      reject(error);
+    };
     child.stdout.on("data", (chunk: Buffer) => {
       stdout += chunk.toString("utf8");
+      if (stdout.length > ZOO_STDOUT_LIMIT) {
+        tooLarge = true;
+        child.kill();
+      }
     });
-    child.on("error", () => reject(new EideticError("CAPTURE_REJECTED", "Python could not start for the OpenCV Zoo sidecar.", 501, false)));
+    // Python that exits before reading the image (a missing module) closes the pipe: EPIPE here must not crash the API.
+    child.stdin.on("error", () => undefined);
+    child.on("error", () => fail(new EideticError("CAPTURE_REJECTED", "Python could not start for the OpenCV Zoo sidecar.", 501, false)));
     child.on("close", (code) => {
-      if (code !== 0) {
-        reject(new EideticError("CAPTURE_REJECTED", "OpenCV Zoo inference failed.", 502, false));
+      if (settled) return;
+      if (tooLarge || code !== 0) {
+        fail(new EideticError("CAPTURE_REJECTED", "OpenCV Zoo inference failed.", 502, false));
         return;
       }
+      settled = true;
+      clearTimeout(timer);
       try {
         const parsed = JSON.parse(stdout) as ZooInferenceResult;
         resolve({
@@ -200,6 +255,14 @@ function isJpeg(image: Uint8Array): boolean {
   return image.length > 3 && image[0] === 0xff && image[1] === 0xd8 && image[2] === 0xff;
 }
 
+/** The embedding of a stored template: a non-empty list of finite numbers, or null for anything else. */
+export function sealedEmbedding(stored: unknown): number[] | null {
+  if (!stored || typeof stored !== "object" || Array.isArray(stored)) return null;
+  const embedding = (stored as { embedding?: unknown }).embedding;
+  if (!Array.isArray(embedding) || embedding.length === 0) return null;
+  return embedding.every((value) => typeof value === "number" && Number.isFinite(value)) ? (embedding as number[]) : null;
+}
+
 function cosine(left: number[], right: number[]): number {
   const length = Math.min(left.length, right.length);
   let dot = 0;
@@ -219,12 +282,12 @@ function round4(value: number): number {
   return Math.round(value * 10000) / 10000;
 }
 
+/** A template ref nobody can guess or repeat: a repeat would overwrite another person's template. */
 function randomId(): string {
-  return Math.random().toString(16).slice(2).padEnd(16, "0");
+  return randomUUID().replace(/-/g, "");
 }
 
 function pngRgb(width: number, height: number, fixtureId: string): Uint8Array {
-  const zlib = require("node:zlib") as typeof import("node:zlib");
   const raw = Buffer.alloc((width * 3 + 1) * height);
   for (let y = 0; y < height; y += 1) {
     const row = y * (width * 3 + 1);
@@ -236,7 +299,7 @@ function pngRgb(width: number, height: number, fixtureId: string): Uint8Array {
       raw[pixel + 2] = 180;
     }
   }
-  const compressed = zlib.deflateSync(raw);
+  const compressed = deflateSync(raw);
   const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(width, 0);

@@ -79,6 +79,20 @@ describe("hash-chained audit log", () => {
     expect(verifyChain([], [], "missing-public-key").ok).toBe(true);
   });
 
+  it("fails a log with its newest entries cut off, a middle entry deleted, or entries reordered", async () => {
+    const repository = new MemoryAuditRepository();
+    const log = new AuditLog(repository);
+    for (const minute of [0, 1, 2, 3]) {
+      await log.record({ actorId: "actor-admin", action: "enroll", recordedAt: `2026-11-07T12:0${minute}:00.000Z`, attestation: attestation(`e${minute}`) });
+    }
+    const entries = await repository.list();
+    const points = await repository.checkpoints();
+    const key = "missing-public-key";
+    expect(verifyChain(entries.slice(0, 3), points, key).errors).toContain("tip checkpoint does not cover the log head");
+    expect(verifyChain([entries[0], entries[2], entries[3]], points, key).ok).toBe(false);
+    expect(verifyChain([entries[0], entries[2], entries[1], entries[3]], points, key).ok).toBe(false);
+  });
+
   it("refuses to append a biometric payload", async () => {
     const repository = new MemoryAuditRepository();
     const log = new AuditLog(repository);
@@ -169,5 +183,37 @@ describe("hash-chained audit log", () => {
     expect(document.checkpoints.map((checkpoint) => checkpoint.throughSeq)).toEqual([1, 2]);
     expect(document.entries.map((entry) => entry.seq)).toEqual([1, 2]);
     expect(verifyExportDocument(document).ok).toBe(true);
+  });
+});
+
+describe("signing legacy checkpoints", () => {
+  async function legacyLog() {
+    const repository = new MemoryAuditRepository();
+    const log = new AuditLog(repository);
+    await log.record({ actorId: "actor-admin", action: "enroll", recordedAt: "2026-11-07T12:00:00.000Z", attestation: attestation("enrolled") });
+    await log.record({ actorId: "actor-admin", action: "enroll", recordedAt: "2026-11-07T12:01:00.000Z", attestation: attestation("again") });
+    // As an old HMAC deployment left them: no Ed25519 signature.
+    for (const point of repository.points) point.signature = "hmac:legacy";
+    return { repository, log };
+  }
+
+  it("signs legacy checkpoints over an intact log, after which it verifies", async () => {
+    const { log } = await legacyLog();
+    expect((await log.verify()).ok).toBe(false);
+    expect(await log.signLegacy()).toBe(2);
+    expect((await log.verify()).ok).toBe(true);
+    expect(await log.signLegacy()).toBe(0);
+  });
+
+  it("signs nothing when an entry or a legacy checkpoint's root does not match the log", async () => {
+    const edited = await legacyLog();
+    edited.repository.entries[0]!.attestation.message = "rewritten";
+    await expect(edited.log.signLegacy()).rejects.toThrow(/does not verify, so no legacy checkpoint was signed/);
+    expect(edited.repository.points.every((point) => point.signature === "hmac:legacy")).toBe(true);
+
+    const forged = await legacyLog();
+    forged.repository.points[0]!.merkleRoot = "0".repeat(64);
+    await expect(forged.log.signLegacy()).rejects.toThrow(/merkle root mismatch/);
+    expect(forged.repository.points.every((point) => point.signature === "hmac:legacy")).toBe(true);
   });
 });

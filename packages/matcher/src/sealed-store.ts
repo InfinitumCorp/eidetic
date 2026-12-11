@@ -1,4 +1,4 @@
-// Р В Р’В Р Р†Р вЂљРІвЂћСћР В РІР‚в„ўР вЂ™Р’В© Infinitum CorporationР В Р’В Р Р†Р вЂљРІвЂћСћР В РІР‚в„ўР вЂ™Р’В®. All rights reserved.
+// © Infinitum Corporation®. All rights reserved.
 
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { openGcm, sealGcm } from "@eidetic/crypto";
@@ -19,7 +19,7 @@ export const INF512_PURPOSE_TEMPLATE = "template";
 
 /**
  * The info string every template envelope is bound to: product|purpose|store key. A sealed file copied
- * onto another person's path does not open under that path's info Р В Р’В Р В РІР‚В Р В Р’В Р Р†Р вЂљРЎв„ўР В Р вЂ Р В РІР‚С™Р РЋРЎС™ matching as someone else stays
+ * onto another person's path does not open under that path's info — matching as someone else stays
  * impossible. The store key is the record id the work definition binds into the info string.
  */
 export function templateInfo(key: string): string {
@@ -105,6 +105,10 @@ export class SealedBiometricStore implements BiometricStore {
     return this.inner.delete(key);
   }
 
+  has(key: string): Promise<boolean | null> {
+    return this.inner.has ? this.inner.has(key) : Promise.resolve(null);
+  }
+
   /** Whether a stored file is sealed, and with which format and key. For re-sealing after a key rotation. */
   async describe(
     key: string,
@@ -120,6 +124,7 @@ export class SealedBiometricStore implements BiometricStore {
       const current = sealedWith === this.keyId;
       return { sealed: true, keyId: sealedWith ?? this.keyId, current, format: "inf512-v1" };
     }
+    assertWhole(raw);
     const keyId = raw.subarray(MAGIC.length, MAGIC.length + KEY_ID_BYTES).toString("hex");
     return { sealed: true, keyId, current: keyId === this.keyId, format: "legacy" };
   }
@@ -177,6 +182,7 @@ export class SealedBiometricStore implements BiometricStore {
         throw new Error("template seal did not verify");
       }
     }
+    assertWhole(raw);
     let offset = MAGIC.length;
     const keyId = raw.subarray(offset, (offset += KEY_ID_BYTES)).toString("hex");
     const iv = raw.subarray(offset, (offset += IV_BYTES));
@@ -194,16 +200,19 @@ export class SealedBiometricStore implements BiometricStore {
   }
 }
 
+/**
+ * Whether a stored file carries a sealed-file marker. A legacy file cut short after the marker still counts as sealed
+ * (and is then refused by assertWhole): treating it as an old unsealed file would, in demo mode, read the broken bytes
+ * as a template and re-seal them as if they were good.
+ */
 function isSealed(raw: Buffer): false | "inf512" | "legacy" {
   if (raw.length >= INF5_MIN_BYTES && raw.subarray(0, INF5_MAGIC.length).equals(INF5_MAGIC)) {
-    // Version 1, alg GCM, HKDF-SHA-512, flags 0 Р В Р’В Р В РІР‚В Р В Р’В Р Р†Р вЂљРЎв„ўР В Р вЂ Р В РІР‚С™Р РЋРЎС™ the frozen header.
+    // Version 1, alg GCM, HKDF-SHA-512, flags 0 — the frozen header.
     if (raw[4] === 1 && raw[5] === 1 && raw[6] === 1 && raw[7] === 0) return "inf512";
   }
-  return raw.length >= HEADER_BYTES && raw.subarray(0, MAGIC.length).equals(MAGIC) ? "legacy" : false;
+  return raw.length >= MAGIC.length && raw.subarray(0, MAGIC.length).equals(MAGIC) ? "legacy" : false;
 }
 
-
-
-
-
-
+function assertWhole(raw: Buffer): void {
+  if (raw.length < HEADER_BYTES) throw new Error("template seal is truncated");
+}

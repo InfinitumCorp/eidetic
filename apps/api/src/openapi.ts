@@ -45,6 +45,7 @@ export const ROUTES: RouteDoc[] = [
   { method: "post", path: "/v1/subjects", tag: "Subjects and consent", summary: "Enroll a subject with consent per purpose. Audited.", roles: ["admin"], body: "EnrollRequest", status: 201 },
   { method: "get", path: "/v1/subjects/:cid/access-report", tag: "Subjects and consent", summary: "Subject access report: consents and audit activity. The export is audited.", roles: ["admin", "auditor"] },
   { method: "post", path: "/v1/subjects/:cid/withdraw", tag: "Subjects and consent", summary: "Withdraw all consent and purge the sealed template. Audited.", roles: ["admin"] },
+  { method: "post", path: "/v1/subjects/:cid/erase", tag: "Subjects and consent", summary: "Right to erasure: withdraw all consent, purge the sealed template and remove the display name and record attributes. The CID stays for the audit chain. Audited.", roles: ["admin"] },
   { method: "post", path: "/v1/subjects/:cid/consents/:purposeCode/withdraw", tag: "Subjects and consent", summary: "Withdraw consent for one purpose. Withdrawing the last one is a full withdrawal and purges the template. Audited.", roles: ["admin"] },
   { method: "post", path: "/v1/subjects/:cid/consents/:purposeCode/renew", tag: "Subjects and consent", summary: "Renew an expiring consent with a new signed receipt and a later expiry. Same datasets and legal basis. Audited.", roles: ["admin"], body: "RenewalRequest" },
   { method: "post", path: "/v1/consents/sweep", tag: "Subjects and consent", summary: "Purge templates whose consent has all lapsed. Audited per subject.", roles: ["admin"] },
@@ -56,8 +57,8 @@ export const ROUTES: RouteDoc[] = [
   { method: "post", path: "/v1/reviews/:id/decide", tag: "Search and review", summary: "Record a reviewer's decision. The searcher cannot decide their own search. Audited.", roles: ["reviewer"], body: "DecisionRequest" },
 
   { method: "get", path: "/v1/stats/usage", tag: "Audit", summary: "Searches run and refused, refusal codes, decisions and pending reviews over the last ?hours= (1 to 2160, default 24). No biometric data.", roles: ["admin", "auditor"], query: "UsageQuery" },
-  { method: "get", path: "/v1/audit", tag: "Audit", summary: "The hash-chained audit log, newest first, paged.", roles: ["admin", "auditor"], query: "AuditQuery" },
-  { method: "get", path: "/v1/audit/verify", tag: "Audit", summary: "Recompute the hash chain and Merkle checkpoints." },
+  { method: "get", path: "/v1/audit", tag: "Audit", summary: "The hash-chained audit log, newest first, paged. Filter by ?action=, ?actor= (actor id), ?from= (at or after) and ?to= (before).", roles: ["admin", "auditor"], query: "AuditQuery" },
+  { method: "get", path: "/v1/audit/verify", tag: "Audit", summary: "Recompute the hash chain and Merkle checkpoints.", roles: ["admin", "auditor"] },
   { method: "get", path: "/v1/audit/export", tag: "Audit", summary: "The whole log as a signed export, verifiable offline. Taking it is audited, and the file includes that entry.", roles: ["admin", "auditor"] },
 
   { method: "post", path: "/v1/bias/evaluations", tag: "Bias", summary: "Record a bias evaluation for a model release.", roles: ["admin"], body: "BiasEvaluationRequest", status: 201 },

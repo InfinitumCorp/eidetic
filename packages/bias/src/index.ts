@@ -145,7 +145,8 @@ export function evaluateFixtureFairness(input: {
   cases: Array<{ id: string; fixtureId: string; expectedCid: string | null; predictedCid: string | null; confidence: number }>;
 }): FairnessReport {
   const cases = input.cases.map((item) => {
-    const group = FIXTURE_COHORTS[item.fixtureId];
+    // Own keys only: "constructor" or "toString" would otherwise find a function on the object's prototype.
+    const group = Object.hasOwn(FIXTURE_COHORTS, item.fixtureId) ? FIXTURE_COHORTS[item.fixtureId] : undefined;
     if (!group) {
       throw new EideticError(
         "VALIDATION",
@@ -162,9 +163,12 @@ export function evaluateFixtureFairness(input: {
       confidence: item.confidence,
     };
   });
+  const report = evaluateFairness({ releaseId: input.releaseId, model: input.model, cases });
+  // The provenance is added to the verdict, never put in its place: a release that fails or cannot be compared keeps
+  // its "do not treat this release as cleared" warning.
   return {
-    ...evaluateFairness({ releaseId: input.releaseId, model: input.model, cases }),
+    ...report,
     source: "fixture-metadata",
-    note: "Cohorts come from synthetic fixture metadata. Fairlearn was not invoked and no face was classified.",
+    note: `${report.note} Cohorts come from synthetic fixture metadata. Fairlearn was not invoked and no face was classified.`,
   };
 }

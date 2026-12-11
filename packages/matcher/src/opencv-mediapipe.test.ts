@@ -7,7 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { MemoryBiometricStore, createMatcher, syntheticFixture } from "./index.js";
-import { qualityFromSignals, readMediaPipeSignals } from "./opencv-mediapipe.js";
+import { pythonChildEnv, qualityFromSignals, readMediaPipeSignals } from "./opencv-mediapipe.js";
 import { syntheticPortraitPng } from "./opencv-zoo.js";
 
 const script = fileURLToPath(new URL("../python/opencv_mediapipe_quality.py", import.meta.url));
@@ -187,6 +187,31 @@ describe("local opencv-mediapipe capture gate", () => {
     expect(qualityFromSignals({ decoded: true, faceCount: 1, topScore: 0.5, blurVariance: 12 })).toMatchObject({ accept: true, score: 0.31 });
     expect(qualityFromSignals({ decoded: true, faceCount: 1, topScore: 0.49, blurVariance: 80 }).accept).toBe(false);
     expect(qualityFromSignals({ decoded: true, faceCount: 1, topScore: 1, blurVariance: 100 })).toMatchObject({ accept: true, score: 1 });
+  });
+
+  it("does not hand the API's secrets to the Python quality check", () => {
+    const env = pythonChildEnv({
+      PATH: "/usr/bin",
+      HOME: "/home/api",
+      PYTHONPATH: "/opt/py",
+      VIRTUAL_ENV: "/opt/venv",
+      OPENCV_MEDIAPIPE_MODEL_PATH: "data/models/mediapipe/blaze_face_short_range.tflite",
+      DATABASE_URL: "postgres://u:p@db/eidetic",
+      DATABASE_URL_TEST: "postgres://u:p@db/eidetic_test",
+      EIDETIC_DEV_BEARER: "dev",
+      CONJURE_PRODUCT_KEY: "k",
+      YANDEX_APIKEY: "k",
+      PGPASSWORD: "p",
+      TEMPLATE_SEALING_KEY: "k",
+      TEMPLATE_SEALING_PREVIOUS_KEYS: "k0",
+      AUDIT_ED25519_PRIVATE_KEY: "pem",
+      OPENBAO_TOKEN: "t",
+      OPENBAO_TRANSIT_KEY: "audit",
+      AMPLITUDE_SECRET_KEY: "s",
+      AWS_SECRET_ACCESS_KEY: "s",
+      SOME_API_KEY: "s",
+    });
+    expect(Object.keys(env).sort()).toEqual(["HOME", "OPENCV_MEDIAPIPE_MODEL_PATH", "PATH", "PYTHONPATH", "VIRTUAL_ENV"]);
   });
 
   it("refuses a remote model URL before importing MediaPipe", async () => {

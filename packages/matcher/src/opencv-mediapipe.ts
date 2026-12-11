@@ -6,7 +6,9 @@ import { spawn } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { EideticError } from "@eidetic/contracts";
-import { syntheticPortraitFixtureId } from "./opencv-zoo.js";
+import { pythonChildEnv, syntheticPortraitFixtureId } from "./opencv-zoo.js";
+
+export { pythonChildEnv };
 import type { CaptureQuality } from "./index.js";
 
 export const MEDIAPIPE_MODEL_FILE = "blaze_face_short_range.tflite";
@@ -167,7 +169,7 @@ function runPython(pythonBinary: string, script: string, payload: string): Promi
     const child = spawn(pythonBinary, [script], {
       stdio: ["pipe", "pipe", "pipe"],
       env: {
-        ...process.env,
+        ...pythonChildEnv(process.env),
         GLOG_minloglevel: "3",
         TF_CPP_MIN_LOG_LEVEL: "3",
         ABSL_MIN_LOG_LEVEL: "3",
@@ -196,6 +198,8 @@ function runPython(pythonBinary: string, script: string, payload: string): Promi
     child.stderr.on("data", (chunk: Buffer) => {
       if (stderr.length < 500) stderr += chunk.toString("utf8");
     });
+    // Python that exits before reading the image (mediapipe not installed) closes the pipe: EPIPE must not crash the API.
+    child.stdin.on("error", () => undefined);
     child.on("error", () => {
       finish(new EideticError("CAPTURE_REJECTED", "Python could not start for the local MediaPipe quality check.", 501, false));
     });

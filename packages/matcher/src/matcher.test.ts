@@ -1,5 +1,6 @@
 // © Infinitum Corporation®. All rights reserved.
 
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -11,7 +12,7 @@ import {
   createMatcher,
   syntheticFixture,
 } from "./index.js";
-import { syntheticPortraitPng } from "./opencv-zoo.js";
+import { pythonOpenCvZooInference, sealedEmbedding, syntheticPortraitFixtureId, syntheticPortraitPng } from "./opencv-zoo.js";
 
 function keysOf(value: unknown, found: string[] = []): string[] {
   if (Array.isArray(value)) value.forEach((item) => keysOf(item, found));
@@ -44,6 +45,28 @@ describe("mock matcher", () => {
     expect(report.candidates[0].evidence.some((item) => item.kind === "record_attribute")).toBe(true);
     expect(keysOf(report)).not.toContain("embedding");
     expect(keysOf(report)).not.toContain("templateRef");
+  });
+
+  it("skips a damaged sealed template instead of failing the whole match", async () => {
+    const store = new MemoryBiometricStore();
+    const matcher = new MockMatcher(store);
+    const avery = await matcher.enroll(syntheticFixture("avery-quinn"));
+    await store.put("templates/damaged-null", Buffer.from("null"));
+    await store.put("templates/damaged-vector", Buffer.from('{"v":1,"fixtureId":null,"embedding":["x"]}'));
+    const report = await matcher.match({
+      probe: syntheticFixture("avery-quinn"),
+      gallery: [
+        { cid: "cid://infinitum/damaged-null", templateRef: "templates/damaged-null", recordAttributes: {} },
+        { cid: "cid://infinitum/damaged-vector", templateRef: "templates/damaged-vector", recordAttributes: {} },
+        { cid: "cid://infinitum/fixture-avery-quinn", templateRef: avery.templateRef, recordAttributes: {} },
+      ],
+      topK: 3,
+    });
+    expect(report.candidates.map((candidate) => candidate.cid)).toEqual(["cid://infinitum/fixture-avery-quinn"]);
+    expect(sealedEmbedding(null)).toBeNull();
+    expect(sealedEmbedding({ embedding: [] })).toBeNull();
+    expect(sealedEmbedding({ embedding: [0.1, Number.NaN] })).toBeNull();
+    expect(sealedEmbedding({ embedding: [0.1, 0.2] })).toEqual([0.1, 0.2]);
   });
 
   it("rejects a tiny capture and purges a template", async () => {
@@ -82,6 +105,12 @@ describe("mock matcher", () => {
     const open = new InsightFaceAdapter({ licenseAccepted: true, client });
     await expect(open.enroll(syntheticFixture("avery-quinn"))).resolves.toMatchObject({ templateRef: "templates/licensed" });
     expect(calls).toBe(1);
+    // No purge on the client: refused, never a silent success that leaves the template behind.
+    await expect(open.purge("templates/licensed")).rejects.toThrow(/cannot delete templates/);
+    const purged: string[] = [];
+    const withPurge = new InsightFaceAdapter({ licenseAccepted: true, client: { ...client, purge: async (ref: string) => void purged.push(ref) } });
+    await withPurge.purge("templates/licensed");
+    expect(purged).toEqual(["templates/licensed"]);
   });
 
   it("keeps mock as the default and refuses InsightFace or MediaPipe without a license, a model, or a sidecar", () => {
@@ -110,10 +139,13 @@ describe("mock matcher", () => {
       if (body.op === "enroll") return new Response(JSON.stringify({ quality: 0.91 }), { status: 200 });
       return new Response(JSON.stringify({ scores: [{ cid: "cid://infinitum/fixture-avery-quinn", confidence: 0.93 }] }), { status: 200 });
     };
+    const sidecarStore = new MemoryBiometricStore();
+    await sidecarStore.put("templates/damaged-null", Buffer.from("null"));
+    await sidecarStore.put("templates/odd-fixture", Buffer.from('{"v":1,"fixtureId":{"x":1}}'));
     const matcher = createMatcher({
       mode: "insightface",
       captureProvider: "opencv-mediapipe",
-      store: new MemoryBiometricStore(),
+      store: sidecarStore,
       licenseAccepted: true,
       insightfaceUrl: "http://sidecar.internal/insightface",
       opencvMediapipeUrl: "http://sidecar.internal/quality",
@@ -124,10 +156,18 @@ describe("mock matcher", () => {
     const enrolled = await matcher.enroll(syntheticFixture("avery-quinn"));
     const report = await matcher.match({
       probe: syntheticFixture("avery-quinn"),
-      gallery: [{ cid: "cid://infinitum/fixture-avery-quinn", templateRef: enrolled.templateRef, recordAttributes: {} }],
+      gallery: [
+        { cid: "cid://infinitum/damaged-null", templateRef: "templates/damaged-null", recordAttributes: {} },
+        { cid: "cid://infinitum/odd-fixture", templateRef: "templates/odd-fixture", recordAttributes: {} },
+        { cid: "cid://infinitum/fixture-avery-quinn", templateRef: enrolled.templateRef, recordAttributes: {} },
+      ],
       topK: 1,
     });
     expect(report.candidates[0].confidence).toBe(0.93);
+    // The damaged template is left out; a non-text fixture id is sent as null, never as the object it held.
+    const matchBody = bodies.find((body) => (body as { op?: string }).op === "match") as { gallery: Array<{ cid: string; syntheticFixture: unknown }> };
+    expect(matchBody.gallery.map((member) => member.cid)).toEqual(["cid://infinitum/odd-fixture", "cid://infinitum/fixture-avery-quinn"]);
+    expect(matchBody.gallery[0].syntheticFixture).toBeNull();
     expect(report.quality.provider).toBe("opencv-mediapipe");
     expect(keysOf(report)).not.toContain("embedding");
     expect(JSON.stringify(bodies)).not.toContain("imageBase64");
@@ -154,11 +194,18 @@ describe("mock matcher", () => {
     expect(calls).toBe(0);
     await expect(matcher.enroll(Buffer.from([0xff, 0xd8, 0xff, 0x00]))).rejects.toThrow(/synthetic portrait|Public-figure/i);
     const enrolled = await matcher.enroll(syntheticPortraitPng("avery-quinn"));
+    // 32 hex characters from a secure UUID, as the other matchers name templates (it was Math.random).
+    expect(enrolled.templateRef).toMatch(/^templates\/[0-9a-f]{12}4[0-9a-f]{19}$/);
+    await store.put("templates/damaged-null", Buffer.from("null"));
     const report = await matcher.match({
       probe: syntheticPortraitPng("avery-quinn"),
-      gallery: [{ cid: "cid://infinitum/fixture-avery-quinn", templateRef: enrolled.templateRef, recordAttributes: {} }],
+      gallery: [
+        { cid: "cid://infinitum/damaged-null", templateRef: "templates/damaged-null", recordAttributes: {} },
+        { cid: "cid://infinitum/fixture-avery-quinn", templateRef: enrolled.templateRef, recordAttributes: {} },
+      ],
       topK: 1,
     });
+    expect(report.candidates.map((candidate) => candidate.cid)).toEqual(["cid://infinitum/fixture-avery-quinn"]);
     expect(report.model.name).toBe("opencv-zoo-sface");
     expect(report.candidates[0].confidence).toBeGreaterThan(0.99);
     expect(keysOf(report)).not.toContain("embedding");
@@ -166,4 +213,47 @@ describe("mock matcher", () => {
     expect(stored.embedding?.length).toBe(16);
     expect(() => createMatcher({ mode: "opencv-zoo", store: new MemoryBiometricStore(), opencvZooModelDir: "/tmp/eidetic-missing-models" })).toThrow(/missing/);
   });
+});
+
+describe("OpenCV Zoo synthetic-only gate", () => {
+  it("accepts only the exact synthetic portrait bytes, not a photograph carrying the marker", async () => {
+    const portrait = syntheticPortraitPng("avery-quinn");
+    expect(syntheticPortraitFixtureId(portrait)).toBe("avery-quinn");
+    // Every synthetic portrait is recognized, whatever bytes its chunk CRC happens to start with.
+    for (let index = 0; index < 500; index += 1) {
+      const id = `fixture-${index.toString(36)}-${(index * 7919).toString(36)}`;
+      expect(syntheticPortraitFixtureId(syntheticPortraitPng(id))).toBe(id);
+    }
+    // A JPEG with the marker in a comment, and a real PNG with the marker appended after it.
+    const jpegWithComment = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xfe, 0x00, 0x30]), Buffer.from("eidetic-synthetic-portrait:avery-quinn"), Buffer.alloc(64, 7)]);
+    const pngWithTail = Buffer.concat([Buffer.from(syntheticPortraitPng("someone-else")), Buffer.from("eidetic-synthetic-portrait:avery-quinn")]);
+    const portraitWithTail = Buffer.concat([Buffer.from(portrait), Buffer.from([0])]);
+    for (const image of [jpegWithComment, pngWithTail, portraitWithTail]) expect(syntheticPortraitFixtureId(image)).toBeNull();
+
+    let calls = 0;
+    const matcher = createMatcher({
+      mode: "opencv-zoo",
+      store: new MemoryBiometricStore(),
+      zooInfer: { infer: async () => ((calls += 1), { faceFound: true, detectorScore: 0.9, embedding: new Array(16).fill(0.5) }) },
+    });
+    await expect(matcher.enroll(jpegWithComment)).rejects.toThrow(/synthetic portrait/i);
+    await expect(matcher.enroll(pngWithTail)).rejects.toThrow(/synthetic portrait/i);
+    expect(calls).toBe(0);
+    // A view into a larger buffer is read at its own offset.
+    const inside = Buffer.concat([Buffer.alloc(5), Buffer.from(portrait), Buffer.alloc(5)]);
+    expect(syntheticPortraitFixtureId(inside.subarray(5, 5 + portrait.length))).toBe("avery-quinn");
+  });
+
+  it("rejects, without crashing the process, when the sidecar exits before reading a large image", async () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), "eidetic-zoo-"));
+    try {
+      writeFileSync(path.join(dir, "face_detection_yunet_2023mar.onnx"), "");
+      writeFileSync(path.join(dir, "face_recognition_sface_2021dec.onnx"), "");
+      // Node cannot run the Python script: it exits at once without reading stdin, so writing 4 MB hits EPIPE.
+      const infer = pythonOpenCvZooInference(dir, process.execPath);
+      await expect(infer.infer(Buffer.alloc(4 * 1024 * 1024, 1))).rejects.toThrow(/OpenCV Zoo inference failed/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 30_000);
 });

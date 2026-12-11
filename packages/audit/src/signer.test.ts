@@ -2,8 +2,14 @@
 
 import { createPrivateKey, generateKeyPairSync, sign } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { AuditLog, type AuditRepository, type AuditEntry, type MerkleCheckpoint } from "./index.js";
-import { checkpointSigningBytes, createEd25519SignerFromPem, createEphemeralEd25519Signer, createOpenBaoTransitSigner } from "./signer.js";
+import { AuditLog, verifyChain, type AuditRepository, type AuditEntry, type MerkleCheckpoint } from "./index.js";
+import {
+  checkpointSigningBytes,
+  createEd25519SignerFromPem,
+  createEphemeralEd25519Signer,
+  createOpenBaoTransitSigner,
+  verifyEd25519Signature,
+} from "./signer.js";
 
 class MemoryAuditRepository implements AuditRepository {
   entries: AuditEntry[] = [];
@@ -74,6 +80,8 @@ describe("OpenBao transit key versions", () => {
     const keys = Array.from({ length: versions }, () => generateKeyPairSync("ed25519"));
     const state = { latest: versions, requested: [] as (number | null)[], ignoreVersion: false };
     const fetchImpl = async (url: string, init?: RequestInit) => {
+      // The token header must never follow a redirect to another host.
+      expect(init?.redirect).toBe("error");
       if (String(url).endsWith("/keys/eidetic-audit")) {
         const published = Object.fromEntries(
           keys.slice(0, state.latest).map((pair, index) => [String(index + 1), { public_key: pair.publicKey.export({ type: "spki", format: "pem" }).toString() }]),
@@ -133,5 +141,134 @@ describe("OpenBao timeouts", () => {
       new Promise<Response>((_resolve, reject) => init?.signal?.addEventListener("abort", () => reject(init.signal?.reason)));
     const signer = createOpenBaoTransitSigner({ address: "http://o:8200", token: "t", keyName: "eidetic-audit", fetchImpl: hang, timeoutMs: 20 });
     await expect(signer.sign(new Uint8Array([1]))).rejects.toMatchObject({ name: "TimeoutError" });
+  });
+});
+
+describe("OpenBao transit public key formats", () => {
+  // Vault and OpenBao publish an Ed25519 transit key as the base64 of its 32 raw bytes, not as PEM.
+  function engine(publicKeyField: (pair: ReturnType<typeof generateKeyPairSync>) => string, tamper = false) {
+    const pair = generateKeyPairSync("ed25519");
+    const fetchImpl = async (url: string, init?: RequestInit) => {
+      if (String(url).endsWith("/keys/eidetic-audit")) {
+        return new Response(JSON.stringify({ data: { type: "ed25519", latest_version: 1, keys: { "1": { public_key: publicKeyField(pair) } } } }), { status: 200 });
+      }
+      const body = JSON.parse(String(init?.body)) as { input: string };
+      const raw = Buffer.from(sign(null, Buffer.from(body.input, "base64"), pair.privateKey));
+      if (tamper) raw[0] ^= 0xff;
+      return new Response(JSON.stringify({ data: { signature: `vault:v1:${raw.toString("base64")}` } }), { status: 200 });
+    };
+    return { pair, signer: createOpenBaoTransitSigner({ address: "http://o:8200", token: "t", keyName: "eidetic-audit", fetchImpl }) };
+  }
+  const rawBase64 = (pair: ReturnType<typeof generateKeyPairSync>) =>
+    (pair.publicKey.export({ type: "spki", format: "der" }) as Buffer).subarray(-32).toString("base64");
+
+  it("reads the raw base64 public key Vault and OpenBao return, and the log verifies", async () => {
+    const { pair, signer } = engine(rawBase64);
+    expect(await signer.publicKeyPem()).toBe(pair.publicKey.export({ type: "spki", format: "pem" }).toString());
+    const log = new AuditLog(new MemoryAuditRepository(), signer);
+    await log.record({
+      actorId: "actor-admin",
+      action: "purpose_upsert",
+      recordedAt: "2026-11-07T00:00:00.000Z",
+      attestation: { outcome: "recorded", matchRan: false, message: "raw key" },
+    });
+    expect((await log.verify()).ok).toBe(true);
+  });
+
+  it("refuses a public key that is not Ed25519, and a signature that does not verify", async () => {
+    const ec = generateKeyPairSync("ec", { namedCurve: "P-256" }).publicKey.export({ type: "spki", format: "pem" }).toString();
+    await expect(engine(() => ec).signer.publicKeyPem()).rejects.toThrow(/did not include an Ed25519 public key/);
+    await expect(engine(() => "bm90IGEga2V5").signer.publicKeyPem()).rejects.toThrow(/did not include an Ed25519 public key/);
+    await expect(engine(rawBase64, true).signer.sign(new Uint8Array([1, 2, 3]))).rejects.toThrow(/does not verify/);
+  });
+});
+
+describe("audit signing key type", () => {
+  it("refuses an RSA or EC private key instead of signing checkpoints that never verify", () => {
+    const ec = generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ type: "pkcs8", format: "pem" }).toString();
+    expect(() => createEd25519SignerFromPem(ec)).toThrow(/must be an Ed25519 private key, not ec/);
+    const ed = generateKeyPairSync("ed25519").privateKey.export({ type: "pkcs8", format: "pem" }).toString();
+    expect(createEd25519SignerFromPem(ed).algorithm).toBe("ed25519");
+  });
+});
+
+describe("audit verification key type", () => {
+  it("does not accept an RSA or EC signature under an RSA or EC key as an ed25519 checkpoint", () => {
+    const message = checkpointSigningBytes({ computedAt: "2026-12-10T00:00:00.000Z", leafCount: 1, merkleRoot: "a".repeat(64), throughSeq: 1 });
+    for (const pair of [generateKeyPairSync("rsa", { modulusLength: 2048 }), generateKeyPairSync("ec", { namedCurve: "P-256" })]) {
+      const forged = `ed25519:${sign(null, message, pair.privateKey).toString("base64url")}`;
+      const pem = pair.publicKey.export({ type: "spki", format: "pem" }).toString();
+      expect(verifyEd25519Signature(message, forged, pem)).toBe(false);
+      const result = verifyChain([], [{ computedAt: "2026-12-10T00:00:00.000Z", leafCount: 0, merkleRoot: "a".repeat(64), throughSeq: 0, signature: forged }], pem);
+      expect(result.ok).toBe(false);
+      expect(result.errors).toContain("the verifier key is not an Ed25519 public key");
+    }
+    const ed = generateKeyPairSync("ed25519");
+    const signature = `ed25519:${sign(null, message, ed.privateKey).toString("base64url")}`;
+    expect(verifyEd25519Signature(message, signature, ed.publicKey.export({ type: "spki", format: "pem" }).toString())).toBe(true);
+    expect(verifyEd25519Signature(message, signature, "not a key")).toBe(false);
+    expect(verifyEd25519Signature(message, 42 as unknown as string, ed.publicKey)).toBe(false);
+  });
+});
+
+describe("OpenBao responses and key names", () => {
+  const ok = (body: unknown) => async () => new Response(JSON.stringify(body), { status: 200 });
+
+  it("refuses a key name that would change the request path before any call is made", () => {
+    for (const keyName of ["../sys/seal", "a/b", "k?x=1", "k#x", ".hidden", ""]) {
+      expect(() => createOpenBaoTransitSigner({ address: "http://o:8200", token: "t", keyName, fetchImpl: ok({}) })).toThrow(/key name may use only/);
+    }
+  });
+
+  it("refuses a latest version that is not a positive whole number", async () => {
+    const { publicKey } = generateKeyPairSync("ed25519");
+    const pem = publicKey.export({ type: "spki", format: "pem" }).toString();
+    for (const latest of ["1", 1.5, 0, -1]) {
+      const signer = createOpenBaoTransitSigner({
+        address: "http://o:8200",
+        token: "t",
+        keyName: "eidetic-audit",
+        fetchImpl: ok({ data: { type: "ed25519", latest_version: latest, keys: { "1": { public_key: pem }, [String(latest)]: { public_key: pem } } } }),
+      });
+      await expect(signer.publicKeyPem()).rejects.toThrow(/unexpected transit key version/);
+    }
+  });
+
+  it("reports a body that is not JSON, or not an object, as an OpenBao error and releases a refused body", async () => {
+    const notJson = createOpenBaoTransitSigner({
+      address: "http://o:8200",
+      token: "t",
+      keyName: "eidetic-audit",
+      fetchImpl: async () => new Response("<html>proxy error</html>", { status: 200 }),
+    });
+    await expect(notJson.publicKeyPem()).rejects.toThrow(/key lookup returned a body that is not JSON/);
+    const arrayBody = createOpenBaoTransitSigner({ address: "http://o:8200", token: "t", keyName: "eidetic-audit", fetchImpl: ok([1]) });
+    await expect(arrayBody.publicKeyPem()).rejects.toThrow(/key lookup returned an unexpected body/);
+
+    let cancelled = false;
+    const refused = createOpenBaoTransitSigner({
+      address: "http://o:8200",
+      token: "t",
+      keyName: "eidetic-audit",
+      fetchImpl: async () =>
+        new Response(new ReadableStream({ cancel: () => void (cancelled = true) }), { status: 403 }),
+    });
+    await expect(refused.publicKeyPem()).rejects.toThrow(/key lookup failed/);
+    expect(cancelled).toBe(true);
+  });
+
+  it("refuses a transit signature that is not a string", async () => {
+    const { publicKey } = generateKeyPairSync("ed25519");
+    const pem = publicKey.export({ type: "spki", format: "pem" }).toString();
+    const signer = createOpenBaoTransitSigner({
+      address: "http://o:8200",
+      token: "t",
+      keyName: "eidetic-audit",
+      fetchImpl: async (url) =>
+        String(url).includes("/keys/")
+          ? new Response(JSON.stringify({ data: { type: "ed25519", latest_version: 1, keys: { "1": { public_key: pem } } } }))
+          : new Response(JSON.stringify({ data: { signature: ["vault", "v1", "x"] } })),
+    });
+    await expect(signer.sign(new Uint8Array([1]))).rejects.toThrow(/unexpected transit signature/);
   });
 });

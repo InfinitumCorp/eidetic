@@ -100,11 +100,21 @@ export function createRepositories(
     },
     async page(query) {
       // One row past the limit tells us whether an older page exists.
+      // recorded_at is ISO-8601 UTC text written by the API, so text order is time order.
       const result = await sql.query(
         `SELECT * FROM audit_entries
          WHERE ($1::bigint IS NULL OR seq < $1) AND ($2::text IS NULL OR action = $2)
-         ORDER BY seq DESC LIMIT $3`,
-        [query.beforeSeq ?? null, query.action ?? null, query.limit + 1],
+           AND ($3::text IS NULL OR actor_id = $3)
+           AND ($4::text IS NULL OR recorded_at >= $4) AND ($5::text IS NULL OR recorded_at < $5)
+         ORDER BY seq DESC LIMIT $6`,
+        [
+          query.beforeSeq ?? null,
+          query.action ?? null,
+          query.actorId ?? null,
+          query.recordedFrom ?? null,
+          query.recordedBefore ?? null,
+          query.limit + 1,
+        ],
       );
       const rows = result.rows.map(mapAudit);
       const entries = rows.slice(0, query.limit);
@@ -147,7 +157,8 @@ export function createRepositories(
       },
       async insert(actor) {
         await sql.query(
-          "INSERT INTO actors (id, display_name, role, token_hash) VALUES ($1, $2, $3, $4)",
+          // Two first requests from a new person can both find no row: the second insert is a no-op, not a 500.
+          "INSERT INTO actors (id, display_name, role, token_hash) VALUES ($1, $2, $3, $4) ON CONFLICT (id) DO NOTHING",
           [actor.id, actor.displayName, actor.role, actor.tokenHash],
         );
       },
@@ -155,6 +166,11 @@ export function createRepositories(
     purposes: {
       async get(code) {
         const result = await sql.query("SELECT * FROM purposes WHERE code = $1", [code]);
+        return result.rows[0] ? mapPurpose(result.rows[0]) : null;
+      },
+      async lock(code) {
+        // FOR SHARE: an upsert of this purpose waits for our commit; one already committed is what we read.
+        const result = await sql.query("SELECT * FROM purposes WHERE code = $1 FOR SHARE", [code]);
         return result.rows[0] ? mapPurpose(result.rows[0]) : null;
       },
       async list() {
@@ -196,7 +212,7 @@ export function createRepositories(
         return result.rows[0] ? mapSubject(cipher, result.rows[0]) : null;
       },
       async list() {
-        const result = await sql.query("SELECT * FROM subjects ORDER BY enrolled_at ASC");
+        const result = await sql.query("SELECT * FROM subjects ORDER BY enrolled_at ASC, cid ASC");
         return result.rows.map((row) => mapSubject(cipher, row));
       },
       async insert(subject) {
@@ -295,7 +311,7 @@ export function createRepositories(
           `SELECT DISTINCT ON (cid) *
            FROM template_pointers
            WHERE cid = ANY ($1::text[]) AND purged_at IS NULL
-           ORDER BY cid, created_at DESC`,
+           ORDER BY cid, created_at DESC, id DESC`,
           [cids],
         );
         return result.rows.map(mapTemplate);

@@ -16,11 +16,14 @@ What has to be true before ei·det·ic takes real people. Each item says who doe
 Start from `deploy/production.env.example`. Never commit real values.
 
 - [ ] `DEMO_MODE=false`. The image sets `NODE_ENV=production` and refuses to start in demo mode.
-- [ ] Audit signing: OpenBao Transit (`AUDIT_SIGNER=openbao`, plus `OPENBAO_ADDR`, `OPENBAO_TOKEN` and `OPENBAO_TRANSIT_KEY`), or an Ed25519 key file (`openssl genpkey -algorithm ed25519`). The API refuses to start without one. Do not rotate the OpenBao Transit key once the log has entries: the log verifies against one key version (`OPENBAO_TRANSIT_KEY_VERSION` pins it).
+- [ ] Audit signing: OpenBao Transit (`AUDIT_SIGNER=openbao`, plus `OPENBAO_ADDR`, `OPENBAO_TOKEN` and `OPENBAO_TRANSIT_KEY`), or an Ed25519 key file (`openssl genpkey -algorithm ed25519`). The API refuses to start without one. Do not rotate the OpenBao Transit key once the log has entries: the log verifies against one key version (`OPENBAO_TRANSIT_KEY_VERSION` pins it). With OpenBao set, `pnpm audit:public-key` must print a PEM key before go-live; it is the first live check that the API can read the Transit key.
 - [ ] Template sealing: `TEMPLATE_SEALING_KEY` (`openssl rand -base64 32`), or `TEMPLATE_SEALING_KEY_PATH` pointing at a mounted secret holding it. Biometric templates are encrypted at rest with it. The API refuses to start without one. Keep a copy outside the deployment: without the key no stored template can be read again, and every person would have to re-enroll.
 - [ ] After the signing key is set, run `pnpm audit:public-key` and keep the printed public key somewhere separate from the deployment. Auditors verify exports against it with `pnpm audit:verify -- --file <export.json> --key <public.pem>`.
+- [ ] Keep `CONSENT_SWEEP_INTERVAL_HOURS`, `AUDIT_VERIFY_INTERVAL_HOURS` and `TEMPLATE_CHECK_INTERVAL_HOURS` set (24 in the example file), and alert on `"level":"error"` lines in the API log: `AUDIT CHAIN FAILED VERIFICATION`, `TEMPLATE STORE DOES NOT MATCH THE DATABASE`, `consent sweep failed`. Keep the logs off the database host: each good verification logs an anchor an auditor can pass to `pnpm audit:verify -- --anchor`.
 - [ ] `CID_ADMINS` holds at least one Cumulus ID. Add `CID_REVIEWERS`, `CID_OPERATORS` and `CID_AUDITORS` as people join.
 - [ ] `DATABASE_URL` points at the production database. Outside demo mode the API refuses to start without it, before it touches any database.
+- [ ] After restoring a backup or moving the template volume, run `pnpm templates:check` with the API's settings. It reports live templates that are missing or do not open, and biometric files the database no longer calls live.
+- [ ] To run a maintenance command inside the API container, call it with `node`; it already has the API's settings and needs no pnpm download: `docker exec <api> node --import tsx src/templates-check-cli.ts`. The others are `src/consent-cli.ts`, `src/templates-cli.ts` (reseal) and `src/audit-cli.ts verify`.
 
 ## 3. Sign-in (William, in Cumulus ID)
 
@@ -63,8 +66,10 @@ Then by hand:
 
 - Matching runs on the mock matcher (`MATCHER_MODE=mock`). A real model needs its own license decision.
 - Desk translations have not had a native-speaker review.
+- Right-to-erasure requests have no desk control yet. An admin sends `POST /v1/subjects/:cid/erase` with their Cumulus ID bearer token; it withdraws every consent, purges the template, and replaces the name and record attributes. The ledger shows it as an `erase` entry (the desk's action filter does not list it yet; it appears under all actions).
+- `REQUEST_LIMIT_PER_MINUTE` (default 240 per signed-in person) answers `429 RATE_LIMITED` past the limit. If the Cumulus ID issuer and mirror are both down, the API answers `503 SIGN_IN_UNAVAILABLE`, and people stay signed in on the desks until it is back.
 - `packages/eon-rf-defense` (an E(O)N defense package) sits in this repo. ei·det·ic is positioned as civilian and business only. Decide whether it belongs here before launch.
 
 ## Rollback
 
-Redeploy the previous image tags. Migrations only add tables and columns, so the previous API version runs on the newer schema. Check this for each release that adds a migration.
+Redeploy the previous image tags. Migrations only add tables, columns and indexes (or tighten guards), so the previous API version runs on the newer schema. Check this for each release that adds a migration.

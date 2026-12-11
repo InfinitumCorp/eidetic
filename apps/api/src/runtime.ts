@@ -20,11 +20,11 @@ import { migrate } from "./pg/migrate.js";
 import { asSql, createPool } from "./pg/pool.js";
 import { createRepositories, withTransaction } from "./pg/stores.js";
 import { RecordFieldCipher } from "./pg/cipher.js";
-import { resolveAuditSigner, resolveInf512Keys, resolveTemplateSealing } from "./startup.js";
+import { assertProductionConfig, resolveAuditSigner, resolveInf512Keys, resolveTemplateSealing } from "./startup.js";
 import { cidActorSeeds, createCidVerifier, unverifiedIssuer, type CidProfile } from "./cid.js";
 
 /** An actor, a verified Cumulus ID with no ei·det·ic™ role, or nobody. */
-export type AuthResult = Actor | { noRole: CidProfile } | null;
+export type AuthResult = Actor | { noRole: CidProfile } | { unavailable: true } | null;
 
 export interface RunningApi {
   pool: Pool;
@@ -32,9 +32,14 @@ export interface RunningApi {
   service: EideticService;
   authenticate: (header: string | undefined) => Promise<AuthResult>;
   geoRouting: GeoRoutingService;
+  /** The sealed template store the matcher writes to. */
+  templateStore: SealedBiometricStore;
 }
 
 export async function createPgRuntime(env: Env, pool = createPool(env.databaseUrl)): Promise<RunningApi> {
+  // Settings are checked before the database is touched, for every entry point that builds a runtime (the API and
+  // the consent sweep CLI alike): a scheduled job missing DEMO_MODE=false must not migrate or seed anything.
+  assertProductionConfig(env);
   await assertUtf8Database(pool, env.demoMode);
   await migrate(pool, env.migrationsDir);
   const signer = resolveAuditSigner(env);
@@ -50,14 +55,15 @@ export async function createPgRuntime(env: Env, pool = createPool(env.databaseUr
     dataDir: env.geoDataDir,
     settingsPath: env.geoSettingsPath,
   });
+  // Templates are sealed (AES-256-GCM) before they reach the disk.
+  const templateStore = new SealedBiometricStore(new FilesystemBiometricStore(env.biometricStorePath), resolveTemplateSealing(env));
   const service = new EideticService({
     repos,
     transaction: (fn) => withTransaction(pool, fn, signer, cipher),
     matcher: createMatcher({
       mode: env.matcherMode,
       captureProvider: env.captureProvider,
-      // Templates are sealed (AES-256-GCM) before they reach the disk.
-      store: new SealedBiometricStore(new FilesystemBiometricStore(env.biometricStorePath), resolveTemplateSealing(env)),
+      store: templateStore,
       licenseAccepted: env.insightfaceLicenseAccepted,
       insightfaceUrl: env.insightfaceUrl,
       opencvMediapipeUrl: env.opencvMediapipeUrl,
@@ -81,8 +87,10 @@ export async function createPgRuntime(env: Env, pool = createPool(env.databaseUr
     repos,
     service,
     geoRouting,
+    templateStore,
     authenticate: async (header) => {
-      if (!header?.startsWith("Bearer ")) return null;
+      // The scheme name is case-insensitive (RFC 9110 section 11.1).
+      if (!header || !/^bearer /i.test(header)) return null;
       const token = header.slice("Bearer ".length).trim();
       if (!token) return null;
       // Local development only (EIDETIC_DEV_BEARER=true with DEMO_MODE=true): seeded dev-* tokens.
@@ -93,12 +101,16 @@ export async function createPgRuntime(env: Env, pool = createPool(env.databaseUr
       // A token the configured Keycloak realm issued is a machine token: verify it there, and never send it to
       // the Cumulus ID issuer. (The issuer read here is unverified; it only picks the verifier.)
       const keycloak = env.keycloakIssuer && env.keycloakAudience ? env.keycloakIssuer.replace(/\/+$/, "") : null;
-      if (keycloak && unverifiedIssuer(token)?.replace(/\/+$/, "") === keycloak) {
+      const tokenIssuer = keycloak ? unverifiedIssuer(token) : null;
+      if (keycloak && tokenIssuer && tokenIssuer.replace(/\/+$/, "") === keycloak) {
         const verified = await verifyKeycloakAccessToken(token, {
-          issuer: env.keycloakIssuer!,
+          // The token's own iss, now known to equal the configured issuer up to a trailing slash, so a slash on
+          // either side does not fail every machine token. The signature check still decides.
+          issuer: tokenIssuer,
           audience: env.keycloakAudience!,
-          jwks: env.keycloakJwksUrl ?? `${env.keycloakIssuer}/protocol/openid-connect/certs`,
+          jwks: env.keycloakJwksUrl ?? `${keycloak}/protocol/openid-connect/certs`,
         });
+        if (verified && "unavailable" in verified) return verified;
         return verified ? { id: verified.subject, displayName: verified.subject, role: verified.role, machine: true } : null;
       }
       // People: Cumulus ID, checked at the issuer, role from CID_ADMINS / CID_REVIEWERS / ...

@@ -8,6 +8,7 @@ export { DEFAULT_PURPOSES, DEMO_ACTORS, seedReferenceData } from "./seed.js";
 export { EideticService } from "./service.js";
 export type {
   AuditReceipt,
+  ConsentSweepResult,
   DecisionResult,
   IdFactory,
   ReviewDetail,

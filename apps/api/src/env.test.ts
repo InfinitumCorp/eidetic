@@ -1,7 +1,20 @@
 // © Infinitum Corporation®. All rights reserved.
 
-import { describe, expect, it } from "vitest";
-import { readKeyVersion, readPort, readSearchLimit } from "./env.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import path from "node:path";
+import { readAuditSigner, readEnv, readFlag, readKeyVersion, readPort, readTransitKeyName, readRequestLimit, readSearchLimit } from "./env.js";
+
+describe("REQUEST_LIMIT_PER_MINUTE", () => {
+  it("defaults to 240, accepts 0 to turn it off, and rejects anything else", () => {
+    expect(readRequestLimit(undefined)).toBe(240);
+    expect(readRequestLimit(" ")).toBe(240);
+    expect(readRequestLimit("0")).toBe(0);
+    expect(readRequestLimit("60")).toBe(60);
+    expect(() => readRequestLimit("-5")).toThrow(/whole number/);
+    expect(() => readRequestLimit("1.5")).toThrow(/whole number/);
+    expect(() => readRequestLimit("many")).toThrow(/whole number/);
+  });
+});
 
 describe("SEARCH_LIMIT_PER_HOUR", () => {
   it("defaults to 120, accepts 0 to turn it off, and rejects anything else", () => {
@@ -30,5 +43,100 @@ describe("OPENBAO_TRANSIT_KEY_VERSION", () => {
     expect(readKeyVersion(" ")).toBeUndefined();
     expect(readKeyVersion("2")).toBe(2);
     for (const bad of ["0", "-1", "v2", "1.5", "latest"]) expect(() => readKeyVersion(bad)).toThrow(/positive whole number/);
+  });
+});
+
+describe("OPENBAO_TRANSIT_KEY", () => {
+  it("defaults to eidetic-audit and refuses a name that would change the OpenBao request path", () => {
+    expect(readTransitKeyName(undefined)).toBe("eidetic-audit");
+    expect(readTransitKeyName("  ")).toBe("eidetic-audit");
+    expect(readTransitKeyName(" audit-key_2.prod ")).toBe("audit-key_2.prod");
+    for (const bad of ["../sys/seal", "a/b", "key?x=1", "key#x", ".hidden", "a b", "k%2f"]) {
+      expect(() => readTransitKeyName(bad)).toThrow(/OPENBAO_TRANSIT_KEY may use only/);
+    }
+  });
+});
+
+describe("on/off settings", () => {
+  it("read true or false in any case and with stray spaces, and fall back to the default when unset", () => {
+    expect(readFlag("DEMO_MODE", undefined, true)).toBe(true);
+    expect(readFlag("DEMO_MODE", " ", true)).toBe(true);
+    expect(readFlag("DEMO_MODE", "false", true)).toBe(false);
+    expect(readFlag("DEMO_MODE", "False", true)).toBe(false);
+    expect(readFlag("DEMO_MODE", " false ", true)).toBe(false);
+    expect(readFlag("MIL_ENABLED", "TRUE", false)).toBe(true);
+    expect(readFlag("MIL_ENABLED", undefined, false)).toBe(false);
+  });
+
+  it("refuse anything else instead of guessing: a mistyped DEMO_MODE must not start a demo", () => {
+    for (const bad of ["0", "no", "off", "flase", "yes", "1"]) {
+      expect(() => readFlag("DEMO_MODE", bad, true)).toThrow(/DEMO_MODE must be true or false/);
+    }
+  });
+});
+
+describe("AUDIT_SIGNER", () => {
+  it("is env by default, takes openbao in any case, and refuses an unknown signer", () => {
+    expect(readAuditSigner(undefined)).toBe("env");
+    expect(readAuditSigner(" ")).toBe("env");
+    expect(readAuditSigner("env")).toBe("env");
+    expect(readAuditSigner("openbao")).toBe("openbao");
+    expect(readAuditSigner("OpenBao ")).toBe("openbao");
+    for (const bad of ["vault", "open-bao", "hsm"]) expect(() => readAuditSigner(bad)).toThrow(/AUDIT_SIGNER must be env or openbao/);
+  });
+});
+
+describe("blank choices fall back to their defaults", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("treats a blank MATCHER_MODE, CAPTURE_PROVIDER or MIGRATIONS_DIR as unset, and trims stray spaces", () => {
+    vi.stubEnv("MATCHER_MODE", "");
+    vi.stubEnv("CAPTURE_PROVIDER", "  ");
+    vi.stubEnv("MIGRATIONS_DIR", "");
+    const env = readEnv();
+    expect(env.matcherMode).toBe("mock");
+    expect(env.captureProvider).toBe("local");
+    expect(env.migrationsDir).toMatch(/migrations$/);
+    vi.stubEnv("MATCHER_MODE", " opencv-zoo ");
+    expect(readEnv().matcherMode).toBe("opencv-zoo");
+  });
+
+  it("still refuses a misspelt matcher or capture provider", () => {
+    vi.stubEnv("MATCHER_MODE", "insightfase");
+    expect(() => readEnv()).toThrow(/MATCHER_MODE/);
+    vi.stubEnv("MATCHER_MODE", "mock");
+    vi.stubEnv("CAPTURE_PROVIDER", "mediapipe");
+    expect(() => readEnv()).toThrow(/CAPTURE_PROVIDER/);
+  });
+});
+
+describe("API_BIND_ADDRESS", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("keeps a demo API (which accepts the dev-* tokens) on loopback unless an address is asked for", () => {
+    vi.stubEnv("API_BIND_ADDRESS", "");
+    vi.stubEnv("DEMO_MODE", "true");
+    expect(readEnv().bindAddress).toBe("127.0.0.1");
+    vi.stubEnv("DEMO_MODE", "false");
+    expect(readEnv().bindAddress).toBe("0.0.0.0");
+    vi.stubEnv("DEMO_MODE", "true");
+    vi.stubEnv("API_BIND_ADDRESS", " 0.0.0.0 ");
+    expect(readEnv().bindAddress).toBe("0.0.0.0");
+  });
+});
+
+describe("store and data paths", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("fall back to their defaults when set to an empty value, never to the repository root", () => {
+    for (const name of ["BIOMETRIC_STORE_PATH", "OPENCV_ZOO_MODEL_DIR", "GEO_DATA_DIR", "GEO_SETTINGS_PATH", "OPENCV_MEDIAPIPE_MODEL_PATH"]) {
+      vi.stubEnv(name, "");
+    }
+    const env = readEnv();
+    expect(env.biometricStorePath.split(path.sep).join("/")).toMatch(/data\/templates$/);
+    expect(env.opencvZooModelDir.split(path.sep).join("/")).toMatch(/data\/models\/opencv-zoo$/);
+    expect(env.geoDataDir.split(path.sep).join("/")).toMatch(/data\/geo$/);
+    expect(env.geoSettingsPath.split(path.sep).join("/")).toMatch(/data\/settings\.json$/);
+    expect(env.opencvMediapipeModelPath.split(path.sep).join("/")).toMatch(/blaze_face_short_range\.tflite$/);
   });
 });

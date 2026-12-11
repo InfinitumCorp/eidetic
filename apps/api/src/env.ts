@@ -2,9 +2,15 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { isTransitKeyName } from "@eidetic/audit";
 import { readCidConfig, type CidConfig } from "./cid.js";
 export interface Env {
   port: number;
+  /**
+   * The address the API listens on: API_BIND_ADDRESS, else 127.0.0.1 in demo mode (it accepts the seeded dev-* tokens,
+   * so it is not reachable from other hosts unless asked for) and 0.0.0.0 otherwise.
+   */
+  bindAddress: string;
   databaseUrl: string;
   /** Whether DATABASE_URL was set. Without it the local default is used, which production refuses. */
   databaseUrlSet: boolean;
@@ -62,6 +68,14 @@ export interface Env {
   searchLimitPerHour: number;
   /** ALLOWED_ORIGINS: comma-separated browser origins for CORS. Unset keeps the local desks. */
   allowedOrigins?: string[];
+  /** REQUEST_LIMIT_PER_MINUTE: most API requests one signed-in actor may make in a minute. 0 turns the limit off. */
+  requestLimitPerMinute: number;
+  /** CONSENT_SWEEP_INTERVAL_HOURS: how often the API purges templates of lapsed consent itself. 0 (the default) leaves it to cron or the desk. */
+  consentSweepIntervalHours: number;
+  /** AUDIT_VERIFY_INTERVAL_HOURS: how often the API verifies the audit chain and logs its head. 0 (the default) never. */
+  auditVerifyIntervalHours: number;
+  /** TEMPLATE_CHECK_INTERVAL_HOURS: how often the API checks the template store against the database (read-only). 0 (the default) never. */
+  templateCheckIntervalHours: number;
 }
 
 export function loadEnvFile(): void {
@@ -90,38 +104,40 @@ export function loadEnvFile(): void {
 
 export function readEnv(): Env {
   loadEnvFile();
-  const matcherMode = process.env.MATCHER_MODE ?? "mock";
+  const matcherMode = emptyToUndefined(process.env.MATCHER_MODE) ?? "mock";
   if (matcherMode !== "mock" && matcherMode !== "insightface" && matcherMode !== "opencv-zoo") {
     throw new Error("MATCHER_MODE must be mock, opencv-zoo, or insightface");
   }
-  const captureProvider = process.env.CAPTURE_PROVIDER ?? "local";
+  const captureProvider = emptyToUndefined(process.env.CAPTURE_PROVIDER) ?? "local";
   if (captureProvider !== "local" && captureProvider !== "opencv-mediapipe") {
     throw new Error("CAPTURE_PROVIDER must be local or opencv-mediapipe");
   }
-  const auditSigner = process.env.AUDIT_SIGNER === "openbao" ? "openbao" : "env";
+  const auditSigner = readAuditSigner(process.env.AUDIT_SIGNER);
+  const demoMode = readFlag("DEMO_MODE", process.env.DEMO_MODE, true);
   return {
     port: readPort(process.env.PORT),
+    bindAddress: emptyToUndefined(process.env.API_BIND_ADDRESS) ?? (demoMode ? "127.0.0.1" : "0.0.0.0"),
     databaseUrl: emptyToUndefined(process.env.DATABASE_URL) ?? "postgres://eidetic:eidetic@127.0.0.1:5432/eidetic",
     databaseUrlSet: emptyToUndefined(process.env.DATABASE_URL) !== undefined,
-    biometricStorePath: resolveStorePath(process.env.BIOMETRIC_STORE_PATH ?? "data/templates"),
+    biometricStorePath: resolveStorePath(emptyToUndefined(process.env.BIOMETRIC_STORE_PATH) ?? "data/templates"),
     matcherMode,
     captureProvider,
-    opencvZooModelDir: resolveStorePath(process.env.OPENCV_ZOO_MODEL_DIR ?? "data/models/opencv-zoo"),
-    milEnabled: process.env.MIL_ENABLED === "true",
-    demoMode: process.env.DEMO_MODE !== "false",
-    geoEnabled: process.env.INFINITUM_GEO_ENABLED === "true",
-    geoDataDir: resolveStorePath(process.env.GEO_DATA_DIR ?? "data/geo"),
-    geoSettingsPath: resolveStorePath(process.env.GEO_SETTINGS_PATH ?? "data/settings.json"),
-    insightfaceLicenseAccepted: process.env.INSIGHTFACE_LICENSE_ACCEPTED === "true",
+    opencvZooModelDir: resolveStorePath(emptyToUndefined(process.env.OPENCV_ZOO_MODEL_DIR) ?? "data/models/opencv-zoo"),
+    milEnabled: readFlag("MIL_ENABLED", process.env.MIL_ENABLED, false),
+    demoMode,
+    geoEnabled: readFlag("INFINITUM_GEO_ENABLED", process.env.INFINITUM_GEO_ENABLED, false),
+    geoDataDir: resolveStorePath(emptyToUndefined(process.env.GEO_DATA_DIR) ?? "data/geo"),
+    geoSettingsPath: resolveStorePath(emptyToUndefined(process.env.GEO_SETTINGS_PATH) ?? "data/settings.json"),
+    insightfaceLicenseAccepted: readFlag("INSIGHTFACE_LICENSE_ACCEPTED", process.env.INSIGHTFACE_LICENSE_ACCEPTED, false),
     insightfaceUrl: emptyToUndefined(process.env.INSIGHTFACE_URL),
     opencvMediapipeUrl: emptyToUndefined(process.env.OPENCV_MEDIAPIPE_URL),
-    opencvMediapipeModelPath: resolveStorePath(process.env.OPENCV_MEDIAPIPE_MODEL_PATH ?? "data/models/mediapipe/blaze_face_short_range.tflite"),
+    opencvMediapipeModelPath: resolveStorePath(emptyToUndefined(process.env.OPENCV_MEDIAPIPE_MODEL_PATH) ?? "data/models/mediapipe/blaze_face_short_range.tflite"),
     opencvMediapipePython: process.env.OPENCV_MEDIAPIPE_PYTHON?.trim() || "python3",
-    allowOperatorCaptures: process.env.EIDETIC_ALLOW_OPERATOR_CAPTURES === "true",
+    allowOperatorCaptures: readFlag("EIDETIC_ALLOW_OPERATOR_CAPTURES", process.env.EIDETIC_ALLOW_OPERATOR_CAPTURES, false),
     auditSigner,
     openbaoAddr: emptyToUndefined(process.env.OPENBAO_ADDR),
     openbaoToken: emptyToUndefined(process.env.OPENBAO_TOKEN),
-    openbaoTransitKey: process.env.OPENBAO_TRANSIT_KEY?.trim() || "eidetic-audit",
+    openbaoTransitKey: readTransitKeyName(process.env.OPENBAO_TRANSIT_KEY),
     openbaoTransitKeyVersion: readKeyVersion(process.env.OPENBAO_TRANSIT_KEY_VERSION),
     templateSealingKey: emptyToUndefined(process.env.TEMPLATE_SEALING_KEY),
     templateSealingKeyPath: emptyToUndefined(process.env.TEMPLATE_SEALING_KEY_PATH),
@@ -141,11 +157,54 @@ export function readEnv(): Env {
     keycloakAudience: emptyToUndefined(process.env.KEYCLOAK_AUDIENCE),
     keycloakJwksUrl: emptyToUndefined(process.env.KEYCLOAK_JWKS_URL),
     cid: readCidConfig(process.env),
-    devBearer: process.env.EIDETIC_DEV_BEARER === "true",
-    migrationsDir: process.env.MIGRATIONS_DIR ?? findMigrations(),
+    devBearer: readFlag("EIDETIC_DEV_BEARER", process.env.EIDETIC_DEV_BEARER, false),
+    migrationsDir: emptyToUndefined(process.env.MIGRATIONS_DIR) ?? findMigrations(),
     searchLimitPerHour: readSearchLimit(process.env.SEARCH_LIMIT_PER_HOUR),
     allowedOrigins: readAllowedOrigins(process.env.ALLOWED_ORIGINS),
+    requestLimitPerMinute: readRequestLimit(process.env.REQUEST_LIMIT_PER_MINUTE),
+    consentSweepIntervalHours: readIntervalHours("CONSENT_SWEEP_INTERVAL_HOURS", process.env.CONSENT_SWEEP_INTERVAL_HOURS),
+    auditVerifyIntervalHours: readIntervalHours("AUDIT_VERIFY_INTERVAL_HOURS", process.env.AUDIT_VERIFY_INTERVAL_HOURS),
+    templateCheckIntervalHours: readIntervalHours("TEMPLATE_CHECK_INTERVAL_HOURS", process.env.TEMPLATE_CHECK_INTERVAL_HOURS),
   };
+}
+
+/** Default 240 requests a minute per signed-in actor (a busy desk makes a few a second at most). 0 turns it off. */
+export function readRequestLimit(value: string | undefined): number {
+  if (value === undefined || value.trim() === "") return 240;
+  const limit = Number(value);
+  if (!Number.isInteger(limit) || limit < 0) throw new Error("REQUEST_LIMIT_PER_MINUTE must be a whole number, 0 or more.");
+  return limit;
+}
+
+/** How often a scheduled job runs. Unset, blank or 0: never. At most 720 (30 days), well inside what a Node timer can hold. */
+export function readIntervalHours(name: string, value: string | undefined): number {
+  if (value === undefined || value.trim() === "") return 0;
+  const hours = Number(value);
+  if (!Number.isInteger(hours) || hours < 0 || hours > 720) {
+    throw new Error(`${name} must be a whole number of hours from 0 to 720.`);
+  }
+  return hours;
+}
+
+/**
+ * An on/off setting: true or false, in any case, with stray spaces ignored; unset or blank means `fallback`. Anything
+ * else stops the start. DEMO_MODE used to be "on unless exactly false", so DEMO_MODE=False or 0 started a demo with
+ * seeded users, local keys and no production checks wherever NODE_ENV was not set to production.
+ */
+export function readFlag(name: string, value: string | undefined, fallback: boolean): boolean {
+  const trimmed = value?.trim().toLowerCase();
+  if (!trimmed) return fallback;
+  if (trimmed === "true") return true;
+  if (trimmed === "false") return false;
+  throw new Error(`${name} must be true or false.`);
+}
+
+/** env (a key file or variable) by default, or openbao. A misspelt signer stops the start instead of meaning env. */
+export function readAuditSigner(value: string | undefined): "env" | "openbao" {
+  const trimmed = value?.trim().toLowerCase();
+  if (!trimmed || trimmed === "env") return "env";
+  if (trimmed === "openbao") return "openbao";
+  throw new Error("AUDIT_SIGNER must be env or openbao.");
 }
 
 export function readPort(value: string | undefined): number {
@@ -202,6 +261,15 @@ function findMigrations(): string {
     if (existsSync(candidate)) return candidate;
   }
   throw new Error("Could not find SQL migrations. Set MIGRATIONS_DIR.");
+}
+
+/** The transit key name goes into OpenBao request paths, so a slash, "..", "?" or "#" stops the start. */
+export function readTransitKeyName(value: string | undefined): string {
+  const trimmed = value?.trim() || "eidetic-audit";
+  if (!isTransitKeyName(trimmed)) {
+    throw new Error("OPENBAO_TRANSIT_KEY may use only letters, digits, '-', '_' and '.', and must not start with '.'.");
+  }
+  return trimmed;
 }
 
 export function readKeyVersion(value: string | undefined): number | undefined {

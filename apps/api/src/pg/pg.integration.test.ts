@@ -51,6 +51,13 @@ describe.skipIf(!live)("postgres pipeline", () => {
     const operator = await runtime.repos.actors.get("actor-operator");
     const reviewer = await runtime.repos.actors.get("actor-reviewer");
     if (!admin || !operator || !reviewer) throw new Error("actors missing");
+    // Two first sign-ins of a new person insert the same actor at once: neither fails, the first row stays.
+    const newcomer = { id: "cid:pg-first-sign-in", displayName: "First Sign-in", role: "operator" as const };
+    await Promise.all([
+      runtime.repos.actors.insert({ ...newcomer, tokenHash: "pg-first-a" }),
+      runtime.repos.actors.insert({ ...newcomer, tokenHash: "pg-first-b" }),
+    ]);
+    expect(await runtime.repos.actors.get(newcomer.id)).toMatchObject({ id: newcomer.id });
     await runtime.service.enroll({
       actor: admin,
       cid: "cid://infinitum/fixture-avery-quinn",
@@ -94,6 +101,17 @@ describe.skipIf(!live)("postgres pipeline", () => {
     const reviews = await runtime.service.pageAudit({ action: "review" });
     expect(reviews.entries.length).toBeGreaterThan(0);
     expect(reviews.entries.every((entry) => entry.action === "review")).toBe(true);
+    // Actor and time filters agree with the same filters over the whole log.
+    const since = all[1].recordedAt;
+    const until = all.at(-1)!.recordedAt;
+    const filtered = await runtime.service.pageAudit({ limit: 500, actorId: reviewer.id, recordedFrom: since, recordedBefore: until });
+    expect(filtered.entries.map((entry) => entry.seq)).toEqual(
+      all
+        .filter((entry) => entry.actorId === reviewer.id && entry.recordedAt >= since && entry.recordedAt < until)
+        .map((entry) => entry.seq)
+        .reverse(),
+    );
+    expect((await runtime.service.pageAudit({ limit: 500, actorId: reviewer.id })).entries.length).toBeGreaterThan(0);
     await expect(pool.query("UPDATE audit_entries SET actor_id = 'tampered'")).rejects.toThrow(/append-only/);
 
     // Each checkpoint stores the Merkle frontier after it, and it cannot be changed afterwards.
@@ -255,6 +273,33 @@ describe.skipIf(!live)("postgres pipeline", () => {
     expect((twoWithdrawals.find((outcome) => outcome.status === "rejected") as PromiseRejectedResult).reason).toMatchObject({ code: "CONSENT_WITHDRAWN" });
     const withdrawals = (await runtime.service.listAudit()).filter((entry) => entry.action === "withdraw" && entry.attestation.subjectCid === blake);
     expect(withdrawals).toHaveLength(1);
+    expect((await runtime.service.verifyAudit()).ok).toBe(true);
+
+    // Right to erasure on the real store: the row keeps its CID, loses the name and attributes, and the chain verifies.
+    const erasable = "cid://infinitum/fixture-drew-erased";
+    await runtime.service.enroll({
+      actor: admin,
+      cid: erasable,
+      displayName: "Drew Erased",
+      image: syntheticFixture("drew-erased"),
+      legalBasis: "consent",
+      purposes: [{ purposeCode: "record_reconciliation", datasetIds: ["workforce_records"] }],
+      recordAttributes: { employeeId: "CE-2001" },
+    });
+    const erased = await runtime.service.eraseSubject(admin, erasable);
+    expect(erased.status).toBe("withdrawn");
+    expect(erased.template.present).toBe(false);
+    const row = await pool.query("SELECT display_name, record_attributes, status FROM subjects WHERE cid = $1", [erasable]);
+    expect(row.rows[0].display_name).not.toContain("Drew");
+    expect(row.rows[0].record_attributes).toEqual({});
+    expect(row.rows[0].status).toBe("withdrawn");
+    const live = await pool.query("SELECT count(*)::int AS n FROM template_pointers WHERE cid = $1 AND purged_at IS NULL", [erasable]);
+    expect(live.rows[0].n).toBe(0);
+    const granted = await pool.query("SELECT count(*)::int AS n FROM consents WHERE cid = $1 AND status = 'granted'", [erasable]);
+    expect(granted.rows[0].n).toBe(0);
+    const erasures = (await runtime.service.listAudit()).filter((entry) => entry.action === "erase" && entry.attestation.subjectCid === erasable);
+    expect(erasures).toHaveLength(1);
+    expect(JSON.stringify(erasures[0].attestation)).not.toContain("Drew");
     expect((await runtime.service.verifyAudit()).ok).toBe(true);
   });
 });

@@ -36,6 +36,7 @@ export const DENIAL_CODES = [
   "TEMPLATE_MISSING",
   "CAPTURE_REJECTED",
   "UNAUTHENTICATED",
+  "SIGN_IN_UNAVAILABLE",
   "FORBIDDEN",
   "NOT_FOUND",
   "DEMO_FIXTURES_DISABLED",
@@ -73,7 +74,9 @@ function sortValue(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(sortValue);
   if (value && typeof value === "object") {
     const source = value as Record<string, unknown>;
-    const sorted: Record<string, unknown> = {};
+    // No prototype: a "__proto__" key (own property after JSON.parse) is kept as data. With a plain {} the
+    // assignment set the prototype instead, so that key and its contents dropped out of the hash.
+    const sorted: Record<string, unknown> = Object.create(null);
     for (const key of Object.keys(source).sort()) {
       if (source[key] !== undefined) sorted[key] = sortValue(source[key]);
     }
@@ -113,6 +116,11 @@ export class LocalPatternRedactor implements TextRedactor {
     return (
       text
         .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[redacted-email]")
+        // Payment card numbers: 13 to 19 digits, grouped by spaces or dashes or not, that pass the Luhn check.
+        .replace(/\b\d(?:[ -]?\d)*\b/g, redactCardsInDigitRun)
+        // IP addresses: dotted IPv4, and IPv6 in full or with "::".
+        .replace(/(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?!\.?\d)/g, "[redacted-ip]")
+        .replace(/(?<![0-9A-Za-z:])(?=[0-9a-f:]*\d)(?:(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}|(?:[0-9a-f]{1,4}:){1,7}:(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6})?|::(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6}))(?![0-9A-Za-z:])/gi, "[redacted-ip]")
         // International numbers: +7 916 123-45-67, +44 (20) 7946 0958.
         .replace(/\+\d{1,3}(?:[\s.-]?(?:\(\d{1,4}\)|\d{1,4})){2,5}\b/g, "[redacted-phone]")
         // US-style numbers, with or without brackets: (202) 555-0147, 202.555.0147, 2025550147.
@@ -121,6 +129,51 @@ export class LocalPatternRedactor implements TextRedactor {
         .replace(/\b\d{3}[-\s]?\d{2}[-\s]?\d{4}\b/g, "[redacted-id]")
     );
   }
+}
+
+/**
+ * A run of digit groups ("order 12 4111 1111 1111 1111") can hold a card after other numbers. Each span of whole groups
+ * with 13 to 19 digits that passes the Luhn check is redacted; the rest of the run is kept.
+ */
+function redactCardsInDigitRun(run: string): string {
+  const parts = run.split(/([ -])/);
+  const groups = parts.filter((_, index) => index % 2 === 0);
+  if (groups.join("").length < 13) return run;
+  const hidden = new Array<boolean>(groups.length).fill(false);
+  for (let start = 0; start < groups.length; start += 1) {
+    let digits = "";
+    for (let end = start; end < groups.length && digits.length < 19; end += 1) {
+      digits += groups[end];
+      if (digits.length >= 13 && digits.length <= 19 && luhnValid(digits)) {
+        for (let index = start; index <= end; index += 1) hidden[index] = true;
+        start = end;
+        break;
+      }
+    }
+  }
+  if (!hidden.includes(true)) return run;
+  let out = "";
+  for (let index = 0; index < groups.length; index += 1) {
+    // The separator before a group is kept unless both sides of it are inside one redacted card.
+    if (index > 0 && !(hidden[index - 1] && hidden[index])) out += parts[2 * index - 1];
+    if (!hidden[index]) out += groups[index];
+    else if (!hidden[index - 1]) out += "[redacted-card]";
+  }
+  return out;
+}
+
+function luhnValid(digits: string): boolean {
+  if (digits.length < 13 || digits.length > 19) return false;
+  let sum = 0;
+  for (let index = 0; index < digits.length; index += 1) {
+    let digit = Number(digits[digits.length - 1 - index]);
+    if (index % 2 === 1) {
+      digit *= 2;
+      if (digit > 9) digit -= 9;
+    }
+    sum += digit;
+  }
+  return sum % 10 === 0;
 }
 
 export class PresidioRedactor implements TextRedactor {
@@ -266,6 +319,8 @@ export interface AuditAttestation {
   sealedStorePurged?: boolean;
   receiptHash?: string;
   releaseId?: string;
+  /** SHA-256 of the canonical JSON of a stored report (bias evaluations), so a later overwrite is visible in the log. */
+  reportHash?: string;
 }
 
 const ATTESTATION_KEYS = new Set([
@@ -288,6 +343,7 @@ const ATTESTATION_KEYS = new Set([
   "sealedStorePurged",
   "receiptHash",
   "releaseId",
+  "reportHash",
 ]);
 
 export function sealAttestation(input: unknown): AuditAttestation {
@@ -389,12 +445,19 @@ const LOOK_ALIKES: Record<string, string> = {
  * stripped of zero-width characters and folded from look-alike letters first, so lookalike spellings are caught.
  */
 export function isOutOfScope(text: string): boolean {
-  const folded = text
+  return OUT_OF_SCOPE_PATTERN.test(foldScopeText(text));
+}
+
+/**
+ * The text the scope check reads: NFKC-normalized, lowercase, without zero-width characters, look-alike letters folded
+ * to Latin. Exported so the OPA bundle, which cannot fold text itself, is handed the same text the embedded check reads.
+ */
+export function foldScopeText(text: string): string {
+  return text
     .normalize("NFKC")
     .toLowerCase()
     .replace(/[​-‍⁠﻿­]/g, "")
     .replace(/[^\x00-\x7f]/g, (char) => LOOK_ALIKES[char] ?? char);
-  return OUT_OF_SCOPE_PATTERN.test(folded);
 }
 export const CID_PATTERN = /^cid:\/\/infinitum\/[a-z0-9-]{3,80}$/;
 
@@ -412,14 +475,23 @@ export function clipMessage(message: string): string {
   return `${message.slice(0, cut)}...`;
 }
 
-const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+/**
+ * Text PostgreSQL cannot store: a lone surrogate (half an emoji) is not Unicode, and NUL is refused by both text and
+ * jsonb columns. Either one, written into a record or an audit attestation, failed the request as a 500.
+ */
+const UNSTORABLE_TEXT = /\u0000|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 
-/** True when every string (and key) in a parsed JSON value is well-formed Unicode, with no lone surrogate. */
+/** True when a string can be stored as text: well-formed Unicode with no lone surrogate and no NUL. */
+export function isStorableText(value: string): boolean {
+  return !UNSTORABLE_TEXT.test(value);
+}
+
+/** True when every string (and key) in a parsed JSON value is storable text: no lone surrogate and no NUL. */
 export function isWellFormedJson(value: unknown): boolean {
-  if (typeof value === "string") return !LONE_SURROGATE.test(value);
+  if (typeof value === "string") return isStorableText(value);
   if (Array.isArray(value)) return value.every(isWellFormedJson);
   if (value && typeof value === "object") {
-    return Object.entries(value).every(([key, item]) => !LONE_SURROGATE.test(key) && isWellFormedJson(item));
+    return Object.entries(value).every(([key, item]) => isStorableText(key) && isWellFormedJson(item));
   }
   return true;
 }

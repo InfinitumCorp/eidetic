@@ -17,11 +17,17 @@ import type {
 export interface ActorRepository {
   findByTokenHash(tokenHash: string): Promise<Actor | null>;
   get(id: string): Promise<Actor | null>;
+  /** Adds the actor; an actor with the same id already there is kept as it is (concurrent first sign-ins). */
   insert(actor: Actor & { tokenHash: string }): Promise<void>;
 }
 
 export interface PurposeRepository {
   get(code: string): Promise<PurposeDefinition | null>;
+  /**
+   * Read a purpose inside a transaction and hold it until the transaction ends: a retirement or edit of that purpose
+   * on another instance waits for the commit, and one that committed first is the version read here.
+   */
+  lock(code: string): Promise<PurposeDefinition | null>;
   list(): Promise<PurposeDefinition[]>;
   upsert(purpose: PurposeDefinition): Promise<void>;
 }

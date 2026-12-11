@@ -11,7 +11,8 @@
     "audit:export": "tsx src/audit-cli.ts export",
     "audit:public-key": "tsx src/audit-cli.ts public-key",
     "consent:sweep": "tsx src/consent-cli.ts",
-    "templates:reseal": "tsx src/templates-cli.ts"
+    "templates:reseal": "tsx src/templates-cli.ts",
+    "templates:check": "tsx src/templates-check-cli.ts"
   },
   "dependencies": {
     "@eidetic/audit": "workspace:*",

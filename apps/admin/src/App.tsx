@@ -56,6 +56,8 @@ interface GeoRoutingView {
 
 const LEGAL_BASIS_OPTIONS = ["consent", "contract", "legal_obligation"] as const;
 const ROLE_OPTIONS = ["operator", "reviewer", "admin", "auditor"] as const;
+const EMPTY_ENROLL_FORM = { displayName: "Avery Quinn", fixtureId: "avery-quinn", purposeCodes: ["record_reconciliation"] as string[], validDays: "0" };
+
 const EMPTY_PURPOSE = {
   code: "",
   title: "",
@@ -106,25 +108,143 @@ function daysLeft(consent: ConsentView, now: number): number | null {
 }
 
 function auditPath(action: string, limit: number): string {
-  return `/v1/audit?limit=${limit}${action ? `&action=${action}` : ""}`;
+  return `/v1/audit?limit=${limit}${action ? `&action=${encodeURIComponent(action)}` : ""}`;
 }
 
 function toggle(list: string[], value: string): string[] {
   return list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
 }
 
+const record = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+const text = (value: unknown): value is string => typeof value === "string";
+const texts = (value: unknown): value is string[] => Array.isArray(value) && value.every(text);
+
+/** A refusal for a success reply the desk cannot show: transient, like a bad gateway, so the sign-in is kept. */
+function faultyReply(): Error {
+  const error = new Error("Request failed (502)") as Error & { status?: number };
+  error.status = 502;
+  return error;
+}
+
+// Checks for every field the desk shows, so an entry from a faulty or mismatched reply is left out instead of
+// crashing the desk.
+function isMe(value: unknown): value is Me {
+  return record(value) && text(value.id) && text(value.displayName) && text(value.role);
+}
+
+function isPurpose(value: unknown): value is Purpose {
+  return (
+    record(value) &&
+    text(value.code) &&
+    text(value.title) &&
+    text(value.description) &&
+    text(value.edition) &&
+    texts(value.legalBases) &&
+    texts(value.datasetIds) &&
+    texts(value.allowedRoles) &&
+    typeof value.active === "boolean"
+  );
+}
+
+function isSubject(value: unknown): value is SubjectView {
+  return (
+    record(value) &&
+    text(value.cid) &&
+    text(value.displayName) &&
+    (value.status === "active" || value.status === "withdrawn") &&
+    record(value.template) &&
+    typeof value.template.present === "boolean" &&
+    Array.isArray(value.consents) &&
+    value.consents.every(
+      (consent) =>
+        record(consent) &&
+        text(consent.purposeCode) &&
+        text(consent.status) &&
+        texts(consent.datasetIds) &&
+        (consent.expiresAt === undefined || consent.expiresAt === null || text(consent.expiresAt)) &&
+        (consent.expired === undefined || typeof consent.expired === "boolean"),
+    )
+  );
+}
+
+function isAuditEntry(value: unknown): value is AuditEntry {
+  return (
+    record(value) &&
+    typeof value.seq === "number" &&
+    Number.isInteger(value.seq) &&
+    text(value.action) &&
+    text(value.hash) &&
+    record(value.attestation) &&
+    (value.attestation.message === undefined || text(value.attestation.message))
+  );
+}
+
+function isSeam(value: unknown): value is Seam {
+  return record(value) && text(value.system) && text(value.status) && text(value.summary);
+}
+
+function isGeoRouting(value: unknown): value is GeoRoutingView {
+  return (
+    record(value) &&
+    typeof value.geoRouting === "boolean" &&
+    typeof value.processOptIn === "boolean" &&
+    typeof value.active === "boolean" &&
+    value.identityMatch === false
+  );
+}
+
+/** A page of the audit log; a reply without a list of entries or a usable cursor is refused as faulty. */
+function auditPage(body: { entries?: unknown; nextBefore?: unknown }): { entries: AuditEntry[]; nextBefore: number | null } {
+  const { entries, nextBefore } = body;
+  if (!Array.isArray(entries) || !(nextBefore === null || nextBefore === undefined || (typeof nextBefore === "number" && Number.isInteger(nextBefore)))) {
+    throw faultyReply();
+  }
+  return { entries: entries.filter(isAuditEntry), nextBefore: nextBefore ?? null };
+}
+
+/** The API's refusal message, when the reply carries one as text (a proxy or a faulty reply may not). */
+function apiMessage(body: unknown): string | undefined {
+  const message = (body as { error?: { message?: unknown } } | null)?.error?.message;
+  return typeof message === "string" && message ? message : undefined;
+}
+
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const used = cidToken() ?? "";
   const response = await fetch(path, {
     ...init,
     headers: {
-      authorization: `Bearer ${cidToken() ?? ""}`,
+      authorization: `Bearer ${used}`,
       ...(init?.body ? { "content-type": "application/json" } : {}),
     },
   });
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body?.error?.message ?? `Request failed (${response.status})`);
+  // The issuer no longer accepts this sign-in (revoked, or expired before the account bar noticed). Tell the desk, so
+  // it shows the sign-in card instead of failing every call with the old token.
+  // The token used travels with the event, so a late 401 for an older token cannot sign out a newer session.
+  if (response.status === 401) window.dispatchEvent(new CustomEvent(UNAUTHENTICATED, { detail: { message: apiMessage(body), token: used } }));
+  if (!response.ok) {
+    const error = new Error(apiMessage(body) ?? `Request failed (${response.status})`) as Error & { status?: number };
+    error.status = response.status;
+    throw error;
+  }
+  // The API answers every success with a JSON object. Anything else (JSON null, a list) is a faulty reply, refused
+  // like a bad gateway so the desk shows an error instead of failing on a missing field.
+  if (body === null || typeof body !== "object" || Array.isArray(body)) {
+    const error = new Error("Request failed (502)") as Error & { status?: number };
+    error.status = 502;
+    throw error;
+  }
   return body as T;
 }
+
+/** A refusal that clears with time (the API or the sign-in issuer busy or down), not a verdict on who is signed in. */
+function isTransient(reason: unknown): boolean {
+  const status = (reason as { status?: number } | null)?.status;
+  return status === 429 || (status !== undefined && status >= 500);
+}
+
+const UNAUTHENTICATED = "eidetic-unauthenticated";
 
 export function App() {
   const [health, setHealth] = useState<"loading" | "up" | "down">("loading");
@@ -155,28 +275,38 @@ export function App() {
   const { token } = useCumulusId();
   const [me, setMe] = useState<Me | null>(null);
   const [meError, setMeError] = useState<string | null>(null);
-  const [form, setForm] = useState({ displayName: "Avery Quinn", fixtureId: "avery-quinn", purposeCodes: ["record_reconciliation"] as string[], validDays: "0" });
+  const meRef = useRef<Me | null>(null);
+  meRef.current = me;
+  const [form, setForm] = useState(EMPTY_ENROLL_FORM);
+  // Whose lists are on screen (see the effect that loads them on sign-in).
+  const shownFor = useRef<string | null>(null);
 
   async function reload() {
     // Each list loads on its own: one failed call (a timeout, a role refusal) must not blank the others.
     // The first failure is still reported.
     const auditTicket = ++auditRequest.current;
+    const loadingFor = meRef.current?.id ?? null;
     const [purposeBody, subjectBody, auditBody, seamBody, editionBody] = await Promise.allSettled([
-      api<{ purposes: Purpose[] }>("/v1/purposes"),
-      api<{ subjects: SubjectView[] }>("/v1/subjects"),
-      api<{ entries: AuditEntry[]; nextBefore: number | null }>(auditPath(auditActionRef.current, 8)),
-      api<{ seams: Seam[] }>("/v1/seams"),
+      api<{ purposes?: unknown }>("/v1/purposes"),
+      api<{ subjects?: unknown }>("/v1/subjects"),
+      api<{ entries?: unknown; nextBefore?: unknown }>(auditPath(auditActionRef.current, 8)).then(auditPage),
+      api<{ seams?: unknown }>("/v1/seams"),
       api<{ mil: { enabled: boolean; workflows: string; product: string } }>("/v1/edition"),
     ]);
-    if (purposeBody.status === "fulfilled") setPurposes(purposeBody.value.purposes ?? []);
-    if (subjectBody.status === "fulfilled") setSubjects(subjectBody.value.subjects ?? []);
+    // Someone else signed in while these were loading: they belong to the previous person's desk. Checked again
+    // after every later wait, since the switch can land during any of them.
+    const switched = () => (meRef.current?.id ?? null) !== loadingFor;
+    if (switched()) return;
+    const list = (value: unknown) => (Array.isArray(value) ? value : []);
+    if (purposeBody.status === "fulfilled") setPurposes(list(purposeBody.value.purposes).filter(isPurpose));
+    if (subjectBody.status === "fulfilled") setSubjects(list(subjectBody.value.subjects).filter(isSubject));
     if (auditBody.status === "fulfilled" && auditTicket === auditRequest.current) {
-      setEntries(auditBody.value.entries ?? []);
-      setOlderThan(auditBody.value.nextBefore ?? null);
+      setEntries(auditBody.value.entries);
+      setOlderThan(auditBody.value.nextBefore);
     }
-    if (seamBody.status === "fulfilled") setSeams(seamBody.value.seams ?? []);
-    if (editionBody.status === "fulfilled" && editionBody.value.mil) {
-      const mil = editionBody.value.mil;
+    if (seamBody.status === "fulfilled") setSeams(list(seamBody.value.seams).filter(isSeam));
+    const mil = editionBody.status === "fulfilled" ? (editionBody.value as { mil?: unknown }).mil : undefined;
+    if (record(mil) && typeof mil.enabled === "boolean" && text(mil.workflows) && text(mil.product)) {
       setMilEnabled(mil.enabled);
       setEdition(`${mil.product} flag ${mil.enabled ? "on" : "off"} · ${mil.workflows}`);
     }
@@ -185,16 +315,25 @@ export function App() {
     );
     // Pending reviews per purpose, so retiring a purpose can say what it leaves stranded.
     try {
-      const pending = await api<{ reviews: Array<{ purposeCode: string }> }>("/v1/reviews?status=pending");
-      const counts: Record<string, number> = {};
-      for (const review of pending.reviews) counts[review.purposeCode] = (counts[review.purposeCode] ?? 0) + 1;
+      const pending = await api<{ reviews?: unknown }>("/v1/reviews?status=pending");
+      if (switched()) return;
+      // No prototype: "constructor" is a valid purpose code and must not read Object's own member as a count.
+      const counts: Record<string, number> = Object.create(null);
+      for (const review of Array.isArray(pending.reviews) ? pending.reviews : []) {
+        if (record(review) && text(review.purposeCode)) counts[review.purposeCode] = (counts[review.purposeCode] ?? 0) + 1;
+      }
       setPendingByPurpose(counts);
     } catch {
+      if (switched()) return;
       setPendingByPurpose({});
     }
     try {
-      setGeoRouting(await api<GeoRoutingView>("/v1/settings/geo-routing"));
+      const routing = await api<unknown>("/v1/settings/geo-routing");
+      if (switched()) return;
+      if (!isGeoRouting(routing)) throw faultyReply();
+      setGeoRouting(routing);
     } catch {
+      if (switched()) return;
       setGeoRouting({ geoRouting: false, processOptIn: false, active: false, identityMatch: false });
     }
     if (failed) throw failed.reason;
@@ -210,21 +349,78 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    setMe(null);
     setMeError(null);
-    if (health !== "up" || !token) return;
-    api<{ actor: Me }>("/v1/me")
+    if (health !== "up" || !token) {
+      setMe(null);
+      return;
+    }
+    // A refreshed token for the same person keeps the desk mounted, so a half-filled form is not lost. The actor is
+    // replaced only when the API answers for someone else.
+    let current = true;
+    api<{ actor?: unknown }>("/v1/me")
       .then((body) => {
-        if (body.actor.role !== "admin" && body.actor.role !== "auditor") {
-          throw new Error(`This Cumulus ID is a ${body.actor.role}. The purpose desk needs the admin or auditor role.`);
+        // A reply without a usable actor is the API's fault, not a refusal of this sign-in: transient, as a 502.
+        if (!isMe(body.actor)) throw faultyReply();
+        const actor = body.actor;
+        if (actor.role !== "admin" && actor.role !== "auditor") {
+          throw new Error(`This Cumulus ID is a ${actor.role}. The purpose desk needs the admin or auditor role.`);
         }
-        setMe(body.actor);
+        if (current) setMe((previous) => (previous && previous.id === actor.id && previous.role === actor.role ? previous : actor));
       })
-      .catch((reason: Error) => setMeError(reason.message));
+      .catch((reason: Error) => {
+        if (!current) return;
+        // A transient failure while re-checking a refreshed token keeps the person signed in (and their unsaved
+        // work); the reason shows as an ordinary error. Only a real refusal, or no session yet, shows the sign-in card.
+        if (isTransient(reason) && meRef.current) {
+          setError(reason.message);
+          return;
+        }
+        setMe(null);
+        setMeError(reason.message);
+      });
+    return () => {
+      current = false;
+    };
   }, [health, token]);
 
   useEffect(() => {
+    const onUnauthenticated = (event: Event) => {
+      const detail = (event as CustomEvent<{ message?: string; token: string }>).detail;
+      if (detail.token !== (cidToken() ?? "")) return; // answered for a token the desk no longer uses
+      setMe(null);
+      setMeError(detail.message ?? "Sign in with Cumulus ID.");
+    };
+    window.addEventListener(UNAUTHENTICATED, onUnauthenticated);
+    return () => window.removeEventListener(UNAUTHENTICATED, onUnauthenticated);
+  }, []);
+
+  useEffect(() => {
     if (!me) return;
+    // Someone else signed in on this desk: the previous person's lists, ledger, filters and half-filled forms are
+    // cleared before anything loads, so a list this person may not read cannot keep showing the previous one's.
+    if (shownFor.current !== null && shownFor.current !== me.id) {
+      auditRequest.current++; // an audit page still in flight for the previous person is dropped
+      auditActionRef.current = "";
+      setAuditAction("");
+      setPurposes([]);
+      setSubjects([]);
+      setEntries([]);
+      setOlderThan(null);
+      setSeams([]);
+      setPendingByPurpose({});
+      setGeoRouting(null);
+      setVerify("Audit chain has not been checked this session.");
+      setSwept(null);
+      setLedgerFilter("");
+      setRetiring(null);
+      setBiasNote(null);
+      setWithdrawing(null);
+      setRenewing(null);
+      setDraft(null);
+      setForm(EMPTY_ENROLL_FORM);
+      setError(null);
+    }
+    shownFor.current = me.id;
     reload().catch((reason: Error) => setError(reason.message));
   }, [me]);
 
@@ -369,7 +565,7 @@ export function App() {
     setBusy(true);
     setError(null);
     try {
-      const page = await api<{ entries: AuditEntry[]; nextBefore: number | null }>(auditPath(action, 8));
+      const page = auditPage(await api<{ entries?: unknown; nextBefore?: unknown }>(auditPath(action, 8)));
       if (ticket !== auditRequest.current) return;
       setEntries(page.entries);
       setOlderThan(page.nextBefore);
@@ -385,7 +581,7 @@ export function App() {
     const ticket = ++auditRequest.current;
     setBusy(true);
     try {
-      const page = await api<{ entries: AuditEntry[]; nextBefore: number | null }>(`${auditPath(auditActionRef.current, 20)}&before=${olderThan}`);
+      const page = auditPage(await api<{ entries?: unknown; nextBefore?: unknown }>(`${auditPath(auditActionRef.current, 20)}&before=${olderThan}`));
       if (ticket !== auditRequest.current) return;
       setEntries((current) => [...current, ...page.entries]);
       setOlderThan(page.nextBefore);
@@ -444,7 +640,14 @@ export function App() {
     setBusy(true);
     setError(null);
     try {
-      const result = await api<{ purged: Array<{ cid: string }> }>("/v1/consents/sweep", { method: "POST", body: "{}" });
+      const result = await api<{ purged?: unknown }>("/v1/consents/sweep", { method: "POST", body: "{}" });
+      if (!Array.isArray(result.purged)) {
+        // The sweep ran, but the reply does not say what it purged: report the faulty reply and show the new state.
+        setSwept(null);
+        setError(faultyReply().message);
+        await reload();
+        return;
+      }
       setSwept(result.purged.length === 0
           ? "No lapsed consent. Nothing was purged."
           : result.purged.length === 1
@@ -461,8 +664,12 @@ export function App() {
   async function checkChain() {
     setBusy(true);
     try {
-      const proof = await api<{ ok: boolean; entries: number; head: string | null }>("/v1/audit/verify");
-      setVerify(proof.ok ? `Chain intact across ${proof.entries} entries. Head ${proof.head ?? "empty"}.` : "Chain verification failed.");
+      const proof = await api<{ ok?: unknown; entries?: unknown; head?: unknown }>("/v1/audit/verify");
+      // Only an explicit true with a whole entry count reads as intact: a faulty reply ("false" as text, a missing
+      // field) must never be shown as a verified chain.
+      const intact = proof.ok === true && typeof proof.entries === "number" && Number.isInteger(proof.entries) && (proof.head === null || text(proof.head));
+      if (!intact && proof.ok !== false) throw faultyReply();
+      setVerify(intact ? `Chain intact across ${proof.entries} entries. Head ${proof.head ?? "empty"}.` : "Chain verification failed.");
     } catch (reason) {
       setError((reason as Error).message);
     } finally {
@@ -475,10 +682,11 @@ export function App() {
     setBusy(true);
     setError(null);
     try {
-      const next = await api<GeoRoutingView>("/v1/settings/geo-routing", {
+      const next = await api<unknown>("/v1/settings/geo-routing", {
         method: "PUT",
         body: JSON.stringify({ geoRouting: !geoRouting.geoRouting }),
       });
+      if (!isGeoRouting(next)) throw faultyReply();
       setGeoRouting(next);
     } catch (reason) {
       setError((reason as Error).message);
@@ -491,7 +699,7 @@ export function App() {
     setBusy(true);
     setError(null);
     try {
-      const report = await api<{ passesLocalThreshold: boolean; metrics: { demographic_parity_difference: number; equalized_odds_difference: number }; note: string }>(
+      const report = await api<{ note?: unknown; metrics?: { demographic_parity_difference?: unknown; equalized_odds_difference?: unknown } }>(
         "/v1/bias/evaluations",
         {
           method: "POST",
@@ -506,8 +714,17 @@ export function App() {
           }),
         },
       );
+      const metrics = report.metrics;
+      if (
+        !text(report.note) ||
+        !record(metrics) ||
+        typeof metrics.demographic_parity_difference !== "number" ||
+        typeof metrics.equalized_odds_difference !== "number"
+      ) {
+        throw faultyReply();
+      }
       setBiasNote(
-        `${report.note} Demographic parity difference ${report.metrics.demographic_parity_difference}. Equalized odds difference ${report.metrics.equalized_odds_difference}.`,
+        `${report.note} Demographic parity difference ${metrics.demographic_parity_difference}. Equalized odds difference ${metrics.equalized_odds_difference}.`,
       );
       await reload();
     } catch (reason) {
@@ -966,7 +1183,7 @@ export function App() {
               </CardContent>
             </Card>
 
-            <Usage api={api} refresh={entries} />
+            <Usage key={me.id} api={api} refresh={entries} />
 
             <section className="grid gap-4 md:grid-cols-2">
               <Card>

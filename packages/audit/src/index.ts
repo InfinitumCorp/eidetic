@@ -9,6 +9,7 @@ import {
 import {
   checkpointSigningBytes,
   createEphemeralEd25519Signer,
+  ed25519PublicKey,
   verifyEd25519Signature,
   type CheckpointSigner,
 } from "./signer.js";
@@ -18,6 +19,7 @@ export {
   createEd25519SignerFromPem,
   createEphemeralEd25519Signer,
   createOpenBaoTransitSigner,
+  isTransitKeyName,
   verifyEd25519Signature,
   type CheckpointSigner,
 } from "./signer.js";
@@ -27,6 +29,7 @@ export const GENESIS = "0".repeat(64);
 export type AuditAction =
   | "enroll"
   | "withdraw"
+  | "erase"
   | "search"
   | "review"
   | "purpose_upsert"
@@ -35,7 +38,8 @@ export type AuditAction =
   | "consent_lapsed"
   | "consent_renewed"
   | "audit_export"
-  | "assistant_call";
+  | "assistant_call"
+  | "settings_change";
 
 export interface AuditEntry {
   seq: number;
@@ -87,6 +91,12 @@ export interface AuditPageQuery {
   limit: number;
   beforeSeq?: number;
   action?: string;
+  /** Only what this actor did (an exact actor id). */
+  actorId?: string;
+  /** Only entries recorded at or after this time. An ISO time as `Date.toISOString()` writes it. */
+  recordedFrom?: string;
+  /** Only entries recorded before this time, in the same form. */
+  recordedBefore?: string;
 }
 
 export interface AuditPage {
@@ -97,7 +107,14 @@ export interface AuditPage {
 
 export function pageEntries(all: AuditEntry[], query: AuditPageQuery): AuditPage {
   const matching = all
-    .filter((entry) => (query.beforeSeq === undefined || entry.seq < query.beforeSeq) && (!query.action || entry.action === query.action))
+    .filter(
+      (entry) =>
+        (query.beforeSeq === undefined || entry.seq < query.beforeSeq) &&
+        (!query.action || entry.action === query.action) &&
+        (!query.actorId || entry.actorId === query.actorId) &&
+        (!query.recordedFrom || entry.recordedAt >= query.recordedFrom) &&
+        (!query.recordedBefore || entry.recordedAt < query.recordedBefore),
+    )
     .sort((a, b) => b.seq - a.seq);
   const entries = matching.slice(0, query.limit);
   return { entries, nextBefore: matching.length > query.limit ? (entries.at(-1)?.seq ?? null) : null };
@@ -221,6 +238,8 @@ export interface VerifyResult {
   entries: number;
   checkpoints: number;
   head: string | null;
+  /** The sequence number of the head entry. With `head` it makes an anchor (see AuditAnchor). */
+  headSeq: number | null;
   merkleRoot: string | null;
 }
 
@@ -260,10 +279,13 @@ export function verifyChain(entries: AuditEntry[], checkpoints: MerkleCheckpoint
     while (cursor < bySeq.length && bySeq[cursor].seq <= checkpoint.throughSeq) accumulator.push(bySeq[cursor++].hash);
     roots[index] = { leafCount: accumulator.size, root: accumulator.root() };
   }
+  // Parsed once: there is one checkpoint per entry.
+  const publicKey = checkpoints.length > 0 ? ed25519PublicKey(publicKeyPem) : null;
+  if (checkpoints.length > 0 && !publicKey) errors.push("the verifier key is not an Ed25519 public key");
   checkpoints.forEach((checkpoint, index) => {
     if (roots[index].leafCount !== checkpoint.leafCount) errors.push(`checkpoint ${checkpoint.throughSeq} leaf count mismatch`);
     if (roots[index].root !== checkpoint.merkleRoot) errors.push(`checkpoint ${checkpoint.throughSeq} merkle root mismatch`);
-    const signed = verifyEd25519Signature(checkpointSigningBytes(checkpoint), checkpoint.signature, publicKeyPem);
+    const signed = verifyEd25519Signature(checkpointSigningBytes(checkpoint), checkpoint.signature, publicKey);
     if (!signed) errors.push(`checkpoint ${checkpoint.throughSeq} signature mismatch`);
   });
   const tip = order.at(-1)?.checkpoint;
@@ -278,8 +300,42 @@ export function verifyChain(entries: AuditEntry[], checkpoints: MerkleCheckpoint
     entries: entries.length,
     checkpoints: checkpoints.length,
     head: headEntry?.hash ?? null,
+    headSeq: headEntry?.seq ?? null,
     merkleRoot: tip?.merkleRoot ?? null,
   };
+}
+
+/**
+ * An entry someone kept from outside the log: the `seq` and `hash` of any receipt (a search, a decision) or of an
+ * earlier export's head. A log cut back before it, or rewritten up to it, can still be a sound chain with good
+ * signatures; it no longer holds that entry.
+ */
+export interface AuditAnchor {
+  seq: number;
+  hash: string;
+}
+
+/** Reads "<seq>:<64-character hash>", or returns null. */
+export function parseAuditAnchor(text: string): AuditAnchor | null {
+  const match = /^([1-9]\d*):([0-9a-f]{64})$/i.exec(text.trim());
+  if (!match) return null;
+  const seq = Number(match[1]);
+  return Number.isSafeInteger(seq) ? { seq, hash: match[2].toLowerCase() } : null;
+}
+
+function anchorErrors(entries: AuditEntry[], anchors: AuditAnchor[]): string[] {
+  if (anchors.length === 0) return [];
+  const hashes = new Map(entries.map((entry) => [entry.seq, entry.hash]));
+  return anchors.flatMap(({ seq, hash }) => {
+    const found = hashes.get(seq);
+    if (found === undefined) return [`anchored seq ${seq} is not in the log: it was removed, or this copy is older than the receipt`];
+    return found === hash ? [] : [`seq ${seq} does not match the anchored hash: the log was rewritten`];
+  });
+}
+
+function withAnchors(result: VerifyResult, entries: AuditEntry[], anchors: AuditAnchor[]): VerifyResult {
+  const errors = anchorErrors(entries, anchors);
+  return errors.length === 0 ? result : { ...result, ok: false, errors: [...errors, ...result.errors] };
 }
 
 export interface AuditExport {
@@ -306,8 +362,8 @@ export function exportAuditLog(entries: AuditEntry[], checkpoints: MerkleCheckpo
   return payload;
 }
 
-export function verifyExportDocument(document: unknown, options?: { publicKeyPem?: string }): VerifyResult {
-  const refuse = (error: string): VerifyResult => ({ ok: false, errors: [error], entries: 0, checkpoints: 0, head: null, merkleRoot: null });
+export function verifyExportDocument(document: unknown, options?: { publicKeyPem?: string; anchors?: AuditAnchor[] }): VerifyResult {
+  const refuse = (error: string): VerifyResult => ({ ok: false, errors: [error], entries: 0, checkpoints: 0, head: null, headSeq: null, merkleRoot: null });
   if (!document || typeof document !== "object") return refuse("export is empty");
   // An export is a file from outside: a damaged or edited one fails verification with a reason, it never crashes the verifier.
   const malformed = exportShapeError(document);
@@ -321,11 +377,11 @@ export function verifyExportDocument(document: unknown, options?: { publicKeyPem
   const pinned = options?.publicKeyPem?.trim();
   const embedded = body.publicKeyPem?.trim();
   if (!embedded && !pinned) {
-    return { ok: false, errors: ["export has no Ed25519 public key"], entries: 0, checkpoints: 0, head: null, merkleRoot: null };
+    return refuse("export has no Ed25519 public key");
   }
   const errors: string[] = [];
   if (pinned && embedded && pinned !== embedded) errors.push("export public key does not match the pinned verifier key");
-  const result = verifyChain(body.entries ?? [], body.checkpoints ?? [], pinned || embedded || "");
+  const result = withAnchors(verifyChain(body.entries ?? [], body.checkpoints ?? [], pinned || embedded || ""), body.entries ?? [], options?.anchors ?? []);
   return { ...result, ok: result.ok && errors.length === 0, errors: [...errors, ...result.errors] };
 }
 
@@ -413,9 +469,9 @@ export class AuditLog {
     });
   }
 
-  async verify(): Promise<VerifyResult> {
+  async verify(anchors: AuditAnchor[] = []): Promise<VerifyResult> {
     const { entries, checkpoints } = await this.snapshot();
-    return verifyChain(entries, checkpoints, await this.signer.publicKeyPem());
+    return withAnchors(verifyChain(entries, checkpoints, await this.signer.publicKeyPem()), entries, anchors);
   }
 
   async export(): Promise<AuditExport> {
@@ -437,12 +493,25 @@ export class AuditLog {
     return { entries, checkpoints };
   }
 
-  /** Replace HMAC or blank checkpoint signatures with Ed25519. An existing Ed25519 signature is left untouched. */
+  /**
+   * Replace HMAC or blank checkpoint signatures with Ed25519. An existing Ed25519 signature is left untouched.
+   * Signing vouches for a checkpoint, so the log is verified first: if any entry, root or existing Ed25519 signature
+   * does not check out, nothing is signed. Only the legacy signatures themselves are allowed to fail that check.
+   */
   async signLegacy(): Promise<number> {
-    const checkpoints = await this.repository.checkpoints();
+    const { entries, checkpoints } = await this.snapshot();
+    const legacy = new Set(checkpoints.filter((checkpoint) => !checkpoint.signature.startsWith("ed25519:")).map((checkpoint) => checkpoint.throughSeq));
+    if (legacy.size === 0) return 0;
+    const problems = verifyChain(entries, checkpoints, await this.signer.publicKeyPem()).errors.filter((error) => {
+      const unsigned = /^checkpoint (\d+) signature mismatch$/.exec(error);
+      return !(unsigned && legacy.has(Number(unsigned[1])));
+    });
+    if (problems.length > 0) {
+      throw new Error(`The audit log does not verify, so no legacy checkpoint was signed: ${problems.slice(0, 5).join("; ")}`);
+    }
     let signed = 0;
     for (const checkpoint of checkpoints) {
-      if (checkpoint.signature.startsWith("ed25519:")) continue;
+      if (!legacy.has(checkpoint.throughSeq)) continue;
       await this.repository.sealBlank(checkpoint.throughSeq, await this.signer.sign(checkpointSigningBytes(checkpoint)));
       signed += 1;
     }

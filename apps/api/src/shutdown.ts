@@ -13,6 +13,8 @@ export interface ClosableServer {
 export interface ShutdownOptions {
   server: ClosableServer;
   pool: { end(): Promise<void> };
+  /** Background work to wind down before the pool closes (the scheduled sweep and audit verification). */
+  background?: { stop(): Promise<void> } | null;
   timeoutMs?: number;
   log?: (line: Record<string, unknown>) => void;
   exit?: (code: number) => void;
@@ -26,7 +28,9 @@ export function installGracefulShutdown(options: ShutdownOptions): (signal: stri
   const timeoutMs = options.timeoutMs ?? 10_000;
   const log = options.log ?? ((line) => console.log(JSON.stringify(line)));
   const exit = options.exit ?? ((code) => process.exit(code));
-  const on = options.on ?? ((signal, handler) => process.once(signal, handler));
+  // process.on, not once: a second SIGTERM during the stop would otherwise hit Node's default handler and kill the
+  // process at once, cutting off requests whose audit entries are still committing. Repeats join the stop under way.
+  const on = options.on ?? ((signal, handler) => process.on(signal, handler));
   let stopping: Promise<void> | null = null;
 
   const stop = (signal: string): Promise<void> => {
@@ -37,6 +41,8 @@ export function installGracefulShutdown(options: ShutdownOptions): (signal: stri
       exit(1);
     }, timeoutMs);
     timer.unref?.();
+    // Asked to stop now, so no new run starts while requests drain.
+    const background = options.background?.stop();
     stopping = (async () => {
       let code = 0;
       try {
@@ -47,6 +53,12 @@ export function installGracefulShutdown(options: ShutdownOptions): (signal: stri
       } catch (error) {
         code = 1;
         log({ level: "error", msg: "server close failed", name: (error as Error).name });
+      }
+      try {
+        await background;
+      } catch (error) {
+        code = 1;
+        log({ level: "error", msg: "background work did not stop cleanly", name: (error as Error).name });
       }
       try {
         await options.pool.end();
