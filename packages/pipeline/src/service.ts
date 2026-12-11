@@ -101,6 +101,11 @@ export interface SubjectAccessReport {
     recordedAt: string;
     action: string;
     actorId: string;
+    /**
+     * "named": the entry is about this person (enrolled, withdrawn, searched for, or the one a reviewer confirmed).
+     * "candidate": they were listed in a search's results. A review decision on such a row is about the search: a
+     * "confirm" there confirmed someone else, since the person a reviewer confirms is named on their own row.
+     */
     involvement: "named" | "candidate";
     outcome: string;
     message: string;
