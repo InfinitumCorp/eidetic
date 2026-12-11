@@ -70,6 +70,7 @@ describe("memory store list order", () => {
     const db = new MemoryDatabase();
     const at = "2026-12-01T00:00:00.000Z";
     const base = { cid: "cid://infinitum/one", datasetIds: ["ds"], legalBasis: "consent" as const, status: "granted" as const, withdrawnAt: null, expiresAt: null, receiptHash: "h" };
+    await db.repos.subjects.insert(subject(base.cid, at));
     await db.repos.consents.insert({ ...base, id: "g1", purposeCode: "ab", grantedAt: at });
     await db.repos.consents.insert({ ...base, id: "g2", purposeCode: "a_c", grantedAt: at });
     await db.repos.consents.insert({ ...base, id: "g3", purposeCode: "zz", grantedAt: "2026-11-30T00:00:00.000Z" });

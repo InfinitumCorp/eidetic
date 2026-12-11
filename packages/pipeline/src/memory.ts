@@ -44,6 +44,7 @@ export class MemoryDatabase {
         },
         insert: async (actor) => {
           if (this.actors.some((item) => item.id === actor.id)) return;
+          refuseDuplicate(this.actors.some((item) => item.tokenHash === actor.tokenHash), "actors_token_hash_key");
           this.actors.push(actor);
         },
       },
@@ -80,6 +81,8 @@ export class MemoryDatabase {
       },
       consents: {
         insert: async (consent) => {
+          refuseDuplicate(this.consents.some((item) => item.id === consent.id), "consents_pkey");
+          refuseMissing(this.subjects.some((item) => item.cid === consent.cid), "consents_cid_fkey");
           this.consents.push(consent);
         },
         listForSubject: async (cid) => grantOrder(this.consents.filter((item) => item.cid === cid)),
@@ -120,6 +123,8 @@ export class MemoryDatabase {
       },
       templates: {
         insert: async (pointer) => {
+          refuseDuplicate(this.templates.some((item) => item.id === pointer.id), "template_pointers_pkey");
+          refuseMissing(this.subjects.some((item) => item.cid === pointer.cid), "template_pointers_cid_fkey");
           this.templates.push(pointer);
         },
         activeForCid: async (cid) => latestActive(this.templates, [cid])[0] ?? null,
@@ -132,6 +137,7 @@ export class MemoryDatabase {
       },
       searches: {
         insert: async (search) => {
+          refuseDuplicate(this.searches.some((item) => item.id === search.id), "searches_pkey");
           this.searches.push(search);
         },
         get: async (id) => clone(this.searches.find((item) => item.id === id)),
@@ -149,7 +155,12 @@ export class MemoryDatabase {
       },
       candidates: {
         insertMany: async (candidates) => {
-          this.candidates.push(...candidates);
+          // Row by row, as Postgres inserts them: a refused row stops the batch (the transaction then rolls back).
+          for (const candidate of candidates) {
+            refuseDuplicate(this.candidates.some((item) => item.id === candidate.id), "match_candidates_pkey");
+            refuseMissing(this.searches.some((item) => item.id === candidate.searchId), "match_candidates_search_id_fkey");
+            this.candidates.push(candidate);
+          }
         },
         listForSearch: async (searchId) =>
           this.candidates
@@ -160,6 +171,9 @@ export class MemoryDatabase {
       },
       reviews: {
         insert: async (review) => {
+          refuseDuplicate(this.reviews.some((item) => item.id === review.id), "reviews_pkey");
+          refuseDuplicate(this.reviews.some((item) => item.searchId === review.searchId), "reviews_search_id_key");
+          refuseMissing(this.searches.some((item) => item.id === review.searchId), "reviews_search_id_fkey");
           this.reviews.push(review);
         },
         get: async (id) => clone(this.reviews.find((item) => item.id === id)),
@@ -317,4 +331,14 @@ class MemoryAuditRepository implements AuditRepository {
 
 function codeUnitOrder(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
+}
+
+/** The unique keys of apps/api/migrations, so a test against this store fails where Postgres would refuse the row. */
+function refuseDuplicate(exists: boolean, constraint: string): void {
+  if (exists) throw new Error(`duplicate key value violates unique constraint "${constraint}"`);
+}
+
+/** The foreign keys of apps/api/migrations: a row pointing at a subject or search that is not stored is refused. */
+function refuseMissing(found: boolean, constraint: string): void {
+  if (!found) throw new Error(`insert violates foreign key constraint "${constraint}"`);
 }
