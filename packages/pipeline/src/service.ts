@@ -1013,6 +1013,7 @@ export class EideticService {
 
   private async runSearch(input: SearchInput): Promise<SearchResult> {
     const hints = assertRecordAttributes(input.recordHints);
+    assertSearchIdentifiers(input);
     await this.enforceSearchLimit(input);
     if (!input.purposeCode.trim()) {
       await this.recordDenial(input, "PURPOSE_REQUIRED", "Search refused. A purpose is required. The match did not run.");
@@ -1940,3 +1941,22 @@ function sameSet(left: string[], right: string[]): boolean {
 }
 
 export const defaultRedactor = new LocalPatternRedactor();
+
+/**
+ * A search's purpose code, dataset id and subject CID go into the append-only audit log, even when the search is
+ * refused, and erasure cannot take them out. Text that is not a code or a CID (a name, a birth date typed into the
+ * purpose box) is refused before anything is recorded, with existing (translated) refusal text. A blank purpose is
+ * left to the PURPOSE_REQUIRED refusal.
+ */
+function assertSearchIdentifiers(input: SearchInput): void {
+  const purposeCode = input.purposeCode.trim();
+  if (purposeCode && !CODE_PATTERN.test(input.purposeCode)) {
+    throw new EideticError("VALIDATION", "Search refused. No enrolled purpose matches this request. ei·det·ic™ fails closed and did not run a match.", 422, false);
+  }
+  if (input.datasetId && !CODE_PATTERN.test(input.datasetId)) {
+    throw new EideticError("VALIDATION", "Search refused. No subject has granted consent for this purpose and dataset. The match did not run.", 422, false);
+  }
+  if (input.subjectCid !== undefined && !CID_PATTERN.test(input.subjectCid)) {
+    throw new EideticError("VALIDATION", "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.", 422, false);
+  }
+}
