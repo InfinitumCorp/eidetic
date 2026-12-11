@@ -22,6 +22,9 @@
 // Source of truth: InfinitumCorp/infinitum-nexus packages/ai/src/search/search.mjs
 // (exported as "@infinitum/ai/search"). Copies in other repos are synced from it.
 
+import { googleAiFromEnv, googleFirstChat } from "../google-ai/google-ai.mjs";
+import { chainProviders, customProvidersFromEnv, orderProviders } from "../ai-providers/ai-providers.mjs";
+
 export const SEARCH_CLIENT_VERSION = "1.0.0";
 export const SEARCH_USER_AGENT = "InfinitumSearch/1.0 (+https://infinitumcorporation.ai/search-bot)";
 export const SEARCH_NOT_CONNECTED = "Search isn't connected. Set SEARXNG_URL, YANDEX_SEARCH_API_KEY and YANDEX_FOLDER_ID, or BRAVE_SEARCH_API_KEY.";
@@ -774,14 +777,31 @@ export function enginesFromEnv(env = globalThis.process?.env ?? {}, { fetch } = 
   return engines;
 }
 
-/** The answer model from the environment: AI_BASE_URL first, then OmniRoute; null when neither is set. */
-export function chatFromEnv(env = globalThis.process?.env ?? {}, { fetch } = {}) {
-  if (env.SEARCH_ANSWERS === "off") return null;
+/** The existing (non-Google) answer model: AI_BASE_URL first, then OmniRoute; null when neither is set. */
+function fallbackChatFromEnv(env, fetch) {
   if (env.AI_BASE_URL) return openAiChat({ baseUrl: env.AI_BASE_URL, apiKey: env.AI_API_KEY, model: env.SEARCH_MODEL || env.AI_MODEL || "auto", fetch });
   if (env.OMNIROUTE_BASE_URL || env.OMNIROUTE_API_KEY) {
     return openAiChat({ baseUrl: env.OMNIROUTE_BASE_URL || "http://localhost:20128/v1", apiKey: env.OMNIROUTE_API_KEY, model: env.SEARCH_MODEL || env.OMNIROUTE_SMART_MODEL || "auto", fetch });
   }
   return null;
+}
+
+/**
+ * The answer model from the environment. Google free tier (GEMINI_API_KEY, auto/best) goes first
+ * unless AI_PROVIDER_ORDER says otherwise; AI_BASE_URL / OmniRoute and any AI_PROVIDERS_JSON entries
+ * follow by priority and are the failover chain.
+ */
+export function chatFromEnv(env = globalThis.process?.env ?? {}, { fetch } = {}) {
+  if (env.SEARCH_ANSWERS === "off") return null;
+  const providers = [];
+  const google = googleAiFromEnv(env, { fetch });
+  if (google) providers.push({ name: "google", priority: 10, chat: googleFirstChat(google, null, { tier: "fast" }) });
+  const other = fallbackChatFromEnv(env, fetch);
+  if (other) providers.push({ name: "default", priority: 100, chat: other });
+  providers.push(...customProvidersFromEnv(env, { fetch }));
+  const ordered = orderProviders(providers, env);
+  if (ordered.length === 1) return ordered[0].chat;
+  return chainProviders(ordered, { tier: "fast" });
 }
 
 /** createSearch from the environment; null when no search engine is configured. */
