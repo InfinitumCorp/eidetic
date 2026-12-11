@@ -137,7 +137,7 @@ export function buildOpenApi(schemas: Record<string, z.ZodType>): Record<string,
           : {
               "401": { $ref: "#/components/responses/Error" },
               "403": { $ref: "#/components/responses/Error" },
-              // RATE_LIMITED and SIGN_IN_UNAVAILABLE: both say when to try again.
+              // RATE_LIMITED, SIGN_IN_UNAVAILABLE and other 503s: try again later (Retry-After when known).
               "429": { $ref: "#/components/responses/RetryLater" },
               "503": { $ref: "#/components/responses/RetryLater" },
             }),
@@ -167,7 +167,7 @@ export function buildOpenApi(schemas: Record<string, z.ZodType>): Record<string,
       responses: {
         Error: { description: "Refused or failed. The body says whether a match ran.", content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } },
         RetryLater: {
-          description: "429 RATE_LIMITED: too many requests from this person in a minute. 503 SIGN_IN_UNAVAILABLE: sign-in could not be checked; the person is still signed in. Try again after Retry-After.",
+          description: "429 RATE_LIMITED: too many requests from this person in a minute. 503: a service the request needs is unavailable, e.g. SIGN_IN_UNAVAILABLE (sign-in could not be checked; the person is still signed in). Nothing changed. With Retry-After, try again after it; without it (an assistant not configured here) retrying does not help.",
           headers: { "Retry-After": { $ref: "#/components/headers/RetryAfter" } },
           content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
         },

@@ -1797,7 +1797,7 @@
         }
       },
       "RetryLater": {
-        "description": "429 RATE_LIMITED: too many requests from this person in a minute. 503 SIGN_IN_UNAVAILABLE: sign-in could not be checked; the person is still signed in. Try again after Retry-After.",
+        "description": "429 RATE_LIMITED: too many requests from this person in a minute. 503: a service the request needs is unavailable, e.g. SIGN_IN_UNAVAILABLE (sign-in could not be checked; the person is still signed in). Nothing changed. With Retry-After, try again after it; without it (an assistant not configured here) retrying does not help.",
         "headers": {
           "Retry-After": {
             "$ref": "#/components/headers/RetryAfter"
