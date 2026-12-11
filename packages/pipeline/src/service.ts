@@ -1370,7 +1370,12 @@ export class EideticService {
     const review = await this.deps.repos.reviews.get(reviewId);
     const candidates = await this.candidateViews(summary.searchId);
     let notes = review?.notes ?? null;
-    if (notes !== null && viewer === "operator") {
+    // A reviewer's notes can name a candidate, and the redactor does not find names. Once any candidate of the search
+    // has been erased, the notes are withheld from everyone: erasure promises the name is gone. (The audit copy was
+    // redacted when it was written and, being append-only, cannot change.)
+    if (notes !== null && candidates.some((candidate) => candidate.displayName === ERASED_DISPLAY_NAME)) {
+      notes = "[redacted]";
+    } else if (notes !== null && viewer === "operator") {
       const redacted = this.deps.redactor.redact(notes);
       notes = redacted.length > 0 ? redacted : "[redacted]";
     }

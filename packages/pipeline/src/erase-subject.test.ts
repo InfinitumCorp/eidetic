@@ -37,7 +37,7 @@ async function desk() {
       edition: "business",
       image: syntheticFixture("avery-quinn"),
     });
-  return { service: runtime.service, admin, operator, search };
+  return { service: runtime.service, admin, operator, search, reviewer: await actor("actor-reviewer") };
 }
 
 describe("erasing one person's data", () => {
@@ -90,5 +90,17 @@ describe("erasing one person's data", () => {
     await expect(service.eraseSubject(operator, AVERY)).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(service.eraseSubject(admin, "cid://infinitum/nobody")).rejects.toMatchObject({ code: "NOT_FOUND" });
     expect((await service.listAudit()).length).toBe(before);
+  });
+
+  it("withholds a reviewer's notes about the search once a candidate is erased", async () => {
+    const { service, admin, reviewer, search } = await desk();
+    const result = await search("record_reconciliation", "workforce_records");
+    await service.decide({ actor: reviewer, reviewId: result.reviewId, decision: "reject", notes: "Not Avery Quinn, different badge photo." });
+    expect((await service.getReview(result.reviewId, "admin")).notes).toContain("Avery Quinn");
+
+    await service.eraseSubject(admin, AVERY);
+    for (const viewer of ["admin", "auditor", "reviewer", "operator"] as const) {
+      expect((await service.getReview(result.reviewId, viewer)).notes).toBe("[redacted]");
+    }
   });
 });
