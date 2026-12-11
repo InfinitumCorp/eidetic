@@ -145,3 +145,55 @@ describe("@search engine replies", () => {
     expect(b.seen[0]?.redirect).toBe("error");
   });
 });
+
+describe("@search reply bodies and robots.txt", () => {
+  const resolve = async () => ["93.184.216.34"];
+  /** Headers at once, then one chunk and silence: the body never ends unless the request is aborted. */
+  const dripping = (init: RequestInit | undefined, type: string) => {
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(type === "application/json" ? '{"results":[' : "<title>Slow</title>"));
+        init?.signal?.addEventListener("abort", () => controller.error(init.signal?.reason));
+      },
+    });
+    return new Response(stream, { headers: { "content-type": type } });
+  };
+
+  it("cuts off a page or engine reply that sends headers and then drips the body", async () => {
+    const pageFetch = (async (url: string, init?: RequestInit) =>
+      url.endsWith("/robots.txt") ? new Response("", { status: 404 }) : dripping(init, "text/html")) as unknown as typeof fetch;
+    const started = Date.now();
+    expect(await createCrawler({ fetch: pageFetch, resolve, timeoutMs: 150 })("https://slow.example/doc")).toBeNull();
+    const engineFetch = (async (_url: string, init?: RequestInit) => dripping(init, "application/json")) as unknown as typeof fetch;
+    await expect(searxngEngine({ url: "https://searx.example", fetch: engineFetch, timeoutMs: 150 }).search("q")).rejects.toBeDefined();
+    expect(Date.now() - started).toBeLessThan(5_000);
+  });
+
+  it("refuses an engine reply larger than the JSON cap", async () => {
+    const huge = `{"results":[],"pad":"${"x".repeat(4_100_000)}"}`;
+    const f = (async () => new Response(huge, { headers: { "content-type": "application/json" } })) as unknown as typeof fetch;
+    await expect(searxngEngine({ url: "https://searx.example", fetch: f }).search("q")).rejects.toMatchObject({ name: "SearchError" });
+  });
+
+  it("does not cache a robots.txt that failed: the site is skipped for now and its rules are read next time", async () => {
+    let robots: Response | Error = new Response("", { status: 503 });
+    const robotsAsks: string[] = [];
+    const fetchImpl = (async (url: string) => {
+      if (url.endsWith("/robots.txt")) {
+        robotsAsks.push(url);
+        if (robots instanceof Error) throw robots;
+        return robots;
+      }
+      return new Response("<title>Doc</title><article>public text</article>", { headers: { "content-type": "text/html" } });
+    }) as unknown as typeof fetch;
+    const crawl = createCrawler({ fetch: fetchImpl, resolve });
+    expect(await crawl("https://site.example/private/a")).toBeNull();
+    robots = new TypeError("fetch failed");
+    expect(await crawl("https://site.example/private/a")).toBeNull();
+    robots = new Response("User-agent: *\nDisallow: /private/\n", { headers: { "content-type": "text/plain" } });
+    expect(await crawl("https://site.example/private/a")).toBeNull();
+    expect((await crawl("https://site.example/public/a"))?.title).toBe("Doc");
+    // The successful read is cached: three failed or first reads, then none.
+    expect(robotsAsks).toHaveLength(3);
+  });
+});

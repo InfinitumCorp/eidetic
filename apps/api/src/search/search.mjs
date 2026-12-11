@@ -64,15 +64,77 @@ export function hasSearchMention(text) {
 
 /* ---------------- small helpers ---------------- */
 
-/** fetch with a hard timeout (a plain timer: AbortSignal.timeout's is unref'd in Node). */
-async function timed(doFetch, url, init = {}, ms = 8_000, signal) {
+/** The largest JSON reply read from a search engine or the answer model. */
+const MAX_JSON_BYTES = 4_000_000;
+/** The largest robots.txt read (Google reads 500 KiB). */
+const MAX_ROBOTS_BYTES = 500_000;
+
+/**
+ * fetch with a hard timeout (a plain timer: AbortSignal.timeout's is unref'd in Node). With `read`, the reply body
+ * is read inside the same deadline: a server that sends headers and then drips the body is cut off at `ms`, instead
+ * of holding the search open until the caller disconnects.
+ */
+async function timed(doFetch, url, init = {}, ms = 8_000, signal, read) {
   const timer = new AbortController();
   const clock = setTimeout(() => timer.abort(new DOMException("timed out", "TimeoutError")), ms);
   const both = signal && typeof AbortSignal.any === "function" ? AbortSignal.any([signal, timer.signal]) : timer.signal;
   try {
-    return await doFetch(url, { ...init, signal: both });
+    const res = await doFetch(url, { ...init, signal: both });
+    if (!read) return res;
+    let onAbort = () => {};
+    const aborted = new Promise((_, reject) => {
+      onAbort = () => reject(both.reason ?? new DOMException("timed out", "TimeoutError"));
+      if (both.aborted) onAbort();
+      else both.addEventListener("abort", onAbort, { once: true });
+    });
+    try {
+      return await Promise.race([read(res), aborted]);
+    } catch (error) {
+      release(res);
+      throw error;
+    } finally {
+      both.removeEventListener("abort", onAbort);
+    }
   } finally {
     clearTimeout(clock);
+  }
+}
+
+/** A reply body as bytes, at most `max` of them (the rest is cancelled unread). */
+async function readBytes(res, max) {
+  if (!res.body?.getReader) {
+    const all = new TextEncoder().encode(await res.text());
+    return { bytes: all.subarray(0, max), truncated: all.length > max };
+  }
+  const reader = res.body.getReader();
+  const chunks = [];
+  let size = 0;
+  let truncated = false;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    chunks.push(value);
+    if (size >= max) {
+      truncated = size > max;
+      await reader.cancel().catch(() => {});
+      break;
+    }
+  }
+  const all = new Uint8Array(Math.min(size, max));
+  let at = 0;
+  for (const c of chunks) { const n = Math.min(c.length, all.length - at); all.set(c.subarray(0, n), at); at += n; if (at >= all.length) break; }
+  return { bytes: all, truncated };
+}
+
+/** A JSON reply, or null when it is not JSON or is larger than MAX_JSON_BYTES. */
+async function readJson(res) {
+  const { bytes, truncated } = await readBytes(res, MAX_JSON_BYTES);
+  if (truncated) return null;
+  try {
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    return null;
   }
 }
 
@@ -358,7 +420,9 @@ async function nodeResolve(host) {
 export function createCrawler({ fetch: fetchImpl, timeoutMs = 7_000, robots = true, userAgent = SEARCH_USER_AGENT, resolve } = {}) {
   const doFetch = fetchImpl ?? globalThis.fetch;
   const lookup = resolve ?? (fetchImpl ? null : nodeResolve);
+  // origin -> { rules, at }. RFC 9309: a cached robots.txt is kept at most a day.
   const robotsCache = new Map();
+  const ROBOTS_TTL_MS = 24 * 60 * 60 * 1000;
 
   async function reachable(url) {
     if (!isPublicUrl(url)) return false;
@@ -371,33 +435,39 @@ export function createCrawler({ fetch: fetchImpl, timeoutMs = 7_000, robots = tr
 
   async function rulesFor(origin, signal) {
     if (!robots) return { allow: [], disallow: [] };
-    if (robotsCache.has(origin)) return robotsCache.get(origin);
-    let rules = { allow: [], disallow: [] };
+    const cached = robotsCache.get(origin);
+    if (cached && Date.now() - cached.at < ROBOTS_TTL_MS) return cached.rules;
+    // A robots.txt that could not be fetched (timeout, network error, 5xx) disallows the whole site for this crawl
+    // (RFC 9309) and is not cached, so one failed fetch does not mean "no rules" for the life of the process.
+    let rules = { allow: [], disallow: ["/"] };
+    let cache = false;
     try {
       // No redirects: a robots.txt that redirects is treated as absent, so it cannot bounce the crawler inward.
-      const r = await timed(doFetch, `${origin}/robots.txt`, { headers: { "user-agent": userAgent }, redirect: "manual" }, 2_500, signal);
-      if (r.ok && /text\/plain/i.test(r.headers.get("content-type") || "text/plain")) rules = parseRobots((await r.text()).slice(0, 200_000));
-    } catch {}
-    if (robotsCache.size > 500) robotsCache.clear();
-    robotsCache.set(origin, rules);
+      rules = await timed(doFetch, `${origin}/robots.txt`, { headers: { "user-agent": userAgent }, redirect: "manual" }, 2_500, signal, async (r) => {
+        if (r.status >= 500) {
+          release(r);
+          return rules;
+        }
+        cache = true;
+        if (!r.ok || !/text\/plain/i.test(r.headers.get("content-type") || "text/plain")) {
+          release(r);
+          return { allow: [], disallow: [] };
+        }
+        return parseRobots(new TextDecoder().decode((await readBytes(r, MAX_ROBOTS_BYTES)).bytes));
+      });
+    } catch {
+      cache = false;
+      rules = { allow: [], disallow: ["/"] };
+    }
+    if (cache) {
+      if (robotsCache.size > 500) robotsCache.clear();
+      robotsCache.set(origin, { rules, at: Date.now() });
+    }
     return rules;
   }
 
   async function readCapped(res) {
-    if (!res.body?.getReader) return (await res.text()).slice(0, MAX_PAGE_BYTES);
-    const reader = res.body.getReader();
-    const chunks = [];
-    let size = 0;
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.length;
-      chunks.push(value);
-      if (size >= MAX_PAGE_BYTES) { await reader.cancel().catch(() => {}); break; }
-    }
-    const all = new Uint8Array(Math.min(size, MAX_PAGE_BYTES));
-    let at = 0;
-    for (const c of chunks) { const n = Math.min(c.length, all.length - at); all.set(c.subarray(0, n), at); at += n; if (at >= all.length) break; }
+    const { bytes: all } = await readBytes(res, MAX_PAGE_BYTES);
     const charset = (/charset=([\w-]+)/i.exec(res.headers.get("content-type") || "") || [])[1] || "utf-8";
     try { return new TextDecoder(charset).decode(all); } catch { return new TextDecoder().decode(all); }
   }
@@ -408,23 +478,29 @@ export function createCrawler({ fetch: fetchImpl, timeoutMs = 7_000, robots = tr
       if (!(await reachable(current))) return null;
       const u = new URL(current);
       if (!robotsAllows(await rulesFor(u.origin, signal), u.pathname + u.search)) return null;
+      const usable = (type) => /text\/html|application\/xhtml|text\/plain/i.test(type);
       let res;
+      let raw;
       try {
-        res = await timed(doFetch, current, { headers: { "user-agent": userAgent, accept: "text/html,text/plain;q=0.9,*/*;q=0.1", "accept-language": "en,ru;q=0.8,*;q=0.5" }, redirect: "manual" }, timeoutMs, signal);
+        // The page body is read inside the same deadline as the request.
+        ({ res, raw } = await timed(doFetch, current, { headers: { "user-agent": userAgent, accept: "text/html,text/plain;q=0.9,*/*;q=0.1", "accept-language": "en,ru;q=0.8,*;q=0.5" }, redirect: "manual" }, timeoutMs, signal, async (r) => {
+          if (!r.ok || !usable(r.headers.get("content-type") || "")) {
+            release(r);
+            return { res: r, raw: null };
+          }
+          return { res: r, raw: await readCapped(r) };
+        }));
       } catch {
         return null;
       }
       if (res.status >= 300 && res.status < 400) {
         const next = res.headers.get("location");
-        await res.body?.cancel?.().catch(() => {});
         if (!next) return null;
         current = new URL(next, current).toString();
         continue;
       }
-      if (!res.ok) return null;
+      if (!res.ok || raw === null) return null;
       const type = res.headers.get("content-type") || "";
-      if (!/text\/html|application\/xhtml|text\/plain/i.test(type)) { await res.body?.cancel?.().catch(() => {}); return null; }
-      const raw = await readCapped(res);
       const page = /text\/plain/i.test(type) ? { title: "", description: "", text: raw.replace(/\s+\n/g, "\n").trim() } : extractText(raw);
       return { url: current, title: page.title, description: page.description, text: page.text.slice(0, MAX_PAGE_TEXT) };
     }
@@ -439,9 +515,21 @@ function release(res) {
   } catch {}
 }
 
-/** An engine's JSON reply as an object; anything else (HTML block page, null, array) is the engine's own failure. */
-async function engineJson(res, label) {
-  const body = await res.json().catch(() => null);
+/**
+ * An engine's reply: its status, and its JSON body when the status is 2xx (read inside the request's deadline and
+ * capped at MAX_JSON_BYTES). A refused reply's body is released unread.
+ */
+async function engineReply(r) {
+  if (!r.ok) {
+    release(r);
+    return { ok: false, status: r.status, body: null };
+  }
+  return { ok: true, status: r.status, body: await readJson(r) };
+}
+
+/** An engine's JSON reply as an object; anything else (HTML block page, null, array, too large) is the engine's own failure. */
+function engineJson(res, label) {
+  const body = res.body;
   if (!body || typeof body !== "object" || Array.isArray(body)) throw new SearchError(`${label} sent a reply that isn't a JSON object.`, 502);
   return body;
 }
@@ -466,12 +554,9 @@ export function searxngEngine({ url, fetch: fetchImpl, timeoutMs = 8_000 }) {
     async search(query, { language, signal } = {}) {
       const q = new URLSearchParams({ q: query, format: "json", safesearch: "1" });
       if (language) q.set("language", language);
-      const res = await timed(doFetch, `${base}/search?${q}`, { headers: { accept: "application/json" } }, timeoutMs, signal);
-      if (!res.ok) {
-        release(res);
-        throw new SearchError(`SearXNG returned ${res.status}`, 502);
-      }
-      return engineResults((await engineJson(res, "SearXNG")).results, "content");
+      const res = await timed(doFetch, `${base}/search?${q}`, { headers: { accept: "application/json" } }, timeoutMs, signal, engineReply);
+      if (!res.ok) throw new SearchError(`SearXNG returned ${res.status}`, 502);
+      return engineResults(engineJson(res, "SearXNG").results, "content");
     },
   };
 }
@@ -506,11 +591,10 @@ export function yandexEngine({ apiKey, folderId, fetch: fetchImpl, timeoutMs = 8
           groupSpec: { groupMode: "GROUP_MODE_DEEP", groupsOnPage: "10", docsInGroup: "1" },
         }),
         redirect: "error",
-      }, timeoutMs, signal);
-      if (!res.ok) release(res);
+      }, timeoutMs, signal, engineReply);
       if (res.status === 401 || res.status === 403) throw new SearchError("Yandex Search refused the API key.", 502);
       if (!res.ok) throw new SearchError(`Yandex Search returned ${res.status}`, 502);
-      const body = await engineJson(res, "Yandex Search");
+      const body = engineJson(res, "Yandex Search");
       if (body.rawData === undefined || body.rawData === null || body.rawData === "") return [];
       if (typeof body.rawData !== "string") throw new SearchError("Yandex Search sent rawData that isn't text.", 502);
       let bytes;
@@ -532,12 +616,9 @@ export function braveEngine({ apiKey, fetch: fetchImpl, timeoutMs = 8_000 }) {
     async search(query, { language, signal } = {}) {
       const q = new URLSearchParams({ q: query, count: "10", safesearch: "moderate" });
       if (language) q.set("search_lang", language.slice(0, 2));
-      const res = await timed(doFetch, `https://api.search.brave.com/res/v1/web/search?${q}`, { headers: { accept: "application/json", "x-subscription-token": apiKey }, redirect: "error" }, timeoutMs, signal);
-      if (!res.ok) {
-        release(res);
-        throw new SearchError(`Brave Search returned ${res.status}`, 502);
-      }
-      const web = (await engineJson(res, "Brave Search")).web;
+      const res = await timed(doFetch, `https://api.search.brave.com/res/v1/web/search?${q}`, { headers: { accept: "application/json", "x-subscription-token": apiKey }, redirect: "error" }, timeoutMs, signal, engineReply);
+      if (!res.ok) throw new SearchError(`Brave Search returned ${res.status}`, 502);
+      const web = engineJson(res, "Brave Search").web;
       return engineResults(web && typeof web === "object" ? web.results : undefined, "description");
     },
   };
@@ -556,15 +637,12 @@ export function openAiChat({ baseUrl, apiKey, model = "auto", fetch: fetchImpl, 
         method: "POST",
         headers: { "content-type": "application/json", ...(apiKey ? { authorization: `Bearer ${apiKey}` } : {}) },
         body: JSON.stringify({ model, messages, temperature: 0.2, max_tokens: 1200, stream: false }),
-      }, timeoutMs, signal);
+      }, timeoutMs, signal, engineReply);
     } catch {
       throw new SearchError("Couldn't reach the answer model.", 502);
     }
-    if (!res.ok) {
-      release(res);
-      throw new SearchError(`The answer model returned ${res.status}.`, 502);
-    }
-    const body = await res.json().catch(() => null);
+    if (!res.ok) throw new SearchError(`The answer model returned ${res.status}.`, 502);
+    const body = res.body;
     const c = body?.choices?.[0]?.message?.content;
     return typeof c === "string" ? c : Array.isArray(c) ? c.map((p) => p?.text || "").join("") : "";
   };
