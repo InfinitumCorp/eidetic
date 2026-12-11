@@ -1,6 +1,6 @@
 // © Infinitum Corporation®. All rights reserved.
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, readFileSync, writeFileSync } from "node:fs";
 import { verifyExportDocument } from "@eidetic/audit";
 import { readEnv } from "./env.js";
 import { migrate } from "./pg/migrate.js";
@@ -74,7 +74,9 @@ if (command === "export") {
   const payload = await repos.audit.export();
   const target = outAt >= 0 ? (args[outAt + 1] ?? "audit-export.json") : "audit-export.json";
   // The export names subjects by CID and carries redacted review notes: readable by the owner only.
+  // mode applies only when the file is created; an existing file (an earlier export) kept its wider permissions.
   writeFileSync(target, `${JSON.stringify(payload, null, 2)}\n`, { mode: 0o600 });
+  chmodSync(target, 0o600);
   console.log(JSON.stringify({ ok: true, entries: payload.entries.length, out: target }));
   await pool.end();
   process.exit(0);
