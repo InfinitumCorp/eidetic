@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { readCidConfig } from "./cid.js";
 import { readEnv } from "./env.js";
 import { randomBytes } from "node:crypto";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { assertProductionConfig, resolveTemplateSealing } from "./startup.js";
@@ -118,6 +118,8 @@ describe("template sealing key", () => {
     expect(Buffer.from(first.key).equals(Buffer.from(second.key))).toBe(true);
     expect(readFileSync(env.demoTemplateKeyPath, "utf8").trim()).toBe(Buffer.from(first.key).toString("base64"));
     expect(first.allowPlaintext).toBe(true);
+    // The key is linked into place from a temporary file, which is removed.
+    expect(readdirSync(path.dirname(env.demoTemplateKeyPath))).toEqual(["template-sealing.key"]);
   });
 });
 

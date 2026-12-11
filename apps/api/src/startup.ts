@@ -1,6 +1,6 @@
 // © Infinitum Corporation®. All rights reserved.
 
-import { readFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { readFileSync, existsSync, linkSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { generateKeyPairSync, randomBytes } from "node:crypto";
 import {
@@ -142,13 +142,25 @@ function loadOrCreateDemoTemplateKey(file: string): string {
 /**
  * Write a new key file, or report false when another process made it first (two API processes or a CLI starting
  * together). Overwriting it left the first process sealing or signing with a key that no longer exists on disk.
+ * The key is written to a private temporary file and hard-linked into place, so the name never shows up empty: a
+ * process that lost the race and read the file between its creation and the write got no key and failed to start.
  */
 function createOnce(file: string, content: string): boolean {
+  const temporary = `${file}.${process.pid}.${randomBytes(6).toString("hex")}.tmp`;
+  writeFileSync(temporary, content, { mode: 0o600, flag: "wx" });
   try {
-    writeFileSync(file, content, { mode: 0o600, flag: "wx" });
+    try {
+      linkSync(temporary, file);
+    } catch (error) {
+      // A filesystem without hard links (some network and FUSE mounts): create the name directly, as before.
+      if (!["EPERM", "ENOTSUP", "ENOSYS", "EOPNOTSUPP"].includes((error as NodeJS.ErrnoException).code ?? "")) throw error;
+      writeFileSync(file, content, { mode: 0o600, flag: "wx" });
+    }
     return true;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "EEXIST") return false;
     throw error;
+  } finally {
+    rmSync(temporary, { force: true });
   }
 }
