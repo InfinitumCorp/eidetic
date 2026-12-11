@@ -104,6 +104,8 @@ export interface ReviewRepository {
    * searches that actor ran; `limit` keeps the newest that many.
    */
   listQueue(status?: "pending" | "decided", options?: ReviewQueueOptions): Promise<ReviewQueueRow[]>;
+  /** How many reviews have this status, without reading them. */
+  countByStatus(status: "pending" | "decided"): Promise<number>;
   /**
    * Store a human decision on a review that is still pending. Returns false, and changes nothing, when the review
    * was already decided, so two reviewers deciding at once cannot both win.

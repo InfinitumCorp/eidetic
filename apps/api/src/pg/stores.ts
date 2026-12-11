@@ -413,6 +413,10 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
           };
         });
       },
+      async countByStatus(status) {
+        const result = await sql.query("SELECT count(*)::int AS n FROM reviews WHERE status = $1", [status]);
+        return Number(result.rows[0]?.n ?? 0);
+      },
       async recordDecision(review) {
         // The status guard makes a second, concurrent decision update nothing: under READ COMMITTED the later
         // UPDATE waits for the first to commit, then re-checks the row and finds it decided.

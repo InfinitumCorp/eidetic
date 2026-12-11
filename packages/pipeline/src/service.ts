@@ -1509,7 +1509,8 @@ export class EideticService {
         .sort((a, b) => b.ran + b.refused - (a.ran + a.refused) || a.purposeCode.localeCompare(b.purposeCode)),
       refusalsByCode: [...codes.entries()].map(([code, count]) => ({ code, count })).sort((a, b) => b.count - a.count || a.code.localeCompare(b.code)),
       decisions,
-      pendingReviews: (await this.listReviews("pending")).length,
+      // A count, not the whole pending queue read and mapped only to take its length.
+      pendingReviews: await this.deps.repos.reviews.countByStatus("pending"),
     };
   }
 
