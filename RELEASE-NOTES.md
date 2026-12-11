@@ -5,6 +5,7 @@
 Product: ei·det·ic™, civilian and business editions. Military workflows are not part of this release.
 
 ### Added
+- **Audit filters by person and time.** `GET /v1/audit` also takes `?actor=<actor id>`, `?from=` (at or after) and `?to=` (before), ISO times with a zone, together with `?action=` and paging. Migration `012_audit_actor_index.sql` adds the index. Test: `apps/api/src/audit-paging.test.ts`.
 - **Scheduled audit verification.** `AUDIT_VERIFY_INTERVAL_HOURS` (1-720; unset or `0` is off) makes the API verify the hash chain and log its head as an anchor, or log `AUDIT CHAIN FAILED VERIFICATION`. `deploy/production.env.example` sets 24. Verify results (also `GET /v1/audit/verify`) now carry `headSeq` beside `head`. Test: `apps/api/src/audit-schedule.test.ts`.
 - **Audit anchors.** `pnpm audit:verify -- --anchor <seq>:<hash>` (repeatable; with `--file` or against the database) fails unless the log still holds that entry, so an auditor who kept a receipt catches a log that was cut back or rewritten and still verifies on its own. Test: `apps/api/src/audit-cli.test.ts`.
 - **Scheduled consent sweep in the API.** `CONSENT_SWEEP_INTERVAL_HOURS` (1-720; unset or `0` is off) makes the API purge the templates of people whose consent has all lapsed, without a cron. Runs never overlap, are audited as `system:consent-sweep`, and a stop waits for the one running. `deploy/production.env.example` sets 24. Test: `apps/api/src/consent-schedule.test.ts`.
@@ -12,6 +13,7 @@ Product: ei·det·ic™, civilian and business editions. Military workflows are 
 - Config: `REQUEST_LIMIT_PER_MINUTE` is in `.env.example` and `deploy/production.env.example`.
 
 ### Fixed
+- **OpenCV Zoo template names.** The OpenCV Zoo matcher named template files with `Math.random()`; it now uses a secure random UUID like the other matchers, so a name cannot be guessed or repeat and overwrite another person's template. Templates already stored keep their names. Test: `packages/matcher/src/matcher.test.ts`.
 - **Audit command file paths.** `pnpm audit:verify -- --file export.json --key public.pem` at the repository root now reads those files from the folder you are in; they were looked for in `apps/api`, and `pnpm audit:export` wrote there too. An export that replaces an existing file is owner-only again, and a failed write keeps the old one. Tests: `apps/api/src/cli-files.test.ts`, `audit-cli.test.ts`.
 - **Compose sign-in settings.** `docker compose` now passes `CID_OPERATORS`, `CID_AUDITORS` and `CID_ISSUER_MIRROR` to the API and `VITE_CID_ISSUER` to the desk builds. Setting them in `.env` did nothing before. Test: `apps/api/src/deploy-config.test.ts`.
 - **Lapsed-consent sweep.** One person whose template could not be removed (a file permission, a store error) stopped the sweep there, so everyone after them kept their template on every run. The sweep now purges the rest, then fails with the first error and logs how many are left (no CIDs). Test: `packages/pipeline/src/consent-sweep.test.ts`.

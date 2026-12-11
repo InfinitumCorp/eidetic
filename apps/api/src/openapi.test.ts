@@ -39,6 +39,18 @@ describe("OpenAPI document", () => {
     expect([...documented].filter((route) => !served.has(route))).toEqual([]);
   });
 
+  it("lists the roles each GET route really lets in", async () => {
+    const app = await testApp();
+    for (const route of ROUTES.filter((item) => item.method === "get" && !item.open)) {
+      const path = route.path.replace(/:[A-Za-z]+/g, "missing");
+      for (const role of ["admin", "operator", "reviewer", "auditor"] as const) {
+        const status = (await app.request(path, { headers: { authorization: `Bearer dev-${role}` } })).status;
+        const listed = !route.roles || route.roles.includes(role);
+        expect(status === 403, `${path} as ${role} answered ${status}`).toBe(!listed);
+      }
+    }
+  });
+
   it("points every request body at a schema the routes parse with", () => {
     const doc = buildOpenApi(REQUEST_SCHEMAS) as { components: { schemas: Record<string, { type?: string; properties?: object }> } };
     for (const route of ROUTES) {

@@ -21,6 +21,24 @@ describe("demo stack and helper hardening", () => {
     for (const name of offered) expect(compose).toContain(`\${${name}:-`);
   });
 
+  it("hands the compose api every other setting .env.example offers, or says why not", () => {
+    const compose = readFileSync(resolve(root, "docker-compose.yml"), "utf8");
+    const example = readFileSync(resolve(root, ".env.example"), "utf8");
+    const offered = new Set([...example.matchAll(/^(?:#\s*)?([A-Z][A-Z0-9_]+)=/gm)].map((match) => match[1]));
+    // The demo stack fixes these itself, or needs files and services the api image does not carry.
+    const notPassed = new Set([
+      ...["PORT", "API_BIND_ADDRESS", "DATABASE_URL", "BIOMETRIC_STORE_PATH", "MATCHER_MODE", "MIL_ENABLED", "DEMO_MODE"],
+      ...["CAPTURE_PROVIDER", "GEO_DATA_DIR", "GEO_SETTINGS_PATH", "OPENCV_ZOO_MODEL_DIR", "EIDETIC_ALLOW_OPERATOR_CAPTURES"],
+      ...["INSIGHTFACE_LICENSE_ACCEPTED", "INSIGHTFACE_URL", "OPENCV_MEDIAPIPE_MODEL_PATH", "OPENCV_MEDIAPIPE_PYTHON", "OPENCV_MEDIAPIPE_URL"],
+      // The demo audit key is a file in the apidata volume.
+      ...["AUDIT_SIGNER", "AUDIT_ED25519_KEY_PATH", "OPENBAO_ADDR", "OPENBAO_TOKEN", "OPENBAO_TRANSIT_KEY"],
+      // Desk build settings, not read by the api.
+      ...["VITE_CID_ISSUER", "VITE_EIDETIC_DEV_BEARER", "VITE_AMPLITUDE_API_KEY"],
+    ]);
+    const missing = [...offered].filter((name) => !notPassed.has(name) && !new RegExp(`^\\s+${name}: `, "m").test(compose));
+    expect(missing).toEqual([]);
+  });
+
   it("caps decoded image size before OpenCV decodes a capture", () => {
     for (const script of ["opencv_zoo_infer.py", "opencv_mediapipe_quality.py"]) {
       const text = readFileSync(resolve(root, "packages/matcher/python", script), "utf8");

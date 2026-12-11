@@ -101,6 +101,17 @@ describe.skipIf(!live)("postgres pipeline", () => {
     const reviews = await runtime.service.pageAudit({ action: "review" });
     expect(reviews.entries.length).toBeGreaterThan(0);
     expect(reviews.entries.every((entry) => entry.action === "review")).toBe(true);
+    // Actor and time filters agree with the same filters over the whole log.
+    const since = all[1].recordedAt;
+    const until = all.at(-1)!.recordedAt;
+    const filtered = await runtime.service.pageAudit({ limit: 500, actorId: reviewer.id, recordedFrom: since, recordedBefore: until });
+    expect(filtered.entries.map((entry) => entry.seq)).toEqual(
+      all
+        .filter((entry) => entry.actorId === reviewer.id && entry.recordedAt >= since && entry.recordedAt < until)
+        .map((entry) => entry.seq)
+        .reverse(),
+    );
+    expect((await runtime.service.pageAudit({ limit: 500, actorId: reviewer.id })).entries.length).toBeGreaterThan(0);
     await expect(pool.query("UPDATE audit_entries SET actor_id = 'tampered'")).rejects.toThrow(/append-only/);
 
     // Each checkpoint stores the Merkle frontier after it, and it cannot be changed afterwards.

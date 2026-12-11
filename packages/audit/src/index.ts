@@ -91,6 +91,12 @@ export interface AuditPageQuery {
   limit: number;
   beforeSeq?: number;
   action?: string;
+  /** Only what this actor did (an exact actor id). */
+  actorId?: string;
+  /** Only entries recorded at or after this time. An ISO time as `Date.toISOString()` writes it. */
+  recordedFrom?: string;
+  /** Only entries recorded before this time, in the same form. */
+  recordedBefore?: string;
 }
 
 export interface AuditPage {
@@ -101,7 +107,14 @@ export interface AuditPage {
 
 export function pageEntries(all: AuditEntry[], query: AuditPageQuery): AuditPage {
   const matching = all
-    .filter((entry) => (query.beforeSeq === undefined || entry.seq < query.beforeSeq) && (!query.action || entry.action === query.action))
+    .filter(
+      (entry) =>
+        (query.beforeSeq === undefined || entry.seq < query.beforeSeq) &&
+        (!query.action || entry.action === query.action) &&
+        (!query.actorId || entry.actorId === query.actorId) &&
+        (!query.recordedFrom || entry.recordedAt >= query.recordedFrom) &&
+        (!query.recordedBefore || entry.recordedAt < query.recordedBefore),
+    )
     .sort((a, b) => b.seq - a.seq);
   const entries = matching.slice(0, query.limit);
   return { entries, nextBefore: matching.length > query.limit ? (entries.at(-1)?.seq ?? null) : null };

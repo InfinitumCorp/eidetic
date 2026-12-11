@@ -1,6 +1,6 @@
 // © Infinitum Corporation®. All rights reserved.
 
-import type { MerkleCheckpoint, TrillianCheckpointPort } from "@eidetic/audit";
+import type { AuditPageQuery, MerkleCheckpoint, TrillianCheckpointPort } from "@eidetic/audit";
 import { evaluateFairness, evaluateFixtureFairness, type EvaluationCase, type FairnessReport } from "@eidetic/bias";
 import { buildConsentReceipt, type ConsentReceiptCredential, type FidesConsentPort } from "@eidetic/consent";
 import {
@@ -1505,9 +1505,9 @@ export class EideticService {
   }
 
   /** The log a page at a time, newest first, so a long log never ships whole to a desk. */
-  async pageAudit(query: { limit?: number; beforeSeq?: number; action?: string }) {
+  async pageAudit(query: Omit<AuditPageQuery, "limit"> & { limit?: number }) {
     const limit = Math.min(Math.max(Math.trunc(query.limit ?? 50), 1), 500);
-    return this.deps.repos.audit.page({ limit, beforeSeq: query.beforeSeq, action: query.action });
+    return this.deps.repos.audit.page({ ...query, limit });
   }
 
   verifyAudit() {
