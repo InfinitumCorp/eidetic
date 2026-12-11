@@ -210,6 +210,8 @@ describe("local opencv-mediapipe capture gate", () => {
       AMPLITUDE_SECRET_KEY: "s",
       AWS_SECRET_ACCESS_KEY: "s",
       SOME_API_KEY: "s",
+      REDIS_URL: "redis://cache:hunter2@redis:6379/0",
+      CACHE_ENDPOINT: "amqp://:only-password@mq",
     });
     expect(Object.keys(env).sort()).toEqual(["HOME", "OPENCV_MEDIAPIPE_MODEL_PATH", "PATH", "PYTHONPATH", "VIRTUAL_ENV"]);
   });

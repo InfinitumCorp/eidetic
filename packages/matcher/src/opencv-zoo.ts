@@ -186,11 +186,14 @@ export function pythonOpenCvZooInference(modelDir: string, pythonBinary = "pytho
 // needs (nor do the OpenCV Zoo models). A crashed or compromised Python dependency should not be able to read them from its environment.
 const SECRET_ENV = /SECRET|TOKEN|BEARER|PASSW|CREDENTIAL|PRIVATE|SEALING|_KEY(_|$)|APIKEY|^DATABASE_URL|^PG(PASSWORD|PASSFILE)$/i;
 
+const URL_WITH_PASSWORD = /^[a-z][a-z0-9+.-]*:\/\/[^/?#@\s]*:[^/?#@\s]*@/i;
+
 /** The API's environment without the variables that carry secrets; PATH, HOME, PYTHON* and the like are kept. */
 export function pythonChildEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   const kept: NodeJS.ProcessEnv = {};
   for (const [name, value] of Object.entries(env)) {
-    if (!SECRET_ENV.test(name)) kept[name] = value;
+    // A connection string with a password in it (REDIS_URL=redis://user:pass@host) is a secret whatever it is called.
+    if (!SECRET_ENV.test(name) && !URL_WITH_PASSWORD.test(value ?? "")) kept[name] = value;
   }
   return kept;
 }
