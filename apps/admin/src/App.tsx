@@ -580,6 +580,7 @@ export function App() {
     if (olderThan === null) return;
     const ticket = ++auditRequest.current;
     setBusy(true);
+    setError(null);
     try {
       const page = auditPage(await api<{ entries?: unknown; nextBefore?: unknown }>(`${auditPath(auditActionRef.current, 20)}&before=${olderThan}`));
       if (ticket !== auditRequest.current) return;
@@ -663,6 +664,7 @@ export function App() {
 
   async function checkChain() {
     setBusy(true);
+    setError(null);
     try {
       const proof = await api<{ ok?: unknown; entries?: unknown; head?: unknown }>("/v1/audit/verify");
       // Only an explicit true with a whole entry count reads as intact: a faulty reply ("false" as text, a missing
@@ -671,6 +673,8 @@ export function App() {
       if (!intact && proof.ok !== false) throw faultyReply();
       setVerify(intact ? `Chain intact across ${proof.entries} entries. Head ${proof.head ?? "empty"}.` : "Chain verification failed.");
     } catch (reason) {
+      // A check that got no usable answer must not leave an earlier "Chain intact" on screen beside the error.
+      setVerify("Audit chain has not been checked this session.");
       setError((reason as Error).message);
     } finally {
       setBusy(false);

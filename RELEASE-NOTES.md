@@ -13,6 +13,7 @@ Product: ei·det·ic™, civilian and business editions. Military workflows are 
 - Config: `REQUEST_LIMIT_PER_MINUTE` is in `.env.example` and `deploy/production.env.example`.
 
 ### Fixed
+- **Admin desk "Verify hash chain".** A re-check that got no usable answer (API unreachable, a faulty reply) left an earlier "Chain intact" result on screen beside the error; it now goes back to "Audit chain has not been checked this session." A successful check, or loading older audit entries, also clears an earlier error. No layout or wording changes.
 - **Review desk tabs.** Switching between "Waiting" and "Decided" while a decision was still saving could leave the previous tab's list under the new tab. The refresh after a decision now loads the tab on screen. No layout or wording changes.
 - **OpenCV Zoo template names.** The OpenCV Zoo matcher named template files with `Math.random()`; it now uses a secure random UUID like the other matchers, so a name cannot be guessed or repeat and overwrite another person's template. Templates already stored keep their names. Test: `packages/matcher/src/matcher.test.ts`.
 - **Audit command file paths.** `pnpm audit:verify -- --file export.json --key public.pem` at the repository root now reads those files from the folder you are in; they were looked for in `apps/api`, and `pnpm audit:export` wrote there too. An export that replaces an existing file is owner-only again, and a failed write keeps the old one. Tests: `apps/api/src/cli-files.test.ts`, `audit-cli.test.ts`.
