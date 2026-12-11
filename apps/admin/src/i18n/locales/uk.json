@@ -400,5 +400,10 @@
   "MediaPipe quality check took too long and was stopped.": "Перевірка якості MediaPipe тривала надто довго й була зупинена.",
   "MediaPipe quality check was stopped before it finished.": "Перевірку якості MediaPipe було зупинено до завершення.",
   "OpenCV Zoo inference took too long and was stopped.": "Висновування OpenCV Zoo тривало надто довго й було зупинене.",
-  "Request failed (502)": "Запит не вдався (502)"
+  "Request failed (502)": "Запит не вдався (502)",
+  "duplicate key value violates unique constraint \"{0}\"": "duplicate key value violates unique constraint \"{0}\"",
+  "insert violates foreign key constraint \"{0}\"": "insert violates foreign key constraint \"{0}\"",
+  "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Ціль {0} змінено, використання: {1}. Набори даних: {2}. Правові підстави: {3}. Ролі: {4}.",
+  "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Ціль {0} знову введено в роботу, використання: {1}. Набори даних: {2}. Правові підстави: {3}. Ролі: {4}.",
+  "Purpose {0} was retired.": "Ціль {0} виведено з роботи."
 }

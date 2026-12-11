@@ -398,7 +398,12 @@ export default {
   "MediaPipe quality check took too long and was stopped.": "MediaPipe quality check took too long and was stopped.",
   "MediaPipe quality check was stopped before it finished.": "MediaPipe quality check was stopped before it finished.",
   "OpenCV Zoo inference took too long and was stopped.": "OpenCV Zoo inference took too long and was stopped.",
-  "Request failed (502)": "Request failed (502)"
+  "Request failed (502)": "Request failed (502)",
+  "duplicate key value violates unique constraint \"{0}\"": "duplicate key value violates unique constraint \"{0}\"",
+  "insert violates foreign key constraint \"{0}\"": "insert violates foreign key constraint \"{0}\"",
+  "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.",
+  "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.",
+  "Purpose {0} was retired.": "Purpose {0} was retired."
  },
  "ru": {
   ". Military workflows are not implemented.": ". Военные рабочие процессы не реализованы.",
@@ -802,7 +807,12 @@ export default {
   "MediaPipe quality check took too long and was stopped.": "Проверка качества MediaPipe заняла слишком много времени и была остановлена.",
   "MediaPipe quality check was stopped before it finished.": "Проверка качества MediaPipe была остановлена до завершения.",
   "OpenCV Zoo inference took too long and was stopped.": "Вывод OpenCV Zoo занял слишком много времени и был остановлен.",
-  "Request failed (502)": "Запрос не выполнен (502)"
+  "Request failed (502)": "Запрос не выполнен (502)",
+  "duplicate key value violates unique constraint \"{0}\"": "duplicate key value violates unique constraint \"{0}\"",
+  "insert violates foreign key constraint \"{0}\"": "insert violates foreign key constraint \"{0}\"",
+  "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Цель {0} изменена, использование: {1}. Наборы данных: {2}. Правовые основания: {3}. Роли: {4}.",
+  "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Цель {0} снова введена в работу, использование: {1}. Наборы данных: {2}. Правовые основания: {3}. Роли: {4}.",
+  "Purpose {0} was retired.": "Цель {0} выведена из работы."
  },
  "uk": {
   ". Military workflows are not implemented.": ". Військові робочі процеси не реалізовано.",
@@ -1206,7 +1216,12 @@ export default {
   "MediaPipe quality check took too long and was stopped.": "Перевірка якості MediaPipe тривала надто довго й була зупинена.",
   "MediaPipe quality check was stopped before it finished.": "Перевірку якості MediaPipe було зупинено до завершення.",
   "OpenCV Zoo inference took too long and was stopped.": "Висновування OpenCV Zoo тривало надто довго й було зупинене.",
-  "Request failed (502)": "Запит не вдався (502)"
+  "Request failed (502)": "Запит не вдався (502)",
+  "duplicate key value violates unique constraint \"{0}\"": "duplicate key value violates unique constraint \"{0}\"",
+  "insert violates foreign key constraint \"{0}\"": "insert violates foreign key constraint \"{0}\"",
+  "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Ціль {0} змінено, використання: {1}. Набори даних: {2}. Правові підстави: {3}. Ролі: {4}.",
+  "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Ціль {0} знову введено в роботу, використання: {1}. Набори даних: {2}. Правові підстави: {3}. Ролі: {4}.",
+  "Purpose {0} was retired.": "Ціль {0} виведено з роботи."
  },
  "es": {
   ". Military workflows are not implemented.": ". Los flujos de trabajo militares no están implementados.",
@@ -1610,7 +1625,12 @@ export default {
   "MediaPipe quality check took too long and was stopped.": "La comprobación de calidad de MediaPipe tardó demasiado y se detuvo.",
   "MediaPipe quality check was stopped before it finished.": "La comprobación de calidad de MediaPipe se detuvo antes de terminar.",
   "OpenCV Zoo inference took too long and was stopped.": "La inferencia de OpenCV Zoo tardó demasiado y se detuvo.",
-  "Request failed (502)": "Solicitud fallida (502)"
+  "Request failed (502)": "Solicitud fallida (502)",
+  "duplicate key value violates unique constraint \"{0}\"": "duplicate key value violates unique constraint \"{0}\"",
+  "insert violates foreign key constraint \"{0}\"": "insert violates foreign key constraint \"{0}\"",
+  "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "El propósito {0} se editó para uso {1}. Conjuntos de datos: {2}. Bases jurídicas: {3}. Roles: {4}.",
+  "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "El propósito {0} se reactivó para uso {1}. Conjuntos de datos: {2}. Bases jurídicas: {3}. Roles: {4}.",
+  "Purpose {0} was retired.": "El propósito {0} se retiró."
  },
  "fr": {
   ". Military workflows are not implemented.": ". Les flux de travail militaires ne sont pas implémentés.",
@@ -2014,7 +2034,12 @@ export default {
   "MediaPipe quality check took too long and was stopped.": "Le contrôle de qualité MediaPipe a pris trop de temps et a été arrêté.",
   "MediaPipe quality check was stopped before it finished.": "Le contrôle de qualité MediaPipe a été arrêté avant la fin.",
   "OpenCV Zoo inference took too long and was stopped.": "L’inférence OpenCV Zoo a pris trop de temps et a été arrêtée.",
-  "Request failed (502)": "Échec de la requête (502)"
+  "Request failed (502)": "Échec de la requête (502)",
+  "duplicate key value violates unique constraint \"{0}\"": "duplicate key value violates unique constraint \"{0}\"",
+  "insert violates foreign key constraint \"{0}\"": "insert violates foreign key constraint \"{0}\"",
+  "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "La finalité {0} a été modifiée pour un usage {1}. Jeux de données : {2}. Bases juridiques : {3}. Rôles : {4}.",
+  "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "La finalité {0} a été réactivée pour un usage {1}. Jeux de données : {2}. Bases juridiques : {3}. Rôles : {4}.",
+  "Purpose {0} was retired.": "La finalité {0} a été retirée."
  },
  "de": {
   ". Military workflows are not implemented.": ". Militär-Workflows sind nicht implementiert.",
@@ -2418,7 +2443,12 @@ export default {
   "MediaPipe quality check took too long and was stopped.": "Die MediaPipe-Qualitätsprüfung hat zu lange gedauert und wurde abgebrochen.",
   "MediaPipe quality check was stopped before it finished.": "Die MediaPipe-Qualitätsprüfung wurde vor dem Abschluss abgebrochen.",
   "OpenCV Zoo inference took too long and was stopped.": "Die OpenCV-Zoo-Inferenz hat zu lange gedauert und wurde abgebrochen.",
-  "Request failed (502)": "Anfrage fehlgeschlagen (502)"
+  "Request failed (502)": "Anfrage fehlgeschlagen (502)",
+  "duplicate key value violates unique constraint \"{0}\"": "duplicate key value violates unique constraint \"{0}\"",
+  "insert violates foreign key constraint \"{0}\"": "insert violates foreign key constraint \"{0}\"",
+  "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Zweck {0} wurde für {1}-Nutzung geändert. Datensätze: {2}. Rechtsgrundlagen: {3}. Rollen: {4}.",
+  "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Zweck {0} wurde für {1}-Nutzung wieder in Kraft gesetzt. Datensätze: {2}. Rechtsgrundlagen: {3}. Rollen: {4}.",
+  "Purpose {0} was retired.": "Zweck {0} wurde außer Kraft gesetzt."
  },
  "pt": {
   ". Military workflows are not implemented.": ". Fluxos de trabalho militares não estão implementados.",
@@ -2822,7 +2852,12 @@ export default {
   "MediaPipe quality check took too long and was stopped.": "A verificação de qualidade do MediaPipe demorou demais e foi interrompida.",
   "MediaPipe quality check was stopped before it finished.": "A verificação de qualidade do MediaPipe foi interrompida antes de terminar.",
   "OpenCV Zoo inference took too long and was stopped.": "A inferência do OpenCV Zoo demorou demais e foi interrompida.",
-  "Request failed (502)": "Falha na requisição (502)"
+  "Request failed (502)": "Falha na requisição (502)",
+  "duplicate key value violates unique constraint \"{0}\"": "duplicate key value violates unique constraint \"{0}\"",
+  "insert violates foreign key constraint \"{0}\"": "insert violates foreign key constraint \"{0}\"",
+  "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "O propósito {0} foi editado para uso {1}. Conjuntos de dados: {2}. Bases legais: {3}. Funções: {4}.",
+  "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "O propósito {0} foi reativado para uso {1}. Conjuntos de dados: {2}. Bases legais: {3}. Funções: {4}.",
+  "Purpose {0} was retired.": "O propósito {0} foi retirado."
  },
  "zh": {
   ". Military workflows are not implemented.": "未实现军事工作流。",
@@ -3226,7 +3261,12 @@ export default {
   "MediaPipe quality check took too long and was stopped.": "MediaPipe 质量检查耗时过长，已被停止。",
   "MediaPipe quality check was stopped before it finished.": "MediaPipe 质量检查在完成前被停止。",
   "OpenCV Zoo inference took too long and was stopped.": "OpenCV Zoo 推理耗时过长，已被停止。",
-  "Request failed (502)": "请求失败（502）"
+  "Request failed (502)": "请求失败（502）",
+  "duplicate key value violates unique constraint \"{0}\"": "duplicate key value violates unique constraint \"{0}\"",
+  "insert violates foreign key constraint \"{0}\"": "insert violates foreign key constraint \"{0}\"",
+  "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "用途 {0} 已修改，用于{1}用途。数据集：{2}。法律依据：{3}。角色：{4}。",
+  "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "用途 {0} 已重新启用，用于{1}用途。数据集：{2}。法律依据：{3}。角色：{4}。",
+  "Purpose {0} was retired.": "用途 {0} 已停用。"
  },
  "ar": {
   ". Military workflows are not implemented.": ". لم يتم تنفيذ سير عمل عسكري.",
@@ -3630,6 +3670,11 @@ export default {
   "MediaPipe quality check took too long and was stopped.": "استغرق فحص جودة MediaPipe وقتًا طويلًا جدًا وتم إيقافه.",
   "MediaPipe quality check was stopped before it finished.": "تم إيقاف فحص جودة MediaPipe قبل أن يكتمل.",
   "OpenCV Zoo inference took too long and was stopped.": "استغرق استدلال OpenCV Zoo وقتًا طويلًا جدًا وتم إيقافه.",
-  "Request failed (502)": "فشل الطلب (502)"
+  "Request failed (502)": "فشل الطلب (502)",
+  "duplicate key value violates unique constraint \"{0}\"": "duplicate key value violates unique constraint \"{0}\"",
+  "insert violates foreign key constraint \"{0}\"": "insert violates foreign key constraint \"{0}\"",
+  "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "عُدّل الغرض {0} للاستخدام {1}. مجموعات البيانات: {2}. الأسس القانونية: {3}. الأدوار: {4}.",
+  "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "أُعيد تفعيل الغرض {0} للاستخدام {1}. مجموعات البيانات: {2}. الأسس القانونية: {3}. الأدوار: {4}.",
+  "Purpose {0} was retired.": "أُوقف الغرض {0}."
  }
 };

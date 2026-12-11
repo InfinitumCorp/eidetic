@@ -326,5 +326,10 @@
   "MediaPipe quality check took too long and was stopped.": "La comprobación de calidad de MediaPipe tardó demasiado y se detuvo.",
   "MediaPipe quality check was stopped before it finished.": "La comprobación de calidad de MediaPipe se detuvo antes de terminar.",
   "OpenCV Zoo inference took too long and was stopped.": "La inferencia de OpenCV Zoo tardó demasiado y se detuvo.",
-  "Request failed (502)": "Solicitud fallida (502)"
+  "Request failed (502)": "Solicitud fallida (502)",
+  "duplicate key value violates unique constraint \"{0}\"": "duplicate key value violates unique constraint \"{0}\"",
+  "insert violates foreign key constraint \"{0}\"": "insert violates foreign key constraint \"{0}\"",
+  "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "El propósito {0} se editó para uso {1}. Conjuntos de datos: {2}. Bases jurídicas: {3}. Roles: {4}.",
+  "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "El propósito {0} se reactivó para uso {1}. Conjuntos de datos: {2}. Bases jurídicas: {3}. Roles: {4}.",
+  "Purpose {0} was retired.": "El propósito {0} se retiró."
 }

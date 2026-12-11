@@ -59,4 +59,51 @@ describe("editing a published purpose", () => {
     const allowed = await search("visitor_log");
     expect(allowed.candidates.map((candidate) => candidate.cid)).toContain("cid://infinitum/fixture-avery-quinn");
   });
+
+  it("says in the audit log whether a purpose was published, edited, retired or reactivated", async () => {
+    const { service, admin } = await desk();
+    const purpose = {
+      code: "visitor_check_in",
+      title: "Visitor check-in",
+      description: "Recognize a visitor who enrolled for check-in at reception.",
+      edition: "business" as const,
+      legalBases: ["consent" as const],
+      datasetIds: ["visitor_log"],
+      allowedRoles: ["operator" as const],
+      active: true,
+    };
+    await service.createPurpose(admin, purpose);
+    await service.createPurpose(admin, { ...purpose, datasetIds: ["visitor_log", "badge_photos"], allowedRoles: ["operator", "reviewer"] });
+    await service.createPurpose(admin, { ...purpose, active: false });
+    await service.createPurpose(admin, { ...purpose, active: true });
+    const messages = (await service.listAudit())
+      .filter((entry) => entry.action === "purpose_upsert" && entry.attestation.purposeCode === "visitor_check_in")
+      .map((entry) => entry.attestation.message);
+    expect(messages).toEqual([
+      "Purpose visitor_check_in was published for business use.",
+      "Purpose visitor_check_in was edited for business use. Datasets: visitor_log, badge_photos. Legal bases: consent. Roles: operator, reviewer.",
+      "Purpose visitor_check_in was retired.",
+      "Purpose visitor_check_in was reactivated for business use. Datasets: visitor_log. Legal bases: consent. Roles: operator.",
+    ]);
+  });
+
+  it("keeps the audit message within the attestation limit for a purpose with many datasets", async () => {
+    const { service, admin } = await desk();
+    const purpose = {
+      code: "visitor_check_in",
+      title: "Visitor check-in",
+      description: "Recognize a visitor who enrolled for check-in at reception.",
+      edition: "business" as const,
+      legalBases: ["consent" as const],
+      datasetIds: ["visitor_log"],
+      allowedRoles: ["operator" as const],
+      active: true,
+    };
+    await service.createPurpose(admin, purpose);
+    const many = Array.from({ length: 50 }, (_, index) => `dataset_${String(index).padStart(2, "0")}_${"x".repeat(50)}`);
+    await service.createPurpose(admin, { ...purpose, datasetIds: many });
+    const last = (await service.listAudit()).at(-1)!;
+    expect(last.attestation.message.length).toBeLessThanOrEqual(500);
+    expect(last.attestation.message.startsWith("Purpose visitor_check_in was edited for business use. Datasets: dataset_00_")).toBe(true);
+  });
 });

@@ -326,7 +326,12 @@ export default {
   "MediaPipe quality check took too long and was stopped.": "MediaPipe quality check took too long and was stopped.",
   "MediaPipe quality check was stopped before it finished.": "MediaPipe quality check was stopped before it finished.",
   "OpenCV Zoo inference took too long and was stopped.": "OpenCV Zoo inference took too long and was stopped.",
-  "Request failed (502)": "Request failed (502)"
+  "Request failed (502)": "Request failed (502)",
+  "duplicate key value violates unique constraint \"{0}\"": "duplicate key value violates unique constraint \"{0}\"",
+  "insert violates foreign key constraint \"{0}\"": "insert violates foreign key constraint \"{0}\"",
+  "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.",
+  "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.",
+  "Purpose {0} was retired.": "Purpose {0} was retired."
  },
  "ru": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Оценка – это доказательство. Решение за вами. Здесь ничего не становится совпадением, пока рецензент не зафиксирует его.",
@@ -656,7 +661,12 @@ export default {
   "MediaPipe quality check took too long and was stopped.": "Проверка качества MediaPipe заняла слишком много времени и была остановлена.",
   "MediaPipe quality check was stopped before it finished.": "Проверка качества MediaPipe была остановлена до завершения.",
   "OpenCV Zoo inference took too long and was stopped.": "Вывод OpenCV Zoo занял слишком много времени и был остановлен.",
-  "Request failed (502)": "Запрос не выполнен (502)"
+  "Request failed (502)": "Запрос не выполнен (502)",
+  "duplicate key value violates unique constraint \"{0}\"": "duplicate key value violates unique constraint \"{0}\"",
+  "insert violates foreign key constraint \"{0}\"": "insert violates foreign key constraint \"{0}\"",
+  "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Цель {0} изменена, использование: {1}. Наборы данных: {2}. Правовые основания: {3}. Роли: {4}.",
+  "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Цель {0} снова введена в работу, использование: {1}. Наборы данных: {2}. Правовые основания: {3}. Роли: {4}.",
+  "Purpose {0} was retired.": "Цель {0} выведена из работы."
  },
  "uk": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Оцінка — це доказ. Решення за вами. Жодне з цього не стане збігом, доки оглядач його не зафіксує.",
@@ -986,7 +996,12 @@ export default {
   "MediaPipe quality check took too long and was stopped.": "Перевірка якості MediaPipe тривала надто довго й була зупинена.",
   "MediaPipe quality check was stopped before it finished.": "Перевірку якості MediaPipe було зупинено до завершення.",
   "OpenCV Zoo inference took too long and was stopped.": "Висновування OpenCV Zoo тривало надто довго й було зупинене.",
-  "Request failed (502)": "Запит не вдалося (502)"
+  "Request failed (502)": "Запит не вдалося (502)",
+  "duplicate key value violates unique constraint \"{0}\"": "duplicate key value violates unique constraint \"{0}\"",
+  "insert violates foreign key constraint \"{0}\"": "insert violates foreign key constraint \"{0}\"",
+  "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Ціль {0} змінено, використання: {1}. Набори даних: {2}. Правові підстави: {3}. Ролі: {4}.",
+  "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Ціль {0} знову введено в роботу, використання: {1}. Набори даних: {2}. Правові підстави: {3}. Ролі: {4}.",
+  "Purpose {0} was retired.": "Ціль {0} виведено з роботи."
  },
  "es": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Una puntuación es evidencia. La decisión es tuya. Nada aquí se convierte en una coincidencia hasta que un revisor lo registre.",
@@ -1316,7 +1331,12 @@ export default {
   "MediaPipe quality check took too long and was stopped.": "La comprobación de calidad de MediaPipe tardó demasiado y se detuvo.",
   "MediaPipe quality check was stopped before it finished.": "La comprobación de calidad de MediaPipe se detuvo antes de terminar.",
   "OpenCV Zoo inference took too long and was stopped.": "La inferencia de OpenCV Zoo tardó demasiado y se detuvo.",
-  "Request failed (502)": "Solicitud fallida (502)"
+  "Request failed (502)": "Solicitud fallida (502)",
+  "duplicate key value violates unique constraint \"{0}\"": "duplicate key value violates unique constraint \"{0}\"",
+  "insert violates foreign key constraint \"{0}\"": "insert violates foreign key constraint \"{0}\"",
+  "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "El propósito {0} se editó para uso {1}. Conjuntos de datos: {2}. Bases jurídicas: {3}. Roles: {4}.",
+  "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "El propósito {0} se reactivó para uso {1}. Conjuntos de datos: {2}. Bases jurídicas: {3}. Roles: {4}.",
+  "Purpose {0} was retired.": "El propósito {0} se retiró."
  },
  "fr": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Un score est une preuve. La décision vous appartient. Rien ici ne devient un rapprochement jusqu'à ce qu'un examinateur l'enregistre.",
@@ -1646,7 +1666,12 @@ export default {
   "MediaPipe quality check took too long and was stopped.": "Le contrôle de qualité MediaPipe a pris trop de temps et a été arrêté.",
   "MediaPipe quality check was stopped before it finished.": "Le contrôle de qualité MediaPipe a été arrêté avant la fin.",
   "OpenCV Zoo inference took too long and was stopped.": "L’inférence OpenCV Zoo a pris trop de temps et a été arrêtée.",
-  "Request failed (502)": "Échec de la requête (502)"
+  "Request failed (502)": "Échec de la requête (502)",
+  "duplicate key value violates unique constraint \"{0}\"": "duplicate key value violates unique constraint \"{0}\"",
+  "insert violates foreign key constraint \"{0}\"": "insert violates foreign key constraint \"{0}\"",
+  "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "La finalité {0} a été modifiée pour un usage {1}. Jeux de données : {2}. Bases juridiques : {3}. Rôles : {4}.",
+  "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "La finalité {0} a été réactivée pour un usage {1}. Jeux de données : {2}. Bases juridiques : {3}. Rôles : {4}.",
+  "Purpose {0} was retired.": "La finalité {0} a été retirée."
  },
  "de": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Ein Score ist ein Beweis. Die Entscheidung liegt bei Ihnen. Hier wird erst dann eine Übereinstimmung, wenn ein Prüfer sie aufzeichnet.",
@@ -1976,7 +2001,12 @@ export default {
   "MediaPipe quality check took too long and was stopped.": "Die MediaPipe-Qualitätsprüfung hat zu lange gedauert und wurde abgebrochen.",
   "MediaPipe quality check was stopped before it finished.": "Die MediaPipe-Qualitätsprüfung wurde vor dem Abschluss abgebrochen.",
   "OpenCV Zoo inference took too long and was stopped.": "Die OpenCV-Zoo-Inferenz hat zu lange gedauert und wurde abgebrochen.",
-  "Request failed (502)": "Anfrage fehlgeschlagen (502)"
+  "Request failed (502)": "Anfrage fehlgeschlagen (502)",
+  "duplicate key value violates unique constraint \"{0}\"": "duplicate key value violates unique constraint \"{0}\"",
+  "insert violates foreign key constraint \"{0}\"": "insert violates foreign key constraint \"{0}\"",
+  "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Zweck {0} wurde für {1}-Nutzung geändert. Datensätze: {2}. Rechtsgrundlagen: {3}. Rollen: {4}.",
+  "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Zweck {0} wurde für {1}-Nutzung wieder in Kraft gesetzt. Datensätze: {2}. Rechtsgrundlagen: {3}. Rollen: {4}.",
+  "Purpose {0} was retired.": "Zweck {0} wurde außer Kraft gesetzt."
  },
  "pt": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Uma pontuação é evidência. A decisão é sua. Nada aqui se tornará uma correspondência até que um revisor a registre.",
@@ -2306,7 +2336,12 @@ export default {
   "MediaPipe quality check took too long and was stopped.": "A verificação de qualidade do MediaPipe demorou demais e foi interrompida.",
   "MediaPipe quality check was stopped before it finished.": "A verificação de qualidade do MediaPipe foi interrompida antes de terminar.",
   "OpenCV Zoo inference took too long and was stopped.": "A inferência do OpenCV Zoo demorou demais e foi interrompida.",
-  "Request failed (502)": "Falha na solicitação (502)"
+  "Request failed (502)": "Falha na solicitação (502)",
+  "duplicate key value violates unique constraint \"{0}\"": "duplicate key value violates unique constraint \"{0}\"",
+  "insert violates foreign key constraint \"{0}\"": "insert violates foreign key constraint \"{0}\"",
+  "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "O propósito {0} foi editado para uso {1}. Conjuntos de dados: {2}. Bases legais: {3}. Funções: {4}.",
+  "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "O propósito {0} foi reativado para uso {1}. Conjuntos de dados: {2}. Bases legais: {3}. Funções: {4}.",
+  "Purpose {0} was retired.": "O propósito {0} foi retirado."
  },
  "zh": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "评分是证据。决定权在您手中。直到审核员记录之前，这里不会产生匹配。",
@@ -2636,7 +2671,12 @@ export default {
   "MediaPipe quality check took too long and was stopped.": "MediaPipe 质量检查耗时过长，已被停止。",
   "MediaPipe quality check was stopped before it finished.": "MediaPipe 质量检查在完成前被停止。",
   "OpenCV Zoo inference took too long and was stopped.": "OpenCV Zoo 推理耗时过长，已被停止。",
-  "Request failed (502)": "请求失败（502）"
+  "Request failed (502)": "请求失败（502）",
+  "duplicate key value violates unique constraint \"{0}\"": "duplicate key value violates unique constraint \"{0}\"",
+  "insert violates foreign key constraint \"{0}\"": "insert violates foreign key constraint \"{0}\"",
+  "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "用途 {0} 已修改，用于{1}用途。数据集：{2}。法律依据：{3}。角色：{4}。",
+  "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "用途 {0} 已重新启用，用于{1}用途。数据集：{2}。法律依据：{3}。角色：{4}。",
+  "Purpose {0} was retired.": "用途 {0} 已停用。"
  },
  "ar": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "النقاط هي دليل. القرار لك. لا يصبح شيء هنا تطابقًا حتى يسجله المراجع.",
@@ -2966,6 +3006,11 @@ export default {
   "MediaPipe quality check took too long and was stopped.": "استغرق فحص جودة MediaPipe وقتًا طويلًا جدًا وتم إيقافه.",
   "MediaPipe quality check was stopped before it finished.": "تم إيقاف فحص جودة MediaPipe قبل أن يكتمل.",
   "OpenCV Zoo inference took too long and was stopped.": "استغرق استدلال OpenCV Zoo وقتًا طويلًا جدًا وتم إيقافه.",
-  "Request failed (502)": "فشل الطلب (502)"
+  "Request failed (502)": "فشل الطلب (502)",
+  "duplicate key value violates unique constraint \"{0}\"": "duplicate key value violates unique constraint \"{0}\"",
+  "insert violates foreign key constraint \"{0}\"": "insert violates foreign key constraint \"{0}\"",
+  "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "عُدّل الغرض {0} للاستخدام {1}. مجموعات البيانات: {2}. الأسس القانونية: {3}. الأدوار: {4}.",
+  "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "أُعيد تفعيل الغرض {0} للاستخدام {1}. مجموعات البيانات: {2}. الأسس القانونية: {3}. الأدوار: {4}.",
+  "Purpose {0} was retired.": "أُوقف الغرض {0}."
  }
 };

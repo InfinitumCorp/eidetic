@@ -973,6 +973,7 @@ export class EideticService {
     if (mil.blocked) throw new EideticError(mil.code, mil.message, 403, false);
     const now = this.deps.now().toISOString();
     const checkpoint = await this.deps.transaction(async (tx) => {
+      const previous = await tx.purposes.get(purpose.code);
       await tx.purposes.upsert(purpose);
       const recorded = await tx.audit.record({
         actorId: actor.id,
@@ -983,7 +984,7 @@ export class EideticService {
           matchRan: false,
           purposeCode: purpose.code,
           edition: purpose.edition,
-          message: `Purpose ${purpose.code} was published for ${purpose.edition} use.`,
+          message: clipMessage(purposeUpsertMessage(previous, purpose)),
         },
       });
       return recorded.checkpoint;
@@ -1964,4 +1965,22 @@ function assertSearchIdentifiers(input: SearchInput): void {
   if (input.subjectCid !== undefined && !CID_PATTERN.test(input.subjectCid)) {
     throw new EideticError("VALIDATION", "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.", 422, false);
   }
+}
+
+/**
+ * The audit message for a purpose write. A first publication keeps its short message. A retirement, a reactivation and
+ * an edit each say so, and a reactivation or edit lists the datasets, legal bases and roles the purpose now allows, so
+ * an auditor can see from the log when a purpose stopped or started allowing searches and what it was widened to.
+ */
+function purposeUpsertMessage(previous: PurposeDefinition | null, purpose: PurposeDefinition): string {
+  if (!previous) return `Purpose ${purpose.code} was published for ${purpose.edition} use.`;
+  // Written while retired (or retiring it): searches under it stay refused, which is what the auditor needs to know.
+  if (!purpose.active) return `Purpose ${purpose.code} was retired.`;
+  const datasets = purpose.datasetIds.join(", ");
+  const bases = purpose.legalBases.join(", ");
+  const roles = purpose.allowedRoles.join(", ");
+  if (!previous.active && purpose.active) {
+    return `Purpose ${purpose.code} was reactivated for ${purpose.edition} use. Datasets: ${datasets}. Legal bases: ${bases}. Roles: ${roles}.`;
+  }
+  return `Purpose ${purpose.code} was edited for ${purpose.edition} use. Datasets: ${datasets}. Legal bases: ${bases}. Roles: ${roles}.`;
 }
