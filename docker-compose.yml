@@ -58,6 +58,16 @@ services:
       OPENCLAW_GATEWAY_URL: ${OPENCLAW_GATEWAY_URL:-}
       OPENCLAW_GATEWAY_TOKEN: ${OPENCLAW_GATEWAY_TOKEN:-}
       OPENCLAW_AGENT: ${OPENCLAW_AGENT:-}
+      # Google AI and extra LLM providers. A key named by apiKeyEnv in AI_PROVIDERS_JSON must be added here too,
+      # and AI_PROVIDERS_FILE must point at a file mounted into the container.
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      GEMINI_SMART_MODEL: ${GEMINI_SMART_MODEL:-}
+      GEMINI_FAST_MODEL: ${GEMINI_FAST_MODEL:-}
+      GEMINI_MODELS_JSON: ${GEMINI_MODELS_JSON:-}
+      AI_PROVIDER_ORDER: ${AI_PROVIDER_ORDER:-}
+      AI_PROVIDERS_JSON: ${AI_PROVIDERS_JSON:-}
+      AI_PROVIDERS_FILE: ${AI_PROVIDERS_FILE:-}
     ports:
       - "127.0.0.1:43110:43110"
     volumes:

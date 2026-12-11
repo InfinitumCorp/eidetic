@@ -399,6 +399,10 @@ export function createRepositories(
           : await sql.query("SELECT * FROM reviews ORDER BY created_at DESC");
         return result.rows.map((row) => mapReview(cipher, row));
       },
+      async countPending() {
+        const result = await sql.query("SELECT count(*)::int AS pending FROM reviews WHERE status = 'pending'");
+        return Number(result.rows[0]?.pending ?? 0);
+      },
       async listQueue(status, options) {
         // Review, search, rank-1 candidate, that subject's name and the searcher's name in one read.
         const result = await sql.query(

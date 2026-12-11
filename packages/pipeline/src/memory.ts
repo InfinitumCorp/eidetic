@@ -181,6 +181,7 @@ export class MemoryDatabase {
           );
           return options?.limit !== undefined ? sorted.slice(0, options.limit) : sorted;
         },
+        countPending: async () => this.reviews.filter((item) => item.status === "pending").length,
         recordDecision: async (review) => {
           const index = this.reviews.findIndex((item) => item.id === review.id);
           if (index === -1) throw new Error("review missing");

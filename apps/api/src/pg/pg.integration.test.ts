@@ -78,6 +78,9 @@ describe.skipIf(!live)("postgres pipeline", () => {
     const recent = await runtime.repos.searches.countSince(operator.id, new Date(Date.now() - 60 * 60 * 1000).toISOString());
     expect(recent).toMatchObject({ counted: 1, rateLimited: 0 });
     expect(Date.parse(recent.oldestCountedAt ?? "")).toBeGreaterThan(Date.now() - 60 * 60 * 1000);
+    const pendingBefore = await runtime.repos.reviews.countPending();
+    expect(pendingBefore).toBe((await runtime.repos.reviews.list("pending")).length);
+    expect(pendingBefore).toBeGreaterThan(0);
     await runtime.service.decide({
       actor: reviewer,
       reviewId: search.reviewId,
@@ -87,6 +90,7 @@ describe.skipIf(!live)("postgres pipeline", () => {
       // receive half of it.
       notes: `${"Postgres round trip confirmed by a person".padEnd(496, " ok")}\u{1F600} and more after the cut.`,
     });
+    expect(await runtime.repos.reviews.countPending()).toBe(pendingBefore - 1);
     expect((await runtime.service.verifyAudit()).ok).toBe(true);
     const confirmed = (await runtime.service.pageAudit({ action: "review", limit: 1 })).entries[0];
     expect(confirmed.attestation.notes?.endsWith(" ok...") || confirmed.attestation.notes?.endsWith("...")).toBe(true);
@@ -291,7 +295,9 @@ describe.skipIf(!live)("postgres pipeline", () => {
     expect(erased.template.present).toBe(false);
     const row = await pool.query("SELECT display_name, record_attributes, status FROM subjects WHERE cid = $1", [erasable]);
     expect(row.rows[0].display_name).not.toContain("Drew");
-    expect(row.rows[0].record_attributes).toEqual({});
+    // The column may hold sealed text at rest, so check what the store reads back, and that the raw value no longer holds the old attribute.
+    expect(erased.recordAttributes).toEqual({});
+    expect(JSON.stringify(row.rows[0].record_attributes)).not.toContain("CE-2001");
     expect(row.rows[0].status).toBe("withdrawn");
     const live = await pool.query("SELECT count(*)::int AS n FROM template_pointers WHERE cid = $1 AND purged_at IS NULL", [erasable]);
     expect(live.rows[0].n).toBe(0);
