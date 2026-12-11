@@ -15,6 +15,10 @@ import type {
 } from "@eidetic/contracts";
 import type { Repositories } from "./repositories.js";
 
+/**
+ * Tables in process memory with the behaviour of the PostgreSQL store (apps/api/src/pg/stores.ts): rows are copied on
+ * the way in and out, so a caller changing an object after writing it does not change what is stored.
+ */
 export class MemoryDatabase {
   readonly actors: Array<Actor & { tokenHash: string }> = [];
   readonly purposes: PurposeDefinition[] = [];
@@ -45,7 +49,7 @@ export class MemoryDatabase {
         insert: async (actor) => {
           if (this.actors.some((item) => item.id === actor.id)) return;
           refuseDuplicate(this.actors.some((item) => item.tokenHash === actor.tokenHash), "actors_token_hash_key");
-          this.actors.push(actor);
+          this.actors.push(structuredClone(actor));
         },
       },
       purposes: {
@@ -56,8 +60,8 @@ export class MemoryDatabase {
         list: async () => this.purposes.map((item) => structuredClone(item)).sort((left, right) => codeUnitOrder(left.code, right.code)),
         upsert: async (purpose) => {
           const index = this.purposes.findIndex((item) => item.code === purpose.code);
-          if (index === -1) this.purposes.push(purpose);
-          else this.purposes[index] = purpose;
+          if (index === -1) this.purposes.push(structuredClone(purpose));
+          else this.purposes[index] = structuredClone(purpose);
         },
       },
       subjects: {
@@ -70,20 +74,20 @@ export class MemoryDatabase {
             .sort((left, right) => Date.parse(left.enrolledAt) - Date.parse(right.enrolledAt) || codeUnitOrder(left.cid, right.cid)),
         insert: async (subject) => {
           if (this.subjects.some((item) => item.cid === subject.cid)) return false;
-          this.subjects.push(subject);
+          this.subjects.push(structuredClone(subject));
           return true;
         },
         update: async (subject) => {
           const index = this.subjects.findIndex((item) => item.cid === subject.cid);
           if (index === -1) throw new Error("subject missing");
-          this.subjects[index] = subject;
+          this.subjects[index] = structuredClone(subject);
         },
       },
       consents: {
         insert: async (consent) => {
           refuseDuplicate(this.consents.some((item) => item.id === consent.id), "consents_pkey");
           refuseMissing(this.subjects.some((item) => item.cid === consent.cid), "consents_cid_fkey");
-          this.consents.push(consent);
+          this.consents.push(structuredClone(consent));
         },
         listForSubject: async (cid) => grantOrder(this.consents.filter((item) => item.cid === cid)),
         listForSubjects: async (cids) => {
@@ -125,7 +129,7 @@ export class MemoryDatabase {
         insert: async (pointer) => {
           refuseDuplicate(this.templates.some((item) => item.id === pointer.id), "template_pointers_pkey");
           refuseMissing(this.subjects.some((item) => item.cid === pointer.cid), "template_pointers_cid_fkey");
-          this.templates.push(pointer);
+          this.templates.push(structuredClone(pointer));
         },
         activeForCid: async (cid) => latestActive(this.templates, [cid])[0] ?? null,
         activeForCids: async (cids) => latestActive(this.templates, cids),
@@ -138,7 +142,7 @@ export class MemoryDatabase {
       searches: {
         insert: async (search) => {
           refuseDuplicate(this.searches.some((item) => item.id === search.id), "searches_pkey");
-          this.searches.push(search);
+          this.searches.push(structuredClone(search));
         },
         get: async (id) => clone(this.searches.find((item) => item.id === id)),
         markDecided: async (id) => {
@@ -159,7 +163,7 @@ export class MemoryDatabase {
           for (const candidate of candidates) {
             refuseDuplicate(this.candidates.some((item) => item.id === candidate.id), "match_candidates_pkey");
             refuseMissing(this.searches.some((item) => item.id === candidate.searchId), "match_candidates_search_id_fkey");
-            this.candidates.push(candidate);
+            this.candidates.push(structuredClone(candidate));
           }
         },
         listForSearch: async (searchId) =>
@@ -174,7 +178,7 @@ export class MemoryDatabase {
           refuseDuplicate(this.reviews.some((item) => item.id === review.id), "reviews_pkey");
           refuseDuplicate(this.reviews.some((item) => item.searchId === review.searchId), "reviews_search_id_key");
           refuseMissing(this.searches.some((item) => item.id === review.searchId), "reviews_search_id_fkey");
-          this.reviews.push(review);
+          this.reviews.push(structuredClone(review));
         },
         get: async (id) => clone(this.reviews.find((item) => item.id === id)),
         list: async (status) => this.reviews.filter((item) => !status || item.status === status).map((item) => structuredClone(item)),
@@ -205,18 +209,18 @@ export class MemoryDatabase {
           const index = this.reviews.findIndex((item) => item.id === review.id);
           if (index === -1) throw new Error("review missing");
           if (this.reviews[index].status !== "pending") return false;
-          this.reviews[index] = review;
+          this.reviews[index] = structuredClone(review);
           return true;
         },
       },
       bias: {
         save: async (releaseId, report, at) => {
           const index = this.bias.findIndex((item) => item.releaseId === releaseId);
-          const row = { releaseId, report, createdAt: at };
+          const row = { releaseId, report: structuredClone(report), createdAt: at };
           if (index === -1) this.bias.push(row);
           else this.bias[index] = row;
         },
-        get: async (releaseId) => this.bias.find((item) => item.releaseId === releaseId)?.report ?? null,
+        get: async (releaseId) => clone(this.bias.find((item) => item.releaseId === releaseId)?.report),
       },
       audit: new AuditLog(new MemoryAuditRepository(this)),
     };
@@ -302,9 +306,9 @@ class MemoryAuditRepository implements AuditRepository {
         frontier: covered ? structuredClone(frontier) : null,
         ...(covered ? {} : { hashes: this.db.auditEntries.map((entry) => entry.hash) }),
       });
-      this.db.auditEntries.push(built.entry);
-      this.db.checkpoints.push(built.checkpoint);
-      this.db.checkpointFrontiers.push(built.frontier);
+      this.db.auditEntries.push(structuredClone(built.entry));
+      this.db.checkpoints.push(structuredClone(built.checkpoint));
+      this.db.checkpointFrontiers.push(structuredClone(built.frontier));
       return { entry: built.entry, checkpoint: built.checkpoint };
     });
     this.chain = run.then(

@@ -94,3 +94,22 @@ describe("memory store constraints", () => {
     expect(db.consents).toHaveLength(0);
   });
 });
+
+describe("memory store copies rows", () => {
+  it("keeps what was written when the caller changes its object afterwards", async () => {
+    const db = new MemoryDatabase();
+    const written = structuredClone(subject);
+    await db.repos.subjects.insert(written);
+    written.displayName = "Changed after insert";
+    const grant = structuredClone(consent);
+    await db.repos.consents.insert(grant);
+    grant.status = "withdrawn";
+    grant.datasetIds.push("other");
+    const queued = structuredClone(search);
+    await db.repos.searches.insert(queued);
+    queued.status = "decided";
+    expect((await db.repos.subjects.get(cid))?.displayName).toBe("One");
+    expect(await db.repos.consents.listForSubject(cid)).toEqual([consent]);
+    expect((await db.repos.searches.get("s1"))?.status).toBe("pending_review");
+  });
+});
