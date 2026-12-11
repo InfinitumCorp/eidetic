@@ -58,6 +58,15 @@ describe("OpenAPI document", () => {
     const doc = (await res.json()) as { openapi: string; paths: Record<string, unknown> };
     expect(doc.openapi).toBe("3.1.0");
     expect(doc.paths["/v1/subjects/{cid}/withdraw"]).toBeDefined();
+    // A signed-in route documents the retry replies with Retry-After; the open health check does not.
+    const full = doc as unknown as {
+      paths: Record<string, Record<string, { responses: Record<string, { $ref?: string }> }>>;
+      components: { responses: Record<string, { headers?: Record<string, unknown> }> };
+    };
+    expect(full.paths["/v1/reviews"]?.get?.responses["429"]?.$ref).toBe("#/components/responses/RetryLater");
+    expect(full.paths["/v1/reviews"]?.get?.responses["503"]?.$ref).toBe("#/components/responses/RetryLater");
+    expect(full.components.responses.RetryLater?.headers?.["Retry-After"]).toBeDefined();
+    expect(full.paths["/v1/health"]?.get?.responses["429"]).toBeUndefined();
   });
 
   it("matches the committed docs/openapi.json (run pnpm openapi after changing a route)", () => {

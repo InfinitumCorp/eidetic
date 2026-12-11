@@ -98,6 +98,12 @@
           "403": {
             "$ref": "#/components/responses/Error"
           },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
+          },
           "default": {
             "$ref": "#/components/responses/Error"
           }
@@ -129,6 +135,12 @@
           },
           "403": {
             "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
           },
           "default": {
             "$ref": "#/components/responses/Error"
@@ -162,6 +174,12 @@
           "403": {
             "$ref": "#/components/responses/Error"
           },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
+          },
           "default": {
             "$ref": "#/components/responses/Error"
           }
@@ -193,6 +211,12 @@
           },
           "403": {
             "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
           },
           "default": {
             "$ref": "#/components/responses/Error"
@@ -236,6 +260,12 @@
           "403": {
             "$ref": "#/components/responses/Error"
           },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
+          },
           "default": {
             "$ref": "#/components/responses/Error"
           }
@@ -267,6 +297,12 @@
           },
           "403": {
             "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
           },
           "default": {
             "$ref": "#/components/responses/Error"
@@ -310,6 +346,12 @@
           },
           "422": {
             "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
           },
           "default": {
             "$ref": "#/components/responses/Error"
@@ -356,6 +398,12 @@
           "422": {
             "$ref": "#/components/responses/Error"
           },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
+          },
           "default": {
             "$ref": "#/components/responses/Error"
           }
@@ -387,6 +435,12 @@
           },
           "403": {
             "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
           },
           "default": {
             "$ref": "#/components/responses/Error"
@@ -431,6 +485,12 @@
           "422": {
             "$ref": "#/components/responses/Error"
           },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
+          },
           "default": {
             "$ref": "#/components/responses/Error"
           }
@@ -462,6 +522,12 @@
           },
           "403": {
             "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
           },
           "default": {
             "$ref": "#/components/responses/Error"
@@ -506,6 +572,12 @@
           "422": {
             "$ref": "#/components/responses/Error"
           },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
+          },
           "default": {
             "$ref": "#/components/responses/Error"
           }
@@ -547,6 +619,12 @@
           },
           "403": {
             "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
           },
           "default": {
             "$ref": "#/components/responses/Error"
@@ -590,6 +668,12 @@
           "403": {
             "$ref": "#/components/responses/Error"
           },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
+          },
           "default": {
             "$ref": "#/components/responses/Error"
           }
@@ -631,6 +715,12 @@
           },
           "403": {
             "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
           },
           "default": {
             "$ref": "#/components/responses/Error"
@@ -681,6 +771,12 @@
           },
           "403": {
             "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
           },
           "default": {
             "$ref": "#/components/responses/Error"
@@ -745,6 +841,12 @@
           "422": {
             "$ref": "#/components/responses/Error"
           },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
+          },
           "default": {
             "$ref": "#/components/responses/Error"
           }
@@ -776,6 +878,12 @@
           },
           "403": {
             "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
           },
           "default": {
             "$ref": "#/components/responses/Error"
@@ -822,6 +930,12 @@
           "422": {
             "$ref": "#/components/responses/Error"
           },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
+          },
           "default": {
             "$ref": "#/components/responses/Error"
           }
@@ -853,6 +967,12 @@
           },
           "403": {
             "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
           },
           "default": {
             "$ref": "#/components/responses/Error"
@@ -909,6 +1029,12 @@
           "422": {
             "$ref": "#/components/responses/Error"
           },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
+          },
           "default": {
             "$ref": "#/components/responses/Error"
           }
@@ -950,6 +1076,12 @@
           },
           "403": {
             "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
           },
           "default": {
             "$ref": "#/components/responses/Error"
@@ -1006,6 +1138,12 @@
           "422": {
             "$ref": "#/components/responses/Error"
           },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
+          },
           "default": {
             "$ref": "#/components/responses/Error"
           }
@@ -1052,6 +1190,12 @@
           },
           "422": {
             "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
           },
           "default": {
             "$ref": "#/components/responses/Error"
@@ -1119,6 +1263,12 @@
           "422": {
             "$ref": "#/components/responses/Error"
           },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
+          },
           "default": {
             "$ref": "#/components/responses/Error"
           }
@@ -1151,6 +1301,12 @@
           "403": {
             "$ref": "#/components/responses/Error"
           },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
+          },
           "default": {
             "$ref": "#/components/responses/Error"
           }
@@ -1182,6 +1338,12 @@
           },
           "403": {
             "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
           },
           "default": {
             "$ref": "#/components/responses/Error"
@@ -1228,6 +1390,12 @@
           "422": {
             "$ref": "#/components/responses/Error"
           },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
+          },
           "default": {
             "$ref": "#/components/responses/Error"
           }
@@ -1273,6 +1441,12 @@
           "422": {
             "$ref": "#/components/responses/Error"
           },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
+          },
           "default": {
             "$ref": "#/components/responses/Error"
           }
@@ -1315,6 +1489,12 @@
           "403": {
             "$ref": "#/components/responses/Error"
           },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
+          },
           "default": {
             "$ref": "#/components/responses/Error"
           }
@@ -1346,6 +1526,12 @@
           },
           "403": {
             "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
           },
           "default": {
             "$ref": "#/components/responses/Error"
@@ -1379,6 +1565,12 @@
           "403": {
             "$ref": "#/components/responses/Error"
           },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
+          },
           "default": {
             "$ref": "#/components/responses/Error"
           }
@@ -1408,6 +1600,12 @@
           },
           "403": {
             "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
           },
           "default": {
             "$ref": "#/components/responses/Error"
@@ -1441,6 +1639,12 @@
           "403": {
             "$ref": "#/components/responses/Error"
           },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
+          },
           "default": {
             "$ref": "#/components/responses/Error"
           }
@@ -1470,6 +1674,12 @@
           },
           "403": {
             "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
           },
           "default": {
             "$ref": "#/components/responses/Error"
@@ -1503,6 +1713,12 @@
           "403": {
             "$ref": "#/components/responses/Error"
           },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
+          },
           "default": {
             "$ref": "#/components/responses/Error"
           }
@@ -1533,6 +1749,12 @@
           "403": {
             "$ref": "#/components/responses/Error"
           },
+          "429": {
+            "$ref": "#/components/responses/RetryLater"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
+          },
           "default": {
             "$ref": "#/components/responses/Error"
           }
@@ -1554,11 +1776,33 @@
         "schema": {
           "type": "string"
         }
+      },
+      "RetryAfter": {
+        "description": "Seconds to wait before trying again.",
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
       }
     },
     "responses": {
       "Error": {
         "description": "Refused or failed. The body says whether a match ran.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "RetryLater": {
+        "description": "429 RATE_LIMITED: too many requests from this person in a minute. 503 SIGN_IN_UNAVAILABLE: sign-in could not be checked; the person is still signed in. Try again after Retry-After.",
+        "headers": {
+          "Retry-After": {
+            "$ref": "#/components/headers/RetryAfter"
+          }
+        },
         "content": {
           "application/json": {
             "schema": {
