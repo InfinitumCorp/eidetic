@@ -1,6 +1,7 @@
 // © Infinitum Corporation®. All rights reserved.
 
-import { spawn } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { deflateSync } from "node:zlib";
@@ -124,6 +125,9 @@ export class OpenCvZooMatcher implements MatcherAdapter {
       }
       // A missing or damaged template (not an object, no numeric embedding) skips that member instead of failing the match.
       if (!embedding) continue;
+      // A template from another model (a different embedding size) is not comparable: cosine over the shorter prefix
+      // would score unrelated vectors, up to 1.0. It is skipped like a damaged template.
+      if (embedding.length !== inferred.embedding.length) continue;
       const confidence = round4(cosine(inferred.embedding, embedding));
       scored.push({
         cid: member.cid,
@@ -195,24 +199,38 @@ export function pythonChildEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
 const ZOO_TIMEOUT_MS = 30_000;
 const ZOO_STDOUT_LIMIT = 1_048_576;
 
-function runPython(pythonBinary: string, script: string, payload: string): Promise<ZooInferenceResult> {
+/** SIGTERM now, SIGKILL after a short grace if the child has not exited (a timer that does not keep the process alive). */
+export function stopChild(child: ChildProcess, graceMs = 2_000): void {
+  child.kill();
+  const force = setTimeout(() => {
+    if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
+  }, graceMs);
+  force.unref();
+}
+
+export function runPython(pythonBinary: string, script: string, payload: string, timeoutMs = ZOO_TIMEOUT_MS): Promise<ZooInferenceResult> {
   return new Promise((resolve, reject) => {
     const child = spawn(pythonBinary, [script], { stdio: ["pipe", "pipe", "ignore"], env: pythonChildEnv(process.env) });
     let stdout = "";
     let tooLarge = false;
     let settled = false;
-    const timer = setTimeout(() => child.kill(), ZOO_TIMEOUT_MS);
     const fail = (error: EideticError) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
       reject(error);
     };
+    // Answered at once, child force-killed after a grace: Python hung in native code may ignore SIGTERM and never close.
+    const timer = setTimeout(() => {
+      stopChild(child);
+      fail(new EideticError("CAPTURE_REJECTED", "OpenCV Zoo inference took too long and was stopped.", 502, false));
+    }, timeoutMs);
     child.stdout.on("data", (chunk: Buffer) => {
       stdout += chunk.toString("utf8");
-      if (stdout.length > ZOO_STDOUT_LIMIT) {
+      if (stdout.length > ZOO_STDOUT_LIMIT && !tooLarge) {
         tooLarge = true;
-        child.kill();
+        stopChild(child);
+        fail(new EideticError("CAPTURE_REJECTED", "OpenCV Zoo inference failed.", 502, false));
       }
     });
     // Python that exits before reading the image (a missing module) closes the pipe: EPIPE here must not crash the API.
@@ -293,7 +311,8 @@ function round4(value: number): number {
 }
 
 function randomId(): string {
-  return Math.random().toString(16).slice(2).padEnd(16, "0");
+  // Unguessable and collision-free: the store overwrites an existing key without a word.
+  return randomUUID().replace(/-/g, "");
 }
 
 function pngRgb(width: number, height: number, fixtureId: string): Uint8Array {

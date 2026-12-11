@@ -247,6 +247,30 @@ describe("OpenCV Zoo probe embedding", () => {
       await expect(matcher.match(request)).rejects.toThrow(/did not find a face in the probe/);
     }
   });
+
+  it("skips a template whose embedding size differs from the probe's instead of scoring the shorter prefix", async () => {
+    const store = new MemoryBiometricStore();
+    const matcher = createMatcher({
+      mode: "opencv-zoo",
+      store,
+      zooInfer: { infer: async () => ({ faceFound: true, detectorScore: 0.9, embedding: new Array(16).fill(0.5) }) },
+    });
+    const enrolled = await matcher.enroll(syntheticPortraitPng("avery-quinn"));
+    // A template from another model: one positive number scored 1.0 against any probe whose first value was positive.
+    await store.put("templates/other-model", Buffer.from(JSON.stringify({ v: 1, fixtureId: null, embedding: [1] })));
+    await store.put("templates/longer-model", Buffer.from(JSON.stringify({ v: 1, fixtureId: null, embedding: new Array(32).fill(0.5) })));
+    const report = await matcher.match({
+      probe: syntheticPortraitPng("avery-quinn"),
+      gallery: [
+        { cid: "cid://infinitum/other-model", templateRef: "templates/other-model", recordAttributes: {} },
+        { cid: "cid://infinitum/longer-model", templateRef: "templates/longer-model", recordAttributes: {} },
+        { cid: "cid://infinitum/fixture-avery-quinn", templateRef: enrolled.templateRef, recordAttributes: {} },
+      ],
+      topK: 3,
+    });
+    expect(report.candidates.map((candidate) => candidate.cid)).toEqual(["cid://infinitum/fixture-avery-quinn"]);
+    expect(enrolled.templateRef).toMatch(/^templates\/[0-9a-f]{32}$/);
+  });
 });
 
 describe("OpenCV Zoo synthetic-only gate", () => {

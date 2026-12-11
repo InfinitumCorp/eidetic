@@ -226,6 +226,20 @@ describe("local opencv-mediapipe capture gate", () => {
     await expect(runMediaPipeChild(node, ["-e", "console.log('{\"ok\":1}')"], "{}", 10000)).resolves.toEqual({ ok: 1 });
   }, 30_000);
 
+  it("answers a timed-out child at once even when it ignores SIGTERM", async () => {
+    const node = process.execPath;
+    // On POSIX this child survives SIGTERM; before, the check waited for a close that never came.
+    const stubborn = runMediaPipeChild(node, ["-e", "process.on('SIGTERM', () => {}); setInterval(() => {}, 1000)"], "{}", 300);
+    await expect(stubborn).rejects.toMatchObject({ httpStatus: 502, message: expect.stringMatching(/too long/) });
+  }, 30_000);
+
+  // Windows has no signals: a killed process there exits with a plain code.
+  it.skipIf(process.platform === "win32")("answers 502, not 501 'not installed', for a child killed by a signal", async () => {
+    const node = process.execPath;
+    const killed = runMediaPipeChild(node, ["-e", "process.kill(process.pid, 'SIGKILL')"], "{}", 10000);
+    await expect(killed).rejects.toMatchObject({ httpStatus: 502, message: expect.stringMatching(/stopped before it finished/) });
+  }, 30_000);
+
   it("refuses a remote model URL before importing MediaPipe", async () => {
     const result = await runScript({
       modelPath: "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range.tflite",

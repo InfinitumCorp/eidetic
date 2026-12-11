@@ -6,7 +6,7 @@ import { spawn } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { EideticError } from "@eidetic/contracts";
-import { pythonChildEnv, syntheticPortraitFixtureId } from "./opencv-zoo.js";
+import { pythonChildEnv, stopChild, syntheticPortraitFixtureId } from "./opencv-zoo.js";
 
 export { pythonChildEnv };
 import type { CaptureQuality } from "./index.js";
@@ -182,10 +182,6 @@ export function runMediaPipeChild(pythonBinary: string, args: string[], payload:
     let tooLarge = false;
     let timedOut = false;
     let settled = false;
-    const timer = setTimeout(() => {
-      timedOut = true;
-      child.kill();
-    }, timeoutMs);
     const finish = (error: EideticError | null, value?: unknown) => {
       if (settled) return;
       settled = true;
@@ -193,11 +189,21 @@ export function runMediaPipeChild(pythonBinary: string, args: string[], payload:
       if (error) reject(error);
       else resolve(value);
     };
+    // Python stuck in native code may ignore SIGTERM and never close: the check is answered at once and the child
+    // is force-killed after a short grace, so a hung child cannot hold the request open.
+    const stop = (error: EideticError) => {
+      stopChild(child);
+      finish(error);
+    };
+    const timer = setTimeout(() => {
+      timedOut = true;
+      stop(new EideticError("CAPTURE_REJECTED", "MediaPipe quality check took too long and was stopped.", 502, false));
+    }, timeoutMs);
     child.stdout.on("data", (chunk: Buffer) => {
       stdout += chunk.toString("utf8");
-      if (stdout.length > 65536) {
+      if (stdout.length > 65536 && !tooLarge) {
         tooLarge = true;
-        child.kill();
+        stop(new EideticError("CAPTURE_REJECTED", "MediaPipe returned an unreadable quality result.", 502, false));
       }
     });
     child.stderr.on("data", (chunk: Buffer) => {
@@ -208,7 +214,7 @@ export function runMediaPipeChild(pythonBinary: string, args: string[], payload:
     child.on("error", () => {
       finish(new EideticError("CAPTURE_REJECTED", "Python could not start for the local MediaPipe quality check.", 501, false));
     });
-    child.on("close", (code) => {
+    child.on("close", (code, signal) => {
       // A child stopped for running too long or writing too much was installed and started: that is a failed check
       // (502), not "not installed" (501), which is kept for a child that exits with an error by itself.
       if (timedOut) {
@@ -219,8 +225,13 @@ export function runMediaPipeChild(pythonBinary: string, args: string[], payload:
         finish(new EideticError("CAPTURE_REJECTED", "MediaPipe returned an unreadable quality result.", 502, false));
         return;
       }
+      // Killed from outside (out of memory, an operator): it was installed and started, so a failed check (502).
+      if (code === null || signal) {
+        finish(new EideticError("CAPTURE_REJECTED", "MediaPipe quality check was stopped before it finished.", 502, false));
+        return;
+      }
       if (code !== 0) {
-        finish(new EideticError("CAPTURE_REJECTED", failureMessage(stderr), code === 0 ? 502 : 501, false));
+        finish(new EideticError("CAPTURE_REJECTED", failureMessage(stderr), 501, false));
         return;
       }
       const line = stdout
