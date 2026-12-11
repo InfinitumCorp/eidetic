@@ -294,6 +294,8 @@ NEXUS=../infinitum-nexus sh scripts/i18n.sh --check   # report missing translati
 NEXUS=../infinitum-nexus sh scripts/i18n.sh           # write catalogs.js for both desks
 ```
 
+`pnpm test` (and CI, which has no nexus checkout) runs `apps/api/src/desk-catalogs.test.ts` on what the script wrote: every language must have every English string in `en.json`, keep its `{0}` (plain or in a plural), and match the bundled `catalogs.js`. It cannot see a new message until the script has re-extracted `en.json`.
+
 ## Contact
 
 Infinitum Corporation®  
