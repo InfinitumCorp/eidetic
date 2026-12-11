@@ -96,6 +96,8 @@ export function unverifiedIssuer(token: string): string | null {
   }
 }
 
+const MAX_CACHED = 1000;
+
 /** Returns a function that turns a bearer token into an actor, a known-but-unlisted CID, or null. */
 export function createCidVerifier(config: CidConfig, options: CidVerifierOptions = {}) {
   const fetchImpl = options.fetchImpl ?? fetch;
@@ -103,7 +105,16 @@ export function createCidVerifier(config: CidConfig, options: CidVerifierOptions
   const cacheMs = options.cacheMs ?? 60_000;
   const timeoutMs = options.timeoutMs ?? 8_000;
   const rejectMs = options.rejectMs ?? 30_000;
+  // Signed-in sessions and refused tokens live in separate bounded caches, and a full cache drops its oldest entry
+  // (a Map iterates in insertion order). One shared cache that cleared itself when full would let anyone spray
+  // well-shaped bad tokens to flush every signed-in operator's session and force a fresh issuer call for each.
   const cache = new Map<string, Cached>();
+  const refused = new Map<string, Cached>();
+  const remember = (store: Map<string, Cached>, key: string, entry: Cached) => {
+    store.delete(key);
+    store.set(key, entry);
+    while (store.size > MAX_CACHED) store.delete(store.keys().next().value as string);
+  };
 
   /** A profile; "rejected" when an issuer answered that the token is not valid; null when no issuer could be asked. */
   async function userinfo(token: string): Promise<CidProfile | "rejected" | null> {
@@ -130,14 +141,13 @@ export function createCidVerifier(config: CidConfig, options: CidVerifierOptions
     // A token that is not shaped like one the issuer issues is refused here, without a call to the issuer.
     if (!token || token.length > 8000 || !TOKEN_SHAPE.test(token)) return null;
     const key = createHash("sha256").update(token).digest("hex");
-    const hit = cache.get(key);
+    const hit = cache.get(key) ?? refused.get(key);
     if (hit && hit.until > now()) return hit.result;
     const answer = await userinfo(token);
     // A token the issuer refused stays refused for a short while, so repeated bad tokens cost one issuer call,
     // not one per request. An unreachable issuer is not cached: it is picked up again as soon as it is back.
     if (answer === "rejected") {
-      if (cache.size > 1000) cache.clear();
-      cache.set(key, { result: null, until: now() + rejectMs });
+      remember(refused, key, { result: null, until: now() + rejectMs });
       return null;
     }
     const profile = answer;
@@ -152,8 +162,7 @@ export function createCidVerifier(config: CidConfig, options: CidVerifierOptions
         : { noRole: profile };
     }
     if (result) {
-      if (cache.size > 1000) cache.clear();
-      cache.set(key, { result, until: now() + cacheMs });
+      remember(cache, key, { result, until: now() + cacheMs });
     }
     return result;
   };

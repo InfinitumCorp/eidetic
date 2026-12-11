@@ -44,6 +44,7 @@ const app = createApp({
   milEnabled: env.milEnabled,
   accessLog: (line) => console.log(JSON.stringify(line)),
   allowedOrigins: env.allowedOrigins,
+  requestLimitPerMinute: env.requestLimitPerMinute,
   conjure: env.milEnabled ? null : conjureRoutesFromEnv(process.env, { prefix: "/v1/conjure", source: "eidetic" }),
   openclaw: env.milEnabled ? null : openClawRoutesFromEnv(process.env, { prefix: "/v1/openclaw", product: "eidetic" }),
   search: env.milEnabled ? null : searchRoutesFromEnv(process.env, { prefix: "/v1/search" }),

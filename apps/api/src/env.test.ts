@@ -1,7 +1,19 @@
 // © Infinitum Corporation®. All rights reserved.
 
 import { describe, expect, it } from "vitest";
-import { readAuditSigner, readFlag, readKeyVersion, readPort, readSearchLimit } from "./env.js";
+import { readAuditSigner, readFlag, readKeyVersion, readPort, readRequestLimit, readSearchLimit } from "./env.js";
+
+describe("REQUEST_LIMIT_PER_MINUTE", () => {
+  it("defaults to 240, accepts 0 to turn it off, and rejects anything else", () => {
+    expect(readRequestLimit(undefined)).toBe(240);
+    expect(readRequestLimit(" ")).toBe(240);
+    expect(readRequestLimit("0")).toBe(0);
+    expect(readRequestLimit("60")).toBe(60);
+    expect(() => readRequestLimit("-5")).toThrow(/whole number/);
+    expect(() => readRequestLimit("1.5")).toThrow(/whole number/);
+    expect(() => readRequestLimit("many")).toThrow(/whole number/);
+  });
+});
 
 describe("SEARCH_LIMIT_PER_HOUR", () => {
   it("defaults to 120, accepts 0 to turn it off, and rejects anything else", () => {

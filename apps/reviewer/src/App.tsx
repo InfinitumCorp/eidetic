@@ -169,7 +169,6 @@ export function App() {
     setError(null);
     loadQueue().catch((reason: ApiError) => setError(reason.message));
     // the signed-in actor and filter are the real dependencies
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [me, filter]);
 
   useEffect(() => {
@@ -194,7 +193,6 @@ export function App() {
       current = false;
     };
     // The actor's id, not the object: re-reading /v1/me must not reload the review and clear the note.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId, me?.id]);
 
   async function seed() {

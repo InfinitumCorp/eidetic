@@ -26,6 +26,7 @@ import type { GeoRoutingService } from "./geo-routing.js";
 import type { OpenClawRouteHandler } from "./openclaw/openclaw.mjs";
 import type { SearchRoutes } from "./search/search.mjs";
 import { buildOpenApi } from "./openapi.js";
+import { createRequestLimiter } from "./rate-limit.js";
 
 export const DEFAULT_ALLOWED_ORIGINS = [
   "http://127.0.0.1:43111",
@@ -39,7 +40,12 @@ export const MAX_BODY_BYTES = 1024 * 1024;
 
 const code = z.string().regex(/^[a-z][a-z0-9_]{2,64}$/);
 const legalBasis = z.enum(["consent", "contract", "legal_obligation"]);
-const attributes = z.record(z.string(), z.string().max(80)).optional();
+// Record attributes are short labels (employee id, department). A cap on how many and how long keeps a 1MB body of
+// keys from being stored, sealed and written to the audit log.
+const attributes = z
+  .record(z.string().min(1).max(64), z.string().max(80))
+  .refine((record) => Object.keys(record).length <= 32, { message: "At most 32 record attributes." })
+  .optional();
 
 const enrollBody = z.object({
   displayName: z.string().min(1).max(80),
@@ -49,11 +55,12 @@ const enrollBody = z.object({
     .array(
       z.object({
         purposeCode: code,
-        datasetIds: z.array(code).min(1),
+        datasetIds: z.array(code).min(1).max(50),
         expiresAt: z.string().datetime({ offset: true }).optional(),
       }),
     )
-    .min(1),
+    .min(1)
+    .max(50),
   recordAttributes: attributes,
   fixtureId: z.string().regex(/^[a-z0-9-]{3,64}$/).optional(),
   imageBase64: z.string().max(700_000).optional(),
@@ -89,9 +96,9 @@ const purposeBody = z.object({
   title: z.string().min(3).max(80),
   description: z.string().min(8).max(400),
   edition: z.enum(["civilian", "business"]),
-  legalBases: z.array(legalBasis).min(1),
-  datasetIds: z.array(code).min(1),
-  allowedRoles: z.array(z.enum(["admin", "operator", "reviewer", "auditor"])).min(1),
+  legalBases: z.array(legalBasis).min(1).max(3),
+  datasetIds: z.array(code).min(1).max(50),
+  allowedRoles: z.array(z.enum(["admin", "operator", "reviewer", "auditor"])).min(1).max(4),
   active: z.boolean().default(true),
 });
 
@@ -187,6 +194,8 @@ export interface AppDeps {
   accessLog?: ((line: AccessLogLine) => void) | null;
   /** Browser origins allowed to call the API cross-origin. Defaults to the local desks. */
   allowedOrigins?: string[];
+  /** Most requests one signed-in actor may make in a minute (REQUEST_LIMIT_PER_MINUTE). Unset or 0: no limit. */
+  requestLimitPerMinute?: number;
   /** @search: Infinitum Search, a web answer with numbered sources (prefix /v1/search). Off when unset and on MIL deployments. */
   search?: SearchRoutes | null;
 }
@@ -207,6 +216,9 @@ export interface AccessLogLine {
 }
 
 const REQUEST_ID = /^[A-Za-z0-9._:-]{8,128}$/;
+
+/** Standard base64: whole groups of four, then an optional last group, padded or not. */
+const BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}(?:==)?|[A-Za-z0-9+/]{3}=?)?$/;
 
 type Variables = { actor: Actor; requestId: string };
 
@@ -233,6 +245,7 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
     });
   });
   const allowedOrigins = new Set(deps.allowedOrigins ?? DEFAULT_ALLOWED_ORIGINS);
+  const limiter = deps.requestLimitPerMinute ? createRequestLimiter({ perMinute: deps.requestLimitPerMinute }) : null;
   app.use("*", secureHeaders({ crossOriginResourcePolicy: "same-site" }));
   app.use(
     "*",
@@ -313,6 +326,24 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
         },
         403,
       );
+    }
+    // Requests per signed-in actor in a minute. Health and the signed-out refusals above are not counted.
+    if (limiter) {
+      const decision = limiter.take(actor.id);
+      if (!decision.allowed) {
+        c.header("Retry-After", String(decision.retryAfterSeconds));
+        return c.json(
+          {
+            error: {
+              code: "RATE_LIMITED",
+              message: "Too many requests in a minute. Wait a moment and try again.",
+              matchRan: false,
+              requestId: c.get("requestId"),
+            },
+          },
+          429,
+        );
+      }
     }
     c.set("actor", actor);
     return next();
@@ -430,6 +461,11 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
 
   app.post("/v1/subjects/:cid/withdraw", async (c) => {
     const subject = await deps.service.withdraw(c.get("actor"), c.req.param("cid"));
+    return c.json({ subject });
+  });
+  // Right to erasure: withdraws everything, purges the sealed template and removes the name and attributes. Admin only.
+  app.post("/v1/subjects/:cid/erase", async (c) => {
+    const subject = await deps.service.eraseSubject(c.get("actor"), c.req.param("cid"));
     return c.json({ subject });
   });
   // Withdraw consent for one purpose. Withdrawing the last one is a full withdrawal and purges the template.
@@ -631,7 +667,14 @@ function probeBytes(fixtureId: string | undefined, imageBase64: string | undefin
     }
     return syntheticFixture(fixtureId);
   }
-  const bytes = Buffer.from(imageBase64 ?? "", "base64");
+  // Node's base64 decoder skips any character it does not know, so a data URL sent whole, URL-safe base64 or a cut-off
+  // upload would decode to damaged bytes that could be sealed as a person's template. Only line breaks and spaces
+  // (base64 wrapped at 76 columns) are dropped; anything else that is not standard base64 is refused.
+  const text = (imageBase64 ?? "").replace(/[\r\n\t ]+/g, "");
+  if (!BASE64.test(text)) {
+    throw new EideticError("VALIDATION", "imageBase64 must be standard base64 image bytes, without a data: prefix.", 422, false);
+  }
+  const bytes = Buffer.from(text, "base64");
   if (bytes.length === 0 || bytes.length > 512 * 1024) {
     throw new EideticError("CAPTURE_REJECTED", "Image must be between 1 byte and 512KB.", 422, false);
   }

@@ -1,0 +1,38 @@
+# Release notes
+
+## Unreleased (ship candidate, 3 Dec 2026)
+
+Product: ei·det·ic™, civilian and business editions. Military workflows are not part of this release.
+
+### Added
+- **Per-person request limit on the API.** Each signed-in person may make `REQUEST_LIMIT_PER_MINUTE` requests a minute (default 240; `0` turns it off). Over the limit the API answers `429 RATE_LIMITED` with a `Retry-After` header. Health checks and signed-out refusals are not counted. Limits are kept in memory per process. Test: `apps/api/src/rate-limit.test.ts`.
+- Config: `REQUEST_LIMIT_PER_MINUTE` is in `.env.example` and `deploy/production.env.example`.
+
+### Security and privacy (already in this branch)
+- Sign-in is Cumulus ID only (PKCE). No app-local passwords or PINs. Amazon Cognito is removed from the code, config and docs; `apps/api/src/no-cognito.test.ts` fails if it comes back.
+- Consent-first policy, sealed biometric templates (AES-256 at rest, key required at start), hash-chained audit log with signed checkpoints, and an offline auditor CLI that verifies exports.
+- Every `/v1` route requires a Cumulus ID sign-in except `/v1/health`; a Cumulus ID with no role gets 403.
+- Request bodies are capped at 1 MB and validated with zod; record attributes and purposes have size caps.
+- Security headers on every response; API responses are `no-store`.
+
+### Verified for this release
+- `pnpm typecheck`: clean.
+- `pnpm test`: all tests pass; Postgres and Rego parity tests run in CI (they skip locally without a database or `opa`).
+- `pnpm build`: reviewer and admin desks build.
+- `pnpm audit --prod`: no known vulnerabilities.
+- Android: no Android target in this repo. iOS: none. Store-only items (privacy manifest, Play data safety, UMP/ATT, AdMob) do not apply to this web product.
+
+### Known limits (see `docs/LAUNCH.md` section 6)
+- Matching runs on the mock matcher until a real model license decision is made.
+- Desk translations have not had a native-speaker review.
+- The desks' sign-in screens do not yet name Google or Apple, and there is no in-app "Delete account" control. Both change the desk UI, which is frozen until William decides. The public `/account/delete` page is the deletion route.
+- Direct "Continue with Google" / "Sign in with Apple" buttons need a `provider=` hint on the Cumulus ID authorize request (infinitum-nexus `packages/cid`, outside this repo).
+- HRVST collection is always on in the code. A store build needs a consent gate before submission (see PROGRESS.md).
+
+### Upgrade notes
+- New optional variable: `REQUEST_LIMIT_PER_MINUTE`. Unset means 240. Set `0` only for a test environment.
+- No database migration in this release.
+- Rollback: redeploy the previous image tags (see `docs/LAUNCH.md`).
+
+## Unreleased: right to erasure
+- New admin endpoint `POST /v1/subjects/:cid/erase` erases one person's personal data: consents withdrawn, sealed template purged, name and attributes removed. The audit chain keeps the pseudonymous CID only.

@@ -15,7 +15,7 @@ ARG VITE_HRVST_USAGE_URL=
 RUN pnpm --filter @eidetic/reviewer build
 # The CSP allows the HRVST origin only when VITE_HRVST_USAGE_URL is set; a URL that does not parse stops the build.
 RUN origin="$(node -e 'const u=process.env.VITE_HRVST_USAGE_URL; console.log(u ? new URL(u).origin : "")')" \
- && sed "s|__HRVST_ORIGIN__|${origin}|" apps/reviewer/nginx.conf > /app/nginx.conf.template \
+ && sed "s| __HRVST_ORIGIN__|${origin:+ $origin}|" apps/reviewer/nginx.conf > /app/nginx.conf.template \
  && ! grep -q __HRVST_ORIGIN__ /app/nginx.conf.template
 
 FROM nginx:1.27-alpine
