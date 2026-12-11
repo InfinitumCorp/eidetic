@@ -16,10 +16,11 @@
   },
   "dependencies": {
     "@eidetic/audit": "workspace:*",
-    "@eidetic/geo": "workspace:*",
     "@eidetic/bias": "workspace:*",
     "@eidetic/consent": "workspace:*",
     "@eidetic/contracts": "workspace:*",
+    "@eidetic/crypto": "workspace:*",
+    "@eidetic/geo": "workspace:*",
     "@eidetic/matcher": "workspace:*",
     "@eidetic/pipeline": "workspace:*",
     "@eidetic/policy": "workspace:*",

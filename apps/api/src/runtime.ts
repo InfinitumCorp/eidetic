@@ -19,7 +19,8 @@ import { createGeoRouting, type GeoRoutingService } from "./geo-routing.js";
 import { migrate } from "./pg/migrate.js";
 import { asSql, createPool } from "./pg/pool.js";
 import { createRepositories, withTransaction } from "./pg/stores.js";
-import { assertProductionConfig, resolveAuditSigner, resolveTemplateSealing } from "./startup.js";
+import { RecordFieldCipher } from "./pg/cipher.js";
+import { assertProductionConfig, resolveAuditSigner, resolveInf512Keys, resolveTemplateSealing } from "./startup.js";
 import { cidActorSeeds, createCidVerifier, unverifiedIssuer, type CidProfile } from "./cid.js";
 
 /** An actor, a verified Cumulus ID with no ei·det·ic™ role, or nobody. */
@@ -42,7 +43,9 @@ export async function createPgRuntime(env: Env, pool = createPool(env.databaseUr
   await assertUtf8Database(pool, env.demoMode);
   await migrate(pool, env.migrationsDir);
   const signer = resolveAuditSigner(env);
-  const repos = createRepositories(asSql(pool), signer);
+  // Record fields (review notes, subject record attributes) are sealed at rest under the inf512-v1 master.
+  const cipher = new RecordFieldCipher(resolveInf512Keys(env));
+  const repos = createRepositories(asSql(pool), signer, cipher);
   const cidSeeds = cidActorSeeds(env.cid);
   await seedReferenceData(repos, { demoMode: env.demoMode, actors: cidSeeds });
   const verifyCid = createCidVerifier(env.cid);
@@ -56,7 +59,7 @@ export async function createPgRuntime(env: Env, pool = createPool(env.databaseUr
   const templateStore = new SealedBiometricStore(new FilesystemBiometricStore(env.biometricStorePath), resolveTemplateSealing(env));
   const service = new EideticService({
     repos,
-    transaction: (fn) => withTransaction(pool, fn, signer),
+    transaction: (fn) => withTransaction(pool, fn, signer, cipher),
     matcher: createMatcher({
       mode: env.matcherMode,
       captureProvider: env.captureProvider,

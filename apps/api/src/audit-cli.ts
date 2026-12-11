@@ -7,7 +7,8 @@ import { readEnv } from "./env.js";
 import { migrate } from "./pg/migrate.js";
 import { asSql, createPool } from "./pg/pool.js";
 import { createRepositories } from "./pg/stores.js";
-import { resolveAuditSigner } from "./startup.js";
+import { RecordFieldCipher } from "./pg/cipher.js";
+import { resolveAuditSigner, resolveInf512Keys } from "./startup.js";
 
 const args = process.argv.slice(2);
 const command = args[0];
@@ -80,7 +81,7 @@ if (command !== "export" && command !== "verify") {
 const signer = resolveAuditSigner(env);
 const pool = createPool(env.databaseUrl);
 await migrate(pool, env.migrationsDir);
-const repos = createRepositories(asSql(pool), signer);
+const repos = createRepositories(asSql(pool), signer, new RecordFieldCipher(resolveInf512Keys(env)));
 
 if (command === "export") {
   const payload = await repos.audit.export();

@@ -8,7 +8,15 @@ import { EideticError, type EvidenceItem } from "@eidetic/contracts";
 import { DEFAULT_MEDIAPIPE_MODEL_PATH, LocalOpenCvMediaPipeQualityGate, pythonMediaPipeSignals } from "./opencv-mediapipe.js";
 import { OpenCvZooMatcher, pythonOpenCvZooInference, sealedEmbedding, type ZooInference } from "./opencv-zoo.js";
 
-export { SealedBiometricStore, parseTemplateKey, templateKeyId, type TemplateSealing } from "./sealed-store.js";
+export {
+  SealedBiometricStore,
+  INF512_PRODUCT,
+  INF512_PURPOSE_TEMPLATE,
+  parseTemplateKey,
+  templateInfo,
+  templateKeyId,
+  type TemplateSealing,
+} from "./sealed-store.js";
 
 export interface MatcherModel {
   name: string;

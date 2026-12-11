@@ -10,6 +10,7 @@ import {
 } from "@eidetic/audit";
 import { parseTemplateKey, type TemplateSealing } from "@eidetic/matcher";
 import type { Env } from "./env.js";
+import { resolveMasterKeys } from "./crypto/master-key.js";
 
 export function assertProductionConfig(env: Env): void {
   // DEMO_MODE is on unless set to "false", and it seeds dev bearer tokens. A production
@@ -37,6 +38,11 @@ export function assertProductionConfig(env: Env): void {
   if (!env.templateSealingKey && !env.templateSealingKeyPath) {
     throw new Error(
       "DEMO_MODE is false. Set TEMPLATE_SEALING_KEY (or TEMPLATE_SEALING_KEY_PATH) so biometric templates are encrypted at rest. Make one with: openssl rand -base64 32",
+    );
+  }
+  if (!env.inf512MasterKey && !env.inf512MasterKeyPath) {
+    throw new Error(
+      "DEMO_MODE is false. Set INF512_MASTER_KEY (or INF512_MASTER_KEY_PATH) so record fields are encrypted at rest. Make one with: node -e \"console.log(require('node:crypto').randomBytes(64).toString('base64'))\"",
     );
   }
   if (!env.databaseUrlSet) {
@@ -137,4 +143,13 @@ function loadOrCreateDemoTemplateKey(file: string): string {
   writeFileSync(file, `${value}\n`, { mode: 0o600 });
   console.log(JSON.stringify({ level: "warn", msg: "Wrote a demo template sealing key. It is not for a shared deployment.", path: file }));
   return value;
+}
+
+/**
+ * The inf512-v1 master keys that seal record fields at rest, and the earlier masters still read while a
+ * rotation is in progress. Outside demo mode the key has to be configured; the API refuses to start without it.
+ */
+export function resolveInf512Keys(env: Env) {
+  assertProductionConfig(env);
+  return resolveMasterKeys(env);
 }

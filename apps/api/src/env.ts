@@ -42,6 +42,14 @@ export interface Env {
   /** TEMPLATE_SEALING_PREVIOUS_KEYS: comma-separated earlier keys, still read after a rotation. */
   templateSealingPreviousKeys: string[];
   demoTemplateKeyPath: string;
+  /** INF512_MASTER_KEY: base64 or hex master (64 bytes) sealing record fields at rest. Required outside demo mode. */
+  inf512MasterKey?: string;
+  /** INF512_MASTER_KEY_PATH: a file holding that key, for a mounted secret. */
+  inf512MasterKeyPath?: string;
+  /** INF512_PREVIOUS_KEYS: comma-separated earlier masters, still read while a rotation is in progress. */
+  inf512PreviousKeys: string[];
+  /** Local development only: where the demo inf512 master key lives when none is configured. */
+  demoInf512KeyPath: string;
   auditPrivateKeyPem?: string;
   auditKeyPath?: string;
   demoKeyPath: string;
@@ -135,6 +143,10 @@ export function readEnv(): Env {
     templateSealingKeyPath: emptyToUndefined(process.env.TEMPLATE_SEALING_KEY_PATH),
     templateSealingPreviousKeys: (process.env.TEMPLATE_SEALING_PREVIOUS_KEYS ?? "").split(",").map((item) => item.trim()).filter(Boolean),
     demoTemplateKeyPath: resolveStorePath("data/template-sealing.key"),
+    inf512MasterKey: emptyToUndefined(process.env.INF512_MASTER_KEY),
+    inf512MasterKeyPath: emptyToUndefined(process.env.INF512_MASTER_KEY_PATH),
+    inf512PreviousKeys: (process.env.INF512_PREVIOUS_KEYS ?? "").split(",").map((item) => item.trim()).filter(Boolean),
+    demoInf512KeyPath: resolveStorePath("data/inf512-master.key"),
     auditPrivateKeyPem: emptyToUndefined(process.env.AUDIT_ED25519_PRIVATE_KEY),
     auditKeyPath: emptyToUndefined(process.env.AUDIT_ED25519_KEY_PATH),
     demoKeyPath: resolveStorePath("data/audit-ed25519.pem"),
