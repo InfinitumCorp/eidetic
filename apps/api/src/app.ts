@@ -368,8 +368,23 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
 
   // Text the actor sends to an outside assistant is audited (who and where; never the text) before it leaves,
   // so the assistants are not an unrecorded way out of the desk.
-  const auditAssistant = (c: { get: (key: "actor") => Actor }, assistant: "@scalvs" | "@search" | "@conjure") =>
-    deps.service.recordAssistantCall(c.get("actor"), assistant);
+  // A request the assistant's handler is sure to refuse without sending anything (another path, a body that is not
+  // JSON, no text) is not recorded as "Text was sent": the log is append-only, so such an entry could never be
+  // corrected. These checks are the handlers' own first checks; anything that passes them is audited, even when the
+  // handler then finds no mention, so a skipped audit never means text left.
+  const auditAssistant = async (
+    c: { get: (key: "actor") => Actor; req: { raw: Request; path: string } },
+    assistant: "@scalvs" | "@search" | "@conjure",
+    path: string,
+  ) => {
+    if (c.req.path !== path) return;
+    if (!/^application\/json\b/i.test(c.req.raw.headers.get("content-type") || "")) return;
+    const body: unknown = await c.req.raw.clone().json().catch(() => null);
+    if (!body || typeof body !== "object") return;
+    const fields = body as { text?: unknown; query?: unknown };
+    if (typeof fields.text !== "string" && !(assistant === "@search" && typeof fields.query === "string")) return;
+    await deps.service.recordAssistantCall(c.get("actor"), assistant);
+  };
 
   // Who is signed in, and with which role. The desks use it to show the right controls.
   app.get("/v1/me", (c) => c.json({ actor: c.get("actor"), demoMode: deps.demoMode }));
@@ -380,7 +395,7 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
     if (deps.milEnabled) {
       return c.json({ error: { code: "CONJURE_UNAVAILABLE", message: "@conjure is not available on MIL deployments.", matchRan: false, requestId: c.get("requestId") } }, 403);
     }
-    if (deps.conjure && c.req.method === "POST") await auditAssistant(c, "@conjure");
+    if (deps.conjure && c.req.method === "POST") await auditAssistant(c, "@conjure", "/v1/conjure");
     const res = deps.conjure ? await deps.conjure(c.req.raw, { user: c.get("actor").id }) : null;
     return res ?? c.json({ error: { code: "CONJURE_UNAVAILABLE", message: "@conjure is not configured here.", matchRan: false, requestId: c.get("requestId") } }, 503);
   });
@@ -391,7 +406,7 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
     if (deps.milEnabled) {
       return c.json({ error: { code: "SCALVS_UNAVAILABLE", message: "@scalvs is not available on MIL deployments.", matchRan: false, requestId: c.get("requestId") } }, 403);
     }
-    if (deps.openclaw && c.req.method === "POST") await auditAssistant(c, "@scalvs");
+    if (deps.openclaw && c.req.method === "POST") await auditAssistant(c, "@scalvs", "/v1/openclaw");
     const res = deps.openclaw ? await deps.openclaw(c.req.raw, { user: c.get("actor").id }) : null;
     return res ?? c.json({ error: { code: "SCALVS_UNAVAILABLE", message: "@scalvs is not configured here.", matchRan: false, requestId: c.get("requestId") } }, 503);
   });
@@ -402,7 +417,7 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
     if (deps.milEnabled) {
       return c.json({ error: { code: "SEARCH_UNAVAILABLE", message: "@search is not available on MIL deployments.", matchRan: false, requestId: c.get("requestId") } }, 403);
     }
-    if (deps.search && c.req.method === "POST") await auditAssistant(c, "@search");
+    if (deps.search && c.req.method === "POST") await auditAssistant(c, "@search", "/v1/search");
     const res = deps.search ? await deps.search(c.req.raw, { user: c.get("actor").id }) : null;
     return res ?? c.json({ error: { code: "SEARCH_UNAVAILABLE", message: "@search is not configured here.", matchRan: false, requestId: c.get("requestId") } }, 503);
   });

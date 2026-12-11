@@ -67,6 +67,25 @@ describe("@conjure", () => {
     expect((await lastRuntime.service.verifyAudit()).ok).toBe(true);
   });
 
+  it("does not audit a request the handler refuses before anything could be sent", async () => {
+    const app = await testApp();
+    const auth = { authorization: `Bearer ${TOKEN}` };
+    const H = { ...auth, "content-type": "application/json" };
+    const refused = [
+      app.request("/v1/conjure", { method: "POST", headers: { ...auth, "content-type": "text/plain" }, body: "@conjure q?" }),
+      app.request("/v1/conjure", { method: "POST", headers: H, body: "not json" }),
+      app.request("/v1/conjure", { method: "POST", headers: H, body: JSON.stringify({ question: "@conjure q?" }) }),
+      app.request("/v1/conjure", { method: "POST", headers: H, body: JSON.stringify(["@conjure q?"]) }),
+      app.request("/v1/conjure/pr_1.x", { method: "POST", headers: H, body: JSON.stringify({ text: "@conjure q?" }) }),
+    ];
+    for (const res of await Promise.all(refused)) expect([400, 404, 415]).toContain(res.status);
+    const audited = async () => (await lastRuntime.service.listAudit()).filter((entry) => entry.action === "assistant_call").length;
+    expect(await audited()).toBe(0);
+    // Text that passes those checks is audited even when it holds no mention.
+    await app.request("/v1/conjure", { method: "POST", headers: H, body: JSON.stringify({ text: "no mention" }) });
+    expect(await audited()).toBe(1);
+  });
+
   it("is off on MIL deployments", async () => {
     const app = await testApp(true);
     const res = await app.request("/v1/conjure", { method: "POST", headers: { authorization: `Bearer ${TOKEN}`, "content-type": "application/json" }, body: JSON.stringify({ text: "@conjure q?" }) });
