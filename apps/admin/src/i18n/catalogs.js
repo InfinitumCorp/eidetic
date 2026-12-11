@@ -403,7 +403,8 @@ export default {
   "insert violates foreign key constraint \"{0}\"": "insert violates foreign key constraint \"{0}\"",
   "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.",
   "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.",
-  "Purpose {0} was retired.": "Purpose {0} was retired."
+  "Purpose {0} was retired.": "Purpose {0} was retired.",
+  "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "Enrollment failed in the matcher. Nothing was recorded. Try again later."
  },
  "ru": {
   ". Military workflows are not implemented.": ". Военные рабочие процессы не реализованы.",
@@ -812,7 +813,8 @@ export default {
   "insert violates foreign key constraint \"{0}\"": "insert violates foreign key constraint \"{0}\"",
   "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Цель {0} изменена, использование: {1}. Наборы данных: {2}. Правовые основания: {3}. Роли: {4}.",
   "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Цель {0} снова введена в работу, использование: {1}. Наборы данных: {2}. Правовые основания: {3}. Роли: {4}.",
-  "Purpose {0} was retired.": "Цель {0} выведена из работы."
+  "Purpose {0} was retired.": "Цель {0} выведена из работы.",
+  "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "Регистрация не удалась в модуле сопоставления. Ничего не записано. Повторите попытку позже."
  },
  "uk": {
   ". Military workflows are not implemented.": ". Військові робочі процеси не реалізовано.",
@@ -1221,7 +1223,8 @@ export default {
   "insert violates foreign key constraint \"{0}\"": "insert violates foreign key constraint \"{0}\"",
   "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Ціль {0} змінено, використання: {1}. Набори даних: {2}. Правові підстави: {3}. Ролі: {4}.",
   "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Ціль {0} знову введено в роботу, використання: {1}. Набори даних: {2}. Правові підстави: {3}. Ролі: {4}.",
-  "Purpose {0} was retired.": "Ціль {0} виведено з роботи."
+  "Purpose {0} was retired.": "Ціль {0} виведено з роботи.",
+  "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "Реєстрація не вдалася в модулі зіставлення. Нічого не записано. Спробуйте пізніше."
  },
  "es": {
   ". Military workflows are not implemented.": ". Los flujos de trabajo militares no están implementados.",
@@ -1630,7 +1633,8 @@ export default {
   "insert violates foreign key constraint \"{0}\"": "insert violates foreign key constraint \"{0}\"",
   "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "El propósito {0} se editó para uso {1}. Conjuntos de datos: {2}. Bases jurídicas: {3}. Roles: {4}.",
   "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "El propósito {0} se reactivó para uso {1}. Conjuntos de datos: {2}. Bases jurídicas: {3}. Roles: {4}.",
-  "Purpose {0} was retired.": "El propósito {0} se retiró."
+  "Purpose {0} was retired.": "El propósito {0} se retiró.",
+  "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "La inscripción falló en el comparador. No se registró nada. Inténtelo más tarde."
  },
  "fr": {
   ". Military workflows are not implemented.": ". Les flux de travail militaires ne sont pas implémentés.",
@@ -2039,7 +2043,8 @@ export default {
   "insert violates foreign key constraint \"{0}\"": "insert violates foreign key constraint \"{0}\"",
   "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "La finalité {0} a été modifiée pour un usage {1}. Jeux de données : {2}. Bases juridiques : {3}. Rôles : {4}.",
   "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "La finalité {0} a été réactivée pour un usage {1}. Jeux de données : {2}. Bases juridiques : {3}. Rôles : {4}.",
-  "Purpose {0} was retired.": "La finalité {0} a été retirée."
+  "Purpose {0} was retired.": "La finalité {0} a été retirée.",
+  "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "L’inscription a échoué dans le moteur de correspondance. Rien n'a été enregistré. Réessayez plus tard."
  },
  "de": {
   ". Military workflows are not implemented.": ". Militär-Workflows sind nicht implementiert.",
@@ -2448,7 +2453,8 @@ export default {
   "insert violates foreign key constraint \"{0}\"": "insert violates foreign key constraint \"{0}\"",
   "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Zweck {0} wurde für {1}-Nutzung geändert. Datensätze: {2}. Rechtsgrundlagen: {3}. Rollen: {4}.",
   "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Zweck {0} wurde für {1}-Nutzung wieder in Kraft gesetzt. Datensätze: {2}. Rechtsgrundlagen: {3}. Rollen: {4}.",
-  "Purpose {0} was retired.": "Zweck {0} wurde außer Kraft gesetzt."
+  "Purpose {0} was retired.": "Zweck {0} wurde außer Kraft gesetzt.",
+  "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "Die Registrierung ist im Abgleich fehlgeschlagen. Es wurde nichts gespeichert. Versuchen Sie es später erneut."
  },
  "pt": {
   ". Military workflows are not implemented.": ". Fluxos de trabalho militares não estão implementados.",
@@ -2857,7 +2863,8 @@ export default {
   "insert violates foreign key constraint \"{0}\"": "insert violates foreign key constraint \"{0}\"",
   "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "O propósito {0} foi editado para uso {1}. Conjuntos de dados: {2}. Bases legais: {3}. Funções: {4}.",
   "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "O propósito {0} foi reativado para uso {1}. Conjuntos de dados: {2}. Bases legais: {3}. Funções: {4}.",
-  "Purpose {0} was retired.": "O propósito {0} foi retirado."
+  "Purpose {0} was retired.": "O propósito {0} foi retirado.",
+  "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "A inscrição falhou no comparador. Nada foi registrado. Tente novamente mais tarde."
  },
  "zh": {
   ". Military workflows are not implemented.": "未实现军事工作流。",
@@ -3266,7 +3273,8 @@ export default {
   "insert violates foreign key constraint \"{0}\"": "insert violates foreign key constraint \"{0}\"",
   "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "用途 {0} 已修改，用于{1}用途。数据集：{2}。法律依据：{3}。角色：{4}。",
   "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "用途 {0} 已重新启用，用于{1}用途。数据集：{2}。法律依据：{3}。角色：{4}。",
-  "Purpose {0} was retired.": "用途 {0} 已停用。"
+  "Purpose {0} was retired.": "用途 {0} 已停用。",
+  "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "匹配器中的登记失败。未记录任何内容。请稍后重试。"
  },
  "ar": {
   ". Military workflows are not implemented.": ". لم يتم تنفيذ سير عمل عسكري.",
@@ -3675,6 +3683,7 @@ export default {
   "insert violates foreign key constraint \"{0}\"": "insert violates foreign key constraint \"{0}\"",
   "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "عُدّل الغرض {0} للاستخدام {1}. مجموعات البيانات: {2}. الأسس القانونية: {3}. الأدوار: {4}.",
   "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "أُعيد تفعيل الغرض {0} للاستخدام {1}. مجموعات البيانات: {2}. الأسس القانونية: {3}. الأدوار: {4}.",
-  "Purpose {0} was retired.": "أُوقف الغرض {0}."
+  "Purpose {0} was retired.": "أُوقف الغرض {0}.",
+  "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "فشل التسجيل في أداة المطابقة. لم يُسجَّل أي شيء. حاول مرة أخرى لاحقًا."
  }
 };

@@ -329,5 +329,6 @@
   "insert violates foreign key constraint \"{0}\"": "insert violates foreign key constraint \"{0}\"",
   "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.",
   "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.",
-  "Purpose {0} was retired.": "Purpose {0} was retired."
+  "Purpose {0} was retired.": "Purpose {0} was retired.",
+  "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "Enrollment failed in the matcher. Nothing was recorded. Try again later."
 }

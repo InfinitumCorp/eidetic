@@ -331,5 +331,6 @@
   "insert violates foreign key constraint \"{0}\"": "insert violates foreign key constraint \"{0}\"",
   "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "El propósito {0} se editó para uso {1}. Conjuntos de datos: {2}. Bases jurídicas: {3}. Roles: {4}.",
   "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "El propósito {0} se reactivó para uso {1}. Conjuntos de datos: {2}. Bases jurídicas: {3}. Roles: {4}.",
-  "Purpose {0} was retired.": "El propósito {0} se retiró."
+  "Purpose {0} was retired.": "El propósito {0} se retiró.",
+  "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "La inscripción falló en el comparador. No se registró nada. Inténtelo más tarde."
 }

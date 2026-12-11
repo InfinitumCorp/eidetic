@@ -405,5 +405,6 @@
   "insert violates foreign key constraint \"{0}\"": "insert violates foreign key constraint \"{0}\"",
   "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "La finalité {0} a été modifiée pour un usage {1}. Jeux de données : {2}. Bases juridiques : {3}. Rôles : {4}.",
   "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "La finalité {0} a été réactivée pour un usage {1}. Jeux de données : {2}. Bases juridiques : {3}. Rôles : {4}.",
-  "Purpose {0} was retired.": "La finalité {0} a été retirée."
+  "Purpose {0} was retired.": "La finalité {0} a été retirée.",
+  "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "L’inscription a échoué dans le moteur de correspondance. Rien n'a été enregistré. Réessayez plus tard."
 }

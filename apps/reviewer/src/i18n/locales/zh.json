@@ -331,5 +331,6 @@
   "insert violates foreign key constraint \"{0}\"": "insert violates foreign key constraint \"{0}\"",
   "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "用途 {0} 已修改，用于{1}用途。数据集：{2}。法律依据：{3}。角色：{4}。",
   "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "用途 {0} 已重新启用，用于{1}用途。数据集：{2}。法律依据：{3}。角色：{4}。",
-  "Purpose {0} was retired.": "用途 {0} 已停用。"
+  "Purpose {0} was retired.": "用途 {0} 已停用。",
+  "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "匹配器中的登记失败。未记录任何内容。请稍后重试。"
 }
