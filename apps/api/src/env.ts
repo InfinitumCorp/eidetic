@@ -73,19 +73,35 @@ export function loadEnvFile(): void {
   for (const file of candidates) {
     if (!existsSync(file)) continue;
     for (const line of readFileSync(file, "utf8").split("\n")) {
-      const trimmed = line.trim();
-      if (!trimmed || trimmed.startsWith("#")) continue;
-      const eq = trimmed.indexOf("=");
-      if (eq === -1) continue;
-      const key = trimmed.slice(0, eq).trim();
-      let value = trimmed.slice(eq + 1).trim();
-      if ((value.startsWith("\"") && value.endsWith("\"")) || (value.startsWith("'") && value.endsWith("'"))) {
-        value = value.slice(1, -1);
-      }
-      if (process.env[key] === undefined) process.env[key] = value;
+      const entry = parseEnvLine(line);
+      if (entry && process.env[entry[0]] === undefined) process.env[entry[0]] = entry[1];
     }
     return;
   }
+}
+
+/**
+ * One line of a .env file as [name, value], or null for a blank line, a comment or a line that sets nothing. Read
+ * as Docker Compose reads the same file: an optional `export `, a value in single or double quotes kept as written,
+ * and on an unquoted value a ` # comment` dropped. The examples carry such comments (`CID_ISSUER_MIRROR=   # tried
+ * only when...`); kept, an uncommented example line set the variable to the comment text.
+ */
+export function parseEnvLine(line: string): [string, string] | null {
+  const trimmed = line.trim().replace(/^export\s+/, "");
+  if (!trimmed || trimmed.startsWith("#")) return null;
+  const eq = trimmed.indexOf("=");
+  if (eq === -1) return null;
+  const key = trimmed.slice(0, eq).trim();
+  if (!/^[A-Za-z_][A-Za-z0-9_.]*$/.test(key)) return null;
+  const raw = trimmed.slice(eq + 1).trim();
+  const quote = raw[0];
+  if (quote === "\"" || quote === "'") {
+    const end = raw.indexOf(quote, 1);
+    // Text after the closing quote may only be a comment; an unclosed quote is kept as written.
+    if (end !== -1 && /^(\s+#.*)?$/.test(raw.slice(end + 1))) return [key, raw.slice(1, end)];
+    return [key, raw];
+  }
+  return [key, raw.replace(/(^|\s+)#.*$/, "")];
 }
 
 export function readEnv(): Env {

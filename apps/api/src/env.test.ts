@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import path from "node:path";
 import {
+  parseEnvLine,
   readAuditSigner,
   readEnv,
   readFlag,
@@ -164,5 +165,34 @@ describe("data paths shared with the fetch and geo-routing scripts", () => {
     }
     expect(readOpenCvZooModelDir(undefined).split(path.sep).join("/")).toMatch(/data\/models\/opencv-zoo$/);
     expect(readGeoDataDir(undefined).split(path.sep).join("/")).toMatch(/data\/geo$/);
+  });
+});
+
+describe(".env lines", () => {
+  it("drops an inline comment from an unquoted value, as the example files carry them", () => {
+    expect(parseEnvLine("CID_ISSUER_MIRROR=https://mirror.example   # tried only when CID_ISSUER is unreachable")).toEqual([
+      "CID_ISSUER_MIRROR",
+      "https://mirror.example",
+    ]);
+    expect(parseEnvLine("CID_ISSUER_MIRROR=          # tried only when CID_ISSUER is unreachable")).toEqual(["CID_ISSUER_MIRROR", ""]);
+    expect(parseEnvLine("AUDIT_ED25519_KEY_PATH=/run/secrets/audit-ed25519.pem   # openssl genpkey")).toEqual([
+      "AUDIT_ED25519_KEY_PATH",
+      "/run/secrets/audit-ed25519.pem",
+    ]);
+  });
+
+  it("keeps a # inside a value and anything inside quotes", () => {
+    expect(parseEnvLine("DATABASE_URL=postgres://u:pa#ss@h/db")).toEqual(["DATABASE_URL", "postgres://u:pa#ss@h/db"]);
+    expect(parseEnvLine('NOTE="a # b"   # comment')).toEqual(["NOTE", "a # b"]);
+    expect(parseEnvLine("NOTE='x y'")).toEqual(["NOTE", "x y"]);
+    expect(parseEnvLine('NOTE="unclosed')).toEqual(["NOTE", '"unclosed']);
+  });
+
+  it("reads export lines and CRLF endings; skips comments, blank lines and lines without a name", () => {
+    expect(parseEnvLine("export PORT=43110\r")).toEqual(["PORT", "43110"]);
+    expect(parseEnvLine("# PORT=1")).toBeNull();
+    expect(parseEnvLine("   ")).toBeNull();
+    expect(parseEnvLine("=value")).toBeNull();
+    expect(parseEnvLine("NO_EQUALS")).toBeNull();
   });
 });
