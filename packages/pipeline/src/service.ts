@@ -1496,7 +1496,7 @@ export class EideticService {
         .sort((a, b) => b.ran + b.refused - (a.ran + a.refused) || a.purposeCode.localeCompare(b.purposeCode)),
       refusalsByCode: [...codes.entries()].map(([code, count]) => ({ code, count })).sort((a, b) => b.count - a.count || a.code.localeCompare(b.code)),
       decisions,
-      pendingReviews: (await this.listReviews("pending")).length,
+      pendingReviews: await this.deps.repos.reviews.countPending(),
     };
   }
 

@@ -13,6 +13,7 @@ Product: ei·det·ic™, civilian and business editions. Military workflows are 
 - Config: `REQUEST_LIMIT_PER_MINUTE` is in `.env.example` and `deploy/production.env.example`.
 
 ### Fixed
+- **Usage figures read only their window.** `GET /v1/stats/usage` counted the open review queue by loading every pending review with its search, top candidate and names; it now asks the store for a count (one indexed `count(*)` in Postgres). Same number as before. Tests: `packages/pipeline/src/usage-stats.test.ts`, `apps/api/src/pg/pg.integration.test.ts`.
 - **Admin desk "Verify hash chain".** A re-check that got no usable answer (API unreachable, a faulty reply) left an earlier "Chain intact" result on screen beside the error; it now goes back to "Audit chain has not been checked this session." A successful check, or loading older audit entries, also clears an earlier error. No layout or wording changes.
 - **Review desk tabs.** Switching between "Waiting" and "Decided" while a decision was still saving could leave the previous tab's list under the new tab. The refresh after a decision now loads the tab on screen. No layout or wording changes.
 - **OpenCV Zoo template names.** The OpenCV Zoo matcher named template files with `Math.random()`; it now uses a secure random UUID like the other matchers, so a name cannot be guessed or repeat and overwrite another person's template. Templates already stored keep their names. Test: `packages/matcher/src/matcher.test.ts`.

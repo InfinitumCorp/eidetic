@@ -56,6 +56,16 @@ describe("usage stats", () => {
     expect((await service.usageStats(auditor, 48)).searches.total).toBe(3);
   });
 
+  it("counts the open queue without reading it", async () => {
+    const { service, repos, search, auditor } = await desk();
+    await search();
+    await search();
+    repos.reviews.listQueue = async () => {
+      throw new Error("usage figures must not read the whole review queue");
+    };
+    expect((await service.usageStats(auditor)).pendingReviews).toBe(2);
+  });
+
   it("is for admins and auditors only", async () => {
     const { service, operator, reviewer, admin } = await desk();
     await expect(service.usageStats(operator)).rejects.toMatchObject({ code: "FORBIDDEN" });

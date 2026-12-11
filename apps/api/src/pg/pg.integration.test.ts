@@ -78,6 +78,9 @@ describe.skipIf(!live)("postgres pipeline", () => {
     const recent = await runtime.repos.searches.countSince(operator.id, new Date(Date.now() - 60 * 60 * 1000).toISOString());
     expect(recent).toMatchObject({ counted: 1, rateLimited: 0 });
     expect(Date.parse(recent.oldestCountedAt ?? "")).toBeGreaterThan(Date.now() - 60 * 60 * 1000);
+    const pendingBefore = await runtime.repos.reviews.countPending();
+    expect(pendingBefore).toBe((await runtime.repos.reviews.list("pending")).length);
+    expect(pendingBefore).toBeGreaterThan(0);
     await runtime.service.decide({
       actor: reviewer,
       reviewId: search.reviewId,
@@ -87,6 +90,7 @@ describe.skipIf(!live)("postgres pipeline", () => {
       // receive half of it.
       notes: `${"Postgres round trip confirmed by a person".padEnd(496, " ok")}\u{1F600} and more after the cut.`,
     });
+    expect(await runtime.repos.reviews.countPending()).toBe(pendingBefore - 1);
     expect((await runtime.service.verifyAudit()).ok).toBe(true);
     const confirmed = (await runtime.service.pageAudit({ action: "review", limit: 1 })).entries[0];
     expect(confirmed.attestation.notes?.endsWith(" ok...") || confirmed.attestation.notes?.endsWith("...")).toBe(true);
