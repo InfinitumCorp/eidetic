@@ -173,6 +173,9 @@ describe("hash-chained audit log", () => {
       ["an entry without an attestation", { ...exported, entries: [{ ...exported.entries[0], attestation: null }] }, /attestation/],
       ["a checkpoint signature that is not text", { ...exported, checkpoints: [{ ...exported.checkpoints[0], signature: 5 }] }, /signature/],
       ["a biometric field", { ...exported, entries: [{ ...exported.entries[0], embedding: [1] }] }, /refused/],
+      // Stripped of its lists, an export would otherwise verify as an empty, intact log.
+      ["no entries or checkpoints", { publicKeyPem: exported.publicKeyPem }, /no entries list/],
+      ["no checkpoints", { ...exported, checkpoints: undefined }, /no checkpoints list/],
     ];
     for (const [, document, reason] of damaged) {
       const result = verifyExportDocument(document);
@@ -221,6 +224,33 @@ describe("hash-chained audit log", () => {
 
     repository.entries.length = 0;
     expect((await log.verify()).ok).toBe(false);
+  });
+});
+
+describe("one checkpoint per entry", () => {
+  async function threeEntries() {
+    const log = new AuditLog(new MemoryAuditRepository());
+    for (const minute of ["00", "01", "02"]) {
+      await log.record({ actorId: "actor-admin", action: "enroll", recordedAt: `2026-11-07T12:${minute}:00.000Z`, attestation: attestation(`entry ${minute}`) });
+    }
+    return log.export();
+  }
+
+  it("reports a middle checkpoint that was deleted, though every remaining one checks out", async () => {
+    const exported = await threeEntries();
+    expect(verifyExportDocument(exported).ok).toBe(true);
+    const missing = { ...exported, checkpoints: exported.checkpoints.filter((checkpoint) => checkpoint.throughSeq !== 2) };
+    const result = verifyExportDocument(missing);
+    expect(result.ok).toBe(false);
+    expect(result.errors).toEqual(["seq 2 has no checkpoint"]);
+  });
+
+  it("reports a checkpoint written twice", async () => {
+    const exported = await threeEntries();
+    const doubled = { ...exported, checkpoints: [...exported.checkpoints, exported.checkpoints[0]] };
+    const result = verifyExportDocument(doubled);
+    expect(result.ok).toBe(false);
+    expect(result.errors).toContain("checkpoint 1 appears 2 times");
   });
 });
 

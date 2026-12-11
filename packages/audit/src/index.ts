@@ -279,6 +279,16 @@ export function verifyChain(entries: AuditEntry[], checkpoints: MerkleCheckpoint
   // signed checkpoint over the head pins it: a log with entries and no checkpoint proves nothing and fails.
   if (headEntry && !tip) errors.push("no signed checkpoint covers the log head");
   if (headEntry && tip && tip.throughSeq !== headEntry.seq) errors.push("tip checkpoint does not cover the log head");
+  // Every append writes an entry and its checkpoint together, so each entry has exactly one checkpoint. A middle
+  // checkpoint that was deleted (each remaining one still checks out on its own) or written twice is reported.
+  const covered = new Map<number, number>();
+  for (const checkpoint of checkpoints) covered.set(checkpoint.throughSeq, (covered.get(checkpoint.throughSeq) ?? 0) + 1);
+  for (const entry of bySeq) {
+    if (!covered.has(entry.seq)) errors.push(`seq ${entry.seq} has no checkpoint`);
+  }
+  for (const [throughSeq, count] of covered) {
+    if (count > 1) errors.push(`checkpoint ${throughSeq} appears ${count} times`);
+  }
   return {
     ok: errors.length === 0,
     errors,
@@ -358,8 +368,9 @@ function exportShapeError(document: object): string | null {
   if (Array.isArray(document)) return "it is a list, not an export object";
   const body = document as Record<string, unknown>;
   if (body.publicKeyPem !== undefined && typeof body.publicKeyPem !== "string") return "publicKeyPem is not text";
-  if (body.entries !== undefined && !Array.isArray(body.entries)) return "entries is not a list";
-  if (body.checkpoints !== undefined && !Array.isArray(body.checkpoints)) return "checkpoints is not a list";
+  // Both lists are required: an export stripped of them would otherwise verify as an empty, intact log.
+  if (!Array.isArray(body.entries)) return body.entries === undefined ? "it has no entries list" : "entries is not a list";
+  if (!Array.isArray(body.checkpoints)) return body.checkpoints === undefined ? "it has no checkpoints list" : "checkpoints is not a list";
   const isText = (value: unknown) => typeof value === "string";
   const isSeq = (value: unknown) => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
   for (const [index, entry] of ((body.entries as unknown[] | undefined) ?? []).entries()) {
