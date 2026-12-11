@@ -114,7 +114,8 @@ export class MemoryDatabase {
             const subject = this.subjects.find((item) => item.cid === consent.cid && item.status === "active");
             if (subject) seen.set(subject.cid, structuredClone(subject));
           }
-          return [...seen.values()];
+          // As PostgreSQL lists them: by CID, compared byte by byte.
+          return [...seen.values()].sort((left, right) => codeUnitOrder(left.cid, right.cid));
         },
       },
       templates: {

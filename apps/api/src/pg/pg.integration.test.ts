@@ -140,6 +140,9 @@ describe.skipIf(!live)("postgres pipeline", () => {
     expect((await runtime.repos.subjects.get(jordan))?.displayName).toBe("Jordan Blake");
     const eligibleNow = await runtime.repos.consents.listEligible("record_reconciliation", "workforce_records", "consent", new Date().toISOString());
     expect(eligibleNow.map((subject) => subject.cid)).toContain(jordan);
+    // One row per subject, by CID in byte order (as the memory store lists them).
+    const eligibleCids = eligibleNow.map((subject) => subject.cid);
+    expect(eligibleCids).toEqual([...new Set(eligibleCids)].sort());
     const later = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
     const eligibleLater = await runtime.repos.consents.listEligible("record_reconciliation", "workforce_records", "consent", later);
     expect(eligibleLater.map((subject) => subject.cid)).not.toContain(jordan);

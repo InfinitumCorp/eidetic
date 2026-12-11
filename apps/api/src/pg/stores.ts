@@ -231,12 +231,12 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
         );
       },
       async listForSubject(cid) {
-        const result = await sql.query("SELECT * FROM consents WHERE cid = $1 ORDER BY granted_at ASC, purpose_code ASC, id ASC", [cid]);
+        const result = await sql.query("SELECT * FROM consents WHERE cid = $1 ORDER BY granted_at ASC, purpose_code COLLATE \"C\" ASC, id COLLATE \"C\" ASC", [cid]);
         return result.rows.map(mapConsent);
       },
       async listForSubjects(cids) {
         if (cids.length === 0) return [];
-        const result = await sql.query("SELECT * FROM consents WHERE cid = ANY ($1::text[]) ORDER BY granted_at ASC, purpose_code ASC, id ASC", [cids]);
+        const result = await sql.query("SELECT * FROM consents WHERE cid = ANY ($1::text[]) ORDER BY granted_at ASC, purpose_code COLLATE \"C\" ASC, id COLLATE \"C\" ASC", [cids]);
         return result.rows.map(mapConsent);
       },
       async withdrawAll(cid, at) {
@@ -254,16 +254,20 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
       },
       async listEligible(purposeCode, datasetId, legalBasis, at) {
         const result = await sql.query(
-          `SELECT DISTINCT ON (s.cid) s.*
+          // By CID compared byte by byte, as the memory store lists them (the database locale ignores '-').
+          `SELECT s.*
            FROM subjects s
-           JOIN consents c ON c.cid = s.cid
            WHERE s.status = 'active'
-             AND c.status = 'granted'
-             AND c.purpose_code = $1
-             AND c.legal_basis = $2
-             AND $3 = ANY (c.dataset_ids)
-             AND (c.expires_at IS NULL OR c.expires_at > $4)
-           ORDER BY s.cid`,
+             AND EXISTS (
+               SELECT 1 FROM consents c
+               WHERE c.cid = s.cid
+                 AND c.status = 'granted'
+                 AND c.purpose_code = $1
+                 AND c.legal_basis = $2
+                 AND $3 = ANY (c.dataset_ids)
+                 AND (c.expires_at IS NULL OR c.expires_at > $4)
+             )
+           ORDER BY s.cid COLLATE "C"`,
           [purposeCode, legalBasis, datasetId, at],
         );
         return result.rows.map(mapSubject);
