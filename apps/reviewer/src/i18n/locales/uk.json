@@ -320,5 +320,11 @@
   "This InsightFace client cannot delete templates, so the purge did not happen.": "Цей клієнт InsightFace не вміє видаляти шаблони, тому видалення не виконано.",
   "Geo routing settings could not be saved. Nothing changed.": "Налаштування геомаршрутизації не вдалося зберегти. Нічого не змінилося.",
   "Geo routing was turned on.": "Геомаршрутизацію увімкнено.",
-  "Geo routing was turned off.": "Геомаршрутизацію вимкнено."
+  "Geo routing was turned off.": "Геомаршрутизацію вимкнено.",
+  "= value as unknown as Record": "= value as unknown as Record",
+  "JSON Web Key Set": "JSON Web Key Set",
+  "MediaPipe quality check took too long and was stopped.": "Перевірка якості MediaPipe тривала надто довго й була зупинена.",
+  "MediaPipe quality check was stopped before it finished.": "Перевірку якості MediaPipe було зупинено до завершення.",
+  "OpenCV Zoo inference took too long and was stopped.": "Висновування OpenCV Zoo тривало надто довго й було зупинене.",
+  "Request failed (502)": "Запит не вдалося (502)"
 }

@@ -320,7 +320,13 @@ export default {
   "This InsightFace client cannot delete templates, so the purge did not happen.": "This InsightFace client cannot delete templates, so the purge did not happen.",
   "Geo routing settings could not be saved. Nothing changed.": "Geo routing settings could not be saved. Nothing changed.",
   "Geo routing was turned off.": "Geo routing was turned off.",
-  "Geo routing was turned on.": "Geo routing was turned on."
+  "Geo routing was turned on.": "Geo routing was turned on.",
+  "= value as unknown as Record": "= value as unknown as Record",
+  "JSON Web Key Set": "JSON Web Key Set",
+  "MediaPipe quality check took too long and was stopped.": "MediaPipe quality check took too long and was stopped.",
+  "MediaPipe quality check was stopped before it finished.": "MediaPipe quality check was stopped before it finished.",
+  "OpenCV Zoo inference took too long and was stopped.": "OpenCV Zoo inference took too long and was stopped.",
+  "Request failed (502)": "Request failed (502)"
  },
  "ru": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Оценка – это доказательство. Решение за вами. Здесь ничего не становится совпадением, пока рецензент не зафиксирует его.",
@@ -644,7 +650,13 @@ export default {
   "This InsightFace client cannot delete templates, so the purge did not happen.": "Этот клиент InsightFace не умеет удалять шаблоны, поэтому удаление не выполнено.",
   "Geo routing settings could not be saved. Nothing changed.": "Настройки геороутинга не удалось сохранить. Ничего не изменилось.",
   "Geo routing was turned on.": "Геороутинг включён.",
-  "Geo routing was turned off.": "Геороутинг выключен."
+  "Geo routing was turned off.": "Геороутинг выключен.",
+  "= value as unknown as Record": "= value as unknown as Record",
+  "JSON Web Key Set": "JSON Web Key Set",
+  "MediaPipe quality check took too long and was stopped.": "Проверка качества MediaPipe заняла слишком много времени и была остановлена.",
+  "MediaPipe quality check was stopped before it finished.": "Проверка качества MediaPipe была остановлена до завершения.",
+  "OpenCV Zoo inference took too long and was stopped.": "Вывод OpenCV Zoo занял слишком много времени и был остановлен.",
+  "Request failed (502)": "Запрос не выполнен (502)"
  },
  "uk": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Оцінка — це доказ. Решення за вами. Жодне з цього не стане збігом, доки оглядач його не зафіксує.",
@@ -968,7 +980,13 @@ export default {
   "This InsightFace client cannot delete templates, so the purge did not happen.": "Цей клієнт InsightFace не вміє видаляти шаблони, тому видалення не виконано.",
   "Geo routing settings could not be saved. Nothing changed.": "Налаштування геомаршрутизації не вдалося зберегти. Нічого не змінилося.",
   "Geo routing was turned on.": "Геомаршрутизацію увімкнено.",
-  "Geo routing was turned off.": "Геомаршрутизацію вимкнено."
+  "Geo routing was turned off.": "Геомаршрутизацію вимкнено.",
+  "= value as unknown as Record": "= value as unknown as Record",
+  "JSON Web Key Set": "JSON Web Key Set",
+  "MediaPipe quality check took too long and was stopped.": "Перевірка якості MediaPipe тривала надто довго й була зупинена.",
+  "MediaPipe quality check was stopped before it finished.": "Перевірку якості MediaPipe було зупинено до завершення.",
+  "OpenCV Zoo inference took too long and was stopped.": "Висновування OpenCV Zoo тривало надто довго й було зупинене.",
+  "Request failed (502)": "Запит не вдалося (502)"
  },
  "es": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Una puntuación es evidencia. La decisión es tuya. Nada aquí se convierte en una coincidencia hasta que un revisor lo registre.",
@@ -1292,7 +1310,13 @@ export default {
   "This InsightFace client cannot delete templates, so the purge did not happen.": "Este cliente de InsightFace no puede eliminar plantillas, así que la eliminación no se realizó.",
   "Geo routing settings could not be saved. Nothing changed.": "No se pudo guardar la configuración de enrutamiento geográfico. No se cambió nada.",
   "Geo routing was turned on.": "Se activó el enrutamiento geográfico.",
-  "Geo routing was turned off.": "Se desactivó el enrutamiento geográfico."
+  "Geo routing was turned off.": "Se desactivó el enrutamiento geográfico.",
+  "= value as unknown as Record": "= value as unknown as Record",
+  "JSON Web Key Set": "JSON Web Key Set",
+  "MediaPipe quality check took too long and was stopped.": "La comprobación de calidad de MediaPipe tardó demasiado y se detuvo.",
+  "MediaPipe quality check was stopped before it finished.": "La comprobación de calidad de MediaPipe se detuvo antes de terminar.",
+  "OpenCV Zoo inference took too long and was stopped.": "La inferencia de OpenCV Zoo tardó demasiado y se detuvo.",
+  "Request failed (502)": "Solicitud fallida (502)"
  },
  "fr": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Un score est une preuve. La décision vous appartient. Rien ici ne devient un rapprochement jusqu'à ce qu'un examinateur l'enregistre.",
@@ -1616,7 +1640,13 @@ export default {
   "This InsightFace client cannot delete templates, so the purge did not happen.": "Ce client InsightFace ne peut pas supprimer les modèles : la purge n’a donc pas eu lieu.",
   "Geo routing settings could not be saved. Nothing changed.": "Les paramètres de routage géographique n'ont pas pu être enregistrés. Rien n'a changé.",
   "Geo routing was turned on.": "Le routage géographique a été activé.",
-  "Geo routing was turned off.": "Le routage géographique a été désactivé."
+  "Geo routing was turned off.": "Le routage géographique a été désactivé.",
+  "= value as unknown as Record": "= value as unknown as Record",
+  "JSON Web Key Set": "JSON Web Key Set",
+  "MediaPipe quality check took too long and was stopped.": "Le contrôle de qualité MediaPipe a pris trop de temps et a été arrêté.",
+  "MediaPipe quality check was stopped before it finished.": "Le contrôle de qualité MediaPipe a été arrêté avant la fin.",
+  "OpenCV Zoo inference took too long and was stopped.": "L’inférence OpenCV Zoo a pris trop de temps et a été arrêtée.",
+  "Request failed (502)": "Échec de la requête (502)"
  },
  "de": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Ein Score ist ein Beweis. Die Entscheidung liegt bei Ihnen. Hier wird erst dann eine Übereinstimmung, wenn ein Prüfer sie aufzeichnet.",
@@ -1940,7 +1970,13 @@ export default {
   "This InsightFace client cannot delete templates, so the purge did not happen.": "Dieser InsightFace-Client kann keine Templates löschen, daher wurde nichts gelöscht.",
   "Geo routing settings could not be saved. Nothing changed.": "Die Geo-Routing-Einstellungen konnten nicht gespeichert werden. Es wurde nichts geändert.",
   "Geo routing was turned on.": "Geo-Routing wurde eingeschaltet.",
-  "Geo routing was turned off.": "Geo-Routing wurde ausgeschaltet."
+  "Geo routing was turned off.": "Geo-Routing wurde ausgeschaltet.",
+  "= value as unknown as Record": "= value as unknown as Record",
+  "JSON Web Key Set": "JSON Web Key Set",
+  "MediaPipe quality check took too long and was stopped.": "Die MediaPipe-Qualitätsprüfung hat zu lange gedauert und wurde abgebrochen.",
+  "MediaPipe quality check was stopped before it finished.": "Die MediaPipe-Qualitätsprüfung wurde vor dem Abschluss abgebrochen.",
+  "OpenCV Zoo inference took too long and was stopped.": "Die OpenCV-Zoo-Inferenz hat zu lange gedauert und wurde abgebrochen.",
+  "Request failed (502)": "Anfrage fehlgeschlagen (502)"
  },
  "pt": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Uma pontuação é evidência. A decisão é sua. Nada aqui se tornará uma correspondência até que um revisor a registre.",
@@ -2264,7 +2300,13 @@ export default {
   "This InsightFace client cannot delete templates, so the purge did not happen.": "Este cliente do InsightFace não consegue excluir modelos, então a remoção não aconteceu.",
   "Geo routing settings could not be saved. Nothing changed.": "Não foi possível salvar as configurações de roteamento geográfico. Nada foi alterado.",
   "Geo routing was turned on.": "O roteamento geográfico foi ativado.",
-  "Geo routing was turned off.": "O roteamento geográfico foi desativado."
+  "Geo routing was turned off.": "O roteamento geográfico foi desativado.",
+  "= value as unknown as Record": "= value as unknown as Record",
+  "JSON Web Key Set": "JSON Web Key Set",
+  "MediaPipe quality check took too long and was stopped.": "A verificação de qualidade do MediaPipe demorou demais e foi interrompida.",
+  "MediaPipe quality check was stopped before it finished.": "A verificação de qualidade do MediaPipe foi interrompida antes de terminar.",
+  "OpenCV Zoo inference took too long and was stopped.": "A inferência do OpenCV Zoo demorou demais e foi interrompida.",
+  "Request failed (502)": "Falha na solicitação (502)"
  },
  "zh": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "评分是证据。决定权在您手中。直到审核员记录之前，这里不会产生匹配。",
@@ -2588,7 +2630,13 @@ export default {
   "This InsightFace client cannot delete templates, so the purge did not happen.": "此 InsightFace 客户端无法删除模板，因此未执行清除。",
   "Geo routing settings could not be saved. Nothing changed.": "无法保存地理路由设置。没有任何更改。",
   "Geo routing was turned on.": "地理路由已开启。",
-  "Geo routing was turned off.": "地理路由已关闭。"
+  "Geo routing was turned off.": "地理路由已关闭。",
+  "= value as unknown as Record": "= value as unknown as Record",
+  "JSON Web Key Set": "JSON Web Key Set",
+  "MediaPipe quality check took too long and was stopped.": "MediaPipe 质量检查耗时过长，已被停止。",
+  "MediaPipe quality check was stopped before it finished.": "MediaPipe 质量检查在完成前被停止。",
+  "OpenCV Zoo inference took too long and was stopped.": "OpenCV Zoo 推理耗时过长，已被停止。",
+  "Request failed (502)": "请求失败（502）"
  },
  "ar": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "النقاط هي دليل. القرار لك. لا يصبح شيء هنا تطابقًا حتى يسجله المراجع.",
@@ -2912,6 +2960,12 @@ export default {
   "This InsightFace client cannot delete templates, so the purge did not happen.": "لا يستطيع عميل InsightFace هذا حذف القوالب، لذلك لم يتم الحذف.",
   "Geo routing settings could not be saved. Nothing changed.": "تعذّر حفظ إعدادات التوجيه الجغرافي. لم يتغير شيء.",
   "Geo routing was turned on.": "تم تشغيل التوجيه الجغرافي.",
-  "Geo routing was turned off.": "تم إيقاف التوجيه الجغرافي."
+  "Geo routing was turned off.": "تم إيقاف التوجيه الجغرافي.",
+  "= value as unknown as Record": "= value as unknown as Record",
+  "JSON Web Key Set": "JSON Web Key Set",
+  "MediaPipe quality check took too long and was stopped.": "استغرق فحص جودة MediaPipe وقتًا طويلًا جدًا وتم إيقافه.",
+  "MediaPipe quality check was stopped before it finished.": "تم إيقاف فحص جودة MediaPipe قبل أن يكتمل.",
+  "OpenCV Zoo inference took too long and was stopped.": "استغرق استدلال OpenCV Zoo وقتًا طويلًا جدًا وتم إيقافه.",
+  "Request failed (502)": "فشل الطلب (502)"
  }
 };

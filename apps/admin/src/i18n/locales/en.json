@@ -379,7 +379,6 @@
   "Only an admin or an auditor can verify the audit log.": "Only an admin or an auditor can verify the audit log.",
   "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.": "Confirmation refused. The purpose behind this search no longer covers its dataset or legal basis.",
   "Each purpose can appear only once in an enrollment.": "Each purpose can appear only once in an enrollment.",
-  "(auditPath(auditActionRef.current, 8)), api": "(auditPath(auditActionRef.current, 8)), api",
   "{0} Cohorts come from synthetic fixture metadata. Fairlearn was not invoked and no face was classified.": "{0} Cohorts come from synthetic fixture metadata. Fairlearn was not invoked and no face was classified.",
   "At most 32 record attributes.": "At most 32 record attributes.",
   "Erased subject": "Erased subject",
@@ -392,5 +391,10 @@
   "This InsightFace client cannot delete templates, so the purge did not happen.": "This InsightFace client cannot delete templates, so the purge did not happen.",
   "Geo routing settings could not be saved. Nothing changed.": "Geo routing settings could not be saved. Nothing changed.",
   "Geo routing was turned off.": "Geo routing was turned off.",
-  "Geo routing was turned on.": "Geo routing was turned on."
+  "Geo routing was turned on.": "Geo routing was turned on.",
+  "JSON Web Key Set": "JSON Web Key Set",
+  "MediaPipe quality check took too long and was stopped.": "MediaPipe quality check took too long and was stopped.",
+  "MediaPipe quality check was stopped before it finished.": "MediaPipe quality check was stopped before it finished.",
+  "OpenCV Zoo inference took too long and was stopped.": "OpenCV Zoo inference took too long and was stopped.",
+  "Request failed (502)": "Request failed (502)"
 }

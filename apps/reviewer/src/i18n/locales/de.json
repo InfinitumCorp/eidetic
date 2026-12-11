@@ -320,5 +320,11 @@
   "This InsightFace client cannot delete templates, so the purge did not happen.": "Dieser InsightFace-Client kann keine Templates löschen, daher wurde nichts gelöscht.",
   "Geo routing settings could not be saved. Nothing changed.": "Die Geo-Routing-Einstellungen konnten nicht gespeichert werden. Es wurde nichts geändert.",
   "Geo routing was turned on.": "Geo-Routing wurde eingeschaltet.",
-  "Geo routing was turned off.": "Geo-Routing wurde ausgeschaltet."
+  "Geo routing was turned off.": "Geo-Routing wurde ausgeschaltet.",
+  "= value as unknown as Record": "= value as unknown as Record",
+  "JSON Web Key Set": "JSON Web Key Set",
+  "MediaPipe quality check took too long and was stopped.": "Die MediaPipe-Qualitätsprüfung hat zu lange gedauert und wurde abgebrochen.",
+  "MediaPipe quality check was stopped before it finished.": "Die MediaPipe-Qualitätsprüfung wurde vor dem Abschluss abgebrochen.",
+  "OpenCV Zoo inference took too long and was stopped.": "Die OpenCV-Zoo-Inferenz hat zu lange gedauert und wurde abgebrochen.",
+  "Request failed (502)": "Anfrage fehlgeschlagen (502)"
 }

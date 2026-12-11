@@ -395,5 +395,10 @@
   "This InsightFace client cannot delete templates, so the purge did not happen.": "Este cliente do InsightFace não consegue excluir modelos, então a remoção não aconteceu.",
   "Geo routing settings could not be saved. Nothing changed.": "Não foi possível salvar as configurações de roteamento geográfico. Nada foi alterado.",
   "Geo routing was turned on.": "O roteamento geográfico foi ativado.",
-  "Geo routing was turned off.": "O roteamento geográfico foi desativado."
+  "Geo routing was turned off.": "O roteamento geográfico foi desativado.",
+  "JSON Web Key Set": "JSON Web Key Set",
+  "MediaPipe quality check took too long and was stopped.": "A verificação de qualidade do MediaPipe demorou demais e foi interrompida.",
+  "MediaPipe quality check was stopped before it finished.": "A verificação de qualidade do MediaPipe foi interrompida antes de terminar.",
+  "OpenCV Zoo inference took too long and was stopped.": "A inferência do OpenCV Zoo demorou demais e foi interrompida.",
+  "Request failed (502)": "Falha na requisição (502)"
 }

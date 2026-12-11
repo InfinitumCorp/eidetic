@@ -395,5 +395,10 @@
   "This InsightFace client cannot delete templates, so the purge did not happen.": "此 InsightFace 客户端无法删除模板，因此未执行清除。",
   "Geo routing settings could not be saved. Nothing changed.": "无法保存地理路由设置。没有任何更改。",
   "Geo routing was turned on.": "地理路由已开启。",
-  "Geo routing was turned off.": "地理路由已关闭。"
+  "Geo routing was turned off.": "地理路由已关闭。",
+  "JSON Web Key Set": "JSON Web Key Set",
+  "MediaPipe quality check took too long and was stopped.": "MediaPipe 质量检查耗时过长，已被停止。",
+  "MediaPipe quality check was stopped before it finished.": "MediaPipe 质量检查在完成前被停止。",
+  "OpenCV Zoo inference took too long and was stopped.": "OpenCV Zoo 推理耗时过长，已被停止。",
+  "Request failed (502)": "请求失败（502）"
 }
