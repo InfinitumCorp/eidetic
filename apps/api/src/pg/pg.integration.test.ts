@@ -102,6 +102,10 @@ describe.skipIf(!live)("postgres pipeline", () => {
     expect(reviews.entries.length).toBeGreaterThan(0);
     expect(reviews.entries.every((entry) => entry.action === "review")).toBe(true);
     await expect(pool.query("UPDATE audit_entries SET actor_id = 'tampered'")).rejects.toThrow(/append-only/);
+    // Row triggers do not fire for TRUNCATE; migration 012's statement triggers refuse it.
+    await expect(pool.query("TRUNCATE audit_entries")).rejects.toThrow(/append-only/);
+    await expect(pool.query("TRUNCATE audit_checkpoints")).rejects.toThrow(/append-only/);
+    await expect(pool.query("DELETE FROM audit_entries")).rejects.toThrow(/append-only/);
 
     // Each checkpoint stores the Merkle frontier after it, and it cannot be changed afterwards.
     const frontiers = await pool.query("SELECT through_seq, leaf_count, frontier FROM audit_checkpoints ORDER BY through_seq ASC");

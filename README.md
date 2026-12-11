@@ -153,7 +153,7 @@ pnpm test
 pnpm typecheck
 ```
 
-Unit tests cover the happy path and the denial paths without Postgres. `apps/api/src/pg/pg.integration.test.ts` runs when `postgres://eidetic:eidetic@127.0.0.1:5432/eidetic_test` is reachable. It checks the append-only trigger.
+Unit tests cover the happy path and the denial paths without Postgres. `apps/api/src/pg/pg.integration.test.ts` runs when `postgres://eidetic:eidetic@127.0.0.1:5432/eidetic_test` is reachable. It checks the append-only triggers: an `UPDATE`, `DELETE` or `TRUNCATE` of `audit_entries` or `audit_checkpoints` is refused (a checkpoint may only gain its Ed25519 signature once).
 
 ## Vision adapters
 
