@@ -191,6 +191,8 @@ export function App() {
   const queueRequest = useRef(0);
   const selectedRef = useRef<string | null>(null);
   selectedRef.current = selectedId;
+  const filterRef = useRef(filter);
+  filterRef.current = filter;
 
   // Keep the "waiting" times current without reloading the queue.
   useEffect(() => {
@@ -362,7 +364,8 @@ export function App() {
     try {
       // Someone else signed in while this was saving: their desk was reset and loads its own queue.
       if (!stillFor(personId)) return;
-      await loadQueue();
+      // The tab on screen now, which may not be the one this decision started from.
+      await loadQueue(filterRef.current);
       if (!stillFor(personId)) return;
       const refreshed = await api<unknown>(`/v1/reviews/${encodeURIComponent(reviewId)}`, token);
       if (!isReviewDetail(refreshed)) return; // the next queue refresh picks it up
