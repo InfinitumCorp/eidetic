@@ -453,12 +453,22 @@ export class AuditLog {
    * read next cover at least those entries; any checkpoint past the last entry read belongs to a later append and
    * is left for the next read. Without this, verify reported a sound log as broken under write traffic, and an
    * export could carry a checkpoint with no entry behind it, which never verifies offline.
+   *
+   * A checkpoint past the head is only a later append if its entry is there when the entries are read again:
+   * entries are never deleted, so a log that still ends before it lost its tail (the newest entries removed with
+   * the triggers off), and every checkpoint is kept so verification reports it. Dropping them hid the truncation.
    */
   private async snapshot(): Promise<{ entries: AuditEntry[]; checkpoints: MerkleCheckpoint[] }> {
     const entries = await this.repository.list();
     const head = entries.at(-1)?.seq ?? 0;
-    const checkpoints = (await this.repository.checkpoints()).filter((checkpoint) => checkpoint.throughSeq <= head);
-    return { entries, checkpoints };
+    const checkpoints = await this.repository.checkpoints();
+    // reduce, not Math.max(...): there is one checkpoint per entry, too many to spread as arguments.
+    const ahead = checkpoints.reduce((highest, checkpoint) => Math.max(highest, checkpoint.throughSeq), head);
+    if (ahead > head) {
+      const reread = await this.repository.list();
+      if ((reread.at(-1)?.seq ?? 0) < ahead) return { entries: reread, checkpoints };
+    }
+    return { entries, checkpoints: checkpoints.filter((checkpoint) => checkpoint.throughSeq <= head) };
   }
 
   /**

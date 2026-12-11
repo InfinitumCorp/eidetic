@@ -202,6 +202,26 @@ describe("hash-chained audit log", () => {
     expect(document.entries.map((entry) => entry.seq)).toEqual([1, 2]);
     expect(verifyExportDocument(document).ok).toBe(true);
   });
+
+  it("fails verify and export when the newest entries were removed but their checkpoints remain", async () => {
+    const repository = new MemoryAuditRepository();
+    const log = new AuditLog(repository);
+    for (const minute of [0, 1, 2]) {
+      await log.record({ actorId: "actor-admin", action: "enroll", recordedAt: `2026-11-07T12:0${minute}:00.000Z`, attestation: attestation(`entry ${minute}`) });
+    }
+    expect((await log.verify()).ok).toBe(true);
+    // Tail truncated (the triggers that refuse DELETE turned off): the log still chains and its old checkpoints still sign.
+    repository.entries.pop();
+    const proof = await log.verify();
+    expect(proof.ok).toBe(false);
+    expect(proof.errors.join(" ")).toMatch(/checkpoint 3 leaf count mismatch|tip checkpoint does not cover the log head/);
+    const document = await log.export();
+    expect(document.checkpoints.map((checkpoint) => checkpoint.throughSeq)).toEqual([1, 2, 3]);
+    expect(verifyExportDocument(document).ok).toBe(false);
+
+    repository.entries.length = 0;
+    expect((await log.verify()).ok).toBe(false);
+  });
 });
 
 describe("signing legacy checkpoints", () => {
