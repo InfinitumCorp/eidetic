@@ -682,17 +682,22 @@ export function createSearch({ engines = [], chat = null, crawl, fetch: fetchImp
   const crawler = crawl ?? createCrawler({ fetch: fetchImpl });
 
   async function find(query, { language, signal } = {}) {
-    const failures = [];
+    let failures = 0;
+    let answered = null;
     for (const engine of engines) {
       try {
         const results = await engine.search(query, { language, signal });
         if (results.length) return { engine: engine.name, results };
+        answered ??= engine.name;
       } catch (err) {
-        failures.push(`${engine.name}: ${err?.message || err}`);
+        failures += 1;
+        // The engine and the kind of failure only: a message could carry a URL from the configuration.
+        if (!signal?.aborted) globalThis.console?.warn?.(JSON.stringify({ level: "warn", msg: "search engine failed", engine: engine.name, error: err?.name || "Error" }));
       }
     }
-    if (failures.length === engines.length) throw new SearchError("Search engines are unavailable right now.", 502);
-    return { engine: engines[0].name, results: [] };
+    if (failures === engines.length) throw new SearchError("Search engines are unavailable right now.", 502);
+    // No results anywhere: name the engine that answered (empty), not one that failed before it.
+    return { engine: answered ?? engines[0].name, results: [] };
   }
 
   const api = {

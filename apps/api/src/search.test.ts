@@ -197,3 +197,29 @@ describe("@search reply bodies and robots.txt", () => {
     expect(robotsAsks).toHaveLength(3);
   });
 });
+
+describe("@search engine fallback", () => {
+  it("names the engine that answered, and logs a failed engine by name and error kind only", async () => {
+    const warned: string[] = [];
+    const warn = console.warn;
+    console.warn = (line: string) => void warned.push(String(line));
+    try {
+      const search = createSearch({
+        engines: [
+          { name: "first", search: async () => { throw new TypeError("fetch failed https://user:secret@searx.internal/"); } },
+          { name: "second", search: async () => [] },
+        ],
+        fetch: pages,
+        chat: null,
+      });
+      const result = await search.ask("anything");
+      expect(result.engine).toBe("second");
+      expect(result.sources).toEqual([]);
+      expect(warned).toHaveLength(1);
+      expect(JSON.parse(warned[0])).toEqual({ level: "warn", msg: "search engine failed", engine: "first", error: "TypeError" });
+      expect(warned[0]).not.toContain("secret");
+    } finally {
+      console.warn = warn;
+    }
+  });
+});
