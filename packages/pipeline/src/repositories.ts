@@ -99,7 +99,6 @@ export interface ReviewQueueOptions {
 export interface ReviewRepository {
   insert(review: ReviewRecord): Promise<void>;
   get(id: string): Promise<ReviewRecord | null>;
-  list(status?: "pending" | "decided"): Promise<ReviewRecord[]>;
   /**
    * The queue newest first, in one read instead of several queries per review. `searchedBy` keeps only reviews of
    * searches that actor ran; `limit` keeps the newest that many.

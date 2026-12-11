@@ -373,12 +373,6 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
         const result = await sql.query("SELECT * FROM reviews WHERE id = $1", [id]);
         return result.rows[0] ? mapReview(result.rows[0]) : null;
       },
-      async list(status) {
-        const result = status
-          ? await sql.query("SELECT * FROM reviews WHERE status = $1 ORDER BY created_at DESC", [status])
-          : await sql.query("SELECT * FROM reviews ORDER BY created_at DESC");
-        return result.rows.map(mapReview);
-      },
       async listQueue(status, options) {
         // Review, search, rank-1 candidate, that subject's name and the searcher's name in one read.
         const result = await sql.query(

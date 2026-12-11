@@ -181,7 +181,6 @@ export class MemoryDatabase {
           this.reviews.push(structuredClone(review));
         },
         get: async (id) => clone(this.reviews.find((item) => item.id === id)),
-        list: async (status) => this.reviews.filter((item) => !status || item.status === status).map((item) => structuredClone(item)),
         listQueue: async (status, options) => {
           const rows = [];
           // Newest insert first, so reviews created in the same millisecond still list newest first.
