@@ -41,8 +41,17 @@ export function installGracefulShutdown(options: ShutdownOptions): (signal: stri
       exit(1);
     }, timeoutMs);
     timer.unref?.();
-    // Asked to stop now, so no new run starts while requests drain.
-    const background = options.background?.stop();
+    // Asked to stop now, so no new run starts while requests drain. Its outcome is captured at once: a rejection left
+    // unhandled while the server drains would trip Node's unhandled-rejection handler and kill the process mid-drain.
+    let background: Promise<Error | null>;
+    try {
+      background = Promise.resolve(options.background?.stop()).then(
+        () => null,
+        (error: unknown) => (error instanceof Error ? error : new Error(String(error))),
+      );
+    } catch (error) {
+      background = Promise.resolve(error instanceof Error ? error : new Error(String(error)));
+    }
     stopping = (async () => {
       let code = 0;
       try {
@@ -54,11 +63,10 @@ export function installGracefulShutdown(options: ShutdownOptions): (signal: stri
         code = 1;
         log({ level: "error", msg: "server close failed", name: (error as Error).name });
       }
-      try {
-        await background;
-      } catch (error) {
+      const backgroundError = await background;
+      if (backgroundError) {
         code = 1;
-        log({ level: "error", msg: "background work did not stop cleanly", name: (error as Error).name });
+        log({ level: "error", msg: "background work did not stop cleanly", name: backgroundError.name });
       }
       try {
         await options.pool.end();
