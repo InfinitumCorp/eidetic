@@ -82,3 +82,19 @@ describe("@scalvs / @scalus", () => {
     expect((await ask(app, "@scalvs summarise")).status).toBe(403);
   });
 });
+
+describe("@scalvs gateway replies", () => {
+  it("answers 504 when the gateway sends headers and then stalls past the timeout", async () => {
+    const stalling = (async (_url: string, init: RequestInit) => {
+      const stream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode('{"choices":['));
+          init.signal?.addEventListener("abort", () => controller.error(init.signal?.reason));
+        },
+      });
+      return new Response(stream, { headers: { "content-type": "application/json" } });
+    }) as unknown as typeof fetch;
+    const claw = createOpenClaw({ url: "https://claw.test", token: "tok_secret", fetch: stalling, timeoutMs: 100 });
+    await expect(claw.ask("summarise")).rejects.toMatchObject({ name: "OpenClawError", status: 504 });
+  });
+});

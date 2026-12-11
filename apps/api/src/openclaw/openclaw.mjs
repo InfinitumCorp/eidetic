@@ -112,11 +112,25 @@ export function createOpenClaw({ url, token, agent = "openclaw", timeoutMs = 120
         if (err?.name === "TimeoutError") throw new OpenClawError("SCALVS took too long to answer.", 504);
         throw new OpenClawError("Couldn't reach SCALVS (its OpenClaw gateway).", 502);
       }
+      if (!res.ok) {
+        // A refusal's body is not read; release it so the connection is not held.
+        try { res.body?.cancel?.().catch?.(() => {}); } catch {}
+      }
       if (res.status === 401 || res.status === 403) throw new OpenClawError(`SCALVS's OpenClaw gateway refused ${product}'s token.`, 502);
       if (res.status === 404) throw new OpenClawError("SCALVS's OpenClaw chat endpoint is off. Enable gateway.http.endpoints.chatCompletions.", 502);
       if (res.status === 429) throw new OpenClawError("SCALVS is busy. Try again in a moment.", 429);
       if (!res.ok) throw new OpenClawError(`SCALVS returned ${res.status}.`, 502);
-      const body = await res.json().catch(() => null);
+      // The body is read under the same timeout. A timeout while reading it is "took too long", not "an empty answer".
+      let raw;
+      try {
+        raw = await res.text();
+      } catch (err) {
+        if (signal?.aborted) throw err;
+        if (timeout.aborted || err?.name === "TimeoutError") throw new OpenClawError("SCALVS took too long to answer.", 504);
+        throw new OpenClawError("Couldn't reach SCALVS (its OpenClaw gateway).", 502);
+      }
+      let body = null;
+      try { body = JSON.parse(raw); } catch {}
       const text = textOf(body?.choices?.[0]?.message?.content);
       if (!text.trim()) throw new OpenClawError("SCALVS sent an empty answer.", 502);
       return text.slice(0, MAX_ANSWER);
