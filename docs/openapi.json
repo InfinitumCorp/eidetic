@@ -1161,7 +1161,7 @@
           "Audit"
         ],
         "summary": "Recompute the hash chain and Merkle checkpoints.",
-        "description": "Any signed-in role.",
+        "description": "Roles: admin, auditor.",
         "operationId": "getV1AuditVerify",
         "responses": {
           "200": {
