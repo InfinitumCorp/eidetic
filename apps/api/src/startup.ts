@@ -103,7 +103,7 @@ function loadOrCreateDemoKey(file: string): string {
   if (existsSync(file)) return readFileSync(file, "utf8");
   mkdirSync(path.dirname(file), { recursive: true });
   const pem = generateKeyPairSync("ed25519").privateKey.export({ type: "pkcs8", format: "pem" }).toString();
-  writeFileSync(file, pem, { mode: 0o600 });
+  if (!createOnce(file, pem)) return readFileSync(file, "utf8");
   console.log(JSON.stringify({ level: "warn", msg: "Wrote a demo Ed25519 audit key. It is not for a shared deployment.", path: file }));
   return pem;
 }
@@ -134,7 +134,21 @@ function loadOrCreateDemoTemplateKey(file: string): string {
   if (existsSync(file)) return readFileSync(file, "utf8");
   mkdirSync(path.dirname(file), { recursive: true });
   const value = randomBytes(32).toString("base64");
-  writeFileSync(file, `${value}\n`, { mode: 0o600 });
+  if (!createOnce(file, `${value}\n`)) return readFileSync(file, "utf8");
   console.log(JSON.stringify({ level: "warn", msg: "Wrote a demo template sealing key. It is not for a shared deployment.", path: file }));
   return value;
+}
+
+/**
+ * Write a new key file, or report false when another process made it first (two API processes or a CLI starting
+ * together). Overwriting it left the first process sealing or signing with a key that no longer exists on disk.
+ */
+function createOnce(file: string, content: string): boolean {
+  try {
+    writeFileSync(file, content, { mode: 0o600, flag: "wx" });
+    return true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") return false;
+    throw error;
+  }
 }
