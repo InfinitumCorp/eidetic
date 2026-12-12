@@ -4,9 +4,13 @@
 // Purges the sealed template of every subject whose consent grants have all lapsed or been withdrawn.
 // Each purge is written to the audit log. Safe to run on a schedule: a second run finds nothing to do.
 
+import { gateCliArgs } from "./cli-args.js";
 import { SWEEP_ACTOR } from "./consent-schedule.js";
 import { readEnv } from "./env.js";
 import { createPgRuntime } from "./runtime.js";
+
+// Takes no flags. There is no dry run: an unknown flag (e.g. --dry-run) is refused instead of purging anyway.
+gateCliArgs("Usage: pnpm consent:sweep");
 
 const runtime = await createPgRuntime(readEnv());
 try {

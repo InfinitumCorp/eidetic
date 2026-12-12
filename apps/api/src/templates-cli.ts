@@ -6,10 +6,13 @@
 // In demo mode it also seals template files written before sealing existed. Safe to run again: sealed files are skipped.
 
 import { FilesystemBiometricStore, SealedBiometricStore } from "@eidetic/matcher";
+import { gateCliArgs } from "./cli-args.js";
 import { readEnv } from "./env.js";
 import { createPool } from "./pg/pool.js";
 import { assertProductionConfig, resolveTemplateSealing } from "./startup.js";
 import { resealLiveTemplates } from "./templates-reseal.js";
+
+gateCliArgs("Usage: pnpm templates:reseal");
 
 const env = readEnv();
 assertProductionConfig(env);
