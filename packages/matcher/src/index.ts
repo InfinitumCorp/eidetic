@@ -283,6 +283,24 @@ export class OpenCvMediaPipeQualityGate {
   }
 }
 
+/**
+ * The InsightFace sidecar is sent synthetic fixture ids, never images. A photograph has no id, so the sidecar would
+ * enroll or score an image it never saw: refused before any call, also when operator captures are allowed.
+ */
+function insightFaceFixtureId(image: Uint8Array, allowOperatorCaptures: boolean): string {
+  assertSyntheticFixture(image, allowOperatorCaptures);
+  const fixtureId = readFixtureId(image);
+  if (!fixtureId) {
+    throw new EideticError(
+      "CAPTURE_REJECTED",
+      "The InsightFace sidecar is sent synthetic fixture ids, never images, so it cannot enroll or match this photograph. Use MATCHER_MODE=opencv-zoo for photographs.",
+      422,
+      false,
+    );
+  }
+  return fixtureId;
+}
+
 export class InsightFaceSidecar implements MatcherAdapter {
   readonly model: MatcherModel = { name: "insightface-sidecar", version: "unconfigured", mode: "insightface" };
 
@@ -299,7 +317,7 @@ export class InsightFaceSidecar implements MatcherAdapter {
   ) {}
 
   assess(image: Uint8Array): CaptureQuality {
-    assertSyntheticFixture(image, this.options.allowOperatorCaptures === true);
+    insightFaceFixtureId(image, this.options.allowOperatorCaptures === true);
     return {
       score: 0.9,
       accept: true,
@@ -309,17 +327,17 @@ export class InsightFaceSidecar implements MatcherAdapter {
   }
 
   async enroll(image: Uint8Array): Promise<EnrollResult> {
-    assertSyntheticFixture(image, this.options.allowOperatorCaptures === true);
-    const response = await this.post({ op: "enroll", syntheticFixture: readFixtureId(image) });
+    const fixtureId = insightFaceFixtureId(image, this.options.allowOperatorCaptures === true);
+    const response = await this.post({ op: "enroll", syntheticFixture: fixtureId });
     const quality = typeof response.quality === "number" ? response.quality : 0.9;
     const templateRef = `templates/${(this.options.ids ?? (() => randomUUID().replace(/-/g, "")))()}`;
-    const payload = { v: 1, fixtureId: readFixtureId(image), provider: "insightface-sidecar" };
+    const payload = { v: 1, fixtureId, provider: "insightface-sidecar" };
     await this.options.store.put(templateRef, Buffer.from(JSON.stringify(payload)));
     return { templateRef, quality };
   }
 
   async match(request: MatchRequest): Promise<MatchReport> {
-    assertSyntheticFixture(request.probe, this.options.allowOperatorCaptures === true);
+    const probeId = insightFaceFixtureId(request.probe, this.options.allowOperatorCaptures === true);
     const gallery = [];
     for (const member of request.gallery) {
       let fixtureId: string | null = null;
@@ -327,13 +345,15 @@ export class InsightFaceSidecar implements MatcherAdapter {
         const stored = JSON.parse(Buffer.from(await this.options.store.get(member.templateRef)).toString("utf8")) as { fixtureId?: unknown } | null;
         // A template that is not an object is skipped; only a text fixture id goes to the sidecar, never a number or object.
         if (!stored || typeof stored !== "object") continue;
-        fixtureId = typeof stored.fixtureId === "string" ? stored.fixtureId : null;
+        fixtureId = typeof stored.fixtureId === "string" && stored.fixtureId ? stored.fixtureId : null;
       } catch {
         continue;
       }
+      // A template without a fixture id (a photograph enrolled before photographs were refused) cannot be compared.
+      if (fixtureId === null) continue;
       gallery.push({ cid: member.cid, syntheticFixture: fixtureId });
     }
-    const response = await this.post({ op: "match", syntheticFixture: readFixtureId(request.probe), gallery });
+    const response = await this.post({ op: "match", syntheticFixture: probeId, gallery });
     const scores = Array.isArray(response.scores) ? response.scores : [];
     // Only people in the consented gallery can come back, once each, with a score in [0, 1]. Anything else the
     // sidecar returns (a cid it was not given, a duplicate, NaN) is dropped, so a faulty sidecar cannot name anyone.

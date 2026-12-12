@@ -333,5 +333,6 @@
   "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "La finalité {0} a été réactivée pour un usage {1}. Jeux de données : {2}. Bases juridiques : {3}. Rôles : {4}.",
   "Purpose {0} was retired.": "La finalité {0} a été retirée.",
   "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "L’inscription a échoué dans le moteur de correspondance. Rien n'a été enregistré. Réessayez plus tard.",
-  "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally.": "La vérification de capture à distance n'accepte que des jeux d'essai synthétiques ; cette photo n'a donc pas été vérifiée. Désactivez OPENCV_MEDIAPIPE_URL pour vérifier les photos localement."
+  "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally.": "La vérification de capture à distance n'accepte que des jeux d'essai synthétiques ; cette photo n'a donc pas été vérifiée. Désactivez OPENCV_MEDIAPIPE_URL pour vérifier les photos localement.",
+  "The InsightFace sidecar is sent synthetic fixture ids, never images, so it cannot enroll or match this photograph. Use MATCHER_MODE=opencv-zoo for photographs.": "Le service InsightFace ne reçoit que des identifiants de jeux d'essai synthétiques, jamais d'images ; il ne peut donc ni inscrire ni comparer cette photo. Utilisez MATCHER_MODE=opencv-zoo pour les photos."
 }

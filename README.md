@@ -178,7 +178,7 @@ INSIGHTFACE_LICENSE_ACCEPTED=true
 INSIGHTFACE_URL=http://127.0.0.1:43120
 ```
 
-Without both the license flag and the URL, the process refuses to start. The sidecar contract receives the synthetic fixture id, not an embedding, and a response that contains an `embedding` field is rejected.
+Without both the license flag and the URL, the process refuses to start. The sidecar contract receives the synthetic fixture id, not an embedding, and a response that contains an `embedding` field is rejected. It is never sent an image, so a photograph is refused (`422 CAPTURE_REJECTED`), also with `EIDETIC_ALLOW_OPERATOR_CAPTURES=true`; use `MATCHER_MODE=opencv-zoo` for photographs.
 
 Capture quality stays on the local statistical gate unless you set `CAPTURE_PROVIDER=opencv-mediapipe`. The default remains `local`. CI does not download a model and does not run MediaPipe.
 

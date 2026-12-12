@@ -164,10 +164,10 @@ describe("mock matcher", () => {
       topK: 1,
     });
     expect(report.candidates[0].confidence).toBe(0.93);
-    // The damaged template is left out; a non-text fixture id is sent as null, never as the object it held.
+    // The damaged template and one with a non-text fixture id are left out: nothing the sidecar could compare is sent,
+    // never null and never the object it held.
     const matchBody = bodies.find((body) => (body as { op?: string }).op === "match") as { gallery: Array<{ cid: string; syntheticFixture: unknown }> };
-    expect(matchBody.gallery.map((member) => member.cid)).toEqual(["cid://infinitum/odd-fixture", "cid://infinitum/fixture-avery-quinn"]);
-    expect(matchBody.gallery[0].syntheticFixture).toBeNull();
+    expect(matchBody.gallery).toEqual([{ cid: "cid://infinitum/fixture-avery-quinn", syntheticFixture: "avery-quinn" }]);
     expect(report.quality.provider).toBe("opencv-mediapipe");
     expect(keysOf(report)).not.toContain("embedding");
     expect(JSON.stringify(bodies)).not.toContain("imageBase64");

@@ -333,5 +333,6 @@
   "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "El propósito {0} se reactivó para uso {1}. Conjuntos de datos: {2}. Bases jurídicas: {3}. Roles: {4}.",
   "Purpose {0} was retired.": "El propósito {0} se retiró.",
   "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "La inscripción falló en el comparador. No se registró nada. Inténtelo más tarde.",
-  "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally.": "La comprobación remota de captura solo acepta imágenes sintéticas, por lo que esta fotografía no se ha comprobado. Elimina la variable OPENCV_MEDIAPIPE_URL para comprobar fotografías localmente."
+  "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally.": "La comprobación remota de captura solo acepta imágenes sintéticas, por lo que esta fotografía no se ha comprobado. Elimina la variable OPENCV_MEDIAPIPE_URL para comprobar fotografías localmente.",
+  "The InsightFace sidecar is sent synthetic fixture ids, never images, so it cannot enroll or match this photograph. Use MATCHER_MODE=opencv-zoo for photographs.": "Al servicio de InsightFace solo se le envían identificadores de muestras sintéticas, nunca imágenes, por lo que no puede inscribir ni comparar esta fotografía. Usa MATCHER_MODE=opencv-zoo para fotografías."
 }

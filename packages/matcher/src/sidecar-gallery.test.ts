@@ -138,4 +138,35 @@ describe("sidecar replies that are not a usable answer", () => {
     expect(await gate.assess(syntheticFixture("avery-quinn"))).toMatchObject({ accept: true, score: 0.95 });
     expect(calls).toBe(1);
   });
+
+  it("refuses a photograph at the InsightFace sidecar, which is sent fixture ids only, and skips templates without one", async () => {
+    const bodies: Array<{ op?: string; gallery?: unknown[] }> = [];
+    const fetchImpl = (async (_url: string, init: RequestInit) => {
+      const body = JSON.parse(String(init.body));
+      bodies.push(body);
+      if (body.op === "enroll") return new Response(JSON.stringify({ quality: 0.9 }));
+      return new Response(JSON.stringify({ scores: [{ cid: "cid://infinitum/photo-person", confidence: 0.99 }] }));
+    }) as unknown as typeof fetch;
+    const store = new MemoryBiometricStore();
+    const sidecar = new InsightFaceSidecar({ endpoint: "http://sidecar.invalid", store, fetchImpl, allowOperatorCaptures: true });
+    const photograph = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 9, 8, 7, 6]);
+    for (const attempt of [
+      () => sidecar.enroll(photograph),
+      () => sidecar.match({ probe: photograph, gallery: [], topK: 3 }),
+      async () => sidecar.assess(photograph),
+    ]) {
+      const error = await refusal(attempt());
+      expect([error.code, error.httpStatus]).toEqual(["CAPTURE_REJECTED", 422]);
+    }
+    expect(bodies).toHaveLength(0);
+    // A template stored for a photograph before this change holds no fixture id: it is not sent, and cannot be named.
+    await store.put("templates/photo", Buffer.from(JSON.stringify({ v: 1, fixtureId: null, provider: "insightface-sidecar" })));
+    const report = await sidecar.match({
+      probe: syntheticFixture("avery-quinn"),
+      gallery: [{ cid: "cid://infinitum/photo-person", templateRef: "templates/photo", recordAttributes: {} }],
+      topK: 3,
+    });
+    expect(bodies.find((body) => body.op === "match")?.gallery).toEqual([]);
+    expect(report.candidates).toEqual([]);
+  });
 });

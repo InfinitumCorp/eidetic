@@ -333,5 +333,6 @@
   "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Ціль {0} знову введено в роботу, використання: {1}. Набори даних: {2}. Правові підстави: {3}. Ролі: {4}.",
   "Purpose {0} was retired.": "Ціль {0} виведено з роботи.",
   "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "Реєстрація не вдалася в модулі зіставлення. Нічого не записано. Спробуйте пізніше.",
-  "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally.": "Віддалена перевірка знімка приймає лише синтетичні тестові зразки, тому це фото не перевірено. Приберіть змінну OPENCV_MEDIAPIPE_URL, щоб перевіряти фото локально."
+  "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally.": "Віддалена перевірка знімка приймає лише синтетичні тестові зразки, тому це фото не перевірено. Приберіть змінну OPENCV_MEDIAPIPE_URL, щоб перевіряти фото локально.",
+  "The InsightFace sidecar is sent synthetic fixture ids, never images, so it cannot enroll or match this photograph. Use MATCHER_MODE=opencv-zoo for photographs.": "Сервісу InsightFace передаються лише ідентифікатори синтетичних тестових зразків, а не зображення, тому він не може зареєструвати чи зіставити це фото. Для фотографій використовуйте MATCHER_MODE=opencv-zoo."
 }

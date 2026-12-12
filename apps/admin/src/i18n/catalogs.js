@@ -405,7 +405,8 @@ export default {
   "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.",
   "Purpose {0} was retired.": "Purpose {0} was retired.",
   "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "Enrollment failed in the matcher. Nothing was recorded. Try again later.",
-  "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally.": "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally."
+  "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally.": "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally.",
+  "The InsightFace sidecar is sent synthetic fixture ids, never images, so it cannot enroll or match this photograph. Use MATCHER_MODE=opencv-zoo for photographs.": "The InsightFace sidecar is sent synthetic fixture ids, never images, so it cannot enroll or match this photograph. Use MATCHER_MODE=opencv-zoo for photographs."
  },
  "ru": {
   ". Military workflows are not implemented.": ". Военные рабочие процессы не реализованы.",
@@ -816,7 +817,8 @@ export default {
   "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Цель {0} снова введена в работу, использование: {1}. Наборы данных: {2}. Правовые основания: {3}. Роли: {4}.",
   "Purpose {0} was retired.": "Цель {0} выведена из работы.",
   "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "Регистрация не удалась в модуле сопоставления. Ничего не записано. Повторите попытку позже.",
-  "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally.": "Удалённая проверка снимка принимает только синтетические тестовые данные, поэтому эта фотография не была проверена. Удалите переменную OPENCV_MEDIAPIPE_URL, чтобы проверять фотографии локально."
+  "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally.": "Удалённая проверка снимка принимает только синтетические тестовые данные, поэтому эта фотография не была проверена. Удалите переменную OPENCV_MEDIAPIPE_URL, чтобы проверять фотографии локально.",
+  "The InsightFace sidecar is sent synthetic fixture ids, never images, so it cannot enroll or match this photograph. Use MATCHER_MODE=opencv-zoo for photographs.": "Сервису InsightFace передаются только идентификаторы синтетических тестовых образцов, а не изображения, поэтому он не может зарегистрировать или сопоставить эту фотографию. Для фотографий используйте MATCHER_MODE=opencv-zoo."
  },
  "uk": {
   ". Military workflows are not implemented.": ". Військові робочі процеси не реалізовано.",
@@ -1227,7 +1229,8 @@ export default {
   "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Ціль {0} знову введено в роботу, використання: {1}. Набори даних: {2}. Правові підстави: {3}. Ролі: {4}.",
   "Purpose {0} was retired.": "Ціль {0} виведено з роботи.",
   "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "Реєстрація не вдалася в модулі зіставлення. Нічого не записано. Спробуйте пізніше.",
-  "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally.": "Віддалена перевірка знімка приймає лише синтетичні тестові зразки, тому це фото не перевірено. Приберіть змінну OPENCV_MEDIAPIPE_URL, щоб перевіряти фото локально."
+  "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally.": "Віддалена перевірка знімка приймає лише синтетичні тестові зразки, тому це фото не перевірено. Приберіть змінну OPENCV_MEDIAPIPE_URL, щоб перевіряти фото локально.",
+  "The InsightFace sidecar is sent synthetic fixture ids, never images, so it cannot enroll or match this photograph. Use MATCHER_MODE=opencv-zoo for photographs.": "Сервісу InsightFace передаються лише ідентифікатори синтетичних тестових зразків, а не зображення, тому він не може зареєструвати чи зіставити це фото. Для фотографій використовуйте MATCHER_MODE=opencv-zoo."
  },
  "es": {
   ". Military workflows are not implemented.": ". Los flujos de trabajo militares no están implementados.",
@@ -1638,7 +1641,8 @@ export default {
   "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "El propósito {0} se reactivó para uso {1}. Conjuntos de datos: {2}. Bases jurídicas: {3}. Roles: {4}.",
   "Purpose {0} was retired.": "El propósito {0} se retiró.",
   "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "La inscripción falló en el comparador. No se registró nada. Inténtelo más tarde.",
-  "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally.": "La comprobación remota de captura solo acepta imágenes sintéticas, por lo que esta fotografía no se ha comprobado. Elimina la variable OPENCV_MEDIAPIPE_URL para comprobar fotografías localmente."
+  "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally.": "La comprobación remota de captura solo acepta imágenes sintéticas, por lo que esta fotografía no se ha comprobado. Elimina la variable OPENCV_MEDIAPIPE_URL para comprobar fotografías localmente.",
+  "The InsightFace sidecar is sent synthetic fixture ids, never images, so it cannot enroll or match this photograph. Use MATCHER_MODE=opencv-zoo for photographs.": "Al servicio de InsightFace solo se le envían identificadores de muestras sintéticas, nunca imágenes, por lo que no puede inscribir ni comparar esta fotografía. Usa MATCHER_MODE=opencv-zoo para fotografías."
  },
  "fr": {
   ". Military workflows are not implemented.": ". Les flux de travail militaires ne sont pas implémentés.",
@@ -2049,7 +2053,8 @@ export default {
   "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "La finalité {0} a été réactivée pour un usage {1}. Jeux de données : {2}. Bases juridiques : {3}. Rôles : {4}.",
   "Purpose {0} was retired.": "La finalité {0} a été retirée.",
   "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "L’inscription a échoué dans le moteur de correspondance. Rien n'a été enregistré. Réessayez plus tard.",
-  "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally.": "La vérification de capture à distance n'accepte que des jeux d'essai synthétiques ; cette photo n'a donc pas été vérifiée. Désactivez OPENCV_MEDIAPIPE_URL pour vérifier les photos localement."
+  "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally.": "La vérification de capture à distance n'accepte que des jeux d'essai synthétiques ; cette photo n'a donc pas été vérifiée. Désactivez OPENCV_MEDIAPIPE_URL pour vérifier les photos localement.",
+  "The InsightFace sidecar is sent synthetic fixture ids, never images, so it cannot enroll or match this photograph. Use MATCHER_MODE=opencv-zoo for photographs.": "Le service InsightFace ne reçoit que des identifiants de jeux d'essai synthétiques, jamais d'images ; il ne peut donc ni inscrire ni comparer cette photo. Utilisez MATCHER_MODE=opencv-zoo pour les photos."
  },
  "de": {
   ". Military workflows are not implemented.": ". Militär-Workflows sind nicht implementiert.",
@@ -2460,7 +2465,8 @@ export default {
   "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Zweck {0} wurde für {1}-Nutzung wieder in Kraft gesetzt. Datensätze: {2}. Rechtsgrundlagen: {3}. Rollen: {4}.",
   "Purpose {0} was retired.": "Zweck {0} wurde außer Kraft gesetzt.",
   "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "Die Registrierung ist im Abgleich fehlgeschlagen. Es wurde nichts gespeichert. Versuchen Sie es später erneut.",
-  "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally.": "Die Remote-Erfassungsprüfung akzeptiert nur synthetische Testdaten, daher wurde dieses Foto nicht geprüft. Entfernen Sie OPENCV_MEDIAPIPE_URL, um Fotos lokal zu prüfen."
+  "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally.": "Die Remote-Erfassungsprüfung akzeptiert nur synthetische Testdaten, daher wurde dieses Foto nicht geprüft. Entfernen Sie OPENCV_MEDIAPIPE_URL, um Fotos lokal zu prüfen.",
+  "The InsightFace sidecar is sent synthetic fixture ids, never images, so it cannot enroll or match this photograph. Use MATCHER_MODE=opencv-zoo for photographs.": "Der InsightFace-Dienst erhält nur Kennungen synthetischer Testdaten, nie Bilder, und kann dieses Foto daher weder registrieren noch abgleichen. Verwenden Sie für Fotos MATCHER_MODE=opencv-zoo."
  },
  "pt": {
   ". Military workflows are not implemented.": ". Fluxos de trabalho militares não estão implementados.",
@@ -2871,7 +2877,8 @@ export default {
   "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "O propósito {0} foi reativado para uso {1}. Conjuntos de dados: {2}. Bases legais: {3}. Funções: {4}.",
   "Purpose {0} was retired.": "O propósito {0} foi retirado.",
   "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "A inscrição falhou no comparador. Nada foi registrado. Tente novamente mais tarde.",
-  "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally.": "A verificação remota de captura aceita apenas fixtures sintéticos, então esta fotografia não foi verificada. Remova a variável OPENCV_MEDIAPIPE_URL para verificar fotografias localmente."
+  "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally.": "A verificação remota de captura aceita apenas fixtures sintéticos, então esta fotografia não foi verificada. Remova a variável OPENCV_MEDIAPIPE_URL para verificar fotografias localmente.",
+  "The InsightFace sidecar is sent synthetic fixture ids, never images, so it cannot enroll or match this photograph. Use MATCHER_MODE=opencv-zoo for photographs.": "O serviço InsightFace recebe apenas identificadores de amostras sintéticas, nunca imagens, por isso não pode inscrever nem comparar esta fotografia. Use MATCHER_MODE=opencv-zoo para fotografias."
  },
  "zh": {
   ". Military workflows are not implemented.": "未实现军事工作流。",
@@ -3282,7 +3289,8 @@ export default {
   "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "用途 {0} 已重新启用，用于{1}用途。数据集：{2}。法律依据：{3}。角色：{4}。",
   "Purpose {0} was retired.": "用途 {0} 已停用。",
   "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "匹配器中的登记失败。未记录任何内容。请稍后重试。",
-  "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally.": "远程采集检查仅接受合成测试样本，因此未检查此照片。请取消设置 OPENCV_MEDIAPIPE_URL 以在本地检查照片。"
+  "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally.": "远程采集检查仅接受合成测试样本，因此未检查此照片。请取消设置 OPENCV_MEDIAPIPE_URL 以在本地检查照片。",
+  "The InsightFace sidecar is sent synthetic fixture ids, never images, so it cannot enroll or match this photograph. Use MATCHER_MODE=opencv-zoo for photographs.": "InsightFace 服务只接收合成测试样本的标识，从不接收图像，因此无法登记或比对这张照片。照片请使用 MATCHER_MODE=opencv-zoo。"
  },
  "ar": {
   ". Military workflows are not implemented.": ". لم يتم تنفيذ سير عمل عسكري.",
@@ -3693,6 +3701,7 @@ export default {
   "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "أُعيد تفعيل الغرض {0} للاستخدام {1}. مجموعات البيانات: {2}. الأسس القانونية: {3}. الأدوار: {4}.",
   "Purpose {0} was retired.": "أُوقف الغرض {0}.",
   "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "فشل التسجيل في أداة المطابقة. لم يُسجَّل أي شيء. حاول مرة أخرى لاحقًا.",
-  "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally.": "لا يقبل الفحص عن بُعد للالتقاط إلا عينات اصطناعية، لذا لم تُفحص هذه الصورة. ألغِ تعيين OPENCV_MEDIAPIPE_URL لفحص الصور محليًا."
+  "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally.": "لا يقبل الفحص عن بُعد للالتقاط إلا عينات اصطناعية، لذا لم تُفحص هذه الصورة. ألغِ تعيين OPENCV_MEDIAPIPE_URL لفحص الصور محليًا.",
+  "The InsightFace sidecar is sent synthetic fixture ids, never images, so it cannot enroll or match this photograph. Use MATCHER_MODE=opencv-zoo for photographs.": "لا تُرسل إلى خدمة InsightFace إلا معرّفات العينات الاصطناعية، ولا تُرسل الصور أبدًا، لذا لا يمكنها تسجيل هذه الصورة أو مطابقتها. استخدم MATCHER_MODE=opencv-zoo للصور."
  }
 };
