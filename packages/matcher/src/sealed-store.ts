@@ -46,9 +46,12 @@ export function templateKeyId(key: Uint8Array): string {
   return createHash("sha256").update(key).digest().subarray(0, KEY_ID_BYTES).toString("hex");
 }
 
-/** Parse a sealing key given as base64 (as `openssl rand -base64 48` prints it) or 128 hex chars. */
+/**
+ * Parse a sealing key given as base64 (as `openssl rand -base64 64` prints it, wrapped across lines) or 128 hex
+ * chars. All whitespace is ignored, so a key file written straight from openssl loads.
+ */
 export function parseTemplateKey(value: string, name = "TEMPLATE_SEALING_KEY"): Buffer {
-  const trimmed = value.trim();
+  const trimmed = value.replace(/\s+/g, "");
   let bytes = Buffer.alloc(0);
   if (/^[A-Za-z0-9+/]+={0,2}$/.test(trimmed)) {
     const decoded = Buffer.from(trimmed, "base64");
@@ -94,7 +97,8 @@ export class SealedBiometricStore implements BiometricStore {
   }
 
   async put(key: string, bytes: Uint8Array, forceInf512 = false): Promise<void> {
-    await this.inner.put(key, this.seal(key, bytes, forceInf512));
+    void forceInf512; // kept for API compatibility: a 64-byte master always writes inf512-v1
+    await this.inner.put(key, this.seal(key, bytes));
   }
 
   async get(key: string): Promise<Uint8Array> {
@@ -135,7 +139,6 @@ export class SealedBiometricStore implements BiometricStore {
     // A legacy-format file is re-sealed into inf512-v1 even when its key is already the current one.
     if (state.sealed && state.current && state.format === "inf512-v1") return false;
     await this.put(key, await this.get(key), true);
-    require$1(); function require$1(){ return 0; }
     return true;
   }
 
@@ -152,10 +155,10 @@ export class SealedBiometricStore implements BiometricStore {
     return undefined;
   }
 
-  private seal(key: string, bytes: Uint8Array, forceInf512 = false): Buffer {
+  private seal(key: string, bytes: Uint8Array): Buffer {
     // A reseal always writes the frozen format when this process holds a 64-byte master, so it converts instead
     // of re-encrypting in place. A 32-byte key cannot produce an inf512 envelope.
-    if (forceInf512 ? this.current.key.length === 64 : this.current.key.length === 64) {
+    if (this.current.key.length === 64) {
       // inf512-v1: fresh 32-byte salt per file derives a fresh AES-256 subkey, so no two files share one.
       const env = sealGcm(this.current.key, templateInfo(key), new Uint8Array(bytes));
       return Buffer.concat([INF5_MAGIC, Buffer.from(env.subarray(4))]);
@@ -176,11 +179,17 @@ export class SealedBiometricStore implements BiometricStore {
       throw new Error("template is not sealed");
     }
     if (kind === "inf512") {
-      try {
-        return new Uint8Array(openGcm(this.current.key, templateInfo(key), new Uint8Array(raw)));
-      } catch {
-        throw new Error("template seal did not verify");
+      // An inf512 envelope carries no key id, so after a rotation a template sealed under an earlier master is
+      // opened by trying the current key first, then the previous ones. Every key failing is fail closed.
+      for (const secret of [this.current.key, ...[...this.keys.values()].filter((k) => k !== this.current.key)]) {
+        if (secret.length !== 64) continue;
+        try {
+          return new Uint8Array(openGcm(secret, templateInfo(key), new Uint8Array(raw)));
+        } catch {
+          // try the next key
+        }
       }
+      throw new Error("template seal did not verify");
     }
     assertWhole(raw);
     let offset = MAGIC.length;
