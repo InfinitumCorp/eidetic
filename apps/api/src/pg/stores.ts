@@ -428,6 +428,14 @@ export function createRepositories(sql: Sql, signer: CheckpointSigner): Reposito
         );
         return (result.rowCount ?? 0) === 1;
       },
+      async scrubNotesForCandidate(cid) {
+        await sql.query(
+          `UPDATE reviews SET notes = '[redacted]'
+           WHERE notes IS NOT NULL AND notes <> '[redacted]'
+             AND search_id IN (SELECT search_id FROM match_candidates WHERE cid = $1)`,
+          [cid],
+        );
+      },
     },
     bias: {
       async save(releaseId, report, at) {

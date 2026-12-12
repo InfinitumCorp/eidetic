@@ -212,6 +212,12 @@ export class MemoryDatabase {
           this.reviews[index] = structuredClone(review);
           return true;
         },
+        scrubNotesForCandidate: async (cid) => {
+          const searches = new Set(this.candidates.filter((item) => item.cid === cid).map((item) => item.searchId));
+          for (const review of this.reviews) {
+            if (review.notes !== null && searches.has(review.searchId)) review.notes = "[redacted]";
+          }
+        },
       },
       bias: {
         save: async (releaseId, report, at) => {

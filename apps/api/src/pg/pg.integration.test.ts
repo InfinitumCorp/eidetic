@@ -91,6 +91,11 @@ describe.skipIf(!live)("postgres pipeline", () => {
     });
     expect(await runtime.repos.reviews.countByStatus("pending")).toBe(0);
     expect(await runtime.repos.reviews.countByStatus("decided")).toBe(1);
+    // Erasure scrubs the notes of reviews that listed the person (memory store parity).
+    await runtime.repos.reviews.scrubNotesForCandidate("cid://infinitum/fixture-avery-quinn");
+    expect((await runtime.repos.reviews.get(search.reviewId))?.notes).toBe("[redacted]");
+    await runtime.repos.reviews.scrubNotesForCandidate("cid://infinitum/nobody");
+    expect((await runtime.repos.reviews.get(search.reviewId))?.decision).toBe("confirm");
     expect((await runtime.service.verifyAudit()).ok).toBe(true);
     const confirmed = (await runtime.service.pageAudit({ action: "review", limit: 1 })).entries[0];
     expect(confirmed.attestation.notes?.endsWith(" ok...") || confirmed.attestation.notes?.endsWith("...")).toBe(true);

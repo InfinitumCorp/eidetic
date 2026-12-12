@@ -111,6 +111,11 @@ export interface ReviewRepository {
    * was already decided, so two reviewers deciding at once cannot both win.
    */
   recordDecision(review: ReviewRecord): Promise<boolean>;
+  /**
+   * Replace the stored notes with "[redacted]" on every review whose search listed this person as a candidate.
+   * Erasure calls it: notes can name a candidate, and the name must not come back if the CID is enrolled again.
+   */
+  scrubNotesForCandidate(cid: string): Promise<void>;
 }
 
 export interface BiasRepository {

@@ -85,4 +85,20 @@ describe("a review across a withdrawal", () => {
     expect((await service.getReview(found.reviewId)).candidates.find((c) => c.cid === AVERY)?.consentStatus).toBe("granted");
     await expect(confirm(found.reviewId)).resolves.toMatchObject({ finalDecision: "confirm", selectedCid: AVERY });
   });
+
+  it("keeps review notes withheld after an erased person's CID is enrolled again", async () => {
+    const { service, admin, repos, enroll, search, tick } = await desk();
+    const reviewer = (await repos.actors.get(DEMO_ACTORS[2].id))!;
+    await enroll();
+    const found = await search();
+    await service.decide({ actor: reviewer, reviewId: found.reviewId, decision: "reject", notes: "Not Avery Quinn: different ear shape." });
+    tick("2026-11-08T12:00:00.000Z");
+    await service.eraseSubject(admin, AVERY);
+    expect((await service.getReview(found.reviewId, "admin")).notes).toBe("[redacted]");
+    tick("2026-11-09T12:00:00.000Z");
+    await enroll();
+    expect((await service.getReview(found.reviewId, "admin")).notes).toBe("[redacted]");
+    expect((await repos.reviews.get(found.reviewId))?.notes).toBe("[redacted]");
+    expect((await service.verifyAudit()).ok).toBe(true);
+  });
 });

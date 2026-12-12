@@ -652,6 +652,9 @@ export class EideticService {
       });
       await tx.consents.withdrawAll(cid, now);
       await tx.templates.markPurged(cid, now);
+      // Review notes can name the person. They were withheld on read while the name showed "Erased subject", but
+      // that stopped once the CID was enrolled again; the stored text is now replaced.
+      await tx.reviews.scrubNotesForCandidate(cid);
       const recorded = await tx.audit.record({
         actorId: actor.id,
         action: "erase",
