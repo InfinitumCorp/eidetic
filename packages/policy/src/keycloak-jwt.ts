@@ -66,6 +66,10 @@ export async function verifyKeycloakAccessToken(
 }
 
 function actorFromPayload(payload: JWTPayload, issuer: string): VerifiedKeycloakActor | null {
+  // Keycloak marks its tokens: "Bearer" for access tokens, "ID" for ID tokens (same issuer, signed with the same realm
+  // key, and their audience is the client id). Only an access token signs a person in here; a token without the
+  // claim is judged on its other claims.
+  if (payload.typ !== undefined && payload.typ !== "Bearer") return null;
   const realmAccess = payload.realm_access;
   const roles = realmAccess && typeof realmAccess === "object" && Array.isArray((realmAccess as { roles?: unknown }).roles)
     ? ((realmAccess as { roles: unknown[] }).roles.filter((role) => typeof role === "string") as string[])

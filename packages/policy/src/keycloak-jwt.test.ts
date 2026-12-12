@@ -59,6 +59,15 @@ describe("Keycloak JWT verification", () => {
     expect(await verifyKeycloakAccessToken("not-a-jwt", { issuer, audience, jwks })).toBeNull();
   });
 
+  it("accepts a Keycloak access token (typ Bearer) and refuses an ID token from the same realm", async () => {
+    const { privateKey, jwks } = await fixture();
+    const roles = { realm_access: { roles: ["eidetic-reviewer"] } };
+    expect(await verifyKeycloakAccessToken(await token(privateKey, { ...roles, typ: "Bearer" }), { issuer, audience, jwks }))
+      .toEqual({ role: "reviewer", subject: "user-1" });
+    expect(await verifyKeycloakAccessToken(await token(privateKey, { ...roles, typ: "ID" }), { issuer, audience, jwks })).toBeNull();
+    expect(await verifyKeycloakAccessToken(await token(privateKey, { ...roles, typ: "Refresh" }), { issuer, audience, jwks })).toBeNull();
+  });
+
   describe("from the realm's key set URL", () => {
     const servers: Server[] = [];
     async function serve(status: number, body: string): Promise<string> {
