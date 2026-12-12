@@ -2,11 +2,11 @@
 // Self-hosted capture-quality gate. MediaPipe answers face presence.
 // OpenCV answers blur. Nothing from this check is written to disk.
 
-import { spawn } from "node:child_process";
+import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { EideticError } from "@eidetic/contracts";
-import { pythonChildEnv, stopChild, syntheticPortraitFixtureId } from "./opencv-zoo.js";
+import { acquirePythonSlot, pythonChildEnv, stopChild, syntheticPortraitFixtureId } from "./opencv-zoo.js";
 
 export { pythonChildEnv };
 import type { CaptureQuality } from "./index.js";
@@ -165,18 +165,29 @@ export function pythonMediaPipeSignals(modelPath: string, pythonBinary = "python
 }
 
 /** Runs the quality child. Exported for tests; `timeoutMs` is the time the child gets before it is stopped. */
-export function runMediaPipeChild(pythonBinary: string, args: string[], payload: string, timeoutMs = 20000): Promise<unknown> {
+export async function runMediaPipeChild(pythonBinary: string, args: string[], payload: string, timeoutMs = 20000): Promise<unknown> {
+  // At most PYTHON_CHILD_LIMIT Python children at once (shared with OpenCV Zoo); the slot is held until the child exits.
+  const release = await acquirePythonSlot();
   return new Promise((resolve, reject) => {
-    const child = spawn(pythonBinary, args, {
-      stdio: ["pipe", "pipe", "pipe"],
-      env: {
-        ...pythonChildEnv(process.env),
-        GLOG_minloglevel: "3",
-        TF_CPP_MIN_LOG_LEVEL: "3",
-        ABSL_MIN_LOG_LEVEL: "3",
-        MEDIAPIPE_DISABLE_GPU: "1",
-      },
-    });
+    let child: ChildProcessWithoutNullStreams;
+    try {
+      child = spawn(pythonBinary, args, {
+        stdio: ["pipe", "pipe", "pipe"],
+        env: {
+          ...pythonChildEnv(process.env),
+          GLOG_minloglevel: "3",
+          TF_CPP_MIN_LOG_LEVEL: "3",
+          ABSL_MIN_LOG_LEVEL: "3",
+          MEDIAPIPE_DISABLE_GPU: "1",
+        },
+      });
+    } catch {
+      release();
+      reject(new EideticError("CAPTURE_REJECTED", "Python could not start for the local MediaPipe quality check.", 501, false));
+      return;
+    }
+    child.on("close", release);
+    child.on("error", release);
     let stdout = "";
     let stderr = "";
     let tooLarge = false;

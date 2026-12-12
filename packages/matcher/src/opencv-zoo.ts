@@ -1,6 +1,7 @@
 // © Infinitum Corporation®. All rights reserved.
 
-import { spawn, type ChildProcess } from "node:child_process";
+import { spawn, type ChildProcess, type ChildProcessByStdio } from "node:child_process";
+import type { Readable, Writable } from "node:stream";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -202,6 +203,39 @@ export function pythonChildEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
 const ZOO_TIMEOUT_MS = 30_000;
 const ZOO_STDOUT_LIMIT = 1_048_576;
 
+/**
+ * Each Python child imports OpenCV (and MediaPipe), hundreds of MB, for one capture. Without a cap, a burst of
+ * enrollments or searches started one interpreter each and could run the API host out of memory. At most this many
+ * run at once; the rest wait in order. A slot is freed when the child exits, not when the request is answered, so a
+ * timed-out child still in its kill grace keeps its slot.
+ */
+export const PYTHON_CHILD_LIMIT = 4;
+let pythonRunning = 0;
+const pythonWaiting: Array<() => void> = [];
+
+/** Waits for a free Python slot. Returns the release function; calling it more than once frees one slot only. */
+export function acquirePythonSlot(): Promise<() => void> {
+  return new Promise((resolve) => {
+    const grant = () => {
+      pythonRunning += 1;
+      let released = false;
+      resolve(() => {
+        if (released) return;
+        released = true;
+        pythonRunning -= 1;
+        pythonWaiting.shift()?.();
+      });
+    };
+    if (pythonRunning < PYTHON_CHILD_LIMIT) grant();
+    else pythonWaiting.push(grant);
+  });
+}
+
+/** Python children running and waiting now. For tests. */
+export function pythonSlotUsage(): { running: number; waiting: number } {
+  return { running: pythonRunning, waiting: pythonWaiting.length };
+}
+
 /** SIGTERM now, SIGKILL after a short grace if the child has not exited (a timer that does not keep the process alive). */
 export function stopChild(child: ChildProcess, graceMs = 2_000): void {
   child.kill();
@@ -211,9 +245,20 @@ export function stopChild(child: ChildProcess, graceMs = 2_000): void {
   force.unref();
 }
 
-export function runPython(pythonBinary: string, script: string, payload: string, timeoutMs = ZOO_TIMEOUT_MS): Promise<ZooInferenceResult> {
+export async function runPython(pythonBinary: string, script: string, payload: string, timeoutMs = ZOO_TIMEOUT_MS): Promise<ZooInferenceResult> {
+  const release = await acquirePythonSlot();
   return new Promise((resolve, reject) => {
-    const child = spawn(pythonBinary, [script], { stdio: ["pipe", "pipe", "ignore"], env: pythonChildEnv(process.env) });
+    let child: ChildProcessByStdio<Writable, Readable, null>;
+    try {
+      child = spawn(pythonBinary, [script], { stdio: ["pipe", "pipe", "ignore"], env: pythonChildEnv(process.env) });
+    } catch {
+      release();
+      reject(new EideticError("CAPTURE_REJECTED", "Python could not start for the OpenCV Zoo sidecar.", 501, false));
+      return;
+    }
+    // The slot is held until the process is gone ("close"), or it never started ("error").
+    child.on("close", release);
+    child.on("error", release);
     let stdout = "";
     let tooLarge = false;
     let settled = false;
