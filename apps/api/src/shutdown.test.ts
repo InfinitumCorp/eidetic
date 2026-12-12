@@ -109,6 +109,52 @@ describe("graceful shutdown", () => {
     expect(order).toEqual(["background asked to stop", "pool", "exit 0"]);
   });
 
+  it("survives background work that fails while requests are still draining, then exits 1", async () => {
+    const unhandled: unknown[] = [];
+    const onUnhandled = (reason: unknown) => void unhandled.push(reason);
+    process.on("unhandledRejection", onUnhandled);
+    try {
+      const order: string[] = [];
+      let drained: () => void = () => undefined;
+      const lines: Record<string, unknown>[] = [];
+      const stopped = installGracefulShutdown({
+        server: { close: (done) => void (drained = () => done?.()) },
+        pool: { end: async () => void order.push("pool") },
+        background: { stop: () => Promise.reject(new Error("sweep failed")) },
+        exit: (code) => void order.push(`exit ${code}`),
+        log: (line) => void lines.push(line),
+        on: () => undefined,
+      })("SIGTERM");
+      // Let Node's unhandled-rejection check run while the server is still draining.
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(unhandled).toEqual([]);
+      expect(order).toEqual([]);
+      drained();
+      await stopped;
+      expect(order).toEqual(["pool", "exit 1"]);
+      expect(lines.some((line) => line.msg === "background work did not stop cleanly")).toBe(true);
+    } finally {
+      process.off("unhandledRejection", onUnhandled);
+    }
+  });
+
+  it("still exits when stopping background work throws at once", async () => {
+    const exit = vi.fn();
+    await installGracefulShutdown({
+      server: { close: (done) => done?.() },
+      pool: { end: async () => undefined },
+      background: {
+        stop: () => {
+          throw new Error("not started");
+        },
+      },
+      exit,
+      log: () => undefined,
+      on: () => undefined,
+    })("SIGTERM");
+    expect(exit).toHaveBeenCalledWith(1);
+  });
+
   it("still exits, with code 1, when the pool fails to close", async () => {
     const exit = vi.fn();
     await installGracefulShutdown({
