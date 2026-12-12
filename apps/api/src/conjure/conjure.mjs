@@ -246,7 +246,8 @@ export function createConjureRoutes({ conjure, secret, prefix = "/api/conjure", 
       }
       return reply(404, { error: "not found" });
     } catch (err) {
-      if (err instanceof ConjureApiError) return reply(err.status === 429 ? 429 : 502, { error: err.message });
+      // A Conjure timeout stays 504 (it was answered as 502, like a broken reply); a rate limit stays 429.
+      if (err instanceof ConjureApiError) return reply(err.status === 429 || err.status === 504 ? err.status : 502, { error: err.message });
       throw err;
     }
   };

@@ -133,4 +133,16 @@ describe("@conjure calls are bounded", () => {
     const d = createConjure({ url: "https://conjure.test", key: "cjp_eidetic_x", fetch: garbled });
     await expect(d.get("pr_1")).rejects.toMatchObject({ name: "ConjureApiError", status: 502 });
   });
+
+  it("answers a Conjure timeout as 504 and a rate limit as 429 on the routes (other failures 502)", async () => {
+    const answer = async (fetchImpl: typeof fetch) => {
+      const routes = createConjureRoutes({ conjure: createConjure({ url: "https://conjure.test", key: "cjp_eidetic_x", fetch: fetchImpl, requestTimeoutMs: 50 }), secret: "s", prefix: "/v1/conjure" });
+      const res = await routes(new Request("http://x/v1/conjure", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: "@conjure will it rain?" }) }), { user: "a1" });
+      return res!.status;
+    };
+    const never = ((_u: string, init: RequestInit) => new Promise((_r, reject) => init.signal!.addEventListener("abort", () => reject(init.signal!.reason)))) as unknown as typeof fetch;
+    expect(await answer(never)).toBe(504);
+    expect(await answer((async () => new Response(JSON.stringify({ error: "slow down" }), { status: 429 })) as unknown as typeof fetch)).toBe(429);
+    expect(await answer((async () => new Response("down", { status: 500 })) as unknown as typeof fetch)).toBe(502);
+  });
 });
