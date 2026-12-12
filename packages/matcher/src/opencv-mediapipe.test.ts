@@ -272,4 +272,22 @@ describe("local opencv-mediapipe capture gate", () => {
     });
     await expect(matcher.enroll(syntheticPortraitPng("avery-quinn"))).rejects.toThrow(/did not find a face|could not decode/);
   });
+
+  it("names the missing package when Python has no OpenCV or MediaPipe (was a generic failure)", async () => {
+    const python = process.env.OPENCV_MEDIAPIPE_PYTHON ?? "python3";
+    const probe = await new Promise<number | null>((resolve) => {
+      const child = spawn(python, ["-c", "import sys; import cv2, mediapipe"], { stdio: "ignore" });
+      child.on("error", () => resolve(-1));
+      child.on("close", (code) => resolve(code));
+    });
+    // Only meaningful where Python runs and one of the two packages is missing (CI and most dev machines).
+    if (probe === -1 || probe === 0 || probe === 9009) return;
+    const payload = JSON.stringify({ modelPath: path.join(os.tmpdir(), "eidetic-missing-blaze-face.tflite"), imageBase64: Buffer.from("png").toString("base64") });
+    const result = await runScript(JSON.parse(payload));
+    expect(result.stderr).toMatch(/No module named '(cv2|mediapipe)'/);
+    await expect(runMediaPipeChild(python, [script], payload, 20_000)).rejects.toMatchObject({
+      httpStatus: 501,
+      message: expect.stringMatching(/is not installed/),
+    });
+  }, 30_000);
 });

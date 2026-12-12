@@ -37,6 +37,10 @@ def main() -> int:
         return 1
     try:
         payload = assess(model, raw)
+    except ModuleNotFoundError as exc:
+        # Named, so the API can say what to install (the imports run inside assess, after the request is read).
+        print(f"No module named '{exc.name}'", file=sys.stderr)
+        return 1
     except Exception as exc:
         print(f"MediaPipe quality check failed: {type(exc).__name__}", file=sys.stderr)
         return 1
@@ -56,7 +60,7 @@ def assess(model: str, raw: bytes) -> dict:
     os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "3")
     os.environ.setdefault("ABSL_MIN_LOG_LEVEL", "3")
     # A small PNG can declare a huge canvas; cap what imdecode will allocate (OpenCV's default is 2^30 pixels).
-    # Above the cap imdecode raises, and main() reports a failed check.
+    # Above the cap imdecode raises; that capture counts as not decoded (a 422 refusal, not a server failure).
     os.environ.setdefault("OPENCV_IO_MAX_IMAGE_PIXELS", str(25_000_000))
 
     import cv2
@@ -67,7 +71,10 @@ def assess(model: str, raw: bytes) -> dict:
 
     if not os.path.isfile(model):
         raise FileNotFoundError("model file")
-    image = cv2.imdecode(np.frombuffer(raw, dtype=np.uint8), cv2.IMREAD_COLOR)
+    try:
+        image = cv2.imdecode(np.frombuffer(raw, dtype=np.uint8), cv2.IMREAD_COLOR)
+    except cv2.error:
+        image = None
     if image is None:
         return {"decoded": False, "faceCount": 0, "topScore": 0, "blurVariance": 0}
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
