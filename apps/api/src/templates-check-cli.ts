@@ -12,11 +12,17 @@ import { createPool } from "./pg/pool.js";
 import { assertProductionConfig, resolveTemplateSealing } from "./startup.js";
 import { checkTemplateStore } from "./templates-check.js";
 
+const USAGE = "Usage: pnpm templates:check [-- --delete-leftovers]";
 const args = process.argv.slice(2).filter((arg) => arg !== "--");
+if (args.length > 0 && args.every((arg) => arg === "--help" || arg === "-h")) {
+  // Asking for help never touches the database or the store.
+  console.log(USAGE);
+  process.exit(0);
+}
 const unknownArgs = args.filter((arg) => arg !== "--delete-leftovers");
 if (unknownArgs.length > 0) {
-  // A mistyped flag must not quietly turn into a different run.
-  console.error("Usage: pnpm templates:check [-- --delete-leftovers]");
+  // A mistyped flag must not quietly turn into a different run (a --help mixed with other flags is refused too).
+  console.error(USAGE);
   process.exit(2);
 }
 
