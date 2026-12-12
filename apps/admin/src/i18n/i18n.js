@@ -67,10 +67,15 @@ export function detectLocale(options = {}) {
   return fallback;
 }
 
+// Own keys only: a catalog or vars object is a plain object, so "constructor" or "toString" would otherwise
+// find Object.prototype members and render "function Object() { [native code] }".
+const hasOwn = (obj, key) => obj != null && Object.prototype.hasOwnProperty.call(obj, key);
+const entry = (obj, key) => (hasOwn(obj, key) ? obj[key] : undefined);
+
 /** Replace `{name}` placeholders. Unknown placeholders are left as they are. */
 export function format(template, vars) {
   if (!vars) return template;
-  return template.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
+  return template.replace(/\{(\w+)\}/g, (m, k) => (hasOwn(vars, k) ? String(vars[k]) : m));
 }
 
 const PLURAL_FORM = /(=\d+|zero|one|two|few|many|other)\s*\{([^{}]*)\}/g;
@@ -94,7 +99,7 @@ export function plural(template, values, locale) {
   }
   const rules = pluralRules.get(locale);
   return template.replace(PLURAL_BLOCK, (m, k, body) => {
-    if (!(k in values)) return m;
+    if (!hasOwn(values, k)) return m;
     const raw = String(values[k]);
     const num = /-?\d[\d,]*(?:\.\d+)?/.exec(raw);
     const n = num ? Number(num[0].replace(/,/g, "")) : NaN;
@@ -102,7 +107,8 @@ export function plural(template, values, locale) {
     for (const [, sel, text] of body.matchAll(PLURAL_FORM)) forms[sel] = text;
     const cat = Number.isFinite(n) && rules ? rules.select(n) : "other";
     const text = forms[`=${n}`] ?? forms[cat] ?? forms.other;
-    return text == null ? m : text.replace(/#/g, raw);
+    // A function replacer: "$&" or "$$" in the value ("$$5") is inserted as written, not expanded.
+    return text == null ? m : text.replace(/#/g, () => raw);
   });
 }
 
@@ -122,8 +128,8 @@ export function createI18n(options) {
     : detectLocale({ supported, fallback, storageKey });
 
   const t = (key, vars) => {
-    const own = catalogs[locale]?.[key];
-    const hit = own ?? catalogs[fallback]?.[key];
+    const own = entry(catalogs[locale], key);
+    const hit = own ?? entry(catalogs[fallback], key);
     return format(plural(hit ?? key, vars, own != null ? locale : fallback), vars);
   };
 
@@ -146,7 +152,7 @@ export function createI18n(options) {
   /** Translation of an exact English UI string in the current language, or null. */
   const lookup = (text) => {
     if (locale === fallback) return null;
-    const exact = catalogs[locale]?.[text];
+    const exact = entry(catalogs[locale], text);
     if (exact != null) return exact;
     for (const [re, value] of patternsFor(locale)) {
       const m = re.exec(text);
@@ -165,7 +171,7 @@ export function createI18n(options) {
     locales: LOCALES.filter((l) => supported.includes(l.code)),
     t,
     lookup,
-    has: (key) => Boolean(catalogs[locale]?.[key] ?? catalogs[fallback]?.[key]),
+    has: (key) => Boolean(entry(catalogs[locale], key) ?? entry(catalogs[fallback], key)),
     /** Switch language and remember the choice. `null` forgets it and follows the browser again. */
     setLocale(code) {
       let next;
