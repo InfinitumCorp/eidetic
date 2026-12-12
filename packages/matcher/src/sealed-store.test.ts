@@ -209,6 +209,48 @@ describe("sealed template store", () => {
   });
 });
 
+describe("inf512 key rotation and key parsing", () => {
+  it("opens inf512 templates sealed under a previous 64-byte master and reseals them under the current one", async () => {
+    const inner = new MemoryBiometricStore();
+    const oldMaster = randomBytes(64);
+    const newMaster = randomBytes(64);
+    await new SealedBiometricStore(inner, { key: oldMaster }).put("templates/r1", plain);
+    const rotated = new SealedBiometricStore(inner, { key: newMaster, previousKeys: [oldMaster] });
+    expect(Buffer.from(await rotated.get("templates/r1")).equals(plain)).toBe(true);
+    expect(await rotated.describe("templates/r1")).toEqual({
+      sealed: true,
+      keyId: templateKeyId(oldMaster),
+      current: false,
+      format: "inf512-v1",
+    });
+    expect(await rotated.reseal("templates/r1")).toBe(true);
+    expect(await rotated.describe("templates/r1")).toMatchObject({ keyId: templateKeyId(newMaster), current: true });
+    expect(await rotated.reseal("templates/r1")).toBe(false);
+    // Once resealed, the old master alone no longer opens it.
+    await expect(new SealedBiometricStore(inner, { key: oldMaster }).get("templates/r1")).rejects.toThrow(/did not verify/);
+  });
+
+  it("still refuses an inf512 template when none of the held keys opens it, or when it is on another path", async () => {
+    const inner = new MemoryBiometricStore();
+    const stranger = randomBytes(64);
+    await new SealedBiometricStore(inner, { key: stranger }).put("templates/x", plain);
+    const store = new SealedBiometricStore(inner, { key: randomBytes(64), previousKeys: [randomBytes(64), randomBytes(32)] });
+    await expect(store.get("templates/x")).rejects.toThrow(/did not verify/);
+    const withKey = new SealedBiometricStore(inner, { key: randomBytes(64), previousKeys: [stranger] });
+    await inner.put("templates/y", await inner.get("templates/x"));
+    await expect(withKey.get("templates/y")).rejects.toThrow(/did not verify/);
+  });
+
+  it("accepts a key wrapped across lines the way openssl rand -base64 64 prints it", () => {
+    const master = randomBytes(64);
+    const b64 = master.toString("base64");
+    const wrapped = `${b64.slice(0, 64)}\n${b64.slice(64)}\n`;
+    expect(parseTemplateKey(wrapped).equals(master)).toBe(true);
+    expect(parseTemplateKey(`${master.toString("hex").slice(0, 64)}\r\n${master.toString("hex").slice(64)}`).equals(master)).toBe(true);
+    expect(() => parseTemplateKey(`${b64.slice(0, 40)}\n`)).toThrow(/64 random bytes/);
+  });
+});
+
 describe("filesystem template writes", () => {
   it("replaces a template through a renamed temporary file and leaves nothing else behind", async () => {
     const root = mkdtempSync(path.join(os.tmpdir(), "eidetic-atomic-"));
