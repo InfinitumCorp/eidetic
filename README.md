@@ -196,7 +196,7 @@ The gate checks that OpenCV can decode the frame, that MediaPipe finds exactly o
 
 Enrollment and search still go through the purpose and consent checks already in the API. This flag does not keep the image and does not add a store. The quality number on the template is the column the product already writes.
 
-To use a sidecar you operate instead of the local process, set `OPENCV_MEDIAPIPE_URL`. That request carries the synthetic fixture id, not the image. Leave the URL unset to run MediaPipe locally. Without the model file and without that URL, the process refuses to start.
+To use a sidecar you operate instead of the local process, set `OPENCV_MEDIAPIPE_URL`. That request carries the synthetic fixture id, not the image, so the sidecar checks synthetic fixtures only: a photograph is refused (`422 CAPTURE_REJECTED`), also with `EIDETIC_ALLOW_OPERATOR_CAPTURES=true`. Leave the URL unset to run MediaPipe locally. Without the model file and without that URL, the process refuses to start.
 
 ## Purpose, consent, and Keycloak
 

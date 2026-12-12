@@ -243,10 +243,21 @@ export class OpenCvMediaPipeQualityGate {
       throw new EideticError("CAPTURE_REJECTED", OPENCV_MEDIAPIPE_NOTICE, 501, false);
     }
     assertSyntheticFixture(image, this.options.allowOperatorCaptures === true);
+    // The sidecar is sent the fixture id, never the image. A photograph has no id, so the sidecar would answer for
+    // an image it never saw: refuse it rather than accept an unchecked capture. The local process checks photographs.
+    const fixtureId = readFixtureId(image);
+    if (!fixtureId) {
+      throw new EideticError(
+        "CAPTURE_REJECTED",
+        "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally.",
+        422,
+        false,
+      );
+    }
     const response = await (this.options.fetchImpl ?? fetch)(this.options.endpoint, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ op: "quality", syntheticFixture: readFixtureId(image) }),
+      body: JSON.stringify({ op: "quality", syntheticFixture: fixtureId }),
       redirect: "error",
       signal: AbortSignal.timeout(this.options.timeoutMs ?? SIDECAR_TIMEOUT_MS),
     });

@@ -122,4 +122,20 @@ describe("sidecar replies that are not a usable answer", () => {
       "OpenCV and MediaPipe sidecar assessed a synthetic fixture.",
     ]);
   });
+
+  it("refuses a photograph at the remote capture check instead of asking about an image it is never sent", async () => {
+    let calls = 0;
+    const accepting = (() => {
+      calls += 1;
+      return Promise.resolve(new Response(JSON.stringify({ accept: true, score: 0.95 })));
+    }) as unknown as typeof fetch;
+    const gate = new OpenCvMediaPipeQualityGate({ endpoint: "http://sidecar.invalid", fetchImpl: accepting, allowOperatorCaptures: true });
+    const photograph = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
+    const error = await refusal(gate.assess(photograph));
+    expect([error.code, error.httpStatus]).toEqual(["CAPTURE_REJECTED", 422]);
+    expect(calls).toBe(0);
+    // Fixtures are still checked by the sidecar.
+    expect(await gate.assess(syntheticFixture("avery-quinn"))).toMatchObject({ accept: true, score: 0.95 });
+    expect(calls).toBe(1);
+  });
 });

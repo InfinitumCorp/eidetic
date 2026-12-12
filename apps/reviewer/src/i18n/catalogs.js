@@ -332,7 +332,8 @@ export default {
   "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.",
   "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.",
   "Purpose {0} was retired.": "Purpose {0} was retired.",
-  "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "Enrollment failed in the matcher. Nothing was recorded. Try again later."
+  "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "Enrollment failed in the matcher. Nothing was recorded. Try again later.",
+  "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally.": "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally."
  },
  "ru": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Оценка – это доказательство. Решение за вами. Здесь ничего не становится совпадением, пока рецензент не зафиксирует его.",
@@ -668,7 +669,8 @@ export default {
   "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Цель {0} изменена, использование: {1}. Наборы данных: {2}. Правовые основания: {3}. Роли: {4}.",
   "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Цель {0} снова введена в работу, использование: {1}. Наборы данных: {2}. Правовые основания: {3}. Роли: {4}.",
   "Purpose {0} was retired.": "Цель {0} выведена из работы.",
-  "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "Регистрация не удалась в модуле сопоставления. Ничего не записано. Повторите попытку позже."
+  "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "Регистрация не удалась в модуле сопоставления. Ничего не записано. Повторите попытку позже.",
+  "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally.": "Удалённая проверка снимка принимает только синтетические тестовые данные, поэтому эта фотография не была проверена. Удалите переменную OPENCV_MEDIAPIPE_URL, чтобы проверять фотографии локально."
  },
  "uk": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Оцінка — це доказ. Решення за вами. Жодне з цього не стане збігом, доки оглядач його не зафіксує.",
@@ -1004,7 +1006,8 @@ export default {
   "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Ціль {0} змінено, використання: {1}. Набори даних: {2}. Правові підстави: {3}. Ролі: {4}.",
   "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Ціль {0} знову введено в роботу, використання: {1}. Набори даних: {2}. Правові підстави: {3}. Ролі: {4}.",
   "Purpose {0} was retired.": "Ціль {0} виведено з роботи.",
-  "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "Реєстрація не вдалася в модулі зіставлення. Нічого не записано. Спробуйте пізніше."
+  "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "Реєстрація не вдалася в модулі зіставлення. Нічого не записано. Спробуйте пізніше.",
+  "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally.": "Віддалена перевірка знімка приймає лише синтетичні тестові зразки, тому це фото не перевірено. Приберіть змінну OPENCV_MEDIAPIPE_URL, щоб перевіряти фото локально."
  },
  "es": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Una puntuación es evidencia. La decisión es tuya. Nada aquí se convierte en una coincidencia hasta que un revisor lo registre.",
@@ -1340,7 +1343,8 @@ export default {
   "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "El propósito {0} se editó para uso {1}. Conjuntos de datos: {2}. Bases jurídicas: {3}. Roles: {4}.",
   "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "El propósito {0} se reactivó para uso {1}. Conjuntos de datos: {2}. Bases jurídicas: {3}. Roles: {4}.",
   "Purpose {0} was retired.": "El propósito {0} se retiró.",
-  "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "La inscripción falló en el comparador. No se registró nada. Inténtelo más tarde."
+  "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "La inscripción falló en el comparador. No se registró nada. Inténtelo más tarde.",
+  "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally.": "La comprobación remota de captura solo acepta imágenes sintéticas, por lo que esta fotografía no se ha comprobado. Elimina la variable OPENCV_MEDIAPIPE_URL para comprobar fotografías localmente."
  },
  "fr": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Un score est une preuve. La décision vous appartient. Rien ici ne devient un rapprochement jusqu'à ce qu'un examinateur l'enregistre.",
@@ -1676,7 +1680,8 @@ export default {
   "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "La finalité {0} a été modifiée pour un usage {1}. Jeux de données : {2}. Bases juridiques : {3}. Rôles : {4}.",
   "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "La finalité {0} a été réactivée pour un usage {1}. Jeux de données : {2}. Bases juridiques : {3}. Rôles : {4}.",
   "Purpose {0} was retired.": "La finalité {0} a été retirée.",
-  "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "L’inscription a échoué dans le moteur de correspondance. Rien n'a été enregistré. Réessayez plus tard."
+  "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "L’inscription a échoué dans le moteur de correspondance. Rien n'a été enregistré. Réessayez plus tard.",
+  "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally.": "La vérification de capture à distance n'accepte que des jeux d'essai synthétiques ; cette photo n'a donc pas été vérifiée. Désactivez OPENCV_MEDIAPIPE_URL pour vérifier les photos localement."
  },
  "de": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Ein Score ist ein Beweis. Die Entscheidung liegt bei Ihnen. Hier wird erst dann eine Übereinstimmung, wenn ein Prüfer sie aufzeichnet.",
@@ -2012,7 +2017,8 @@ export default {
   "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Zweck {0} wurde für {1}-Nutzung geändert. Datensätze: {2}. Rechtsgrundlagen: {3}. Rollen: {4}.",
   "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "Zweck {0} wurde für {1}-Nutzung wieder in Kraft gesetzt. Datensätze: {2}. Rechtsgrundlagen: {3}. Rollen: {4}.",
   "Purpose {0} was retired.": "Zweck {0} wurde außer Kraft gesetzt.",
-  "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "Die Registrierung ist im Abgleich fehlgeschlagen. Es wurde nichts gespeichert. Versuchen Sie es später erneut."
+  "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "Die Registrierung ist im Abgleich fehlgeschlagen. Es wurde nichts gespeichert. Versuchen Sie es später erneut.",
+  "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally.": "Die Remote-Erfassungsprüfung akzeptiert nur synthetische Testdaten, daher wurde dieses Foto nicht geprüft. Entfernen Sie OPENCV_MEDIAPIPE_URL, um Fotos lokal zu prüfen."
  },
  "pt": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Uma pontuação é evidência. A decisão é sua. Nada aqui se tornará uma correspondência até que um revisor a registre.",
@@ -2348,7 +2354,8 @@ export default {
   "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "O propósito {0} foi editado para uso {1}. Conjuntos de dados: {2}. Bases legais: {3}. Funções: {4}.",
   "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "O propósito {0} foi reativado para uso {1}. Conjuntos de dados: {2}. Bases legais: {3}. Funções: {4}.",
   "Purpose {0} was retired.": "O propósito {0} foi retirado.",
-  "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "A inscrição falhou no comparador. Nada foi registrado. Tente novamente mais tarde."
+  "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "A inscrição falhou no comparador. Nada foi registrado. Tente novamente mais tarde.",
+  "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally.": "A verificação remota de captura aceita apenas fixtures sintéticos, então esta fotografia não foi verificada. Remova a variável OPENCV_MEDIAPIPE_URL para verificar fotografias localmente."
  },
  "zh": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "评分是证据。决定权在您手中。直到审核员记录之前，这里不会产生匹配。",
@@ -2684,7 +2691,8 @@ export default {
   "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "用途 {0} 已修改，用于{1}用途。数据集：{2}。法律依据：{3}。角色：{4}。",
   "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "用途 {0} 已重新启用，用于{1}用途。数据集：{2}。法律依据：{3}。角色：{4}。",
   "Purpose {0} was retired.": "用途 {0} 已停用。",
-  "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "匹配器中的登记失败。未记录任何内容。请稍后重试。"
+  "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "匹配器中的登记失败。未记录任何内容。请稍后重试。",
+  "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally.": "远程采集检查仅接受合成测试样本，因此未检查此照片。请取消设置 OPENCV_MEDIAPIPE_URL 以在本地检查照片。"
  },
  "ar": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "النقاط هي دليل. القرار لك. لا يصبح شيء هنا تطابقًا حتى يسجله المراجع.",
@@ -3020,6 +3028,7 @@ export default {
   "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "عُدّل الغرض {0} للاستخدام {1}. مجموعات البيانات: {2}. الأسس القانونية: {3}. الأدوار: {4}.",
   "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "أُعيد تفعيل الغرض {0} للاستخدام {1}. مجموعات البيانات: {2}. الأسس القانونية: {3}. الأدوار: {4}.",
   "Purpose {0} was retired.": "أُوقف الغرض {0}.",
-  "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "فشل التسجيل في أداة المطابقة. لم يُسجَّل أي شيء. حاول مرة أخرى لاحقًا."
+  "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "فشل التسجيل في أداة المطابقة. لم يُسجَّل أي شيء. حاول مرة أخرى لاحقًا.",
+  "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally.": "لا يقبل الفحص عن بُعد للالتقاط إلا عينات اصطناعية، لذا لم تُفحص هذه الصورة. ألغِ تعيين OPENCV_MEDIAPIPE_URL لفحص الصور محليًا."
  }
 };

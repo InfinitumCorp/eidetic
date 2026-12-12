@@ -332,5 +332,6 @@
   "Purpose {0} was edited for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "La finalité {0} a été modifiée pour un usage {1}. Jeux de données : {2}. Bases juridiques : {3}. Rôles : {4}.",
   "Purpose {0} was reactivated for {1} use. Datasets: {2}. Legal bases: {3}. Roles: {4}.": "La finalité {0} a été réactivée pour un usage {1}. Jeux de données : {2}. Bases juridiques : {3}. Rôles : {4}.",
   "Purpose {0} was retired.": "La finalité {0} a été retirée.",
-  "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "L’inscription a échoué dans le moteur de correspondance. Rien n'a été enregistré. Réessayez plus tard."
+  "Enrollment failed in the matcher. Nothing was recorded. Try again later.": "L’inscription a échoué dans le moteur de correspondance. Rien n'a été enregistré. Réessayez plus tard.",
+  "The remote capture check takes synthetic fixtures only, so this photograph was not checked. Unset OPENCV_MEDIAPIPE_URL to check photographs locally.": "La vérification de capture à distance n'accepte que des jeux d'essai synthétiques ; cette photo n'a donc pas été vérifiée. Désactivez OPENCV_MEDIAPIPE_URL pour vérifier les photos localement."
 }
