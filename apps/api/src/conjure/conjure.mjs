@@ -68,13 +68,37 @@ const sleep = (ms, signal) => new Promise((resolve, reject) => {
   signal?.addEventListener("abort", () => { clearTimeout(t); reject(signal.reason ?? new Error("aborted")); }, { once: true });
 });
 
+/** The largest Conjure response read (bytes). Forecasts are a few KB. */
+const MAX_RESPONSE_BYTES = 1_000_000;
+/** The longest upstream error text passed on to the caller. */
+const MAX_ERROR_CHARS = 300;
+
+// Reads the reply body up to MAX_RESPONSE_BYTES and stops there (the body is not read whole first).
+async function readCapped(res) {
+  if (!res.body) return "";
+  const reader = res.body.getReader();
+  const chunks = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_RESPONSE_BYTES) {
+      await reader.cancel().catch(() => {});
+      throw new ConjureApiError("Conjure sent an answer that is too large.", 502, null);
+    }
+    chunks.push(value);
+  }
+  const all = new Uint8Array(size);
+  let at = 0;
+  for (const c of chunks) { all.set(c, at); at += c.byteLength; }
+  return new TextDecoder().decode(all);
+}
+
 /**
  * @param {{ url: string, key: string, fetch?: typeof fetch, timeoutMs?: number, pollMs?: number, requestTimeoutMs?: number }} options
  *   timeoutMs bounds a whole wait for a forecast; requestTimeoutMs bounds each HTTP call to Conjure.
  */
-/** The largest Conjure response read (characters). Forecasts are a few KB. */
-const MAX_RESPONSE_CHARS = 1_000_000;
-
 export function createConjure({ url, key, fetch: fetchImpl = globalThis.fetch, timeoutMs = 300_000, pollMs = 1500, requestTimeoutMs = 20_000 } = {}) {
   if (!url) throw new Error("createConjure: url is required (CONJURE_URL)");
   if (!key) throw new Error("createConjure: key is required (CONJURE_PRODUCT_KEY)");
@@ -82,6 +106,7 @@ export function createConjure({ url, key, fetch: fetchImpl = globalThis.fetch, t
 
   // Each call is bounded in time and size, so a slow or broken Conjure cannot hold API requests (or a graceful
   // shutdown) open, or fill memory. A timeout or network failure is a ConjureApiError, answered as 502.
+  // Only a short JSON "error" string from Conjure is passed on; a proxy's HTML error page is not.
   async function call(method, path, body, signal) {
     const limit = AbortSignal.timeout(requestTimeoutMs);
     let res, text;
@@ -92,15 +117,20 @@ export function createConjure({ url, key, fetch: fetchImpl = globalThis.fetch, t
         body: body ? JSON.stringify(body) : undefined,
         signal: signal ? AbortSignal.any([signal, limit]) : limit,
       });
-      text = await res.text();
+      text = await readCapped(res);
     } catch (err) {
+      if (err instanceof ConjureApiError) throw err;
       if (signal?.aborted) throw err;
       throw new ConjureApiError("Conjure did not answer in time.", 504, null);
     }
-    if (text.length > MAX_RESPONSE_CHARS) throw new ConjureApiError("Conjure sent an answer that is too large.", 502, null);
-    let data;
-    try { data = text ? JSON.parse(text) : null; } catch { data = { error: text }; }
-    if (!res.ok) throw new ConjureApiError(data?.error || `Conjure API ${res.status}`, res.status, data);
+    let data = null;
+    let parsed = true;
+    try { data = text ? JSON.parse(text) : null; } catch { parsed = false; }
+    if (!res.ok) {
+      const said = parsed && typeof data?.error === "string" && data.error.trim() ? data.error.trim().slice(0, MAX_ERROR_CHARS) : "";
+      throw new ConjureApiError(said || `Conjure API ${res.status}`, res.status, parsed ? data : null);
+    }
+    if (!parsed) throw new ConjureApiError("Conjure sent an answer that could not be read.", 502, null);
     return data;
   }
 

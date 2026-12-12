@@ -104,4 +104,33 @@ describe("@conjure calls are bounded", () => {
     const big = createConjure({ url: "https://conjure.test", key: "cjp_eidetic_x", fetch: huge });
     await expect(big.get("pr_1")).rejects.toMatchObject({ name: "ConjureApiError", status: 502 });
   });
+  it("stops reading an oversized answer at the cap (not after reading it whole)", async () => {
+    let pulled = 0;
+    const endless = (async () =>
+      new Response(new ReadableStream({ pull(controller) { pulled += 1; controller.enqueue(new Uint8Array(64 * 1024)); } }))) as unknown as typeof fetch;
+    const client = createConjure({ url: "https://conjure.test", key: "cjp_eidetic_x", fetch: endless });
+    await expect(client.get("pr_1")).rejects.toMatchObject({ name: "ConjureApiError", status: 502 });
+    expect(pulled).toBeLessThan(40);
+  });
+
+  it("passes on only a short JSON error from Conjure, never a proxy's error page", async () => {
+    const page = "<html>" + "x".repeat(5000) + "</html>";
+    const html = (async () => new Response(page, { status: 502 })) as unknown as typeof fetch;
+    const a = createConjure({ url: "https://conjure.test", key: "cjp_eidetic_x", fetch: html });
+    await expect(a.get("pr_1")).rejects.toMatchObject({ name: "ConjureApiError", status: 502, message: "Conjure API 502", body: null });
+
+    const json = (async () => new Response(JSON.stringify({ error: "y".repeat(1000) }), { status: 429 })) as unknown as typeof fetch;
+    const b = createConjure({ url: "https://conjure.test", key: "cjp_eidetic_x", fetch: json });
+    const err = await b.get("pr_1").catch((e: Error) => e);
+    expect(err).toMatchObject({ status: 429 });
+    expect((err as Error).message).toHaveLength(300);
+
+    const objectError = (async () => new Response(JSON.stringify({ error: { code: 7 } }), { status: 400 })) as unknown as typeof fetch;
+    const c = createConjure({ url: "https://conjure.test", key: "cjp_eidetic_x", fetch: objectError });
+    await expect(c.get("pr_1")).rejects.toMatchObject({ message: "Conjure API 400" });
+
+    const garbled = (async () => new Response("not json", { status: 200 })) as unknown as typeof fetch;
+    const d = createConjure({ url: "https://conjure.test", key: "cjp_eidetic_x", fetch: garbled });
+    await expect(d.get("pr_1")).rejects.toMatchObject({ name: "ConjureApiError", status: 502 });
+  });
 });
