@@ -176,7 +176,7 @@ export function readRequestLimit(value: string | undefined): number {
   return limit;
 }
 
-/** How often a scheduled job runs. Unset, blank or 0: never. At most 720 (30 days), well inside what a Node timer can hold. */
+/** How often a scheduled job runs. Unset, blank or 0: never. At most 720 (30 days); periodic.ts chains timers past the 24.8-day limit of one Node timer. */
 export function readIntervalHours(name: string, value: string | undefined): number {
   if (value === undefined || value.trim() === "") return 0;
   const hours = Number(value);
