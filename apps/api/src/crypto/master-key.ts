@@ -17,9 +17,15 @@ export interface MasterKeys {
   previous: Uint8Array[];
 }
 
-/** Reads one INF512_MASTER_KEY given as base64 (as `openssl rand -base64 48` prints it) or 128 hex chars. */
+/**
+ * Reads one INF512_MASTER_KEY given as base64 (as `openssl rand -base64 64` prints it) or 128 hex chars.
+ *
+ * All whitespace is ignored, not just at the ends: `openssl rand -base64 64` wraps its output over two
+ * lines, and a mounted secret file written that way must still load. A key whose bytes are all the same
+ * (an all-zero placeholder, a `fill()`-ed buffer) is refused — it is a configuration mistake, not a secret.
+ */
 export function parseMasterKey(value: string, name = "INF512_MASTER_KEY"): Uint8Array {
-  const trimmed = value.trim();
+  const trimmed = value.replace(/\s+/g, "");
   let bytes: Buffer = Buffer.alloc(0);
   if (/^[A-Za-z0-9+/]+={0,2}$/.test(trimmed)) {
     const decoded = Buffer.from(trimmed, "base64");
@@ -28,6 +34,9 @@ export function parseMasterKey(value: string, name = "INF512_MASTER_KEY"): Uint8
   if (bytes.length === 0 && /^[0-9a-fA-F]{128}$/.test(trimmed)) bytes = Buffer.from(trimmed, "hex");
   if (bytes.length !== 64) {
     throw new Error(`${name} must be 64 random bytes, base64 or hex. Make one with: node -e "console.log(require('node:crypto').randomBytes(64).toString('base64'))"`);
+  }
+  if (bytes.every((byte) => byte === bytes[0])) {
+    throw new Error(`${name} is a placeholder (every byte is the same), not a random key. Generate a real 64-byte key.`);
   }
   return bytes;
 }
