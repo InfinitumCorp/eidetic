@@ -206,6 +206,20 @@ export interface SearchInput {
 
 type PurposeRefusal = "PURPOSE_INACTIVE" | "DATASET_OUT_OF_SCOPE" | "LEGAL_BASIS_REJECTED";
 
+
+/**
+ * True when one of these consents was withdrawn after the search ran. Renewal adds a grant and leaves the old one to
+ * expire (never withdrawn), so a renewed consent does not count; a withdrawal followed by a new enrollment does.
+ * Instants are compared as times, not text; a withdrawal time that does not parse counts as after the search.
+ */
+function withdrawnSinceSearch(consents: ConsentGrant[], searchCreatedAt: string): boolean {
+  const searched = Date.parse(searchCreatedAt);
+  return consents.some((consent) => {
+    if (consent.withdrawnAt === null) return false;
+    const withdrawn = Date.parse(consent.withdrawnAt);
+    return !Number.isFinite(withdrawn) || !Number.isFinite(searched) || withdrawn > searched;
+  });
+}
 export class EideticService {
   /** The tail of each account's search queue, while a search limit is set. See search(). */
   private readonly searchQueues = new Map<string, Promise<unknown>>();
@@ -1206,7 +1220,7 @@ export class EideticService {
     // Names are read again too: a person erased while the match ran must not have their old name in this reply.
     const names = new Map<string, string>();
     for (const candidate of report.candidates) {
-      consentStatus.set(candidate.cid, await this.candidateConsent(candidate.cid, input, consentAt));
+      consentStatus.set(candidate.cid, await this.candidateConsent(candidate.cid, { ...input, createdAt: now }, consentAt));
       const subject = await this.deps.repos.subjects.get(candidate.cid);
       if (subject) names.set(candidate.cid, subject.displayName);
     }
@@ -1653,11 +1667,14 @@ export class EideticService {
   private confirmRefusal(
     subject: { status: "active" | "withdrawn" } | null,
     consents: ConsentGrant[],
-    search: { purposeCode: string; legalBasis: LegalBasis; datasetId: string },
+    search: { purposeCode: string; legalBasis: LegalBasis; datasetId: string; createdAt: string },
   ): "CONSENT_EXPIRED" | "CONSENT_WITHDRAWN" | null {
     const at = this.deps.now().toISOString();
     const covers = (consent: ConsentGrant) =>
       consent.purposeCode === search.purposeCode && consent.legalBasis === search.legalBasis && consent.datasetIds.includes(search.datasetId);
+    // A withdrawal after the search ends that search's claim on the person, even if they enrolled again since:
+    // the match was made against the template and consent they withdrew.
+    if (withdrawnSinceSearch(consents.filter(covers), search.createdAt)) return "CONSENT_WITHDRAWN";
     if (subject?.status === "active" && consents.some((consent) => covers(consent) && consentIsLive(consent, at))) return null;
     const lapsed = subject?.status === "active" && consents.some((consent) => covers(consent) && consent.status === "granted");
     return lapsed ? "CONSENT_EXPIRED" : "CONSENT_WITHDRAWN";
@@ -1739,18 +1756,20 @@ export class EideticService {
   /** Live consent for one candidate against the search it came from. Anything other than "granted" blocks confirmation. */
   private async candidateConsent(
     cid: string,
-    search: { purposeCode: string; legalBasis: LegalBasis; datasetId: string },
+    search: { purposeCode: string; legalBasis: LegalBasis; datasetId: string; createdAt: string },
     at: string,
   ): Promise<CandidateConsent> {
     const subject = await this.deps.repos.subjects.get(cid);
     if (!subject || subject.status !== "active") return "withdrawn";
-    const grants = (await this.deps.repos.consents.listForSubject(cid)).filter(
+    const covering = (await this.deps.repos.consents.listForSubject(cid)).filter(
       (consent) =>
-        consent.status === "granted" &&
         consent.purposeCode === search.purposeCode &&
         consent.legalBasis === search.legalBasis &&
         consent.datasetIds.includes(search.datasetId),
     );
+    // Same rule as confirmRefusal: withdrawn after the search means withdrawn for this search.
+    if (withdrawnSinceSearch(covering, search.createdAt)) return "withdrawn";
+    const grants = covering.filter((consent) => consent.status === "granted");
     if (grants.some((consent) => consentIsLive(consent, at))) return "granted";
     return grants.length > 0 ? "expired" : "withdrawn";
   }
