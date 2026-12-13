@@ -7,7 +7,7 @@ export { RasterioSiteContextPort, describeSiteAsset, type SiteAsset };
 
 export interface IntegrationSeam {
   system: "HRVST" | "SPECTRE" | "METATRON" | "VEIL" | "FIRMAMENT" | "ODIN";
-  status: "interface_only";
+  status: "interface_only" | "local";
   summary: string;
 }
 
@@ -39,8 +39,9 @@ export const SEAMS: IntegrationSeam[] = [
   },
   {
     system: "ODIN",
-    status: "interface_only",
-    summary: "Reserved name for ei·det·ic MIL™. No military workflow is implemented.",
+    status: "local",
+    summary:
+      "Personnel record notice for ei·det·ic MIL™. Accepts a purpose, a dataset, and a consent-receipt hash. Images, templates, and embeddings are refused. A human reviewer still decides every identity check.",
   },
 ];
 

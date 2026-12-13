@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { OUT_OF_SCOPE_PATTERN, type Actor, type PurposeDefinition } from "@eidetic/contracts";
+import { MIL_PURPOSES } from "@eidetic/mil";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import {
@@ -69,8 +70,46 @@ describe("authorizeSearch", () => {
 
   it("denies MIL and out-of-scope purposes before a match could run", () => {
     expect(authorizeSearch(input({ edition: "mil" }))).toMatchObject({ code: "MIL_NOT_ENABLED" });
-    expect(authorizeSearch(input({ edition: "mil", milEnabled: true }))).toMatchObject({ code: "MIL_NOT_IMPLEMENTED" });
+    expect(authorizeSearch(input({ edition: "mil", milEnabled: true }))).toMatchObject({ code: "EDITION_MISMATCH" });
     expect(authorizeSearch(input({ purpose: { ...purpose, code: "mass_camera_watch" } }))).toMatchObject({ code: "FORBIDDEN" });
+    const identity = MIL_PURPOSES[0];
+    expect(
+      authorizeSearch(input({ edition: "mil", milEnabled: false, purpose: identity, datasetId: identity.datasetIds[0], legalBasis: "consent" })),
+    ).toMatchObject({ code: "MIL_NOT_ENABLED" });
+    expect(
+      authorizeSearch(
+        input({
+          edition: "mil",
+          milEnabled: true,
+          purpose: identity,
+          datasetId: identity.datasetIds[0],
+          legalBasis: "consent",
+          consent: { state: "granted" },
+        }),
+      ),
+    ).toEqual({ allow: true });
+    expect(
+      authorizeSearch(
+        input({
+          edition: "mil",
+          milEnabled: true,
+          purpose: { ...identity, code: "covert_roster", title: "Covert roster" },
+          datasetId: identity.datasetIds[0],
+          legalBasis: "consent",
+        }),
+      ),
+    ).toMatchObject({ code: "MIL_NOT_IMPLEMENTED" });
+    expect(
+      authorizeSearch(
+        input({
+          edition: "mil",
+          milEnabled: true,
+          purpose: { ...identity, title: "Personnel watchlist" },
+          datasetId: identity.datasetIds[0],
+          legalBasis: "consent",
+        }),
+      ),
+    ).toMatchObject({ code: "FORBIDDEN" });
   });
 
   it("fails closed when OPA does not explicitly allow", async () => {
@@ -218,6 +257,9 @@ describe("authorizeSearch", () => {
     const list = /out_of_scope := \[([^\]]*)\]/.exec(rego)?.[1] ?? "";
     const needles = [...list.matchAll(/"([^"]+)"/g)].map((match) => match[1]);
     expect(needles.join("|")).toBe(OUT_OF_SCOPE_PATTERN.source);
+    const shipped = /mil_purposes := \{([^}]*)\}/.exec(rego)?.[1] ?? "";
+    const codes = [...shipped.matchAll(/"([^"]+)"/g)].map((match) => match[1]);
+    expect(codes).toEqual(MIL_PURPOSES.map((purpose) => purpose.code));
     expect(OUT_OF_SCOPE_PATTERN.flags).toContain("i");
     expect(rego).toMatch(/contains\(lower\(field\), needle\)/);
   });

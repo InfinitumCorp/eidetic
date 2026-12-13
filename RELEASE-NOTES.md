@@ -2,9 +2,10 @@
 
 ## Unreleased (ship candidate)
 
-Product: ei·det·ic™, civilian and business editions. Military workflows are not part of this release.
+Product: ei·det·ic™, civilian and business editions by default. ei·det·ic MIL™ personnel identity checks ship behind `MIL_ENABLED` (off unless set). See `docs/MIL.md`.
 
 ### Added
+- **ei·det·ic MIL™ personnel checks.** With `MIL_ENABLED=true`, `personnel_identity_check` and `personnel_record_reconciliation` run under the same consent gate, sealed matcher, and human review as the other editions. The flag off still refuses them (`MIL_NOT_ENABLED`) before a match. Any other MIL purpose is `MIL_NOT_IMPLEMENTED`. Surveillance wording stays `FORBIDDEN`. ODIN takes a consent-receipt hash and a review ticket, never an image or an embedding (`ODIN_URL` optional, localhost http or https). Migration `013_mil_purpose_edition.sql` allows edition `mil`. Tests: `packages/mil`, `packages/pipeline/src/mil-search.test.ts`, `packages/policy`.
 - **Audit filters by person and time.** `GET /v1/audit` also takes `?actor=<actor id>`, `?from=` (at or after) and `?to=` (before), ISO times with a zone, together with `?action=` and paging. Migration `012_audit_actor_index.sql` adds the index. Test: `apps/api/src/audit-paging.test.ts`.
 - **Scheduled audit verification.** `AUDIT_VERIFY_INTERVAL_HOURS` (1-720; unset or `0` is off) makes the API verify the hash chain and log its head as an anchor, or log `AUDIT CHAIN FAILED VERIFICATION`. `deploy/production.env.example` sets 24. Verify results (also `GET /v1/audit/verify`) now carry `headSeq` beside `head`. Test: `apps/api/src/audit-schedule.test.ts`.
 - **Audit anchors.** `pnpm audit:verify -- --anchor <seq>:<hash>` (repeatable; with `--file` or against the database) fails unless the log still holds that entry, so an auditor who kept a receipt catches a log that was cut back or rewritten and still verifies on its own. Test: `apps/api/src/audit-cli.test.ts`.

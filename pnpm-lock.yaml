@@ -117,6 +117,9 @@ importers:
       '@eidetic/matcher':
         specifier: workspace:*
         version: link:../../packages/matcher
+      '@eidetic/mil':
+        specifier: workspace:*
+        version: link:../../packages/mil
       '@eidetic/pipeline':
         specifier: workspace:*
         version: link:../../packages/pipeline

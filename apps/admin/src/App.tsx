@@ -927,6 +927,7 @@ export function App() {
                         >
                           <option value="business">Business</option>
                           <option value="civilian">Civilian</option>
+                          {milEnabled && <option value="mil">MIL</option>}
                         </select>
                       </div>
                       <div>
@@ -1000,6 +1001,7 @@ export function App() {
                       <div className="mt-1 space-y-1 text-sm">
                         {purposes
                           .filter((purpose) => purpose.active && purpose.legalBases.includes("consent"))
+                          .filter((purpose) => purpose.edition !== "mil" || milEnabled)
                           .map((purpose) => (
                             <label key={purpose.code} className="flex items-center gap-2">
                               <input
@@ -1242,7 +1244,7 @@ export function App() {
                   <CardTitle>Bias hook and boundaries</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3 text-sm">
-                  <p className="text-muted-foreground">{edition}. Military workflows are not implemented.</p>
+                  <p className="text-muted-foreground">{edition}. Personnel identity checks run only with consent and a human reviewer.</p>
                   <div className="rounded-md border border-border p-3">
                     <div className="flex items-center justify-between gap-3">
                       <Label htmlFor="geo-routing">Geo routing</Label>

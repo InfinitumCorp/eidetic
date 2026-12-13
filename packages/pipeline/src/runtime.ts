@@ -5,6 +5,7 @@ import { LocalTrillianCheckpointPort } from "@eidetic/audit";
 import { LocalFidesConsentPort, type FidesConsentPort } from "@eidetic/consent";
 import { LocalPatternRedactor, type TextRedactor } from "@eidetic/contracts";
 import { MemoryBiometricStore, MockMatcher, type MatcherAdapter } from "@eidetic/matcher";
+import type { OdinPort } from "@eidetic/mil";
 import { LocalPolicyDecider, type PolicyDecider } from "@eidetic/policy";
 import { MemoryDatabase } from "./memory.js";
 import type { Repositories } from "./repositories.js";
@@ -23,10 +24,11 @@ export function createMemoryRuntime(options: {
   policy?: PolicyDecider;
   matcher?: MatcherAdapter;
   redactor?: TextRedactor;
-  annotatePolicy?: NonNullable<ConstructorParameters<typeof EideticService>[0]["annotatePolicy"]>;
-  searchLimitPerHour?: number;
-  fides?: FidesConsentPort;
-} = {}): { db: MemoryDatabase; repos: Repositories; service: EideticService; matcher: MatcherAdapter } {
+    annotatePolicy?: NonNullable<ConstructorParameters<typeof EideticService>[0]["annotatePolicy"]>;
+    searchLimitPerHour?: number;
+    fides?: FidesConsentPort;
+    odin?: OdinPort;
+  } = {}): { db: MemoryDatabase; repos: Repositories; service: EideticService; matcher: MatcherAdapter } {
   const db = new MemoryDatabase();
   const matcher = options.matcher ?? new MockMatcher(new MemoryBiometricStore());
   const service = new EideticService({
@@ -38,6 +40,7 @@ export function createMemoryRuntime(options: {
     fides: options.fides ?? new LocalFidesConsentPort(),
     trillian: new LocalTrillianCheckpointPort(),
     milEnabled: options.milEnabled ?? false,
+    odin: options.odin,
     now: options.now ?? (() => new Date("2026-11-07T12:00:00.000Z")),
     ids: createIdFactory(),
     annotatePolicy: options.annotatePolicy,

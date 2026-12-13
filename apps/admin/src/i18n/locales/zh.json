@@ -395,5 +395,12 @@
   "This InsightFace client cannot delete templates, so the purge did not happen.": "此 InsightFace 客户端无法删除模板，因此未执行清除。",
   "Geo routing settings could not be saved. Nothing changed.": "无法保存地理路由设置。没有任何更改。",
   "Geo routing was turned on.": "地理路由已开启。",
-  "Geo routing was turned off.": "地理路由已关闭。"
+  "Geo routing was turned off.": "地理路由已关闭。",
+  "Personnel identity checks run only with consent and a human reviewer.": "人员身份核对仅在获得同意并由人工复核时进行。",
+  "ei·det·ic MIL™ does not run that workflow. Only an authorized personnel identity check or personnel record reconciliation can run, and the search did not.": "ei·det·ic MIL™ 不运行该工作流。只能运行经授权的人员身份核对或人员记录核对，搜索未执行。",
+  "ODIN was unreachable. The match did not run.": "ODIN 无法连接。比对未执行。",
+  "ODIN did not accept the personnel record notice. The match did not run.": "ODIN 未接受人员记录通知。比对未执行。",
+  "ODIN returned an identification result. The match did not run.": "ODIN 返回了识别结果。比对未执行。",
+  "ODIN refused a biometric field. The match did not run.": "ODIN 拒绝了生物特征字段。比对未执行。",
+  "Personnel record notice for ei·det·ic MIL™. Accepts a purpose, a dataset, and a consent-receipt hash. Images, templates, and embeddings are refused. A human reviewer still decides every identity check.": "ei·det·ic MIL™ 的人员记录通知。接受用途、数据集和同意回执哈希。拒绝图像、模板和嵌入向量。每一次身份核对仍由人工决定。"
 }

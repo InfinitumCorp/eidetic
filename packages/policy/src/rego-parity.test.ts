@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Actor, PurposeDefinition } from "@eidetic/contracts";
+import { MIL_PURPOSES } from "@eidetic/mil";
 import { authorizeSearch, opaInput, type PolicyInput } from "./index.js";
 
 const opa = process.env.OPA_BIN || "opa";
@@ -32,12 +33,18 @@ const base: PolicyInput = {
   milEnabled: false,
 };
 
+const identity = MIL_PURPOSES[0];
 const cases: Array<[string, unknown]> = [
   ["allowed", base],
   ["allowed with granted consent", { ...base, consent: { state: "granted" } }],
   ["no purpose", { ...base, purpose: null }],
   ["mil off", { ...base, edition: "mil" }],
-  ["mil on", { ...base, edition: "mil", milEnabled: true }],
+  ["mil on with a business purpose", { ...base, edition: "mil", milEnabled: true }],
+  ["mil identity check allowed", { ...base, edition: "mil", milEnabled: true, purpose: identity, datasetId: identity.datasetIds[0], legalBasis: "consent", consent: { state: "granted" } }],
+  ["mil identity check without consent", { ...base, edition: "mil", milEnabled: true, purpose: identity, datasetId: identity.datasetIds[0], legalBasis: "consent", consent: { state: "missing" } }],
+  ["mil flag off with a shipped purpose", { ...base, edition: "mil", milEnabled: false, purpose: identity, datasetId: identity.datasetIds[0] }],
+  ["unshipped mil purpose", { ...base, edition: "mil", milEnabled: true, purpose: { ...identity, code: "unit_roster_probe" }, datasetId: identity.datasetIds[0] }],
+  ["mil purpose with a watchlist title", { ...base, edition: "mil", milEnabled: true, purpose: { ...identity, title: "Personnel watchlist" }, datasetId: identity.datasetIds[0] }],
   ["out of scope code", { ...base, purpose: { ...purpose, code: "police_watchlist" } }],
   ["out of scope title", { ...base, purpose: { ...purpose, title: "Law enforcement lookup" } }],
   ["out of scope dataset", { ...base, datasetId: "army_roster", purpose: { ...purpose, datasetIds: ["army_roster"] } }],

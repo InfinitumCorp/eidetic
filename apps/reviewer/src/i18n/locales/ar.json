@@ -320,5 +320,11 @@
   "This InsightFace client cannot delete templates, so the purge did not happen.": "لا يستطيع عميل InsightFace هذا حذف القوالب، لذلك لم يتم الحذف.",
   "Geo routing settings could not be saved. Nothing changed.": "تعذّر حفظ إعدادات التوجيه الجغرافي. لم يتغير شيء.",
   "Geo routing was turned on.": "تم تشغيل التوجيه الجغرافي.",
-  "Geo routing was turned off.": "تم إيقاف التوجيه الجغرافي."
+  "Geo routing was turned off.": "تم إيقاف التوجيه الجغرافي.",
+  "ei·det·ic MIL™ does not run that workflow. Only an authorized personnel identity check or personnel record reconciliation can run, and the search did not.": "ei·det·ic MIL™ لا يشغّل هذا المسار. لا يعمل إلا التحقق المصرّح به من هوية الأفراد أو مطابقة سجلات الأفراد، ولم يُجرَ البحث.",
+  "ODIN was unreachable. The match did not run.": "تعذّر الوصول إلى ODIN. لم تُجرَ المطابقة.",
+  "ODIN did not accept the personnel record notice. The match did not run.": "لم يقبل ODIN إشعار سجل الأفراد. لم تُجرَ المطابقة.",
+  "ODIN returned an identification result. The match did not run.": "أعاد ODIN نتيجة تعرّف. لم تُجرَ المطابقة.",
+  "ODIN refused a biometric field. The match did not run.": "رفض ODIN حقلاً بيومتريًا. لم تُجرَ المطابقة.",
+  "Personnel record notice for ei·det·ic MIL™. Accepts a purpose, a dataset, and a consent-receipt hash. Images, templates, and embeddings are refused. A human reviewer still decides every identity check.": "إشعار سجل أفراد لـ ei·det·ic MIL™. يقبل غرضًا ومجموعة بيانات وتجزئة إيصال الموافقة. تُرفض الصور والقوالب والمتجهات. ويقرر مراجع بشري كل تحقق من الهوية."
 }

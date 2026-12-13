@@ -21,6 +21,7 @@ import { syntheticFixture } from "@eidetic/matcher";
 import { seedSyntheticQueue, type EideticService, type Repositories } from "@eidetic/pipeline";
 import { describeSiteAsset } from "@eidetic/geo";
 import { SEAMS } from "@eidetic/seams";
+import { MIL_PURPOSES } from "@eidetic/mil";
 import type { ConjureRouteHandler } from "./conjure/conjure.mjs";
 import type { GeoRoutingService } from "./geo-routing.js";
 import type { OpenClawRouteHandler } from "./openclaw/openclaw.mjs";
@@ -95,7 +96,7 @@ const purposeBody = z.object({
   code,
   title: z.string().min(3).max(80),
   description: z.string().min(8).max(400),
-  edition: z.enum(["civilian", "business"]),
+  edition: z.enum(["civilian", "business", "mil"]),
   legalBases: z.array(legalBasis).min(1).max(3),
   datasetIds: z.array(code).min(1).max(50),
   allowedRoles: z.array(z.enum(["admin", "operator", "reviewer", "auditor"])).min(1).max(4),
@@ -421,7 +422,14 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
     c.json({
       product: PRODUCT,
       company: COMPANY,
-      mil: { product: MIL_PRODUCT, enabled: deps.milEnabled, workflows: "not_implemented" },
+      mil: {
+        product: MIL_PRODUCT,
+        enabled: deps.milEnabled,
+        workflows: deps.milEnabled ? "personnel_identity" : "disabled",
+        purposes: deps.milEnabled ? MIL_PURPOSES.map((purpose) => purpose.code) : [],
+        humanReview: true,
+        biometricProcessing: "sealed_store",
+      },
       adapters: deps.geoRouting
         ? { ...deps.adapters, geoRouting: deps.geoRouting.active() ? "v2fly" : "off" }
         : deps.adapters,

@@ -27,6 +27,7 @@ export const DENIAL_CODES = [
   "EDITION_MISMATCH",
   "MIL_NOT_ENABLED",
   "MIL_NOT_IMPLEMENTED",
+  "ODIN_UNAVAILABLE",
   "CONSENT_REQUIRED",
   "CONSENT_WITHDRAWN",
   "CONSENT_EXPIRED",
@@ -204,7 +205,7 @@ export interface PurposeDefinition {
   code: string;
   title: string;
   description: string;
-  edition: "civilian" | "business";
+  edition: Edition;
   legalBases: LegalBasis[];
   datasetIds: string[];
   allowedRoles: Role[];
@@ -318,6 +319,8 @@ export interface AuditAttestation {
   notes?: string;
   sealedStorePurged?: boolean;
   receiptHash?: string;
+  /** ODIN review ticket for a MIL personnel check. A hash-shaped id, not a biometric. */
+  odinTicket?: string;
   releaseId?: string;
   /** SHA-256 of the canonical JSON of a stored report (bias evaluations), so a later overwrite is visible in the log. */
   reportHash?: string;
@@ -342,6 +345,7 @@ const ATTESTATION_KEYS = new Set([
   "notes",
   "sealedStorePurged",
   "receiptHash",
+  "odinTicket",
   "releaseId",
   "reportHash",
 ]);

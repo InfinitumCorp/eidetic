@@ -395,5 +395,12 @@
   "This InsightFace client cannot delete templates, so the purge did not happen.": "Este cliente do InsightFace não consegue excluir modelos, então a remoção não aconteceu.",
   "Geo routing settings could not be saved. Nothing changed.": "Não foi possível salvar as configurações de roteamento geográfico. Nada foi alterado.",
   "Geo routing was turned on.": "O roteamento geográfico foi ativado.",
-  "Geo routing was turned off.": "O roteamento geográfico foi desativado."
+  "Geo routing was turned off.": "O roteamento geográfico foi desativado.",
+  "Personnel identity checks run only with consent and a human reviewer.": "As verificações de identidade de pessoal correm apenas com consentimento e um revisor humano.",
+  "ei·det·ic MIL™ does not run that workflow. Only an authorized personnel identity check or personnel record reconciliation can run, and the search did not.": "ei·det·ic MIL™ não executa esse fluxo. Só pode correr uma verificação de identidade de pessoal autorizada ou uma reconciliação de registos de pessoal, e a pesquisa não foi executada.",
+  "ODIN was unreachable. The match did not run.": "ODIN estava inacessível. A comparação não foi executada.",
+  "ODIN did not accept the personnel record notice. The match did not run.": "ODIN não aceitou o aviso do registo de pessoal. A comparação não foi executada.",
+  "ODIN returned an identification result. The match did not run.": "ODIN devolveu um resultado de identificação. A comparação não foi executada.",
+  "ODIN refused a biometric field. The match did not run.": "ODIN recusou um campo biométrico. A comparação não foi executada.",
+  "Personnel record notice for ei·det·ic MIL™. Accepts a purpose, a dataset, and a consent-receipt hash. Images, templates, and embeddings are refused. A human reviewer still decides every identity check.": "Aviso de registo de pessoal para ei·det·ic MIL™. Aceita uma finalidade, um conjunto de dados e o hash de um recibo de consentimento. Imagens, modelos e embeddings são recusados. Um revisor humano decide cada verificação de identidade."
 }

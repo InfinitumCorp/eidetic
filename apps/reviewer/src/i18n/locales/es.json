@@ -320,5 +320,11 @@
   "This InsightFace client cannot delete templates, so the purge did not happen.": "Este cliente de InsightFace no puede eliminar plantillas, así que la eliminación no se realizó.",
   "Geo routing settings could not be saved. Nothing changed.": "No se pudo guardar la configuración de enrutamiento geográfico. No se cambió nada.",
   "Geo routing was turned on.": "Se activó el enrutamiento geográfico.",
-  "Geo routing was turned off.": "Se desactivó el enrutamiento geográfico."
+  "Geo routing was turned off.": "Se desactivó el enrutamiento geográfico.",
+  "ei·det·ic MIL™ does not run that workflow. Only an authorized personnel identity check or personnel record reconciliation can run, and the search did not.": "ei·det·ic MIL™ no ejecuta ese flujo. Solo puede ejecutarse una comprobación de identidad de personal autorizada o una conciliación de registros de personal, y la búsqueda no se ejecutó.",
+  "ODIN was unreachable. The match did not run.": "ODIN no estaba disponible. La coincidencia no se ejecutó.",
+  "ODIN did not accept the personnel record notice. The match did not run.": "ODIN no aceptó el aviso del registro de personal. La coincidencia no se ejecutó.",
+  "ODIN returned an identification result. The match did not run.": "ODIN devolvió un resultado de identificación. La coincidencia no se ejecutó.",
+  "ODIN refused a biometric field. The match did not run.": "ODIN rechazó un campo biométrico. La coincidencia no se ejecutó.",
+  "Personnel record notice for ei·det·ic MIL™. Accepts a purpose, a dataset, and a consent-receipt hash. Images, templates, and embeddings are refused. A human reviewer still decides every identity check.": "Aviso de registro de personal para ei·det·ic MIL™. Acepta un propósito, un conjunto de datos y el hash de un recibo de consentimiento. Se rechazan imágenes, plantillas y embeddings. Un revisor humano decide cada comprobación de identidad."
 }

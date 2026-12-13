@@ -30,7 +30,15 @@ import {
   type TextRedactor,
 } from "@eidetic/contracts";
 import type { MatcherAdapter } from "@eidetic/matcher";
-import { evaluateMilEdition } from "@eidetic/mil";
+import {
+  evaluateMilEdition,
+  isMilPurposeCode,
+  localOdinPort,
+  milPurposeWithinShipment,
+  MIL_UNSHIPPED,
+  type OdinNotice,
+  type OdinPort,
+} from "@eidetic/mil";
 import type { GeoRoutingAnnotation, PolicyDecider, PolicyDecision } from "@eidetic/policy";
 import type { Repositories, ReviewQueueOptions } from "./repositories.js";
 
@@ -78,6 +86,8 @@ export interface SearchResult {
   matchRan: true;
   message: string;
   model: MatcherAdapter["model"];
+  /** Present on a MIL personnel check. A review ticket, not a biometric. */
+  odinTicket?: string;
   candidates: Array<{
     cid: string;
     displayName: string;
@@ -173,6 +183,8 @@ interface ServiceDeps {
   fides: FidesConsentPort;
   trillian: TrillianCheckpointPort;
   milEnabled: boolean;
+  /** Personnel-record notice. Defaults to the in-process ODIN port, which sends no biometrics. */
+  odin?: OdinPort;
   now: () => Date;
   ids: IdFactory;
   /**
@@ -267,6 +279,7 @@ export class EideticService {
       if (requested.datasetIds.length === 0 || requested.datasetIds.some((datasetId) => !purpose.datasetIds.includes(datasetId))) {
         throw new EideticError("DATASET_OUT_OF_SCOPE", `Consent datasets must already belong to purpose ${purpose.code}.`, 422, false);
       }
+      this.assertMilPurposeUsable(purpose);
     }
     const enrolledAt = this.deps.now();
     const expiries = input.purposes.map((requested) => {
@@ -735,6 +748,7 @@ export class EideticService {
     if (current.datasetIds.some((datasetId) => !purpose.datasetIds.includes(datasetId))) {
       throw new EideticError("DATASET_OUT_OF_SCOPE", `Purpose ${purpose.code} no longer covers every dataset in this consent.`, 422, false);
     }
+    this.assertMilPurposeUsable(purpose);
     const now = this.deps.now();
     let until: string | null = null;
     if (expiresAt !== null) {
@@ -958,6 +972,59 @@ export class EideticService {
     return { seq: recorded.entry.seq, hash: recorded.entry.hash };
   }
 
+  private assertMilPurposeUsable(purpose: PurposeDefinition): void {
+    if (purpose.edition !== "mil" && !isMilPurposeCode(purpose.code)) return;
+    const mil = evaluateMilEdition("mil", this.deps.milEnabled);
+    if (mil.blocked) throw new EideticError(mil.code, mil.message, 403, false);
+    if (!isMilPurposeCode(purpose.code)) throw new EideticError("MIL_NOT_IMPLEMENTED", MIL_UNSHIPPED, 403, false);
+  }
+
+  private async odinNotice(input: SearchInput, hints: Record<string, string>, cids: string[]): Promise<OdinNotice> {
+    const at = this.deps.now().toISOString();
+    let subjectCid: string | undefined;
+    let consentReceiptHash: string;
+    if (input.subjectCid) {
+      subjectCid = input.subjectCid;
+      const grants = await this.deps.repos.consents.listForSubject(input.subjectCid);
+      const live = grants.find(
+        (consent) =>
+          consentIsLive(consent, at) &&
+          consent.purposeCode === input.purposeCode &&
+          consent.legalBasis === input.legalBasis &&
+          consent.datasetIds.includes(input.datasetId),
+      );
+      consentReceiptHash =
+        live && /^[a-f0-9]{64}$/.test(live.receiptHash)
+          ? live.receiptHash
+          : sha256Hex(
+              canonicalJson({
+                datasetId: input.datasetId,
+                legalBasis: input.legalBasis,
+                purposeCode: input.purposeCode,
+                subjectCid,
+              }),
+            );
+    } else {
+      consentReceiptHash = sha256Hex(
+        canonicalJson({
+          cids: [...cids].sort(),
+          datasetId: input.datasetId,
+          legalBasis: input.legalBasis,
+          purposeCode: input.purposeCode,
+        }),
+      );
+    }
+    const recordRef = hints.badge ?? hints.record_ref;
+    const safeRef = recordRef && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/.test(recordRef) ? recordRef : undefined;
+    return {
+      purposeCode: input.purposeCode,
+      datasetId: input.datasetId,
+      consentReceiptHash,
+      ...(subjectCid ? { subjectCid } : {}),
+      ...(safeRef ? { recordRef: safeRef } : {}),
+    };
+  }
+
   async createPurpose(actor: Actor, purpose: PurposeDefinition): Promise<PurposeDefinition> {
     this.requireRole(actor, "admin", "Only an admin can publish a purpose.");
     if (!CODE_PATTERN.test(purpose.code) || purpose.datasetIds.some((datasetId) => !CODE_PATTERN.test(datasetId))) {
@@ -977,8 +1044,11 @@ export class EideticService {
     ) {
       throw new EideticError("FORBIDDEN", "That purpose is outside civilian and business consent-based use.", 403, false);
     }
-    const mil = evaluateMilEdition(purpose.edition, this.deps.milEnabled);
+    const mil = evaluateMilEdition(purpose.edition === "mil" || isMilPurposeCode(purpose.code) ? "mil" : purpose.edition, this.deps.milEnabled);
     if (mil.blocked) throw new EideticError(mil.code, mil.message, 403, false);
+    if ((purpose.edition === "mil" || isMilPurposeCode(purpose.code)) && !milPurposeWithinShipment(purpose)) {
+      throw new EideticError("MIL_NOT_IMPLEMENTED", MIL_UNSHIPPED, 403, false);
+    }
     const now = this.deps.now().toISOString();
     const checkpoint = await this.deps.transaction(async (tx) => {
       await tx.purposes.upsert(purpose);
@@ -1067,6 +1137,23 @@ export class EideticService {
           : "Search refused. Consented subjects have no active sealed template. The match did not run.";
       await this.recordDenial(input, code, message);
       throw new EideticError(code, message, 403, false);
+    }
+
+    let odinTicket: string | undefined;
+    if (input.edition === "mil") {
+      try {
+        const receipt = await (this.deps.odin ?? localOdinPort).notice(await this.odinNotice(input, hints, gallerySubjects.map((subject) => subject.cid)));
+        odinTicket = receipt.ticket;
+      } catch (error) {
+        const known = error instanceof EideticError;
+        const code: DenialCode = known ? error.code : "ODIN_UNAVAILABLE";
+        const message = known
+          ? clipMessage(error.message)
+          : "ODIN did not accept the personnel record notice. The match did not run.";
+        await this.recordDenial(input, code, message);
+        if (known) throw error;
+        throw new EideticError("ODIN_UNAVAILABLE", message, 503, false);
+      }
     }
 
     let quality: Awaited<ReturnType<MatcherAdapter["assess"]>>;
@@ -1177,6 +1264,7 @@ export class EideticService {
           candidateCount: report.candidates.length,
           topConfidence: report.candidates[0]?.confidence,
           model: `${report.model.name}@${report.model.version}`,
+          odinTicket,
           message: "Search recorded. Results stay unconfirmed until a reviewer decides.",
         },
       });
@@ -1200,6 +1288,7 @@ export class EideticService {
       finalDecision: null,
       matchRan: true,
       message: "Match results are unconfirmed. A reviewer has to decide. Confidence is not a final decision.",
+      ...(odinTicket ? { odinTicket } : {}),
       ...(geoRouting ? { geoRouting } : {}),
       model: report.model,
       candidates: report.candidates.map((candidate) => ({

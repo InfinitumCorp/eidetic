@@ -76,6 +76,11 @@ export interface Env {
   auditVerifyIntervalHours: number;
   /** TEMPLATE_CHECK_INTERVAL_HOURS: how often the API checks the template store against the database (read-only). 0 (the default) never. */
   templateCheckIntervalHours: number;
+  /**
+   * ODIN_URL: optional personnel-record sidecar for ei·det·ic MIL™.
+   * Unset keeps the notice inside this process. Images and embeddings are not sent.
+   */
+  odinUrl?: string;
 }
 
 export function loadEnvFile(): void {
@@ -165,6 +170,7 @@ export function readEnv(): Env {
     consentSweepIntervalHours: readIntervalHours("CONSENT_SWEEP_INTERVAL_HOURS", process.env.CONSENT_SWEEP_INTERVAL_HOURS),
     auditVerifyIntervalHours: readIntervalHours("AUDIT_VERIFY_INTERVAL_HOURS", process.env.AUDIT_VERIFY_INTERVAL_HOURS),
     templateCheckIntervalHours: readIntervalHours("TEMPLATE_CHECK_INTERVAL_HOURS", process.env.TEMPLATE_CHECK_INTERVAL_HOURS),
+    odinUrl: readOdinUrl(process.env.ODIN_URL),
   };
 }
 
@@ -249,6 +255,23 @@ function resolveStorePath(value: string): string {
 function emptyToUndefined(value: string | undefined): string | undefined {
   const trimmed = value?.trim();
   return trimmed ? trimmed : undefined;
+}
+
+/** https, or http on localhost only. No userinfo. Blank is unset. */
+export function readOdinUrl(value: string | undefined): string | undefined {
+  const url = emptyToUndefined(value);
+  if (!url) return undefined;
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new Error("ODIN_URL must be an http(s) URL");
+  }
+  if (parsed.username || parsed.password) throw new Error("ODIN_URL must not contain credentials");
+  const loopback = parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost";
+  if (parsed.protocol === "http:" && !loopback) throw new Error("ODIN_URL must be https, or http on localhost");
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") throw new Error("ODIN_URL must be an http(s) URL");
+  return url;
 }
 
 function findMigrations(): string {

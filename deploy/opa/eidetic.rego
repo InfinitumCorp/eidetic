@@ -14,9 +14,16 @@ deny contains "MIL_NOT_ENABLED" if {
   input.milEnabled == false
 }
 
+# Shipped MIL workflows only. Anything else published as edition "mil" is refused
+# before a match. Surveillance words are still refused by the scope list below.
+mil_purposes := {"personnel_identity_check", "personnel_record_reconciliation"}
+
 deny contains "MIL_NOT_IMPLEMENTED" if {
   input.edition == "mil"
   input.milEnabled == true
+  input.purpose != null
+  input.purpose.edition == "mil"
+  not input.purpose.code in mil_purposes
 }
 
 deny contains "PURPOSE_UNKNOWN" if {
@@ -108,4 +115,14 @@ allow if {
   input.purpose != null
   input.purpose.active == true
   input.purpose.edition == input.edition
+}
+
+allow if {
+  count(deny) == 0
+  input.edition == "mil"
+  input.milEnabled == true
+  input.purpose != null
+  input.purpose.active == true
+  input.purpose.edition == "mil"
+  input.purpose.code in mil_purposes
 }
