@@ -5,3 +5,6 @@ data
 *.log
 coverage
 .env
+**/.env
+**/.env.local
+**/.env.*.local

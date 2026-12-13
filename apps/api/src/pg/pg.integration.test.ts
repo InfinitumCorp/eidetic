@@ -1,5 +1,6 @@
 // © Infinitum Corporation®. All rights reserved.
 
+import { mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { Pool } from "pg";
@@ -27,9 +28,12 @@ const live = await canConnect();
 
 describe.skipIf(!live)("postgres pipeline", () => {
   const pool = new Pool({ connectionString: url });
+  // Demo keys and templates go here, never into the checkout's data/ directory.
+  const dataDir = mkdtempSync(path.join(os.tmpdir(), "eidetic-it-"));
 
   afterAll(async () => {
     await pool.end();
+    rmSync(dataDir, { recursive: true, force: true });
   });
 
   it("migrates, records a consented match, and rejects audit updates", async () => {
@@ -41,7 +45,11 @@ describe.skipIf(!live)("postgres pipeline", () => {
     env.databaseUrl = url;
     env.demoMode = true;
     env.migrationsDir = path.resolve(process.cwd(), "apps/api/migrations");
-    env.biometricStorePath = path.join(os.tmpdir(), "eidetic-it-templates");
+    env.biometricStorePath = path.join(dataDir, "templates");
+    env.demoKeyPath = path.join(dataDir, "audit-ed25519.pem");
+    env.demoInf512KeyPath = path.join(dataDir, "inf512-master.key");
+    env.demoTemplateKeyPath = path.join(dataDir, "template-sealing.key");
+    env.geoSettingsPath = path.join(dataDir, "settings.json");
     // Two instances booting at once: the advisory lock serializes them and every migration applies once.
     await Promise.all([migrate(pool, env.migrationsDir), migrate(pool, env.migrationsDir)]);
     const applied = await pool.query("SELECT id FROM schema_migrations");

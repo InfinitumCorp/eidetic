@@ -1,10 +1,15 @@
 node_modules
 dist
+# Local settings can hold keys. Only the example and the in-memory desk mode files are committed.
 .env
+.env.*
+!.env.example
+!.env.memory
 data/templates/*
 !data/templates/.gitkeep
-data/audit-ed25519.pem
-data/template-sealing.key
+# Demo keys and any key file put under data/.
+data/*.key
+data/*.pem
 data/models/
 data/geo/*
 !data/geo/.gitkeep
