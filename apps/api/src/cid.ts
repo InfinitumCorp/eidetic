@@ -158,10 +158,13 @@ export function createCidVerifier(config: CidConfig, options: CidVerifierOptions
       try {
         response = await fetchImpl(`${issuer}/api/id/userinfo`, {
           headers: { authorization: `Bearer ${token}`, accept: "application/json" },
+          // Who the token belongs to is taken only from the configured issuer. Following a redirect would accept a
+          // CID, and with it a role, from whatever host (or plain-http address) it points to.
+          redirect: "error",
           signal: AbortSignal.timeout(timeoutMs),
         });
       } catch {
-        continue; // Unreachable: try the mirror.
+        continue; // Unreachable or redirecting: try the mirror.
       }
       // A failing or throttling issuer has not judged the token: try the mirror, and never cache it as a refusal.
       if (response.status >= 500 || response.status === 408 || response.status === 429) {
@@ -181,7 +184,7 @@ export function createCidVerifier(config: CidConfig, options: CidVerifierOptions
       try {
         body = await response.json();
       } catch {
-        // A 200 that is not JSON (a captive portal or block page, often reached by a redirect), or a reply cut off
+        // A 200 that is not JSON (a captive portal or block page), or a reply cut off
         // part way, is not the issuer's answer either: try the mirror, and never cache it as a refusal.
         continue;
       }
