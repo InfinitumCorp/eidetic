@@ -1,7 +1,7 @@
 // © Infinitum Corporation®. All rights reserved.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -11,6 +11,8 @@ const ROOT = join(__dirname, "..", "..", "..");
 const DEMO_USAGE = "Usage: pnpm demo [-- --http]  (in-memory story; --http talks to the API at API_URL)";
 const GEO_USAGE = "Usage: pnpm geo:routing [-- --on | --off | --status]";
 const SETTINGS = join(ROOT, "data", "settings.json");
+const OPENAPI_USAGE = "Usage: pnpm openapi [-- --check]  (writes docs/openapi.json; --check only verifies it is current)";
+const OPENAPI_DOC = join(ROOT, "docs", "openapi.json");
 
 function run(script: string, args: string[]) {
   return spawnSync(process.execPath, ["--import", "tsx", join(ROOT, "scripts", script), ...args], {
@@ -71,6 +73,47 @@ describe("scripts/geo-routing.ts arguments", () => {
       expect(result.status).toBe(0);
       expect(result.stdout.trim()).toBe(GEO_USAGE);
       expect(settingsStamp()).toBe(before);
+    },
+    60_000,
+  );
+});
+
+describe("scripts/openapi.ts arguments", () => {
+  function docStamp(): string {
+    return `${statSync(OPENAPI_DOC).mtimeMs}:${readFileSync(OPENAPI_DOC, "utf8")}`;
+  }
+
+  it.each([["--chek"], ["check"], ["--check", "--write"], ["--help", "--check"]])(
+    "refuses %j with exit 2 and does not rewrite docs/openapi.json",
+    (...args) => {
+      const before = docStamp();
+      const result = run("openapi.ts", args);
+      expect(result.status).toBe(2);
+      expect(result.stderr.trim()).toBe(OPENAPI_USAGE);
+      expect(result.stdout).toBe("");
+      expect(docStamp()).toBe(before);
+    },
+    60_000,
+  );
+
+  it(
+    "prints usage for --help and exits 0",
+    () => {
+      const result = run("openapi.ts", ["--", "-h"]);
+      expect(result.status).toBe(0);
+      expect(result.stdout.trim()).toBe(OPENAPI_USAGE);
+    },
+    60_000,
+  );
+
+  it(
+    "--check confirms the committed document is current without writing it",
+    () => {
+      const before = docStamp();
+      const result = run("openapi.ts", ["--", "--check"]);
+      expect(result.status).toBe(0);
+      expect(result.stdout).toContain("is up to date.");
+      expect(docStamp()).toBe(before);
     },
     60_000,
   );
