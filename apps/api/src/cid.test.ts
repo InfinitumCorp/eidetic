@@ -1,5 +1,7 @@
 // © Infinitum Corporation®. All rights reserved.
 
+import { createServer, type RequestListener, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
 import { createMemoryRuntime, seedReferenceData } from "@eidetic/pipeline";
 import { createApp } from "./app.js";
@@ -222,6 +224,63 @@ describe("Cumulus ID sign-in", () => {
     const me = await app.request("/v1/me", { headers: { authorization: "Bearer tok-carol" } });
     expect(me.status).toBe(200);
     expect((await me.json()).actor).toEqual({ id: "cid:carol", displayName: "carol", role: "reviewer" });
+  });
+});
+
+async function listen(handler: RequestListener): Promise<{ server: Server; url: string }> {
+  const server = createServer(handler);
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  return { server, url: `http://127.0.0.1:${(server.address() as AddressInfo).port}` };
+}
+
+const close = (server: Server) => new Promise<void>((resolve) => server.close(() => resolve()));
+
+// Real servers and the real fetch: a stand-in fetch would not follow redirects, which is the behaviour under test.
+describe("Cumulus ID sign-in does not follow redirects", () => {
+  const token = "tok-redirect-000000000000";
+
+  it("does not take an identity from wherever the issuer redirects", async () => {
+    let followed = 0;
+    const other = await listen((_req, res) => {
+      followed += 1;
+      res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ cid: "alice" }));
+    });
+    const issuer = await listen((_req, res) => {
+      res.writeHead(302, { location: `${other.url}/api/id/userinfo` }).end();
+    });
+    try {
+      const verify = createCidVerifier(readCidConfig({ CID_ISSUER: issuer.url, CID_ADMINS: "alice" }));
+      expect(await verify(token)).toEqual({ unavailable: true });
+      expect(followed).toBe(0);
+    } finally {
+      await close(issuer.server);
+      await close(other.server);
+    }
+  });
+
+  it("asks the mirror when the issuer redirects, and does not cache the redirect as a refusal", async () => {
+    let redirect = true;
+    const issuer = await listen((req, res) => {
+      if (redirect) {
+        res.writeHead(307, { location: "/blocked" }).end();
+        return;
+      }
+      res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ cid: req.url === "/api/id/userinfo" ? "alice" : "nobody" }));
+    });
+    const mirror = await listen((_req, res) => {
+      res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ cid: "carol" }));
+    });
+    try {
+      const alone = createCidVerifier(readCidConfig({ CID_ISSUER: issuer.url, CID_ADMINS: "alice" }));
+      expect(await alone(token)).toEqual({ unavailable: true });
+      const mirrored = createCidVerifier(readCidConfig({ CID_ISSUER: issuer.url, CID_ISSUER_MIRROR: mirror.url, CID_REVIEWERS: "carol" }));
+      expect(await mirrored(token)).toMatchObject({ actor: { id: "cid:carol", role: "reviewer" } });
+      redirect = false;
+      expect(await alone(token)).toMatchObject({ actor: { id: "cid:alice", role: "admin" } });
+    } finally {
+      await close(issuer.server);
+      await close(mirror.server);
+    }
   });
 });
 
