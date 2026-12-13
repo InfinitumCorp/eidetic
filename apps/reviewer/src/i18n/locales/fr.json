@@ -320,5 +320,11 @@
   "This InsightFace client cannot delete templates, so the purge did not happen.": "Ce client InsightFace ne peut pas supprimer les modèles : la purge n’a donc pas eu lieu.",
   "Geo routing settings could not be saved. Nothing changed.": "Les paramètres de routage géographique n'ont pas pu être enregistrés. Rien n'a changé.",
   "Geo routing was turned on.": "Le routage géographique a été activé.",
-  "Geo routing was turned off.": "Le routage géographique a été désactivé."
+  "Geo routing was turned off.": "Le routage géographique a été désactivé.",
+  "ei·det·ic MIL™ does not run that workflow. Only an authorized personnel identity check or personnel record reconciliation can run, and the search did not.": "ei·det·ic MIL™ n’exécute pas ce flux. Seuls un contrôle d’identité du personnel autorisé ou un rapprochement de dossiers du personnel peuvent s’exécuter, et la recherche n’a pas eu lieu.",
+  "ODIN was unreachable. The match did not run.": "ODIN était injoignable. La comparaison n’a pas été exécutée.",
+  "ODIN did not accept the personnel record notice. The match did not run.": "ODIN n’a pas accepté l’avis de dossier du personnel. La comparaison n’a pas été exécutée.",
+  "ODIN returned an identification result. The match did not run.": "ODIN a renvoyé un résultat d’identification. La comparaison n’a pas été exécutée.",
+  "ODIN refused a biometric field. The match did not run.": "ODIN a refusé un champ biométrique. La comparaison n’a pas été exécutée.",
+  "Personnel record notice for ei·det·ic MIL™. Accepts a purpose, a dataset, and a consent-receipt hash. Images, templates, and embeddings are refused. A human reviewer still decides every identity check.": "Avis de dossier du personnel pour ei·det·ic MIL™. Accepte un but, un jeu de données et l’empreinte d’un reçu de consentement. Les images, modèles et plongements sont refusés. Un réviseur humain décide chaque contrôle d’identité."
 }

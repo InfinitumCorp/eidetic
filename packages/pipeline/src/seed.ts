@@ -1,6 +1,7 @@
 // © Infinitum Corporation®. All rights reserved.
 
 import { sha256Hex, type PurposeDefinition, type Role } from "@eidetic/contracts";
+import { MIL_PURPOSES } from "@eidetic/mil";
 import type { Repositories } from "./repositories.js";
 
 export interface ActorSeed {
@@ -48,6 +49,7 @@ export const DEFAULT_PURPOSES: PurposeDefinition[] = [
     allowedRoles: ["operator"],
     active: true,
   },
+  ...MIL_PURPOSES,
 ];
 
 export async function seedReferenceData(

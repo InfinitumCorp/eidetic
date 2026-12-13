@@ -1837,7 +1837,8 @@
             "type": "string",
             "enum": [
               "civilian",
-              "business"
+              "business",
+              "mil"
             ]
           },
           "legalBases": {

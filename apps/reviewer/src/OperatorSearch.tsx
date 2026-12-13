@@ -6,7 +6,7 @@ import { Button, Card, CardContent, Label } from "@eidetic/ui";
 interface Purpose {
   code: string;
   title: string;
-  edition: "civilian" | "business";
+  edition: "civilian" | "business" | "mil";
   legalBases: string[];
   datasetIds: string[];
   allowedRoles: string[];
@@ -46,7 +46,7 @@ function isPurpose(value: unknown): value is Purpose {
     record(value) &&
     typeof value.code === "string" &&
     typeof value.title === "string" &&
-    (value.edition === "civilian" || value.edition === "business") &&
+    (value.edition === "civilian" || value.edition === "business" || value.edition === "mil") &&
     texts(value.legalBases) &&
     texts(value.datasetIds) &&
     texts(value.allowedRoles) &&
@@ -87,6 +87,7 @@ export function OperatorSearch({ call, role, demoMode, onQueued }: { call: Call;
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<{ ok: boolean; text: string; note?: string } | null>(null);
   const [allowance, setAllowance] = useState<Allowance | null>(null);
+  const [milOn, setMilOn] = useState(false);
 
   // The allowance is a hint for the operator. The API still enforces the limit on every search.
   const loadAllowance = useCallback(() => {
@@ -105,14 +106,25 @@ export function OperatorSearch({ call, role, demoMode, onQueued }: { call: Call;
   }, [allowance, loadAllowance]);
 
   useEffect(() => {
+    call<{ mil?: { enabled?: boolean } }>("/v1/edition")
+      .then((body) => setMilOn(body.mil?.enabled === true))
+      .catch(() => setMilOn(false));
+  }, [call]);
+
+  useEffect(() => {
     call<{ purposes?: unknown }>("/v1/purposes")
       .then((body) => {
         // Same message the desk shows for any other faulty reply.
         if (!Array.isArray(body.purposes)) throw new Error("Request failed (502)");
-        setPurposes(body.purposes.filter(isPurpose).filter((purpose) => purpose.active && purpose.allowedRoles.includes(role)));
+        setPurposes(
+          body.purposes
+            .filter(isPurpose)
+            .filter((purpose) => purpose.active && purpose.allowedRoles.includes(role))
+            .filter((purpose) => purpose.edition !== "mil" || milOn),
+        );
       })
       .catch((reason: Error) => setOutcome({ ok: false, text: reason.message }));
-  }, [call, role]);
+  }, [call, role, milOn]);
 
   const purpose = useMemo(() => purposes.find((item) => item.code === purposeCode) ?? purposes[0], [purposes, purposeCode]);
 

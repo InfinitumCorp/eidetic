@@ -395,5 +395,12 @@
   "This InsightFace client cannot delete templates, so the purge did not happen.": "Цей клієнт InsightFace не вміє видаляти шаблони, тому видалення не виконано.",
   "Geo routing settings could not be saved. Nothing changed.": "Налаштування геомаршрутизації не вдалося зберегти. Нічого не змінилося.",
   "Geo routing was turned on.": "Геомаршрутизацію увімкнено.",
-  "Geo routing was turned off.": "Геомаршрутизацію вимкнено."
+  "Geo routing was turned off.": "Геомаршрутизацію вимкнено.",
+  "Personnel identity checks run only with consent and a human reviewer.": "Перевірки особи персоналу виконуються лише за згодою та рішенням людини.",
+  "ei·det·ic MIL™ does not run that workflow. Only an authorized personnel identity check or personnel record reconciliation can run, and the search did not.": "ei·det·ic MIL™ не виконує цей процес. Доступні лише перевірка особи персоналу за дозволом або звірка кадрових записів, і пошук не виконувався.",
+  "ODIN was unreachable. The match did not run.": "ODIN був недоступний. Зіставлення не виконувалося.",
+  "ODIN did not accept the personnel record notice. The match did not run.": "ODIN не прийняв сповіщення про кадровий запис. Зіставлення не виконувалося.",
+  "ODIN returned an identification result. The match did not run.": "ODIN повернув результат упізнання. Зіставлення не виконувалося.",
+  "ODIN refused a biometric field. The match did not run.": "ODIN відхилив біометричне поле. Зіставлення не виконувалося.",
+  "Personnel record notice for ei·det·ic MIL™. Accepts a purpose, a dataset, and a consent-receipt hash. Images, templates, and embeddings are refused. A human reviewer still decides every identity check.": "Сповіщення про кадровий запис для ei·det·ic MIL™. Приймає мету, набір даних і хеш розписки про згоду. Зображення, шаблони та ембединги відхиляються. Кожну перевірку особи вирішує людина."
 }

@@ -22,7 +22,11 @@ if (process.env.NODE_ENV === "production" || !readFlag("DEMO_MODE", process.env.
 
 // Same rules as the API: unset or blank is 43110 (where the desks proxy), anything else must be a valid port.
 const port = readPort(process.env.PORT);
-const runtime = createMemoryRuntime({ now: () => new Date(), searchLimitPerHour: readSearchLimit(process.env.SEARCH_LIMIT_PER_HOUR) });
+const runtime = createMemoryRuntime({
+  now: () => new Date(),
+  searchLimitPerHour: readSearchLimit(process.env.SEARCH_LIMIT_PER_HOUR),
+  milEnabled: readFlag("MIL_ENABLED", process.env.MIL_ENABLED, false),
+});
 await seedReferenceData(runtime.repos, { demoMode: true });
 
 if (flags.has("--seed")) {
@@ -40,7 +44,7 @@ const app = createApp({
   },
   demoMode: true,
   matcherMode: "mock",
-  milEnabled: false,
+  milEnabled: readFlag("MIL_ENABLED", process.env.MIL_ENABLED, false),
   dbPing: async () => true,
   adapters: { store: "memory (dev only)", policy: "embedded-rego", identity: "dev-bearer (local only)" },
 });

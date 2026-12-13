@@ -2,7 +2,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import path from "node:path";
-import { readAuditSigner, readEnv, readFlag, readKeyVersion, readPort, readTransitKeyName, readRequestLimit, readSearchLimit } from "./env.js";
+import { readAuditSigner, readEnv, readFlag, readKeyVersion, readOdinUrl, readPort, readTransitKeyName, readRequestLimit, readSearchLimit } from "./env.js";
 
 describe("REQUEST_LIMIT_PER_MINUTE", () => {
   it("defaults to 240, accepts 0 to turn it off, and rejects anything else", () => {
@@ -83,6 +83,19 @@ describe("AUDIT_SIGNER", () => {
     expect(readAuditSigner("openbao")).toBe("openbao");
     expect(readAuditSigner("OpenBao ")).toBe("openbao");
     for (const bad of ["vault", "open-bao", "hsm"]) expect(() => readAuditSigner(bad)).toThrow(/AUDIT_SIGNER must be env or openbao/);
+  });
+});
+
+describe("ODIN_URL", () => {
+  it("is unset when blank, and accepts https or localhost http only", () => {
+    expect(readOdinUrl(undefined)).toBeUndefined();
+    expect(readOdinUrl(" ")).toBeUndefined();
+    expect(readOdinUrl("https://odin.example/notice")).toBe("https://odin.example/notice");
+    expect(readOdinUrl(" http://127.0.0.1:43130/odin ")).toBe("http://127.0.0.1:43130/odin");
+    expect(readOdinUrl("http://localhost:43130/odin")).toBe("http://localhost:43130/odin");
+    for (const bad of ["http://odin.example/notice", "ftp://127.0.0.1/odin", "https://user:pass@odin.example/notice", "not a url"]) {
+      expect(() => readOdinUrl(bad)).toThrow(/ODIN_URL/);
+    }
   });
 });
 

@@ -2,7 +2,7 @@
 
 ei·det·ic™ is Infinitum Corporation®'s consent-first identity-intelligence platform. A search runs only when role, purpose, and legal basis are allowed. Facial and record matching returns a confidence score and the evidence behind it. A trained reviewer confirms every result. Every search, match, and decision is written to a hash-chained audit log. Biometric templates stay in a sealed store. They are not written to the audit log, to process logs, or to a chain.
 
-Civilian and business workflows are the whole of this MVP. ei·det·ic MIL™ is a package boundary with the flag off. Military workflows are not implemented, and turning the flag on still refuses them.
+Civilian and business workflows are the default. ei·det·ic MIL™ adds authorized personnel identity checks and controlled record reconciliation when `MIL_ENABLED=true`. The flag is off unless a deployment turns it on. See [docs/MIL.md](docs/MIL.md). Covert identification, watchlists, and surveillance stay refused.
 
 Public product page: [ei·det·ic™](https://infinitum-corporation.vercel.app/products/eidetic). This repository does not deploy that site.
 
@@ -88,7 +88,7 @@ Production should run the matcher as its own sealed service. `MatcherAdapter` is
 | `packages/matcher` | Mock matcher, filesystem store, InsightFace and OpenCV/MediaPipe seams |
 | `packages/audit` | Hash chain, Merkle checkpoints, Trillian port |
 | `packages/bias` | Local demographic parity and equalized odds. Fairlearn is not invoked |
-| `packages/mil` | ei·det·ic MIL™ boundary |
+| `packages/mil` | ei·det·ic MIL™ personnel identity checks, record reconciliation, and the ODIN notice |
 | `packages/eon-rf-defense` | Passive GNSS jamming and spoofing detection for EON's own receivers. No transmit or intercept path |
 | `packages/seams` | HRVST, Spectre/+SPCTR, METATRON, VEIL, Firmament Network™, ODIN, `$EIDT`, Rasterio |
 | `deploy/opa/eidetic.rego` | Illustrative policy bundle. Not authoritative until reviewed |
@@ -122,7 +122,7 @@ Local development without Cumulus ID: set `EIDETIC_DEV_BEARER=true` for the API 
 | Helen Cho | reviewer | `dev-reviewer` |
 | Noor Patel | auditor | `dev-auditor` |
 
-Seeded purposes are `record_reconciliation` (business), `access_control` (business), and `consented_assistance` (civilian).
+Seeded purposes are `record_reconciliation` (business), `access_control` (business), `consented_assistance` (civilian), and, for a MIL deployment, `personnel_identity_check` and `personnel_record_reconciliation`. The MIL purposes are in the catalog either way. Searches under them run only when `MIL_ENABLED=true`, with consent and a human reviewer. See [docs/MIL.md](docs/MIL.md).
 
 ### Without PostgreSQL
 
@@ -264,6 +264,7 @@ Leave the URLs unset unless that service is actually running beside this API.
 | `PRESIDIO_URL` | Recognized, not proxied. Local pattern redaction stays on so notes are not shipped out | [Presidio](https://github.com/microsoft/presidio) |
 | Fairlearn | Metric names match `demographic_parity_difference` and `equalized_odds_difference`. The Python library is not called | [Fairlearn](https://fairlearn.org/) |
 | Trillian | Checkpoint port returns `not_configured` | [Trillian](https://github.com/google/trillian) |
+| ODIN | Personnel-record notice for ei·det·ic MIL™. A purpose, a dataset, and a consent-receipt hash. Images and embeddings are refused. Unset `ODIN_URL` keeps it in-process | First-party. See [docs/MIL.md](docs/MIL.md) |
 | Verifiable Credentials | Local sha256 consent receipt in the W3C shape. Not a Digital Bazaar signature | [vc](https://github.com/digitalbazaar/vc), [VC data model](https://www.w3.org/TR/vc-data-model-2.0/) |
 | Rasterio | `packages/geo` holds site and asset context. The Rasterio library is not imported. Person tracking is refused | [Rasterio](https://rasterio.readthedocs.io/) |
 | Label Studio | The review task shape is in `deploy/label-studio/review.xml` | [Label Studio](https://labelstud.io/) |

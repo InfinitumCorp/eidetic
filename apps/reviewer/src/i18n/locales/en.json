@@ -318,5 +318,11 @@
   "This InsightFace client cannot delete templates, so the purge did not happen.": "This InsightFace client cannot delete templates, so the purge did not happen.",
   "Geo routing settings could not be saved. Nothing changed.": "Geo routing settings could not be saved. Nothing changed.",
   "Geo routing was turned off.": "Geo routing was turned off.",
-  "Geo routing was turned on.": "Geo routing was turned on."
+  "Geo routing was turned on.": "Geo routing was turned on.",
+  "ei·det·ic MIL™ does not run that workflow. Only an authorized personnel identity check or personnel record reconciliation can run, and the search did not.": "ei·det·ic MIL™ does not run that workflow. Only an authorized personnel identity check or personnel record reconciliation can run, and the search did not.",
+  "ODIN was unreachable. The match did not run.": "ODIN was unreachable. The match did not run.",
+  "ODIN did not accept the personnel record notice. The match did not run.": "ODIN did not accept the personnel record notice. The match did not run.",
+  "ODIN returned an identification result. The match did not run.": "ODIN returned an identification result. The match did not run.",
+  "ODIN refused a biometric field. The match did not run.": "ODIN refused a biometric field. The match did not run.",
+  "Personnel record notice for ei·det·ic MIL™. Accepts a purpose, a dataset, and a consent-receipt hash. Images, templates, and embeddings are refused. A human reviewer still decides every identity check.": "Personnel record notice for ei·det·ic MIL™. Accepts a purpose, a dataset, and a consent-receipt hash. Images, templates, and embeddings are refused. A human reviewer still decides every identity check."
 }

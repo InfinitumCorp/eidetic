@@ -11,7 +11,7 @@ import {
   type PurposeDefinition,
   type Role,
 } from "@eidetic/contracts";
-import { evaluateMilEdition } from "@eidetic/mil";
+import { evaluateMilWorkflow } from "@eidetic/mil";
 
 export interface PolicyInput {
   actor: Actor;
@@ -53,7 +53,11 @@ function deny(code: DenialCode, message: string): PolicyDecision {
 }
 
 export function authorizeSearch(input: PolicyInput): PolicyDecision {
-  const mil = evaluateMilEdition(input.edition, input.milEnabled);
+  const mil = evaluateMilWorkflow({
+    edition: input.edition,
+    milEnabled: input.milEnabled,
+    purpose: input.purpose,
+  });
   if (mil.blocked) return deny(mil.code, mil.message);
   if (!input.purpose) {
     return deny(

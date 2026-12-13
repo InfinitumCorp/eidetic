@@ -320,5 +320,11 @@
   "This InsightFace client cannot delete templates, so the purge did not happen.": "Этот клиент InsightFace не умеет удалять шаблоны, поэтому удаление не выполнено.",
   "Geo routing settings could not be saved. Nothing changed.": "Настройки геороутинга не удалось сохранить. Ничего не изменилось.",
   "Geo routing was turned on.": "Геороутинг включён.",
-  "Geo routing was turned off.": "Геороутинг выключен."
+  "Geo routing was turned off.": "Геороутинг выключен.",
+  "ei·det·ic MIL™ does not run that workflow. Only an authorized personnel identity check or personnel record reconciliation can run, and the search did not.": "ei·det·ic MIL™ не выполняет этот процесс. Доступны только проверка личности персонала по разрешению или сверка кадровых записей, и поиск не выполнялся.",
+  "ODIN was unreachable. The match did not run.": "ODIN был недоступен. Сопоставление не выполнялось.",
+  "ODIN did not accept the personnel record notice. The match did not run.": "ODIN не принял уведомление о кадровой записи. Сопоставление не выполнялось.",
+  "ODIN returned an identification result. The match did not run.": "ODIN вернул результат опознавания. Сопоставление не выполнялось.",
+  "ODIN refused a biometric field. The match did not run.": "ODIN отклонил биометрическое поле. Сопоставление не выполнялось.",
+  "Personnel record notice for ei·det·ic MIL™. Accepts a purpose, a dataset, and a consent-receipt hash. Images, templates, and embeddings are refused. A human reviewer still decides every identity check.": "Уведомление о кадровой записи для ei·det·ic MIL™. Принимает цель, набор данных и хеш расписки о согласии. Изображения, шаблоны и эмбеддинги отклоняются. Каждую проверку личности решает человек."
 }

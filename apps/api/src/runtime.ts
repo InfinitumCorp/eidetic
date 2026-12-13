@@ -13,6 +13,7 @@ import {
   seedReferenceData,
   type Repositories,
 } from "@eidetic/pipeline";
+import { createOdinPort } from "@eidetic/mil";
 import { EmbeddedPolicyDecider, OpaPolicyDecider } from "@eidetic/policy";
 import type { Env } from "./env.js";
 import { createGeoRouting, type GeoRoutingService } from "./geo-routing.js";
@@ -77,6 +78,7 @@ export async function createPgRuntime(env: Env, pool = createPool(env.databaseUr
     fides: env.fidesUrl ? new HttpFidesConsentPort(env.fidesUrl) : new LocalFidesConsentPort(),
     trillian: new LocalTrillianCheckpointPort(),
     milEnabled: env.milEnabled,
+    odin: env.milEnabled ? createOdinPort(env.odinUrl) : undefined,
     now: () => new Date(),
     ids: createIdFactory(),
     annotatePolicy: env.geoEnabled ? (decision, routing) => geoRouting.annotatePolicy(decision, routing) : undefined,
