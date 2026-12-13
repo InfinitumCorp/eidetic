@@ -1,6 +1,8 @@
 // © Infinitum Corporation®. All rights reserved.
 // @search on the ei·det·ic API: actor sign-in, a fake search engine and model, and the MIL exclusion.
 
+import { createServer, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
 import { sha256Hex } from "@eidetic/contracts";
 import { createMemoryRuntime, seedReferenceData } from "@eidetic/pipeline";
@@ -99,6 +101,74 @@ describe("@search page fetching stays off the internal network", () => {
     expect(asked.filter((line) => line.includes("/robots.txt")).every((line) => line.endsWith("manual"))).toBe(true);
     expect((await crawl("https://public.example/doc"))?.title).toBe("Doc");
   });
+});
+
+describe("@search page fetching is bounded", () => {
+  // A real server and the real fetch: only the public-looking host name is rewritten to reach it.
+  async function withSite(handler: (path: string, res: ServerResponse) => void, run: (crawl: ReturnType<typeof createCrawler>) => Promise<void>) {
+    const server = createServer((req, res) => handler(req.url ?? "/", res));
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+    const local = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const fetchImpl = ((url: string, init?: RequestInit) => fetch(url.replace("https://site.example", local), init)) as typeof fetch;
+    try {
+      await run(createCrawler({ fetch: fetchImpl, timeoutMs: 300 }));
+    } finally {
+      server.closeAllConnections();
+      await new Promise((done) => server.close(done));
+    }
+  }
+
+  const noRobots = (res: ServerResponse) => res.writeHead(404).end();
+
+  it("gives up on a page whose body never finishes", async () => {
+    await withSite(
+      (path, res) => {
+        if (path === "/robots.txt") return void noRobots(res);
+        res.writeHead(200, { "content-type": "text/html" });
+        res.write("<title>Slow</title>");
+      },
+      async (crawl) => {
+        expect(await crawl("https://site.example/page")).toBeNull();
+      },
+    );
+  }, 5_000);
+
+  it("gives up on a robots.txt that never finishes, and still reads the page", async () => {
+    await withSite(
+      (path, res) => {
+        res.writeHead(200, { "content-type": path === "/robots.txt" ? "text/plain" : "text/html" });
+        if (path === "/robots.txt") return void res.write("User-agent: *\n");
+        res.end("<title>Doc</title><article>public text</article>");
+      },
+      async (crawl) => {
+        expect((await crawl("https://site.example/page"))?.title).toBe("Doc");
+      },
+    );
+  }, 8_000);
+
+  it("stops reading an oversized robots.txt and applies the rules from its start", async () => {
+    let sent = 0;
+    await withSite(
+      (path, res) => {
+        if (path !== "/robots.txt") return void res.writeHead(200, { "content-type": "text/html" }).end("<title>Doc</title>");
+        res.writeHead(200, { "content-type": "text/plain" });
+        res.write("User-agent: *\nDisallow: /private\n");
+        const filler = "# filler\n".repeat(8_000);
+        // Never ends: only a reader that stops at its cap gets an answer.
+        const push = () => {
+          while (!res.destroyed && sent < 50_000_000) {
+            sent += filler.length;
+            if (!res.write(filler)) return void res.once("drain", push);
+          }
+        };
+        push();
+      },
+      async (crawl) => {
+        expect(await crawl("https://site.example/private/a")).toBeNull();
+        expect(sent).toBeLessThan(20_000_000);
+      },
+    );
+  }, 8_000);
 });
 
 describe("@search engine replies", () => {
