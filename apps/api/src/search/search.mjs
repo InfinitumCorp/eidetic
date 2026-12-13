@@ -33,6 +33,7 @@ export const SEARCH_NEEDS_QUERY = "Type what to look up after @search, for examp
 const MAX_QUERY = 400;
 const MAX_CONTEXT = 8_000;
 const MAX_PAGE_BYTES = 1_500_000;
+const MAX_ROBOTS_BYTES = 200_000;
 const MAX_PAGE_TEXT = 6_000;
 const MAX_ANSWER = 12_000;
 
@@ -67,13 +68,17 @@ export function hasSearchMention(text) {
 
 /* ---------------- small helpers ---------------- */
 
-/** fetch with a hard timeout (a plain timer: AbortSignal.timeout's is unref'd in Node). */
-async function timed(doFetch, url, init = {}, ms = 8_000, signal) {
+/**
+ * fetch with a hard timeout (a plain timer: AbortSignal.timeout's is unref'd in Node). fetch resolves once the
+ * headers arrive, so pass `read(response)` to keep the same deadline on the body.
+ */
+async function timed(doFetch, url, init = {}, ms = 8_000, signal, read) {
   const timer = new AbortController();
   const clock = setTimeout(() => timer.abort(new DOMException("timed out", "TimeoutError")), ms);
   const both = signal && typeof AbortSignal.any === "function" ? AbortSignal.any([signal, timer.signal]) : timer.signal;
   try {
-    return await doFetch(url, { ...init, signal: both });
+    const res = await doFetch(url, { ...init, signal: both });
+    return read ? await read(res) : res;
   } finally {
     clearTimeout(clock);
   }
@@ -378,16 +383,20 @@ export function createCrawler({ fetch: fetchImpl, timeoutMs = 7_000, robots = tr
     let rules = { allow: [], disallow: [] };
     try {
       // No redirects: a robots.txt that redirects is treated as absent, so it cannot bounce the crawler inward.
-      const r = await timed(doFetch, `${origin}/robots.txt`, { headers: { "user-agent": userAgent }, redirect: "manual" }, 2_500, signal);
-      if (r.ok && /text\/plain/i.test(r.headers.get("content-type") || "text/plain")) rules = parseRobots((await r.text()).slice(0, 200_000));
+      const text = await timed(doFetch, `${origin}/robots.txt`, { headers: { "user-agent": userAgent }, redirect: "manual" }, 2_500, signal, async (r) => {
+        if (r.ok && /text\/plain/i.test(r.headers.get("content-type") || "text/plain")) return readCapped(r, MAX_ROBOTS_BYTES);
+        release(r);
+        return null;
+      });
+      if (text !== null) rules = parseRobots(text);
     } catch {}
     if (robotsCache.size > 500) robotsCache.clear();
     robotsCache.set(origin, rules);
     return rules;
   }
 
-  async function readCapped(res) {
-    if (!res.body?.getReader) return (await res.text()).slice(0, MAX_PAGE_BYTES);
+  async function readCapped(res, limit) {
+    if (!res.body?.getReader) return (await res.text()).slice(0, limit);
     const reader = res.body.getReader();
     const chunks = [];
     let size = 0;
@@ -396,9 +405,9 @@ export function createCrawler({ fetch: fetchImpl, timeoutMs = 7_000, robots = tr
       if (done) break;
       size += value.length;
       chunks.push(value);
-      if (size >= MAX_PAGE_BYTES) { await reader.cancel().catch(() => {}); break; }
+      if (size >= limit) { await reader.cancel().catch(() => {}); break; }
     }
-    const all = new Uint8Array(Math.min(size, MAX_PAGE_BYTES));
+    const all = new Uint8Array(Math.min(size, limit));
     let at = 0;
     for (const c of chunks) { const n = Math.min(c.length, all.length - at); all.set(c.subarray(0, n), at); at += n; if (at >= all.length) break; }
     const charset = (/charset=([\w-]+)/i.exec(res.headers.get("content-type") || "") || [])[1] || "utf-8";
@@ -411,23 +420,31 @@ export function createCrawler({ fetch: fetchImpl, timeoutMs = 7_000, robots = tr
       if (!(await reachable(current))) return null;
       const u = new URL(current);
       if (!robotsAllows(await rulesFor(u.origin, signal), u.pathname + u.search)) return null;
-      let res;
+      let got;
       try {
-        res = await timed(doFetch, current, { headers: { "user-agent": userAgent, accept: "text/html,text/plain;q=0.9,*/*;q=0.1", "accept-language": "en,ru;q=0.8,*;q=0.5" }, redirect: "manual" }, timeoutMs, signal);
+        // One deadline for the headers and the body: a page that stalls part way is dropped, not waited for.
+        got = await timed(doFetch, current, { headers: { "user-agent": userAgent, accept: "text/html,text/plain;q=0.9,*/*;q=0.1", "accept-language": "en,ru;q=0.8,*;q=0.5" }, redirect: "manual" }, timeoutMs, signal, async (res) => {
+          if (res.status >= 300 && res.status < 400) {
+            release(res);
+            return { location: res.headers.get("location") };
+          }
+          const type = res.headers.get("content-type") || "";
+          if (!res.ok || !/text\/html|application\/xhtml|text\/plain/i.test(type)) {
+            release(res);
+            return null;
+          }
+          return { type, raw: await readCapped(res, MAX_PAGE_BYTES) };
+        });
       } catch {
         return null;
       }
-      if (res.status >= 300 && res.status < 400) {
-        const next = res.headers.get("location");
-        await res.body?.cancel?.().catch(() => {});
-        if (!next) return null;
-        current = new URL(next, current).toString();
+      if (!got) return null;
+      if (got.raw === undefined) {
+        if (!got.location) return null;
+        current = new URL(got.location, current).toString();
         continue;
       }
-      if (!res.ok) return null;
-      const type = res.headers.get("content-type") || "";
-      if (!/text\/html|application\/xhtml|text\/plain/i.test(type)) { await res.body?.cancel?.().catch(() => {}); return null; }
-      const raw = await readCapped(res);
+      const { type, raw } = got;
       const page = /text\/plain/i.test(type) ? { title: "", description: "", text: raw.replace(/\s+\n/g, "\n").trim() } : extractText(raw);
       return { url: current, title: page.title, description: page.description, text: page.text.slice(0, MAX_PAGE_TEXT) };
     }

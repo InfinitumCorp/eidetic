@@ -12,6 +12,15 @@ describe("demo stack and helper hardening", () => {
     for (const port of published) expect(port.startsWith("127.0.0.1:")).toBe(true);
   });
 
+  it("keeps the compose database in a named volume, like the templates and keys it refers to", () => {
+    const compose = readFileSync(resolve(root, "docker-compose.yml"), "utf8");
+    const db = compose.slice(compose.indexOf("\n  db:\n"), compose.indexOf("\n  api:\n"));
+    // Postgres 17 and older keep their data here; 18 moved it, so an image upgrade must move the mount too.
+    expect(db).toMatch(/image: postgres:1[0-7]\b/);
+    expect(db).toMatch(/^\s+- pgdata:\/var\/lib\/postgresql\/data$/m);
+    expect(compose.slice(compose.indexOf("\nvolumes:\n"))).toMatch(/^ {2}pgdata:$/m);
+  });
+
   it("hands the compose stack every Cumulus ID setting .env.example offers", () => {
     const compose = readFileSync(resolve(root, "docker-compose.yml"), "utf8");
     const example = readFileSync(resolve(root, ".env.example"), "utf8");
