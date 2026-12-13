@@ -7,6 +7,10 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { gateCliArgs } from "../apps/api/src/cli-args.js";
+
+// The script takes no flags. A mistyped one (say `--dry-run`) must not start a download or create data/models.
+gateCliArgs("Usage: pnpm matcher:fetch-models  (downloads the pinned YuNet and SFace ONNX weights into data/models/opencv-zoo; takes no flags)");
 
 const commit = "48b10fa505aeb51fbd127fc60a5c660040e823b7";
 const files = [
