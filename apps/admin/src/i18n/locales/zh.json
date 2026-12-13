@@ -395,5 +395,6 @@
   "This InsightFace client cannot delete templates, so the purge did not happen.": "此 InsightFace 客户端无法删除模板，因此未执行清除。",
   "Geo routing settings could not be saved. Nothing changed.": "无法保存地理路由设置。没有任何更改。",
   "Geo routing was turned on.": "地理路由已开启。",
-  "Geo routing was turned off.": "地理路由已关闭。"
+  "Geo routing was turned off.": "地理路由已关闭。",
+  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "匹配模块中的登记失败。未保存任何内容。请稍后重试。"
 }

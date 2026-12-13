@@ -395,5 +395,6 @@
   "This InsightFace client cannot delete templates, so the purge did not happen.": "لا يستطيع عميل InsightFace هذا حذف القوالب، لذلك لم يتم الحذف.",
   "Geo routing settings could not be saved. Nothing changed.": "تعذّر حفظ إعدادات التوجيه الجغرافي. لم يتغير شيء.",
   "Geo routing was turned on.": "تم تشغيل التوجيه الجغرافي.",
-  "Geo routing was turned off.": "تم إيقاف التوجيه الجغرافي."
+  "Geo routing was turned off.": "تم إيقاف التوجيه الجغرافي.",
+  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "فشل التسجيل في وحدة المطابقة. لم يُحفظ شيء. حاول مرة أخرى لاحقًا."
 }

@@ -253,6 +253,20 @@ export class EideticService {
     return this.bySubject(cid, () => this.enrollSubject({ ...input, purposes }, cid, displayName, attributes));
   }
 
+  /**
+   * The matcher's own refusals pass through. Anything else (a sidecar that is down or timed out, a template that could
+   * not be written) is answered like a failed search: a 502 the desk can show, not an unexplained 500.
+   */
+  private async enrollTemplate(image: Uint8Array): ReturnType<MatcherAdapter["enroll"]> {
+    try {
+      return await this.deps.matcher.enroll(image);
+    } catch (error) {
+      if (error instanceof EideticError) throw error;
+      console.error(JSON.stringify({ level: "error", msg: "matcher enrollment failed", error: error instanceof Error ? error.name : "unknown" }));
+      throw new EideticError("MATCHER_UNAVAILABLE", "Enrollment failed in the matcher. Nothing was saved. Try again later.", 502, false);
+    }
+  }
+
   private async enrollSubject(
     input: Parameters<EideticService["enroll"]>[0],
     cid: string,
@@ -291,7 +305,7 @@ export class EideticService {
     let created: { templateRef: string; quality: number } | null = null;
     const pushed: ConsentReceiptCredential[] = [];
     try {
-      if (needTemplate) created = await this.deps.matcher.enroll(input.image);
+      if (needTemplate) created = await this.enrollTemplate(input.image);
       const now = enrolledAt.toISOString();
       const existingConsents = existing ? await this.deps.repos.consents.listForSubject(cid) : [];
       // An expired grant does not cover a new request, so re-enrolling renews it.

@@ -392,5 +392,6 @@
   "This InsightFace client cannot delete templates, so the purge did not happen.": "This InsightFace client cannot delete templates, so the purge did not happen.",
   "Geo routing settings could not be saved. Nothing changed.": "Geo routing settings could not be saved. Nothing changed.",
   "Geo routing was turned off.": "Geo routing was turned off.",
-  "Geo routing was turned on.": "Geo routing was turned on."
+  "Geo routing was turned on.": "Geo routing was turned on.",
+  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "Enrollment failed in the matcher. Nothing was saved. Try again later."
 }

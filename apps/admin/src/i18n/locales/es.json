@@ -395,5 +395,6 @@
   "This InsightFace client cannot delete templates, so the purge did not happen.": "Este cliente de InsightFace no puede eliminar plantillas, así que la eliminación no se realizó.",
   "Geo routing settings could not be saved. Nothing changed.": "No se pudo guardar la configuración de enrutamiento geográfico. No se cambió nada.",
   "Geo routing was turned on.": "Se activó el enrutamiento geográfico.",
-  "Geo routing was turned off.": "Se desactivó el enrutamiento geográfico."
+  "Geo routing was turned off.": "Se desactivó el enrutamiento geográfico.",
+  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "La inscripción falló en el módulo de coincidencia. No se guardó nada. Inténtelo de nuevo más tarde."
 }

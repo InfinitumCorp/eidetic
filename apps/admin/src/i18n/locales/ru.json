@@ -395,5 +395,6 @@
   "This InsightFace client cannot delete templates, so the purge did not happen.": "Этот клиент InsightFace не умеет удалять шаблоны, поэтому удаление не выполнено.",
   "Geo routing settings could not be saved. Nothing changed.": "Настройки геороутинга не удалось сохранить. Ничего не изменилось.",
   "Geo routing was turned on.": "Геороутинг включён.",
-  "Geo routing was turned off.": "Геороутинг выключен."
+  "Geo routing was turned off.": "Геороутинг выключен.",
+  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "Регистрация не удалась в модуле сопоставления. Ничего не сохранено. Повторите попытку позже."
 }
