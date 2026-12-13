@@ -394,7 +394,8 @@ export default {
   "This InsightFace client cannot delete templates, so the purge did not happen.": "This InsightFace client cannot delete templates, so the purge did not happen.",
   "Geo routing settings could not be saved. Nothing changed.": "Geo routing settings could not be saved. Nothing changed.",
   "Geo routing was turned off.": "Geo routing was turned off.",
-  "Geo routing was turned on.": "Geo routing was turned on."
+  "Geo routing was turned on.": "Geo routing was turned on.",
+  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "Enrollment failed in the matcher. Nothing was saved. Try again later."
  },
  "ru": {
   ". Military workflows are not implemented.": ". Военные рабочие процессы не реализованы.",
@@ -793,7 +794,8 @@ export default {
   "This InsightFace client cannot delete templates, so the purge did not happen.": "Этот клиент InsightFace не умеет удалять шаблоны, поэтому удаление не выполнено.",
   "Geo routing settings could not be saved. Nothing changed.": "Настройки геороутинга не удалось сохранить. Ничего не изменилось.",
   "Geo routing was turned on.": "Геороутинг включён.",
-  "Geo routing was turned off.": "Геороутинг выключен."
+  "Geo routing was turned off.": "Геороутинг выключен.",
+  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "Регистрация не удалась в модуле сопоставления. Ничего не сохранено. Повторите попытку позже."
  },
  "uk": {
   ". Military workflows are not implemented.": ". Військові робочі процеси не реалізовано.",
@@ -1192,7 +1194,8 @@ export default {
   "This InsightFace client cannot delete templates, so the purge did not happen.": "Цей клієнт InsightFace не вміє видаляти шаблони, тому видалення не виконано.",
   "Geo routing settings could not be saved. Nothing changed.": "Налаштування геомаршрутизації не вдалося зберегти. Нічого не змінилося.",
   "Geo routing was turned on.": "Геомаршрутизацію увімкнено.",
-  "Geo routing was turned off.": "Геомаршрутизацію вимкнено."
+  "Geo routing was turned off.": "Геомаршрутизацію вимкнено.",
+  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "Реєстрація не вдалася в модулі зіставлення. Нічого не збережено. Спробуйте ще раз пізніше."
  },
  "es": {
   ". Military workflows are not implemented.": ". Los flujos de trabajo militares no están implementados.",
@@ -1591,7 +1594,8 @@ export default {
   "This InsightFace client cannot delete templates, so the purge did not happen.": "Este cliente de InsightFace no puede eliminar plantillas, así que la eliminación no se realizó.",
   "Geo routing settings could not be saved. Nothing changed.": "No se pudo guardar la configuración de enrutamiento geográfico. No se cambió nada.",
   "Geo routing was turned on.": "Se activó el enrutamiento geográfico.",
-  "Geo routing was turned off.": "Se desactivó el enrutamiento geográfico."
+  "Geo routing was turned off.": "Se desactivó el enrutamiento geográfico.",
+  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "La inscripción falló en el módulo de coincidencia. No se guardó nada. Inténtelo de nuevo más tarde."
  },
  "fr": {
   ". Military workflows are not implemented.": ". Les flux de travail militaires ne sont pas implémentés.",
@@ -1990,7 +1994,8 @@ export default {
   "This InsightFace client cannot delete templates, so the purge did not happen.": "Ce client InsightFace ne peut pas supprimer les modèles : la purge n’a donc pas eu lieu.",
   "Geo routing settings could not be saved. Nothing changed.": "Les paramètres de routage géographique n'ont pas pu être enregistrés. Rien n'a changé.",
   "Geo routing was turned on.": "Le routage géographique a été activé.",
-  "Geo routing was turned off.": "Le routage géographique a été désactivé."
+  "Geo routing was turned off.": "Le routage géographique a été désactivé.",
+  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "L'enrôlement a échoué dans le module de correspondance. Rien n'a été enregistré. Réessayez plus tard."
  },
  "de": {
   ". Military workflows are not implemented.": ". Militär-Workflows sind nicht implementiert.",
@@ -2389,7 +2394,8 @@ export default {
   "This InsightFace client cannot delete templates, so the purge did not happen.": "Dieser InsightFace-Client kann keine Templates löschen, daher wurde nichts gelöscht.",
   "Geo routing settings could not be saved. Nothing changed.": "Die Geo-Routing-Einstellungen konnten nicht gespeichert werden. Es wurde nichts geändert.",
   "Geo routing was turned on.": "Geo-Routing wurde eingeschaltet.",
-  "Geo routing was turned off.": "Geo-Routing wurde ausgeschaltet."
+  "Geo routing was turned off.": "Geo-Routing wurde ausgeschaltet.",
+  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "Die Registrierung ist im Abgleichmodul fehlgeschlagen. Es wurde nichts gespeichert. Versuchen Sie es später erneut."
  },
  "pt": {
   ". Military workflows are not implemented.": ". Fluxos de trabalho militares não estão implementados.",
@@ -2788,7 +2794,8 @@ export default {
   "This InsightFace client cannot delete templates, so the purge did not happen.": "Este cliente do InsightFace não consegue excluir modelos, então a remoção não aconteceu.",
   "Geo routing settings could not be saved. Nothing changed.": "Não foi possível salvar as configurações de roteamento geográfico. Nada foi alterado.",
   "Geo routing was turned on.": "O roteamento geográfico foi ativado.",
-  "Geo routing was turned off.": "O roteamento geográfico foi desativado."
+  "Geo routing was turned off.": "O roteamento geográfico foi desativado.",
+  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "O registo falhou no módulo de correspondência. Nada foi guardado. Tente novamente mais tarde."
  },
  "zh": {
   ". Military workflows are not implemented.": "未实现军事工作流。",
@@ -3187,7 +3194,8 @@ export default {
   "This InsightFace client cannot delete templates, so the purge did not happen.": "此 InsightFace 客户端无法删除模板，因此未执行清除。",
   "Geo routing settings could not be saved. Nothing changed.": "无法保存地理路由设置。没有任何更改。",
   "Geo routing was turned on.": "地理路由已开启。",
-  "Geo routing was turned off.": "地理路由已关闭。"
+  "Geo routing was turned off.": "地理路由已关闭。",
+  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "匹配模块中的登记失败。未保存任何内容。请稍后重试。"
  },
  "ar": {
   ". Military workflows are not implemented.": ". لم يتم تنفيذ سير عمل عسكري.",
@@ -3586,6 +3594,7 @@ export default {
   "This InsightFace client cannot delete templates, so the purge did not happen.": "لا يستطيع عميل InsightFace هذا حذف القوالب، لذلك لم يتم الحذف.",
   "Geo routing settings could not be saved. Nothing changed.": "تعذّر حفظ إعدادات التوجيه الجغرافي. لم يتغير شيء.",
   "Geo routing was turned on.": "تم تشغيل التوجيه الجغرافي.",
-  "Geo routing was turned off.": "تم إيقاف التوجيه الجغرافي."
+  "Geo routing was turned off.": "تم إيقاف التوجيه الجغرافي.",
+  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "فشل التسجيل في وحدة المطابقة. لم يُحفظ شيء. حاول مرة أخرى لاحقًا."
  }
 };
