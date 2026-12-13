@@ -395,7 +395,14 @@ export default {
   "Geo routing settings could not be saved. Nothing changed.": "Geo routing settings could not be saved. Nothing changed.",
   "Geo routing was turned off.": "Geo routing was turned off.",
   "Geo routing was turned on.": "Geo routing was turned on.",
-  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "Enrollment failed in the matcher. Nothing was saved. Try again later."
+  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "Enrollment failed in the matcher. Nothing was saved. Try again later.",
+  "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.": "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.",
+  "Only an admin or an auditor can export a subject access report.": "Only an admin or an auditor can export a subject access report.",
+  "Only an admin or an auditor can export the audit log.": "Only an admin or an auditor can export the audit log.",
+  "OPA did not return a readable decision. The search did not run.": "OPA did not return a readable decision. The search did not run.",
+  "Geo routing labels a network address with a country or a site category. It does not match identity.": "Geo routing labels a network address with a country or a site category. It does not match identity.",
+  "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.",
+  "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope."
  },
  "ru": {
   ". Military workflows are not implemented.": ". Военные рабочие процессы не реализованы.",
@@ -795,7 +802,14 @@ export default {
   "Geo routing settings could not be saved. Nothing changed.": "Настройки геороутинга не удалось сохранить. Ничего не изменилось.",
   "Geo routing was turned on.": "Геороутинг включён.",
   "Geo routing was turned off.": "Геороутинг выключен.",
-  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "Регистрация не удалась в модуле сопоставления. Ничего не сохранено. Повторите попытку позже."
+  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "Регистрация не удалась в модуле сопоставления. Ничего не сохранено. Повторите попытку позже.",
+  "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.": "Идентификатор субъекта в стиле Cumulus://ID™ должен иметь вид cid://infinitum/<id>.",
+  "Only an admin or an auditor can export a subject access report.": "Экспортировать отчёт о доступе субъекта к данным может только администратор или аудитор.",
+  "Only an admin or an auditor can export the audit log.": "Экспортировать журнал аудита может только администратор или аудитор.",
+  "OPA did not return a readable decision. The search did not run.": "OPA не вернул читаемого решения. Поиск не выполнялся.",
+  "Geo routing labels a network address with a country or a site category. It does not match identity.": "Геомаршрутизация помечает сетевой адрес страной или категорией сайта. Она не сопоставляет личность.",
+  "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio — необязательный адаптер контекста объектов и активов. ei·det·ic™ не отслеживает людей по спутниковым снимкам или съёмке с дронов.",
+  "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio не включён. В дальнейшем он сможет описывать объект или актив. Отслеживание людей остаётся вне области применения."
  },
  "uk": {
   ". Military workflows are not implemented.": ". Військові робочі процеси не реалізовано.",
@@ -1195,7 +1209,14 @@ export default {
   "Geo routing settings could not be saved. Nothing changed.": "Налаштування геомаршрутизації не вдалося зберегти. Нічого не змінилося.",
   "Geo routing was turned on.": "Геомаршрутизацію увімкнено.",
   "Geo routing was turned off.": "Геомаршрутизацію вимкнено.",
-  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "Реєстрація не вдалася в модулі зіставлення. Нічого не збережено. Спробуйте ще раз пізніше."
+  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "Реєстрація не вдалася в модулі зіставлення. Нічого не збережено. Спробуйте ще раз пізніше.",
+  "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.": "Ідентифікатор суб’єкта у стилі Cumulus://ID™ має мати вигляд cid://infinitum/<id>.",
+  "Only an admin or an auditor can export a subject access report.": "Експортувати звіт про доступ суб’єкта до даних може лише адміністратор або аудитор.",
+  "Only an admin or an auditor can export the audit log.": "Експортувати журнал аудиту може лише адміністратор або аудитор.",
+  "OPA did not return a readable decision. The search did not run.": "OPA не повернув читабельного рішення. Пошук не виконувався.",
+  "Geo routing labels a network address with a country or a site category. It does not match identity.": "Геомаршрутизація позначає мережеву адресу країною або категорією сайту. Вона не зіставляє особу.",
+  "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio — необов’язковий адаптер контексту об’єктів і активів. ei·det·ic™ не відстежує людей за супутниковими знімками чи зйомкою з дронів.",
+  "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio не ввімкнено. Згодом він зможе описувати об’єкт або актив. Відстеження людей залишається поза межами."
  },
  "es": {
   ". Military workflows are not implemented.": ". Los flujos de trabajo militares no están implementados.",
@@ -1595,7 +1616,14 @@ export default {
   "Geo routing settings could not be saved. Nothing changed.": "No se pudo guardar la configuración de enrutamiento geográfico. No se cambió nada.",
   "Geo routing was turned on.": "Se activó el enrutamiento geográfico.",
   "Geo routing was turned off.": "Se desactivó el enrutamiento geográfico.",
-  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "La inscripción falló en el módulo de coincidencia. No se guardó nada. Inténtelo de nuevo más tarde."
+  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "La inscripción falló en el módulo de coincidencia. No se guardó nada. Inténtelo de nuevo más tarde.",
+  "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.": "Un id de sujeto con formato Cumulus://ID™ debe tener la forma cid://infinitum/<id>.",
+  "Only an admin or an auditor can export a subject access report.": "Solo un administrador o un auditor puede exportar un informe de acceso del interesado.",
+  "Only an admin or an auditor can export the audit log.": "Solo un administrador o un auditor puede exportar el registro de auditoría.",
+  "OPA did not return a readable decision. The search did not run.": "OPA no devolvió una decisión legible. La búsqueda no se ejecutó.",
+  "Geo routing labels a network address with a country or a site category. It does not match identity.": "El enrutamiento geográfico etiqueta una dirección de red con un país o una categoría de sitio. No identifica a las personas.",
+  "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio es un adaptador opcional de contexto de sitios y activos. ei·det·ic™ no rastrea personas a partir de imágenes de satélite o de drones.",
+  "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio no está habilitado. Trabajos posteriores podrán describir un sitio o un activo. El rastreo de personas queda fuera del alcance."
  },
  "fr": {
   ". Military workflows are not implemented.": ". Les flux de travail militaires ne sont pas implémentés.",
@@ -1995,7 +2023,14 @@ export default {
   "Geo routing settings could not be saved. Nothing changed.": "Les paramètres de routage géographique n'ont pas pu être enregistrés. Rien n'a changé.",
   "Geo routing was turned on.": "Le routage géographique a été activé.",
   "Geo routing was turned off.": "Le routage géographique a été désactivé.",
-  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "L'enrôlement a échoué dans le module de correspondance. Rien n'a été enregistré. Réessayez plus tard."
+  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "L'enrôlement a échoué dans le module de correspondance. Rien n'a été enregistré. Réessayez plus tard.",
+  "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.": "Un identifiant de sujet de style Cumulus://ID™ doit ressembler à cid://infinitum/<id>.",
+  "Only an admin or an auditor can export a subject access report.": "Seul un administrateur ou un auditeur peut exporter un rapport d’accès de la personne concernée.",
+  "Only an admin or an auditor can export the audit log.": "Seul un administrateur ou un auditeur peut exporter le journal d’audit.",
+  "OPA did not return a readable decision. The search did not run.": "OPA n’a pas renvoyé de décision lisible. La recherche n’a pas été exécutée.",
+  "Geo routing labels a network address with a country or a site category. It does not match identity.": "Le routage géographique associe à une adresse réseau un pays ou une catégorie de site. Il ne fait aucune correspondance d’identité.",
+  "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio est un adaptateur facultatif de contexte pour les sites et les actifs. ei·det·ic™ ne suit pas les personnes à partir d’images satellite ou de drone.",
+  "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio n’est pas activé. Des travaux ultérieurs pourront décrire un site ou un actif. Le suivi des personnes reste hors périmètre."
  },
  "de": {
   ". Military workflows are not implemented.": ". Militär-Workflows sind nicht implementiert.",
@@ -2395,7 +2430,14 @@ export default {
   "Geo routing settings could not be saved. Nothing changed.": "Die Geo-Routing-Einstellungen konnten nicht gespeichert werden. Es wurde nichts geändert.",
   "Geo routing was turned on.": "Geo-Routing wurde eingeschaltet.",
   "Geo routing was turned off.": "Geo-Routing wurde ausgeschaltet.",
-  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "Die Registrierung ist im Abgleichmodul fehlgeschlagen. Es wurde nichts gespeichert. Versuchen Sie es später erneut."
+  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "Die Registrierung ist im Abgleichmodul fehlgeschlagen. Es wurde nichts gespeichert. Versuchen Sie es später erneut.",
+  "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.": "Eine Subject-ID im Stil von Cumulus://ID™ muss wie cid://infinitum/<id> aussehen.",
+  "Only an admin or an auditor can export a subject access report.": "Nur ein Admin oder Auditor kann einen Auskunftsbericht für eine betroffene Person exportieren.",
+  "Only an admin or an auditor can export the audit log.": "Nur ein Admin oder Auditor kann das Audit-Protokoll exportieren.",
+  "OPA did not return a readable decision. The search did not run.": "OPA hat keine lesbare Entscheidung zurückgegeben. Die Suche wurde nicht ausgeführt.",
+  "Geo routing labels a network address with a country or a site category. It does not match identity.": "Das Geo-Routing versieht eine Netzwerkadresse mit einem Land oder einer Website-Kategorie. Es gleicht keine Identität ab.",
+  "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio ist ein optionaler Adapter für Standort- und Anlagenkontext. ei·det·ic™ verfolgt keine Personen anhand von Satelliten- oder Drohnenbildern.",
+  "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio ist nicht aktiviert. Spätere Arbeiten können einen Standort oder eine Anlage beschreiben. Die Verfolgung von Personen bleibt ausgeschlossen."
  },
  "pt": {
   ". Military workflows are not implemented.": ". Fluxos de trabalho militares não estão implementados.",
@@ -2795,7 +2837,14 @@ export default {
   "Geo routing settings could not be saved. Nothing changed.": "Não foi possível salvar as configurações de roteamento geográfico. Nada foi alterado.",
   "Geo routing was turned on.": "O roteamento geográfico foi ativado.",
   "Geo routing was turned off.": "O roteamento geográfico foi desativado.",
-  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "O registo falhou no módulo de correspondência. Nada foi guardado. Tente novamente mais tarde."
+  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "O registo falhou no módulo de correspondência. Nada foi guardado. Tente novamente mais tarde.",
+  "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.": "Um id de sujeito no estilo Cumulus://ID™ deve ter a forma cid://infinitum/<id>.",
+  "Only an admin or an auditor can export a subject access report.": "Somente um administrador ou um auditor pode exportar um relatório de acesso do titular.",
+  "Only an admin or an auditor can export the audit log.": "Somente um administrador ou um auditor pode exportar o log de auditoria.",
+  "OPA did not return a readable decision. The search did not run.": "O OPA não devolveu uma decisão legível. A busca não foi executada.",
+  "Geo routing labels a network address with a country or a site category. It does not match identity.": "O roteamento geográfico rotula um endereço de rede com um país ou uma categoria de site. Ele não faz correspondência de identidade.",
+  "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "O Rasterio é um adaptador opcional de contexto de locais e ativos. O ei·det·ic™ não rastreia pessoas a partir de imagens de satélite ou de drone.",
+  "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "O Rasterio não está ativado. Trabalhos futuros poderão descrever um local ou ativo. O rastreamento de pessoas continua fora do escopo."
  },
  "zh": {
   ". Military workflows are not implemented.": "未实现军事工作流。",
@@ -3195,7 +3244,14 @@ export default {
   "Geo routing settings could not be saved. Nothing changed.": "无法保存地理路由设置。没有任何更改。",
   "Geo routing was turned on.": "地理路由已开启。",
   "Geo routing was turned off.": "地理路由已关闭。",
-  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "匹配模块中的登记失败。未保存任何内容。请稍后重试。"
+  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "匹配模块中的登记失败。未保存任何内容。请稍后重试。",
+  "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.": "Cumulus://ID™ 格式的主体 ID 必须形如 cid://infinitum/<id>。",
+  "Only an admin or an auditor can export a subject access report.": "只有管理员或审计员可以导出数据主体访问报告。",
+  "Only an admin or an auditor can export the audit log.": "只有管理员或审计员可以导出审计日志。",
+  "OPA did not return a readable decision. The search did not run.": "OPA 未返回可读取的决策。搜索未执行。",
+  "Geo routing labels a network address with a country or a site category. It does not match identity.": "地理路由会为网络地址标注国家/地区或网站类别。它不进行身份匹配。",
+  "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio 是一个可选的场地与资产背景适配器。ei·det·ic™ 不会根据卫星或无人机图像追踪人员。",
+  "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio 未启用。后续工作可以描述场地或资产。人员追踪仍不在范围内。"
  },
  "ar": {
   ". Military workflows are not implemented.": ". لم يتم تنفيذ سير عمل عسكري.",
@@ -3595,6 +3651,13 @@ export default {
   "Geo routing settings could not be saved. Nothing changed.": "تعذّر حفظ إعدادات التوجيه الجغرافي. لم يتغير شيء.",
   "Geo routing was turned on.": "تم تشغيل التوجيه الجغرافي.",
   "Geo routing was turned off.": "تم إيقاف التوجيه الجغرافي.",
-  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "فشل التسجيل في وحدة المطابقة. لم يُحفظ شيء. حاول مرة أخرى لاحقًا."
+  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "فشل التسجيل في وحدة المطابقة. لم يُحفظ شيء. حاول مرة أخرى لاحقًا.",
+  "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.": "يجب أن يبدو معرّف صاحب البيانات بنمط Cumulus://ID™ على الشكل cid://infinitum/<id>.",
+  "Only an admin or an auditor can export a subject access report.": "المسؤول أو المدقق وحدهما يمكنهما تصدير تقرير وصول صاحب البيانات.",
+  "Only an admin or an auditor can export the audit log.": "المسؤول أو المدقق وحدهما يمكنهما تصدير سجل التدقيق.",
+  "OPA did not return a readable decision. The search did not run.": "لم يُرجع OPA قرارًا يمكن قراءته. لم يُنفَّذ البحث.",
+  "Geo routing labels a network address with a country or a site category. It does not match identity.": "يضع التوجيه الجغرافي على عنوان الشبكة وسمًا ببلد أو فئة موقع. وهو لا يطابق الهوية.",
+  "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "‏Rasterio محوّل اختياري لسياق المواقع والأصول. لا يتعقّب ei·det·ic™ الأشخاص من صور الأقمار الصناعية أو الطائرات المسيّرة.",
+  "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "‏Rasterio غير مُفعَّل. يمكن لعمل لاحق أن يصف موقعًا أو أصلًا. يبقى تعقّب الأشخاص خارج النطاق."
  }
 };

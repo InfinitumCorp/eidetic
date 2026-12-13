@@ -320,5 +320,13 @@
   "This InsightFace client cannot delete templates, so the purge did not happen.": "Este cliente do InsightFace não consegue excluir modelos, então a remoção não aconteceu.",
   "Geo routing settings could not be saved. Nothing changed.": "Não foi possível salvar as configurações de roteamento geográfico. Nada foi alterado.",
   "Geo routing was turned on.": "O roteamento geográfico foi ativado.",
-  "Geo routing was turned off.": "O roteamento geográfico foi desativado."
+  "Geo routing was turned off.": "O roteamento geográfico foi desativado.",
+  "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.": "Um id de sujeito no estilo Cumulus://ID™ deve ter a forma cid://infinitum/<id>.",
+  "Only an admin or an auditor can export a subject access report.": "Somente um administrador ou um auditor pode exportar um relatório de acesso do titular.",
+  "Only an admin or an auditor can export the audit log.": "Somente um administrador ou um auditor pode exportar o log de auditoria.",
+  "OPA did not return a readable decision. The search did not run.": "O OPA não devolveu uma decisão legível. A busca não foi executada.",
+  "Geo routing labels a network address with a country or a site category. It does not match identity.": "O roteamento geográfico rotula um endereço de rede com um país ou uma categoria de site. Ele não faz correspondência de identidade.",
+  "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "O Rasterio é um adaptador opcional de contexto de locais e ativos. O ei·det·ic™ não rastreia pessoas a partir de imagens de satélite ou de drone.",
+  "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "O Rasterio não está ativado. Trabalhos futuros poderão descrever um local ou ativo. O rastreamento de pessoas continua fora do escopo.",
+  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "O registo falhou no módulo de correspondência. Nada foi guardado. Tente novamente mais tarde."
 }

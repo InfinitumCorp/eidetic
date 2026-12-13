@@ -396,5 +396,12 @@
   "Geo routing settings could not be saved. Nothing changed.": "تعذّر حفظ إعدادات التوجيه الجغرافي. لم يتغير شيء.",
   "Geo routing was turned on.": "تم تشغيل التوجيه الجغرافي.",
   "Geo routing was turned off.": "تم إيقاف التوجيه الجغرافي.",
-  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "فشل التسجيل في وحدة المطابقة. لم يُحفظ شيء. حاول مرة أخرى لاحقًا."
+  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "فشل التسجيل في وحدة المطابقة. لم يُحفظ شيء. حاول مرة أخرى لاحقًا.",
+  "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.": "يجب أن يبدو معرّف صاحب البيانات بنمط Cumulus://ID™ على الشكل cid://infinitum/<id>.",
+  "Only an admin or an auditor can export a subject access report.": "المسؤول أو المدقق وحدهما يمكنهما تصدير تقرير وصول صاحب البيانات.",
+  "Only an admin or an auditor can export the audit log.": "المسؤول أو المدقق وحدهما يمكنهما تصدير سجل التدقيق.",
+  "OPA did not return a readable decision. The search did not run.": "لم يُرجع OPA قرارًا يمكن قراءته. لم يُنفَّذ البحث.",
+  "Geo routing labels a network address with a country or a site category. It does not match identity.": "يضع التوجيه الجغرافي على عنوان الشبكة وسمًا ببلد أو فئة موقع. وهو لا يطابق الهوية.",
+  "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "‏Rasterio محوّل اختياري لسياق المواقع والأصول. لا يتعقّب ei·det·ic™ الأشخاص من صور الأقمار الصناعية أو الطائرات المسيّرة.",
+  "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "‏Rasterio غير مُفعَّل. يمكن لعمل لاحق أن يصف موقعًا أو أصلًا. يبقى تعقّب الأشخاص خارج النطاق."
 }
