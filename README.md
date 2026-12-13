@@ -148,7 +148,7 @@ The review and purpose desks proxy `/v1` to the API, so they are same-origin. A 
 
 ### API reference
 
-[`docs/openapi.json`](docs/openapi.json) describes every route as OpenAPI 3.1. A running API serves the same document at `GET /v1/openapi.json` (any signed-in role). It is generated from the zod schemas the routes validate with. A test fails if a route is missing from it or the committed file is stale, so run `pnpm openapi` after changing a route.
+[`docs/openapi.json`](docs/openapi.json) describes every route as OpenAPI 3.1. A running API serves the same document at `GET /v1/openapi.json` (any signed-in role). It is generated from the zod schemas the routes validate with. A test fails if a route is missing from it or the committed file is stale, so run `pnpm openapi` after changing a route. `pnpm openapi -- --check` only compares: it exits 1 when the committed file is missing or stale and writes nothing. Unknown flags exit 2 without writing.
 
 ### Tests
 
