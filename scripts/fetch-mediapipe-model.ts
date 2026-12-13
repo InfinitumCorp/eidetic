@@ -6,6 +6,10 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { gateCliArgs } from "../apps/api/src/cli-args.js";
+
+// The script takes no flags. A mistyped one (say `--dry-run`) must not start a download or create data/models.
+gateCliArgs("Usage: pnpm matcher:fetch-mediapipe-model  (downloads the pinned BlazeFace model into data/models/mediapipe; takes no flags)");
 
 const file = {
   name: "blaze_face_short_range.tflite",

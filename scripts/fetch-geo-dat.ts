@@ -12,6 +12,10 @@ import {
   parseOfficialSha256Sum,
   sha256Hex,
 } from "../packages/geo/src/index.js";
+import { gateCliArgs } from "../apps/api/src/cli-args.js";
+
+// The script takes no flags. A mistyped one (say `--dry-run`) must not start a download or touch data/geo.
+gateCliArgs("Usage: pnpm geo:fetch  (downloads the pinned v2fly geoip.dat and geosite.dat into data/geo; takes no flags)");
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const lockPath = path.join(root, "packages/geo/geo.lock.json");

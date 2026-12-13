@@ -5,7 +5,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// The root scripts (pnpm demo, pnpm geo:routing) are run as child processes. Only the paths that exit before doing
+// The root scripts (pnpm demo, pnpm geo:routing, pnpm openapi, the fetch scripts) are run as child processes. Only the paths that exit before doing
 // anything are covered: help, and refused arguments. A refused geo-routing call must not write data/settings.json.
 const ROOT = join(__dirname, "..", "..", "..");
 const DEMO_USAGE = "Usage: pnpm demo [-- --http]  (in-memory story; --http talks to the API at API_URL)";
@@ -114,6 +114,59 @@ describe("scripts/openapi.ts arguments", () => {
       expect(result.status).toBe(0);
       expect(result.stdout).toContain("is up to date.");
       expect(docStamp()).toBe(before);
+    },
+    60_000,
+  );
+});
+
+// The fetch scripts take no flags. Only refusal and help are run here: both exit before any network request, and a
+// refused run must not create or change its destination directory.
+const FETCH_SCRIPTS = [
+  {
+    script: "fetch-geo-dat.ts",
+    usage: "Usage: pnpm geo:fetch  (downloads the pinned v2fly geoip.dat and geosite.dat into data/geo; takes no flags)",
+    dir: join(ROOT, "data", "geo"),
+  },
+  {
+    script: "fetch-mediapipe-model.ts",
+    usage:
+      "Usage: pnpm matcher:fetch-mediapipe-model  (downloads the pinned BlazeFace model into data/models/mediapipe; takes no flags)",
+    dir: join(ROOT, "data", "models", "mediapipe"),
+  },
+  {
+    script: "fetch-opencv-zoo-models.ts",
+    usage:
+      "Usage: pnpm matcher:fetch-models  (downloads the pinned YuNet and SFace ONNX weights into data/models/opencv-zoo; takes no flags)",
+    dir: join(ROOT, "data", "models", "opencv-zoo"),
+  },
+] as const;
+
+function dirStamp(dir: string): string {
+  return existsSync(dir) ? `${statSync(dir).mtimeMs}` : "missing";
+}
+
+describe.each(FETCH_SCRIPTS)("scripts/$script arguments", ({ script, usage, dir }) => {
+  it.each([["--dry-run"], ["--force"], ["--", "--check"], ["--help", "--force"]])(
+    "refuses %j with exit 2 before downloading",
+    (...args) => {
+      const before = dirStamp(dir);
+      const result = run(script, args);
+      expect(result.status).toBe(2);
+      expect(result.stderr.trim()).toBe(usage);
+      expect(result.stdout).toBe("");
+      expect(dirStamp(dir)).toBe(before);
+    },
+    60_000,
+  );
+
+  it(
+    "prints usage for --help and exits 0 without downloading",
+    () => {
+      const before = dirStamp(dir);
+      const result = run(script, ["--", "--help"]);
+      expect(result.status).toBe(0);
+      expect(result.stdout.trim()).toBe(usage);
+      expect(dirStamp(dir)).toBe(before);
     },
     60_000,
   );
