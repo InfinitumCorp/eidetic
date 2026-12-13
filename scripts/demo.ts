@@ -10,8 +10,11 @@ import {
   seedReferenceData,
   seedSyntheticQueue,
 } from "@eidetic/pipeline";
+import { gateCliArgs } from "../apps/api/src/cli-args.js";
 
-const http = process.argv.includes("--http");
+// A mistyped flag (say `--htp`) must not quietly run the in-memory story when the operator meant a running API.
+const DEMO_USAGE = "Usage: pnpm demo [-- --http]  (in-memory story; --http talks to the API at API_URL)";
+const http = gateCliArgs(DEMO_USAGE, ["--http"]).has("--http");
 
 if (http) {
   await runHttp(process.env.API_URL ?? "http://127.0.0.1:43110");
