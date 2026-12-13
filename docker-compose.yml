@@ -9,6 +9,10 @@ services:
       POSTGRES_DB: eidetic
     ports:
       - "127.0.0.1:54329:5432"
+    volumes:
+      # Named, so `docker compose down` then `up` keeps the database next to the templates and keys it refers to.
+      # Without it the image's anonymous volume is not reused and the database comes back empty.
+      - pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U eidetic -d eidetic"]
       interval: 5s
@@ -104,5 +108,6 @@ services:
       - api
 
 volumes:
+  pgdata:
   biometric:
   apidata:
