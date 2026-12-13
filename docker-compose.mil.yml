@@ -1,0 +1,8 @@
+# Local MIL demo. Use with the main compose file:
+#   docker compose -f docker-compose.yml -f docker-compose.mil.yml up --build
+# Ports stay on 127.0.0.1. Assistants stay off because the API drops them when MIL_ENABLED is true.
+# Biometric templates stay in the sealed volume. ODIN_URL from .env is passed through the main file.
+services:
+  api:
+    environment:
+      MIL_ENABLED: "true"
