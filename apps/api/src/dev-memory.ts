@@ -9,7 +9,11 @@ import { serve } from "@hono/node-server";
 import { sha256Hex } from "@eidetic/contracts";
 import { createMemoryRuntime, seedReferenceData, seedSyntheticQueue } from "@eidetic/pipeline";
 import { createApp } from "./app.js";
+import { gateCliArgs } from "./cli-args.js";
 import { readFlag, readPort, readSearchLimit } from "./env.js";
+
+// Checked before anything else: a mistyped flag (say `--sed`) exits 2 instead of quietly starting an unseeded server.
+const flags = gateCliArgs("Usage: pnpm dev:memory [-- --seed]  (in-memory dev API; --seed adds a synthetic review queue)", ["--seed"]);
 
 if (process.env.NODE_ENV === "production" || !readFlag("DEMO_MODE", process.env.DEMO_MODE, true)) {
   console.error("dev:memory is a local development server. It is refused when NODE_ENV=production or DEMO_MODE=false.");
@@ -21,7 +25,7 @@ const port = readPort(process.env.PORT);
 const runtime = createMemoryRuntime({ now: () => new Date(), searchLimitPerHour: readSearchLimit(process.env.SEARCH_LIMIT_PER_HOUR) });
 await seedReferenceData(runtime.repos, { demoMode: true });
 
-if (process.argv.includes("--seed")) {
+if (flags.has("--seed")) {
   const admin = await runtime.repos.actors.get("actor-admin");
   const operator = await runtime.repos.actors.get("actor-operator");
   if (admin && operator) await seedSyntheticQueue(runtime.service, { admin, operator });
