@@ -54,7 +54,9 @@ export interface EidtReceipt {
 
 /** Marketing stub. Accepts a sha256 consent-receipt hash and does not broadcast it. */
 export function attestConsentHash(attestationHash: string): EidtReceipt {
-  if (!/^[a-f0-9]{64}$/.test(attestationHash)) {
+  // The type check matters: RegExp.test() turns its argument into text, so a one-element array or an object with a
+  // toString() that looks like a hash would pass and be carried into the receipt, along with anything else it holds.
+  if (typeof attestationHash !== "string" || !/^[a-f0-9]{64}$/.test(attestationHash)) {
     throw new EideticError(
       "BIOMETRIC_PAYLOAD_REFUSED",
       "$EIDT on Base accepts a consent-receipt attestation hash only. Biometric payloads are refused and nothing is broadcast.",
