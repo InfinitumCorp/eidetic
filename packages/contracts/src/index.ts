@@ -305,6 +305,8 @@ export interface AuditAttestation {
   message: string;
   code?: string;
   purposeCode?: string;
+  /** SHA-256 of the canonical JSON of a published purpose, so a changed definition is visible in the log. */
+  definitionHash?: string;
   datasetId?: string;
   legalBasis?: string;
   edition?: string;
@@ -329,6 +331,7 @@ const ATTESTATION_KEYS = new Set([
   "message",
   "code",
   "purposeCode",
+  "definitionHash",
   "datasetId",
   "legalBasis",
   "edition",

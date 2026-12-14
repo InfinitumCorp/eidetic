@@ -1004,6 +1004,7 @@ export class EideticService {
           outcome: "recorded",
           matchRan: false,
           purposeCode: purpose.code,
+          definitionHash: sha256Hex(canonicalJson(purpose)),
           edition: purpose.edition,
           message: `Purpose ${purpose.code} was published for ${purpose.edition} use.`,
         },
