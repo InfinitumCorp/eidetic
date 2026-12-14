@@ -1,4 +1,14 @@
 {
+  "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.": "Идентификатор субъекта в стиле Cumulus://ID™ должен иметь вид cid://infinitum/<id>.",
+  "Only an admin or an auditor can export a subject access report.": "Экспортировать отчёт о доступе субъекта к данным может только администратор или аудитор.",
+  "Only an admin or an auditor can export the audit log.": "Экспортировать журнал аудита может только администратор или аудитор.",
+  "OPA did not return a readable decision. The search did not run.": "OPA не вернул читаемого решения. Поиск не выполнялся.",
+  "Geo routing labels a network address with a country or a site category. It does not match identity.": "Геомаршрутизация помечает сетевой адрес страной или категорией сайта. Она не сопоставляет личность.",
+  "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio — необязательный адаптер контекста объектов и активов. ei·det·ic™ не отслеживает людей по спутниковым снимкам или съёмке с дронов.",
+  "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio не включён. В дальнейшем он сможет описывать объект или актив. Отслеживание людей остаётся вне области применения.",
+  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "Регистрация не удалась в модуле сопоставления. Ничего не сохранено. Повторите попытку позже.",
+  "The server could not be reached. Check your connection.": "Не удалось связаться с сервером. Проверьте подключение.",
+  "Every bias case needs its own id. A repeated case would be counted twice.": "У каждого случая предвзятости должен быть свой идентификатор. Повторённый случай был бы учтён дважды.",
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Оценка – это доказательство. Решение за вами. Здесь ничего не становится совпадением, пока рецензент не зафиксирует его.",
   "ÆTHER{0}": "ÆTHER{0}",
   "Base": "База",
@@ -320,15 +330,5 @@
   "This InsightFace client cannot delete templates, so the purge did not happen.": "Этот клиент InsightFace не умеет удалять шаблоны, поэтому удаление не выполнено.",
   "Geo routing settings could not be saved. Nothing changed.": "Настройки геороутинга не удалось сохранить. Ничего не изменилось.",
   "Geo routing was turned on.": "Геороутинг включён.",
-  "Geo routing was turned off.": "Геороутинг выключен.",
-  "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.": "Идентификатор субъекта в стиле Cumulus://ID™ должен иметь вид cid://infinitum/<id>.",
-  "Only an admin or an auditor can export a subject access report.": "Экспортировать отчёт о доступе субъекта к данным может только администратор или аудитор.",
-  "Only an admin or an auditor can export the audit log.": "Экспортировать журнал аудита может только администратор или аудитор.",
-  "OPA did not return a readable decision. The search did not run.": "OPA не вернул читаемого решения. Поиск не выполнялся.",
-  "Geo routing labels a network address with a country or a site category. It does not match identity.": "Геомаршрутизация помечает сетевой адрес страной или категорией сайта. Она не сопоставляет личность.",
-  "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio — необязательный адаптер контекста объектов и активов. ei·det·ic™ не отслеживает людей по спутниковым снимкам или съёмке с дронов.",
-  "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio не включён. В дальнейшем он сможет описывать объект или актив. Отслеживание людей остаётся вне области применения.",
-  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "Регистрация не удалась в модуле сопоставления. Ничего не сохранено. Повторите попытку позже.",
-  "The server could not be reached. Check your connection.": "Не удалось связаться с сервером. Проверьте подключение.",
-  "Every bias case needs its own id. A repeated case would be counted twice.": "У каждого случая предвзятости должен быть свой идентификатор. Повторённый случай был бы учтён дважды."
+  "Geo routing was turned off.": "Геороутинг выключен."
 }

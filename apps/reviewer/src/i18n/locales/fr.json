@@ -1,4 +1,14 @@
 {
+  "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.": "Un identifiant de sujet de style Cumulus://ID™ doit ressembler à cid://infinitum/<id>.",
+  "Only an admin or an auditor can export a subject access report.": "Seul un administrateur ou un auditeur peut exporter un rapport d’accès de la personne concernée.",
+  "Only an admin or an auditor can export the audit log.": "Seul un administrateur ou un auditeur peut exporter le journal d’audit.",
+  "OPA did not return a readable decision. The search did not run.": "OPA n’a pas renvoyé de décision lisible. La recherche n’a pas été exécutée.",
+  "Geo routing labels a network address with a country or a site category. It does not match identity.": "Le routage géographique associe à une adresse réseau un pays ou une catégorie de site. Il ne fait aucune correspondance d’identité.",
+  "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio est un adaptateur facultatif de contexte pour les sites et les actifs. ei·det·ic™ ne suit pas les personnes à partir d’images satellite ou de drone.",
+  "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio n’est pas activé. Des travaux ultérieurs pourront décrire un site ou un actif. Le suivi des personnes reste hors périmètre.",
+  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "L'enrôlement a échoué dans le module de correspondance. Rien n'a été enregistré. Réessayez plus tard.",
+  "The server could not be reached. Check your connection.": "Impossible de joindre le serveur. Vérifiez votre connexion.",
+  "Every bias case needs its own id. A repeated case would be counted twice.": "Chaque cas de biais a besoin de son propre identifiant. Un cas répété serait compté deux fois.",
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Un score est une preuve. La décision vous appartient. Rien ici ne devient un rapprochement jusqu'à ce qu'un examinateur l'enregistre.",
   "ÆTHER{0}": "ÆTHER{0}",
   "Base": "Base",
@@ -320,15 +330,5 @@
   "This InsightFace client cannot delete templates, so the purge did not happen.": "Ce client InsightFace ne peut pas supprimer les modèles : la purge n’a donc pas eu lieu.",
   "Geo routing settings could not be saved. Nothing changed.": "Les paramètres de routage géographique n'ont pas pu être enregistrés. Rien n'a changé.",
   "Geo routing was turned on.": "Le routage géographique a été activé.",
-  "Geo routing was turned off.": "Le routage géographique a été désactivé.",
-  "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.": "Un identifiant de sujet de style Cumulus://ID™ doit ressembler à cid://infinitum/<id>.",
-  "Only an admin or an auditor can export a subject access report.": "Seul un administrateur ou un auditeur peut exporter un rapport d’accès de la personne concernée.",
-  "Only an admin or an auditor can export the audit log.": "Seul un administrateur ou un auditeur peut exporter le journal d’audit.",
-  "OPA did not return a readable decision. The search did not run.": "OPA n’a pas renvoyé de décision lisible. La recherche n’a pas été exécutée.",
-  "Geo routing labels a network address with a country or a site category. It does not match identity.": "Le routage géographique associe à une adresse réseau un pays ou une catégorie de site. Il ne fait aucune correspondance d’identité.",
-  "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio est un adaptateur facultatif de contexte pour les sites et les actifs. ei·det·ic™ ne suit pas les personnes à partir d’images satellite ou de drone.",
-  "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio n’est pas activé. Des travaux ultérieurs pourront décrire un site ou un actif. Le suivi des personnes reste hors périmètre.",
-  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "L'enrôlement a échoué dans le module de correspondance. Rien n'a été enregistré. Réessayez plus tard.",
-  "The server could not be reached. Check your connection.": "Impossible de joindre le serveur. Vérifiez votre connexion.",
-  "Every bias case needs its own id. A repeated case would be counted twice.": "Chaque cas de biais a besoin de son propre identifiant. Un cas répété serait compté deux fois."
+  "Geo routing was turned off.": "Le routage géographique a été désactivé."
 }

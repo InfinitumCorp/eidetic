@@ -1,4 +1,14 @@
 {
+  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "Реєстрація не вдалася в модулі зіставлення. Нічого не збережено. Спробуйте ще раз пізніше.",
+  "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.": "Ідентифікатор суб’єкта у стилі Cumulus://ID™ має мати вигляд cid://infinitum/<id>.",
+  "Only an admin or an auditor can export a subject access report.": "Експортувати звіт про доступ суб’єкта до даних може лише адміністратор або аудитор.",
+  "Only an admin or an auditor can export the audit log.": "Експортувати журнал аудиту може лише адміністратор або аудитор.",
+  "OPA did not return a readable decision. The search did not run.": "OPA не повернув читабельного рішення. Пошук не виконувався.",
+  "Geo routing labels a network address with a country or a site category. It does not match identity.": "Геомаршрутизація позначає мережеву адресу країною або категорією сайту. Вона не зіставляє особу.",
+  "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio — необов’язковий адаптер контексту об’єктів і активів. ei·det·ic™ не відстежує людей за супутниковими знімками чи зйомкою з дронів.",
+  "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio не ввімкнено. Згодом він зможе описувати об’єкт або актив. Відстеження людей залишається поза межами.",
+  "The server could not be reached. Check your connection.": "Не вдалося зв’язатися з сервером. Перевірте з’єднання.",
+  "Every bias case needs its own id. A repeated case would be counted twice.": "Кожен випадок упередженості потребує власного ідентифікатора. Повторений випадок було б враховано двічі.",
   ". Military workflows are not implemented.": ". Військові робочі процеси не реалізовано.",
   "(\"/v1/purposes\"), api": "(\"/v1/purposes\"), api",
   "(\"/v1/seams\"), api": "(\"/v1/seams\"), api",
@@ -395,15 +405,5 @@
   "This InsightFace client cannot delete templates, so the purge did not happen.": "Цей клієнт InsightFace не вміє видаляти шаблони, тому видалення не виконано.",
   "Geo routing settings could not be saved. Nothing changed.": "Налаштування геомаршрутизації не вдалося зберегти. Нічого не змінилося.",
   "Geo routing was turned on.": "Геомаршрутизацію увімкнено.",
-  "Geo routing was turned off.": "Геомаршрутизацію вимкнено.",
-  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "Реєстрація не вдалася в модулі зіставлення. Нічого не збережено. Спробуйте ще раз пізніше.",
-  "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.": "Ідентифікатор суб’єкта у стилі Cumulus://ID™ має мати вигляд cid://infinitum/<id>.",
-  "Only an admin or an auditor can export a subject access report.": "Експортувати звіт про доступ суб’єкта до даних може лише адміністратор або аудитор.",
-  "Only an admin or an auditor can export the audit log.": "Експортувати журнал аудиту може лише адміністратор або аудитор.",
-  "OPA did not return a readable decision. The search did not run.": "OPA не повернув читабельного рішення. Пошук не виконувався.",
-  "Geo routing labels a network address with a country or a site category. It does not match identity.": "Геомаршрутизація позначає мережеву адресу країною або категорією сайту. Вона не зіставляє особу.",
-  "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio — необов’язковий адаптер контексту об’єктів і активів. ei·det·ic™ не відстежує людей за супутниковими знімками чи зйомкою з дронів.",
-  "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio не ввімкнено. Згодом він зможе описувати об’єкт або актив. Відстеження людей залишається поза межами.",
-  "The server could not be reached. Check your connection.": "Не вдалося зв’язатися з сервером. Перевірте з’єднання.",
-  "Every bias case needs its own id. A repeated case would be counted twice.": "Кожен випадок упередженості потребує власного ідентифікатора. Повторений випадок було б враховано двічі."
+  "Geo routing was turned off.": "Геомаршрутизацію вимкнено."
 }

@@ -1,4 +1,14 @@
 {
+  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "Die Registrierung ist im Abgleichmodul fehlgeschlagen. Es wurde nichts gespeichert. Versuchen Sie es später erneut.",
+  "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.": "Eine Subject-ID im Stil von Cumulus://ID™ muss wie cid://infinitum/<id> aussehen.",
+  "Only an admin or an auditor can export a subject access report.": "Nur ein Admin oder Auditor kann einen Auskunftsbericht für eine betroffene Person exportieren.",
+  "Only an admin or an auditor can export the audit log.": "Nur ein Admin oder Auditor kann das Audit-Protokoll exportieren.",
+  "OPA did not return a readable decision. The search did not run.": "OPA hat keine lesbare Entscheidung zurückgegeben. Die Suche wurde nicht ausgeführt.",
+  "Geo routing labels a network address with a country or a site category. It does not match identity.": "Das Geo-Routing versieht eine Netzwerkadresse mit einem Land oder einer Website-Kategorie. Es gleicht keine Identität ab.",
+  "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio ist ein optionaler Adapter für Standort- und Anlagenkontext. ei·det·ic™ verfolgt keine Personen anhand von Satelliten- oder Drohnenbildern.",
+  "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio ist nicht aktiviert. Spätere Arbeiten können einen Standort oder eine Anlage beschreiben. Die Verfolgung von Personen bleibt ausgeschlossen.",
+  "The server could not be reached. Check your connection.": "Der Server ist nicht erreichbar. Prüfen Sie Ihre Verbindung.",
+  "Every bias case needs its own id. A repeated case would be counted twice.": "Jeder Bias-Fall braucht eine eigene ID. Ein wiederholter Fall würde doppelt gezählt.",
   ". Military workflows are not implemented.": ". Militär-Workflows sind nicht implementiert.",
   "(\"/v1/purposes\"), api": "(\"/v1/purposes\"), api",
   "(\"/v1/seams\"), api": "(\"/v1/seams\"), api",
@@ -395,15 +405,5 @@
   "This InsightFace client cannot delete templates, so the purge did not happen.": "Dieser InsightFace-Client kann keine Templates löschen, daher wurde nichts gelöscht.",
   "Geo routing settings could not be saved. Nothing changed.": "Die Geo-Routing-Einstellungen konnten nicht gespeichert werden. Es wurde nichts geändert.",
   "Geo routing was turned on.": "Geo-Routing wurde eingeschaltet.",
-  "Geo routing was turned off.": "Geo-Routing wurde ausgeschaltet.",
-  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "Die Registrierung ist im Abgleichmodul fehlgeschlagen. Es wurde nichts gespeichert. Versuchen Sie es später erneut.",
-  "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.": "Eine Subject-ID im Stil von Cumulus://ID™ muss wie cid://infinitum/<id> aussehen.",
-  "Only an admin or an auditor can export a subject access report.": "Nur ein Admin oder Auditor kann einen Auskunftsbericht für eine betroffene Person exportieren.",
-  "Only an admin or an auditor can export the audit log.": "Nur ein Admin oder Auditor kann das Audit-Protokoll exportieren.",
-  "OPA did not return a readable decision. The search did not run.": "OPA hat keine lesbare Entscheidung zurückgegeben. Die Suche wurde nicht ausgeführt.",
-  "Geo routing labels a network address with a country or a site category. It does not match identity.": "Das Geo-Routing versieht eine Netzwerkadresse mit einem Land oder einer Website-Kategorie. Es gleicht keine Identität ab.",
-  "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio ist ein optionaler Adapter für Standort- und Anlagenkontext. ei·det·ic™ verfolgt keine Personen anhand von Satelliten- oder Drohnenbildern.",
-  "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio ist nicht aktiviert. Spätere Arbeiten können einen Standort oder eine Anlage beschreiben. Die Verfolgung von Personen bleibt ausgeschlossen.",
-  "The server could not be reached. Check your connection.": "Der Server ist nicht erreichbar. Prüfen Sie Ihre Verbindung.",
-  "Every bias case needs its own id. A repeated case would be counted twice.": "Jeder Bias-Fall braucht eine eigene ID. Ein wiederholter Fall würde doppelt gezählt."
+  "Geo routing was turned off.": "Geo-Routing wurde ausgeschaltet."
 }

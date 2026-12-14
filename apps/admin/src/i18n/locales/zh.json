@@ -1,4 +1,14 @@
 {
+  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "匹配模块中的登记失败。未保存任何内容。请稍后重试。",
+  "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.": "Cumulus://ID™ 格式的主体 ID 必须形如 cid://infinitum/<id>。",
+  "Only an admin or an auditor can export a subject access report.": "只有管理员或审计员可以导出数据主体访问报告。",
+  "Only an admin or an auditor can export the audit log.": "只有管理员或审计员可以导出审计日志。",
+  "OPA did not return a readable decision. The search did not run.": "OPA 未返回可读取的决策。搜索未执行。",
+  "Geo routing labels a network address with a country or a site category. It does not match identity.": "地理路由会为网络地址标注国家/地区或网站类别。它不进行身份匹配。",
+  "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio 是一个可选的场地与资产背景适配器。ei·det·ic™ 不会根据卫星或无人机图像追踪人员。",
+  "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio 未启用。后续工作可以描述场地或资产。人员追踪仍不在范围内。",
+  "The server could not be reached. Check your connection.": "无法连接到服务器。请检查网络连接。",
+  "Every bias case needs its own id. A repeated case would be counted twice.": "每个偏差案例都需要自己的 ID。重复的案例会被计算两次。",
   ". Military workflows are not implemented.": "未实现军事工作流。",
   "(\"/v1/purposes\"), api": "(\"/v1/purposes\"), api",
   "(\"/v1/seams\"), api": "(\"/v1/seams\"), api",
@@ -395,15 +405,5 @@
   "This InsightFace client cannot delete templates, so the purge did not happen.": "此 InsightFace 客户端无法删除模板，因此未执行清除。",
   "Geo routing settings could not be saved. Nothing changed.": "无法保存地理路由设置。没有任何更改。",
   "Geo routing was turned on.": "地理路由已开启。",
-  "Geo routing was turned off.": "地理路由已关闭。",
-  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "匹配模块中的登记失败。未保存任何内容。请稍后重试。",
-  "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.": "Cumulus://ID™ 格式的主体 ID 必须形如 cid://infinitum/<id>。",
-  "Only an admin or an auditor can export a subject access report.": "只有管理员或审计员可以导出数据主体访问报告。",
-  "Only an admin or an auditor can export the audit log.": "只有管理员或审计员可以导出审计日志。",
-  "OPA did not return a readable decision. The search did not run.": "OPA 未返回可读取的决策。搜索未执行。",
-  "Geo routing labels a network address with a country or a site category. It does not match identity.": "地理路由会为网络地址标注国家/地区或网站类别。它不进行身份匹配。",
-  "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio 是一个可选的场地与资产背景适配器。ei·det·ic™ 不会根据卫星或无人机图像追踪人员。",
-  "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio 未启用。后续工作可以描述场地或资产。人员追踪仍不在范围内。",
-  "The server could not be reached. Check your connection.": "无法连接到服务器。请检查网络连接。",
-  "Every bias case needs its own id. A repeated case would be counted twice.": "每个偏差案例都需要自己的 ID。重复的案例会被计算两次。"
+  "Geo routing was turned off.": "地理路由已关闭。"
 }

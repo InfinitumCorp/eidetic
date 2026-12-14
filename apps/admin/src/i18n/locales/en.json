@@ -1,4 +1,14 @@
 {
+  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "Enrollment failed in the matcher. Nothing was saved. Try again later.",
+  "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.": "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.",
+  "Only an admin or an auditor can export a subject access report.": "Only an admin or an auditor can export a subject access report.",
+  "Only an admin or an auditor can export the audit log.": "Only an admin or an auditor can export the audit log.",
+  "OPA did not return a readable decision. The search did not run.": "OPA did not return a readable decision. The search did not run.",
+  "Geo routing labels a network address with a country or a site category. It does not match identity.": "Geo routing labels a network address with a country or a site category. It does not match identity.",
+  "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.",
+  "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.",
+  "The server could not be reached. Check your connection.": "The server could not be reached. Check your connection.",
+  "Every bias case needs its own id. A repeated case would be counted twice.": "Every bias case needs its own id. A repeated case would be counted twice.",
   ". Military workflows are not implemented.": ". Military workflows are not implemented.",
   "(\"/v1/purposes\"), api": "(\"/v1/purposes\"), api",
   "(\"/v1/seams\"), api": "(\"/v1/seams\"), api",
@@ -392,15 +402,5 @@
   "This InsightFace client cannot delete templates, so the purge did not happen.": "This InsightFace client cannot delete templates, so the purge did not happen.",
   "Geo routing settings could not be saved. Nothing changed.": "Geo routing settings could not be saved. Nothing changed.",
   "Geo routing was turned off.": "Geo routing was turned off.",
-  "Geo routing was turned on.": "Geo routing was turned on.",
-  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "Enrollment failed in the matcher. Nothing was saved. Try again later.",
-  "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.": "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.",
-  "Only an admin or an auditor can export a subject access report.": "Only an admin or an auditor can export a subject access report.",
-  "Only an admin or an auditor can export the audit log.": "Only an admin or an auditor can export the audit log.",
-  "OPA did not return a readable decision. The search did not run.": "OPA did not return a readable decision. The search did not run.",
-  "Geo routing labels a network address with a country or a site category. It does not match identity.": "Geo routing labels a network address with a country or a site category. It does not match identity.",
-  "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.",
-  "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.",
-  "The server could not be reached. Check your connection.": "The server could not be reached. Check your connection.",
-  "Every bias case needs its own id. A repeated case would be counted twice.": "Every bias case needs its own id. A repeated case would be counted twice."
+  "Geo routing was turned on.": "Geo routing was turned on."
 }
