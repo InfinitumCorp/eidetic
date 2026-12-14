@@ -373,6 +373,8 @@ export function verifyExportDocument(document: unknown, options?: { publicKeyPem
   } catch (error) {
     return refuse((error as Error).message);
   }
+  const unsigned = unsignedContentError(document);
+  if (unsigned) return refuse(`export was altered: ${unsigned}`);
   const body = document as Partial<AuditExport>;
   const pinned = options?.publicKeyPem?.trim();
   const embedded = body.publicKeyPem?.trim();
@@ -412,6 +414,35 @@ function exportShapeError(document: object): string | null {
     for (const key of ["merkleRoot", "computedAt", "signature"]) {
       if (!isText(fields[key])) return `checkpoint ${String(fields.throughSeq)} has no ${key}`;
     }
+  }
+  return null;
+}
+
+const EXPORT_FIELDS = new Set(["version", "product", "algorithm", "publicKeyPem", "entries", "checkpoints"]);
+const ENTRY_FIELDS = new Set(["seq", "recordedAt", "actorId", "action", "attestation", "payloadHash", "prevHash", "hash"]);
+const CHECKPOINT_FIELDS = new Set(["throughSeq", "leafCount", "merkleRoot", "computedAt", "signature"]);
+
+/**
+ * Hashes and signatures cover only the fields the exporter writes. Anything else in the file is vouched for by nobody,
+ * so a file that carries it must not verify: a reader would take the added text as part of the signed log.
+ * Call after exportShapeError(), which makes sure the lists hold objects.
+ */
+function unsignedContentError(document: object): string | null {
+  const body = document as Record<string, unknown>;
+  const extra = (value: object, known: Set<string>) => Object.keys(value).find((key) => !known.has(key));
+  const named = (where: string, key: string) => `${where} has an unknown field ${JSON.stringify(key.slice(0, 40))}`;
+  const top = extra(body, EXPORT_FIELDS);
+  if (top !== undefined) return named("export", top);
+  if (body.version !== undefined && body.version !== 1) return "version is not 1";
+  if (body.product !== undefined && body.product !== "ei·det·ic™") return "product is not ei·det·ic™";
+  if (body.algorithm !== undefined && body.algorithm !== "ed25519") return "algorithm is not ed25519";
+  for (const entry of (body.entries as AuditEntry[] | undefined) ?? []) {
+    const key = extra(entry, ENTRY_FIELDS);
+    if (key !== undefined) return named(`entry seq ${entry.seq}`, key);
+  }
+  for (const checkpoint of (body.checkpoints as MerkleCheckpoint[] | undefined) ?? []) {
+    const key = extra(checkpoint, CHECKPOINT_FIELDS);
+    if (key !== undefined) return named(`checkpoint ${checkpoint.throughSeq}`, key);
   }
   return null;
 }

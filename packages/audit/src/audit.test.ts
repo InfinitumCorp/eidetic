@@ -164,6 +164,27 @@ describe("hash-chained audit log", () => {
     expect(verifyExportDocument(exported).ok).toBe(true);
   });
 
+  it("fails an export that carries anything the signatures do not cover", async () => {
+    const log = new AuditLog(new MemoryAuditRepository());
+    await log.record({ actorId: "actor-admin", action: "enroll", recordedAt: "2026-11-07T12:00:00.000Z", attestation: attestation("enrolled") });
+    const exported = await log.export();
+    const added: Array<[unknown, RegExp]> = [
+      [{ ...exported, note: "approved by the auditor" }, /export has an unknown field "note"/],
+      [{ ...exported, entries: [{ ...exported.entries[0], approvedBy: "someone" }] }, /entry seq 1 has an unknown field "approvedBy"/],
+      [{ ...exported, checkpoints: [{ ...exported.checkpoints[0], comment: "checked" }] }, /checkpoint 1 has an unknown field "comment"/],
+      [{ ...exported, version: 2 }, /version/],
+      [{ ...exported, product: "another product" }, /product/],
+      [{ ...exported, algorithm: "hmac" }, /algorithm/],
+    ];
+    for (const [document, reason] of added) {
+      const result = verifyExportDocument(document, { publicKeyPem: exported.publicKeyPem });
+      expect(result.ok).toBe(false);
+      expect(result.errors.join(" ")).toMatch(reason);
+    }
+    // As written to a file and read back.
+    expect(verifyExportDocument(JSON.parse(JSON.stringify(exported)), { publicKeyPem: exported.publicKeyPem }).ok).toBe(true);
+  });
+
   it("verifies and exports a consistent snapshot when an append lands between its two reads", async () => {
     const repository = new MemoryAuditRepository();
     const log = new AuditLog(repository);
