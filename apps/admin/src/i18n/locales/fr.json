@@ -188,6 +188,7 @@
   "A Cumulus://ID™ style subject id must look like cid://infinitum/": "Un identifiant de sujet de style Cumulus://ID™ doit ressembler à cid://infinitum/",
   "A decision needs a note between 8 and 2000 characters.": "Une décision nécessite une note de 8 à 2000 caractères.",
   "A purpose needs a legal basis, a dataset, and a role.": "Une finalité nécessite une base juridique, un jeu de données et un rôle.",
+  "A purpose title and description must be readable text.": "Le titre et la description d’une finalité doivent être un texte lisible.",
   "A reviewer recorded the decision. The similarity score was not the decision.": "Un examinateur a enregistré la décision. Le score de similarité n’était pas la décision.",
   "An admin actor has to start the synthetic demo.": "Seul un acteur administrateur peut lancer la démo synthétique.",
   "Attribute \"{0}\" has an unsupported value.": "L’attribut « {0} » a une valeur non prise en charge.",

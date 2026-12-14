@@ -983,6 +983,10 @@ export class EideticService {
     if (purpose.legalBases.some((basis) => !LEGAL_BASES.includes(basis)) || purpose.allowedRoles.some((role) => !ROLES.includes(role))) {
       throw new EideticError("VALIDATION", "Purpose roles and legal bases must use the known sets.", 422, false);
     }
+    // People consent to this wording and reviewers read it. A description may have line breaks and tabs.
+    if (!isReadable(purpose.title) || !isReadable(purpose.description.replace(/[\t\r\n]/g, " "))) {
+      throw new EideticError("VALIDATION", "A purpose title and description must be readable text.", 422, false);
+    }
     if (
       isOutOfScope(purpose.code) ||
       isOutOfScope(purpose.title) ||
@@ -1942,19 +1946,20 @@ function toSubjectView(subject: SubjectRecord, consents: ConsentGrant[], templat
 }
 
 /** Control characters, line separators, and the bidi overrides and isolates that reorder the text around them. */
-const UNSAFE_NAME_CHARS = /[\p{Cc}\p{Zl}\p{Zp}\u202a-\u202e\u2066-\u2069]/u;
+const UNSAFE_TEXT_CHARS = /[\p{Cc}\p{Zl}\p{Zp}\u202a-\u202e\u2066-\u2069]/u;
 
 /** What leaves no mark on screen: spaces, zero-width and filler characters, lone accents. */
-const INVISIBLE_NAME_CHARS = /[\p{White_Space}\p{Default_Ignorable_Code_Point}\p{M}\p{C}]/gu;
+const INVISIBLE_TEXT_CHARS = /[\p{White_Space}\p{Default_Ignorable_Code_Point}\p{M}\p{C}]/gu;
 
-/**
- * A reviewer reads this name before confirming who someone is, so it has to show, and show in the order it was typed.
- * Joiners and direction marks that some scripts need are kept.
- */
+/** True when text shows something, and shows it in the order it was typed. Joiners and direction marks are kept. */
+function isReadable(text: string): boolean {
+  return text.replace(INVISIBLE_TEXT_CHARS, "").length > 0 && !UNSAFE_TEXT_CHARS.test(text);
+}
+
+/** A reviewer reads this name before confirming who someone is. */
 function cleanName(name: string): string {
   const trimmed = name.trim();
-  const visible = trimmed.replace(INVISIBLE_NAME_CHARS, "");
-  if (visible.length === 0 || trimmed.length > 80 || UNSAFE_NAME_CHARS.test(trimmed)) {
+  if (trimmed.length > 80 || !isReadable(trimmed)) {
     throw new EideticError("VALIDATION", "Display name must be 1–80 visible characters.", 422, false);
   }
   return trimmed;

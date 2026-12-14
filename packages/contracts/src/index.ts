@@ -448,21 +448,21 @@ const LOOK_ALIKES: Record<string, string> = {
 
 /**
  * True when text names a use outside civilian and business consent-based work. The text is NFKC-normalized,
- * stripped of zero-width characters and folded from look-alike letters first, so lookalike spellings are caught.
+ * stripped of invisible characters and folded from look-alike letters first, so lookalike spellings are caught.
  */
 export function isOutOfScope(text: string): boolean {
   return OUT_OF_SCOPE_PATTERN.test(foldScopeText(text));
 }
 
 /**
- * The text the scope check reads: NFKC-normalized, lowercase, without zero-width characters, look-alike letters folded
+ * The text the scope check reads: NFKC-normalized, lowercase, without invisible characters, look-alike letters folded
  * to Latin. Exported so the OPA bundle, which cannot fold text itself, is handed the same text the embedded check reads.
  */
 export function foldScopeText(text: string): string {
   return text
     .normalize("NFKC")
     .toLowerCase()
-    .replace(/[​-‍⁠﻿­]/g, "")
+    .replace(/\p{Default_Ignorable_Code_Point}/gu, "")
     .replace(/[^\x00-\x7f]/g, (char) => LOOK_ALIKES[char] ?? char);
 }
 export const CID_PATTERN = /^cid:\/\/infinitum\/[a-z0-9-]{3,80}$/;
