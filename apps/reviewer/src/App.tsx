@@ -8,6 +8,7 @@ import { OperatorSearch } from "./OperatorSearch";
 import { useCumulusId } from "./cid";
 import { watchHealth } from "./health";
 import { reach } from "./net";
+import { watchQueue } from "./refresh";
 
 // How long a review has waited, in the largest unit that fits. Over a day is flagged on the queue.
 const MINUTE = 60 * 1000;
@@ -214,14 +215,32 @@ export function App() {
     [],
   );
 
+  async function fetchQueue(status: "pending" | "decided", bearer: string) {
+    const body = await api<{ reviews?: unknown }>(`/v1/reviews?status=${status}`, bearer);
+    // Entries the queue cannot show (a faulty or mismatched reply) are left out instead of crashing the desk.
+    return Array.isArray(body.reviews) ? body.reviews.filter(isReviewSummary) : [];
+  }
+
   async function loadQueue(nextFilter = filter) {
     const request = ++queueRequest.current;
-    const body = await api<{ reviews?: unknown }>(`/v1/reviews?status=${nextFilter}`, token);
-    // Entries the queue cannot show (a faulty or mismatched reply) are left out instead of crashing the desk.
-    const reviews = Array.isArray(body.reviews) ? body.reviews.filter(isReviewSummary) : [];
+    const reviews = await fetchQueue(nextFilter, token);
     if (request === queueRequest.current) setQueue(reviews);
     return reviews;
   }
+
+  // New reviews show up on an open desk. A background read never takes the place of one the reviewer asked for: its
+  // answer is dropped if another load (a tab change, a decision, another person signing in) started meanwhile.
+  useEffect(() => {
+    if (!me?.id) return;
+    return watchQueue(async () => {
+      const request = queueRequest.current;
+      const status = filterRef.current;
+      const reviews = await fetchQueue(status, tokenRef.current);
+      if (request === queueRequest.current && status === filterRef.current) setQueue(reviews);
+    });
+    // Everything the read needs is taken from refs; only signing in or out restarts the timer.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [me?.id]);
 
   useEffect(() => {
     setMeError(null);
