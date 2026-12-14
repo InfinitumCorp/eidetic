@@ -131,3 +131,44 @@ describe("two instances enrolling the same new person", () => {
     expect((await winner.verifyAudit()).ok).toBe(true);
   });
 });
+
+describe("display name", () => {
+  const enroll = async (displayName: string) => {
+    const context = await setup();
+    const result = context.instance().enroll({
+      actor: context.admin,
+      cid: NEW_CID,
+      displayName,
+      image: syntheticFixture("avery-quinn"),
+      legalBasis: "consent",
+      purposes: [{ purposeCode: "record_reconciliation", datasetIds: ["workforce_records"] }],
+    });
+    return { ...context, result };
+  };
+
+  it.each([
+    ["only zero-width characters", "​​⁠"],
+    ["only invisible fillers and marks", "ㅤ ‍́"],
+    ["a right-to-left override", "Avery ‮nniuQ"],
+    ["a bidi isolate", "Avery ⁧Quinn⁩"],
+    ["a DEL character", "Avery\u007fQuinn"],
+    ["a C1 control", "Avery\u0085Quinn"],
+    ["a line separator", "Avery Quinn"],
+  ])("refuses a name with %s, and stores nothing", async (_label, displayName) => {
+    const { db, sent, result } = await enroll(displayName);
+    await expect(result).rejects.toMatchObject({ code: "VALIDATION", httpStatus: 422 });
+    expect(await db.repos.subjects.get(NEW_CID)).toBeNull();
+    expect(sent).toEqual([]);
+  });
+
+  it.each([
+    ["Persian with a zero-width non-joiner", "می‌رزا"],
+    ["Hebrew with a right-to-left mark", "דנה‏ Levi"],
+    ["a decomposed accent", "Renée"],
+    ["Chinese", "王芳"],
+  ])("keeps a name in %s as written", async (_label, displayName) => {
+    const { db, result } = await enroll(displayName);
+    await expect(result).resolves.toMatchObject({ displayName });
+    expect((await db.repos.subjects.get(NEW_CID))?.displayName).toBe(displayName);
+  });
+});
