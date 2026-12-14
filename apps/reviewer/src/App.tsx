@@ -6,6 +6,7 @@ import { Badge, Button, Card, CardContent, Label, RavenMark, Textarea } from "@e
 import { CidAccount, CidSignIn } from "./CidSignIn";
 import { OperatorSearch } from "./OperatorSearch";
 import { useCumulusId } from "./cid";
+import { watchHealth } from "./health";
 
 // How long a review has waited, in the largest unit that fits. Over a day is flagged on the queue.
 const MINUTE = 60 * 1000;
@@ -200,16 +201,17 @@ export function App() {
     return () => window.clearInterval(timer);
   }, []);
 
-  useEffect(() => {
-    fetch("/v1/health")
-      .then(async (response) => {
-        if (!response.ok) throw new Error("down");
-        const body = await response.json();
-        setDemoMode(Boolean(body.demoMode));
-        setHealth("up");
-      })
-      .catch(() => setHealth("down"));
-  }, []);
+  useEffect(
+    () =>
+      watchHealth(
+        (body) => {
+          setDemoMode(Boolean(body.demoMode));
+          setHealth("up");
+        },
+        () => setHealth("down"),
+      ),
+    [],
+  );
 
   async function loadQueue(nextFilter = filter) {
     const request = ++queueRequest.current;
