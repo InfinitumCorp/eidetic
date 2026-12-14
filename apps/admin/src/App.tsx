@@ -6,6 +6,7 @@ import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Input, Label, 
 import { CidAccount, CidSignIn } from "./CidSignIn";
 import { cidToken, useCumulusId } from "./cid";
 import { watchHealth } from "./health";
+import { reach } from "./net";
 import { Billing } from "./Billing";
 import { Usage } from "./Usage";
 
@@ -212,7 +213,7 @@ function apiMessage(body: unknown): string | undefined {
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const used = cidToken() ?? "";
-  const response = await fetch(path, {
+  const response = await reach(path, {
     ...init,
     headers: {
       authorization: `Bearer ${used}`,

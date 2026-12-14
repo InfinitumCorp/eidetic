@@ -403,5 +403,6 @@
   "OPA did not return a readable decision. The search did not run.": "OPA не повернув читабельного рішення. Пошук не виконувався.",
   "Geo routing labels a network address with a country or a site category. It does not match identity.": "Геомаршрутизація позначає мережеву адресу країною або категорією сайту. Вона не зіставляє особу.",
   "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio — необов’язковий адаптер контексту об’єктів і активів. ei·det·ic™ не відстежує людей за супутниковими знімками чи зйомкою з дронів.",
-  "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio не ввімкнено. Згодом він зможе описувати об’єкт або актив. Відстеження людей залишається поза межами."
+  "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio не ввімкнено. Згодом він зможе описувати об’єкт або актив. Відстеження людей залишається поза межами.",
+  "The server could not be reached. Check your connection.": "Не вдалося зв’язатися з сервером. Перевірте з’єднання."
 }

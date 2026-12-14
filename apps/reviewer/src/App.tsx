@@ -7,6 +7,7 @@ import { CidAccount, CidSignIn } from "./CidSignIn";
 import { OperatorSearch } from "./OperatorSearch";
 import { useCumulusId } from "./cid";
 import { watchHealth } from "./health";
+import { reach } from "./net";
 
 // How long a review has waited, in the largest unit that fits. Over a day is flagged on the queue.
 const MINUTE = 60 * 1000;
@@ -136,7 +137,7 @@ function isReviewDetail(value: unknown): value is ReviewDetail {
 }
 
 async function api<T>(path: string, token: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(path, {
+  const response = await reach(path, {
     ...init,
     headers: {
       authorization: `Bearer ${token}`,

@@ -403,5 +403,6 @@
   "OPA did not return a readable decision. The search did not run.": "OPA hat keine lesbare Entscheidung zurückgegeben. Die Suche wurde nicht ausgeführt.",
   "Geo routing labels a network address with a country or a site category. It does not match identity.": "Das Geo-Routing versieht eine Netzwerkadresse mit einem Land oder einer Website-Kategorie. Es gleicht keine Identität ab.",
   "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio ist ein optionaler Adapter für Standort- und Anlagenkontext. ei·det·ic™ verfolgt keine Personen anhand von Satelliten- oder Drohnenbildern.",
-  "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio ist nicht aktiviert. Spätere Arbeiten können einen Standort oder eine Anlage beschreiben. Die Verfolgung von Personen bleibt ausgeschlossen."
+  "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio ist nicht aktiviert. Spätere Arbeiten können einen Standort oder eine Anlage beschreiben. Die Verfolgung von Personen bleibt ausgeschlossen.",
+  "The server could not be reached. Check your connection.": "Der Server ist nicht erreichbar. Prüfen Sie Ihre Verbindung."
 }

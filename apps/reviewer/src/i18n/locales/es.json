@@ -328,5 +328,6 @@
   "Geo routing labels a network address with a country or a site category. It does not match identity.": "El enrutamiento geográfico etiqueta una dirección de red con un país o una categoría de sitio. No identifica a las personas.",
   "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio es un adaptador opcional de contexto de sitios y activos. ei·det·ic™ no rastrea personas a partir de imágenes de satélite o de drones.",
   "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio no está habilitado. Trabajos posteriores podrán describir un sitio o un activo. El rastreo de personas queda fuera del alcance.",
-  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "La inscripción falló en el módulo de coincidencia. No se guardó nada. Inténtelo de nuevo más tarde."
+  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "La inscripción falló en el módulo de coincidencia. No se guardó nada. Inténtelo de nuevo más tarde.",
+  "The server could not be reached. Check your connection.": "No se pudo conectar con el servidor. Comprueba tu conexión."
 }
