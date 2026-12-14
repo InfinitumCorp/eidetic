@@ -8,7 +8,7 @@ import { OperatorSearch } from "./OperatorSearch";
 import { useCumulusId } from "./cid";
 import { watchHealth } from "./health";
 import { reach } from "./net";
-import { watchQueue } from "./refresh";
+import { confirmableCid, watchQueue, withReread } from "./refresh";
 
 // How long a review has waited, in the largest unit that fits. Over a day is flagged on the queue.
 const MINUTE = 60 * 1000;
@@ -196,6 +196,8 @@ export function App() {
   selectedRef.current = selectedId;
   const filterRef = useRef(filter);
   filterRef.current = filter;
+  const detailRef = useRef(detail);
+  detailRef.current = detail;
 
   // Keep the "waiting" times current without reloading the queue.
   useEffect(() => {
@@ -228,8 +230,8 @@ export function App() {
     return reviews;
   }
 
-  // New reviews show up on an open desk. A background read never takes the place of one the reviewer asked for: its
-  // answer is dropped if another load (a tab change, a decision, another person signing in) started meanwhile.
+  // New reviews show up on an open desk, and the open review picks up a decision or consent change made elsewhere.
+  // A background read never takes the place of one the reviewer asked for: a queue answer is dropped if another load (a tab change, a decision, another person signing in) started meanwhile.
   useEffect(() => {
     if (!me?.id) return;
     return watchQueue(async () => {
@@ -237,6 +239,13 @@ export function App() {
       const status = filterRef.current;
       const reviews = await fetchQueue(status, tokenRef.current);
       if (request === queueRequest.current && status === filterRef.current) setQueue(reviews);
+
+      const open = detailRef.current;
+      if (open?.status !== "pending" || open.reviewId !== selectedRef.current) return;
+      const personId = meRef.current?.id;
+      const fresh = await api<unknown>(`/v1/reviews/${encodeURIComponent(open.reviewId)}`, tokenRef.current);
+      // The note being typed and the selection are left alone.
+      if (stillFor(personId) && isReviewDetail(fresh)) setDetail((current) => withReread(current, fresh, selectedRef.current));
     });
     // Everything the read needs is taken from refs; only signing in or out restarts the timer.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -358,6 +367,7 @@ export function App() {
 
   async function decide(decision: "confirm" | "reject" | "inconclusive") {
     if (!detail) return;
+    const chosenCid = confirmableCid(detail.candidates, selectedCid);
     const personId = meRef.current?.id;
     setBusy(true);
     setError(null);
@@ -368,7 +378,7 @@ export function App() {
         body: JSON.stringify({
           decision,
           notes,
-          ...(decision === "confirm" && selectedCid ? { selectedCid } : {}),
+          ...(decision === "confirm" && chosenCid ? { selectedCid: chosenCid } : {}),
         }),
       });
       // The decision is saved once the API says so: a reply short of the message or hash must not turn it into a
@@ -417,6 +427,7 @@ export function App() {
   // The API wants a note of at least 8 characters, and a selected candidate to confirm. Say so before the click.
   const NOTE_MIN = 8;
   const noteShort = Math.max(0, NOTE_MIN - notes.trim().length);
+  const confirmable = detail ? confirmableCid(detail.candidates, selectedCid) : null;
 
   return (
     <div className="min-h-screen">
@@ -579,7 +590,7 @@ export function App() {
                           placeholder="Why are you confirming, rejecting, or leaving this inconclusive?"
                         />
                         <div className="flex flex-wrap gap-2">
-                          <Button disabled={!canDecide || busy || noteShort > 0 || !selectedCid} onClick={() => decide("confirm")}>
+                          <Button disabled={!canDecide || busy || noteShort > 0 || !confirmable} onClick={() => decide("confirm")}>
                             Confirm
                           </Button>
                           <Button variant="outline" disabled={!canDecide || busy || noteShort > 0} onClick={() => decide("reject")}>
@@ -594,7 +605,7 @@ export function App() {
                             {noteShort === 1 ? "Write 1 more character in the note to decide." : `Write ${noteShort} more characters in the note to decide.`}
                           </p>
                         )}
-                        {canDecide && noteShort === 0 && !selectedCid && (
+                        {canDecide && noteShort === 0 && !confirmable && (
                           <p className="text-xs text-muted-foreground">Select a candidate to confirm. Reject and inconclusive need no selection.</p>
                         )}
                         {me?.role !== "reviewer" && <p className="text-sm text-muted-foreground">Only a Cumulus ID with the reviewer role can record a decision.</p>}

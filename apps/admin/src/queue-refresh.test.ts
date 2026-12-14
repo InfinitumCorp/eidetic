@@ -3,7 +3,7 @@
 // The reviewer desk's background refresh of the review queue.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { QUEUE_REFRESH_MS, watchQueue } from "../../reviewer/src/refresh.js";
+import { confirmableCid, QUEUE_REFRESH_MS, watchQueue, withReread } from "../../reviewer/src/refresh.js";
 
 let page: EventTarget & { visibilityState: string };
 
@@ -70,5 +70,36 @@ describe("review queue refresh", () => {
     await vi.advanceTimersByTimeAsync(3 * QUEUE_REFRESH_MS);
     show("visible");
     expect(refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe("open review re-read", () => {
+  type Review = { reviewId: string; status: "pending" | "decided" };
+  const waiting: Review = { reviewId: "r1", status: "pending" };
+  const decided: Review = { reviewId: "r1", status: "decided" };
+
+  it("shows a decision made elsewhere", () => {
+    expect(withReread(waiting, decided, "r1")).toBe(decided);
+  });
+
+  it("never puts a decided review back to waiting", () => {
+    expect(withReread(decided, waiting, "r1")).toBe(decided);
+  });
+
+  it("is dropped once another review is selected or shown, or the panel is cleared", () => {
+    const other: Review = { reviewId: "r2", status: "pending" };
+    expect(withReread(waiting, decided, "r2")).toBe(waiting);
+    expect(withReread(other, decided, "r1")).toBe(other);
+    expect(withReread(null, decided, "r1")).toBeNull();
+  });
+
+  it("keeps a selected candidate only while their consent covers the search", () => {
+    const candidates = [
+      { cid: "a", consentStatus: "granted" },
+      { cid: "b" },
+      { cid: "c", consentStatus: "withdrawn" },
+      { cid: "d", consentStatus: "expired" },
+    ];
+    expect(["a", "b", "c", "d", "gone", null].map((cid) => confirmableCid(candidates, cid))).toEqual(["a", "b", null, null, null, null]);
   });
 });

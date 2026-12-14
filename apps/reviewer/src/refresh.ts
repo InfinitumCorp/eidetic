@@ -29,3 +29,18 @@ export function watchQueue(refresh: () => Promise<unknown>): () => void {
     document.removeEventListener("visibilitychange", onShown);
   };
 }
+
+/**
+ * What the review panel shows after a background read of the open review. The read replaces only the same review,
+ * still selected and still waiting on screen, so a slow answer never brings back another review or undoes a decision.
+ */
+export function withReread<T extends { reviewId: string; status: "pending" | "decided" }>(onScreen: T | null, fresh: T, selectedId: string | null): T | null {
+  const applies = onScreen?.reviewId === fresh.reviewId && selectedId === fresh.reviewId && onScreen.status === "pending";
+  return applies ? fresh : onScreen;
+}
+
+/** The selected candidate, while a confirmation of them can still be accepted: consent withdrawn or expired drops it. */
+export function confirmableCid(candidates: Array<{ cid: string; consentStatus?: string }>, selectedCid: string | null): string | null {
+  const chosen = candidates.find((candidate) => candidate.cid === selectedCid);
+  return chosen && (!chosen.consentStatus || chosen.consentStatus === "granted") ? chosen.cid : null;
+}
