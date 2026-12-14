@@ -66,6 +66,16 @@ describe.skipIf(!live)("postgres pipeline", () => {
       runtime.repos.actors.insert({ ...newcomer, tokenHash: "pg-first-b" }),
     ]);
     expect(await runtime.repos.actors.get(newcomer.id)).toMatchObject({ id: newcomer.id });
+    // Two evaluations of one new release id at once: the second waits for the first and is handed what it replaced.
+    const one = "cid://infinitum/one";
+    const replaced = await Promise.all(
+      ["pg-a", "pg-b"].map((id) =>
+        runtime.service.runBias(admin, "pg-release", [{ id, group: "cohort-a", expectedCid: one, predictedCid: id === "pg-a" ? one : null, confidence: 0.9 }]),
+      ),
+    );
+    const biasEntries = (await runtime.service.listAudit()).filter((entry) => entry.action === "bias_evaluation");
+    expect(replaced).toHaveLength(2);
+    expect(biasEntries.filter((entry) => entry.attestation.replacedReportHash)).toHaveLength(1);
     await runtime.service.enroll({
       actor: admin,
       cid: "cid://infinitum/fixture-avery-quinn",

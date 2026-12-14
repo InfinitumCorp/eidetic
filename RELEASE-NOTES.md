@@ -13,6 +13,7 @@ Product: ei·det·ic™, civilian and business editions. Military workflows are 
 - Config: `REQUEST_LIMIT_PER_MINUTE` is in `.env.example` and `deploy/production.env.example`.
 
 ### Fixed
+- **Replaced bias reports show in the audit log.** Evaluating a release id again replaces its report, and nothing in the new entry said so. When the report differs, the `bias_evaluation` entry now carries `replacedReportHash` and says whether the replaced report had passed the local threshold. Test: `packages/pipeline/src/bias-audit.test.ts`.
 - **Purpose changes show in the audit log.** Publishing under an existing purpose code replaces it, and the entry did not say whether its roles, datasets or legal bases had changed. Each `purpose_upsert` entry now carries `definitionHash`, the SHA-256 of the canonical JSON of the published purpose. Test: `packages/pipeline/src/purpose-audit.test.ts`.
 - **Review desk shows new reviews without a reload.** The queue was read only when the desk opened, on a tab change and after a decision. An open desk now also reads it every 30 seconds while on screen, and at once when the tab is shown again. Test: `apps/admin/src/queue-refresh.test.ts`.
 - **Scheduled jobs set past 596 hours ran nonstop.** `CONSENT_SWEEP_INTERVAL_HOURS`, `AUDIT_VERIFY_INTERVAL_HOURS` and `TEMPLATE_CHECK_INTERVAL_HOURS` accept up to 720, but one Node timer holds at most about 24.8 days; a longer delay fired after 1 ms, so after its first run the job reran back to back. Long waits are now chained. Test: `apps/api/src/periodic.test.ts`.

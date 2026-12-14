@@ -1536,24 +1536,7 @@ export class EideticService {
       model: `${this.deps.matcher.model.name}@${this.deps.matcher.model.version}`,
       cases,
     });
-    const now = this.deps.now().toISOString();
-    const checkpoint = await this.deps.transaction(async (tx) => {
-      await tx.bias.save(releaseId, report, now);
-      const recorded = await tx.audit.record({
-        actorId: actor.id,
-        action: "bias_evaluation",
-        recordedAt: now,
-        attestation: {
-          outcome: "recorded",
-          matchRan: false,
-          releaseId,
-          reportHash: sha256Hex(canonicalJson(report)),
-          message: `Bias evaluation ${releaseId} recorded from supplied cohort labels. Demographics were not inferred from biometrics.`,
-        },
-      });
-      return recorded.checkpoint;
-    });
-    await this.submit(checkpoint);
+    await this.storeBias(actor, report, `Bias evaluation ${releaseId} recorded from supplied cohort labels. Demographics were not inferred from biometrics.`);
     return report;
   }
 
@@ -1568,9 +1551,21 @@ export class EideticService {
       model: `${this.deps.matcher.model.name}@${this.deps.matcher.model.version}`,
       cases,
     });
+    await this.storeBias(actor, report, `Bias evaluation ${releaseId} used synthetic fixture cohort metadata. No face was classified.`);
+    return report;
+  }
+
+  /**
+   * Stores a report and records it. A release id can be evaluated again, so when a different report is replaced the
+   * entry names it and says whether it had passed: a failing result swapped for a passing one is plain in the log.
+   */
+  private async storeBias(actor: Actor, report: FairnessReport, message: string): Promise<void> {
     const now = this.deps.now().toISOString();
+    const reportHash = sha256Hex(canonicalJson(report));
     const checkpoint = await this.deps.transaction(async (tx) => {
-      await tx.bias.save(releaseId, report, now);
+      const previous = await tx.bias.save(report.releaseId, report, now);
+      const previousHash = previous ? sha256Hex(canonicalJson(previous)) : reportHash;
+      const replaced = previous && previousHash !== reportHash ? previous : null;
       const recorded = await tx.audit.record({
         actorId: actor.id,
         action: "bias_evaluation",
@@ -1578,15 +1573,17 @@ export class EideticService {
         attestation: {
           outcome: "recorded",
           matchRan: false,
-          releaseId,
-          reportHash: sha256Hex(canonicalJson(report)),
-          message: `Bias evaluation ${releaseId} used synthetic fixture cohort metadata. No face was classified.`,
+          releaseId: report.releaseId,
+          reportHash,
+          replacedReportHash: replaced ? previousHash : undefined,
+          message: replaced
+            ? `${message} It replaced a report that ${replaced.passesLocalThreshold ? "passed" : "did not pass"} the local threshold.`
+            : message,
         },
       });
       return recorded.checkpoint;
     });
     await this.submit(checkpoint);
-    return report;
   }
 
   async getBias(releaseId: string): Promise<FairnessReport> {

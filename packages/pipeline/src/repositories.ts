@@ -115,7 +115,8 @@ export interface ReviewRepository {
 }
 
 export interface BiasRepository {
-  save(releaseId: string, report: FairnessReport, at: string): Promise<void>;
+  /** Stores the report and returns the one it replaced, or null. Call inside a transaction. */
+  save(releaseId: string, report: FairnessReport, at: string): Promise<FairnessReport | null>;
   get(releaseId: string): Promise<FairnessReport | null>;
 }
 
