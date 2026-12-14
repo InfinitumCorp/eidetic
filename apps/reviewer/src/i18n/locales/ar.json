@@ -329,5 +329,6 @@
   "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "‏Rasterio محوّل اختياري لسياق المواقع والأصول. لا يتعقّب ei·det·ic™ الأشخاص من صور الأقمار الصناعية أو الطائرات المسيّرة.",
   "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "‏Rasterio غير مُفعَّل. يمكن لعمل لاحق أن يصف موقعًا أو أصلًا. يبقى تعقّب الأشخاص خارج النطاق.",
   "Enrollment failed in the matcher. Nothing was saved. Try again later.": "فشل التسجيل في وحدة المطابقة. لم يُحفظ شيء. حاول مرة أخرى لاحقًا.",
-  "The server could not be reached. Check your connection.": "تعذّر الوصول إلى الخادم. تحقّق من اتصالك."
+  "The server could not be reached. Check your connection.": "تعذّر الوصول إلى الخادم. تحقّق من اتصالك.",
+  "Every bias case needs its own id. A repeated case would be counted twice.": "تحتاج كل حالة تحيّز إلى معرّف خاص بها. ستُحتسب الحالة المكررة مرتين."
 }

@@ -115,3 +115,24 @@ describe("fixture fairness reports", () => {
     }
   });
 });
+
+describe("repeated case ids", () => {
+  const ONE = "cid://infinitum/one";
+  const hit = (id: string, group: string) => ({ id, group, expectedCid: ONE, predictedCid: ONE, confidence: 0.9 });
+  const quiet = (id: string, group: string) => ({ id, group, expectedCid: null, predictedCid: null, confidence: 0.1 });
+
+  it("are refused, so copies of an easy case cannot dilute a failure into a pass", () => {
+    const cases = [hit("a1", "cohort-a"), quiet("a2", "cohort-a"), hit("b1", "cohort-b"), quiet("b2", "cohort-b"),
+      { id: "b-miss", group: "cohort-b", expectedCid: ONE, predictedCid: null, confidence: 0.2 }];
+    expect(evaluateFairness({ releaseId: "honest", model: "m@1", cases }).passesLocalThreshold).toBe(false);
+    const padded = [...cases, ...Array.from({ length: 20 }, () => hit("b1", "cohort-b"))];
+    expect(() => evaluateFairness({ releaseId: "padded", model: "m@1", cases: padded })).toThrow(/needs its own id/);
+  });
+
+  it("are refused for fixture cases too, also across cohorts", () => {
+    const item = { id: "1", fixtureId: "avery-quinn", expectedCid: null, predictedCid: null, confidence: 0 };
+    expect(() =>
+      evaluateFixtureFairness({ releaseId: "twice", model: "m@1", cases: [item, { ...item, fixtureId: "jordan-blake" }] }),
+    ).toThrow(/needs its own id/);
+  });
+});

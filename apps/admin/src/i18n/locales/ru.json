@@ -404,5 +404,6 @@
   "Geo routing labels a network address with a country or a site category. It does not match identity.": "Геомаршрутизация помечает сетевой адрес страной или категорией сайта. Она не сопоставляет личность.",
   "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio — необязательный адаптер контекста объектов и активов. ei·det·ic™ не отслеживает людей по спутниковым снимкам или съёмке с дронов.",
   "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio не включён. В дальнейшем он сможет описывать объект или актив. Отслеживание людей остаётся вне области применения.",
-  "The server could not be reached. Check your connection.": "Не удалось связаться с сервером. Проверьте подключение."
+  "The server could not be reached. Check your connection.": "Не удалось связаться с сервером. Проверьте подключение.",
+  "Every bias case needs its own id. A repeated case would be counted twice.": "У каждого случая предвзятости должен быть свой идентификатор. Повторённый случай был бы учтён дважды."
 }

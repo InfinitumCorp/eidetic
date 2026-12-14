@@ -329,5 +329,6 @@
   "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "O Rasterio é um adaptador opcional de contexto de locais e ativos. O ei·det·ic™ não rastreia pessoas a partir de imagens de satélite ou de drone.",
   "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "O Rasterio não está ativado. Trabalhos futuros poderão descrever um local ou ativo. O rastreamento de pessoas continua fora do escopo.",
   "Enrollment failed in the matcher. Nothing was saved. Try again later.": "O registo falhou no módulo de correspondência. Nada foi guardado. Tente novamente mais tarde.",
-  "The server could not be reached. Check your connection.": "Não foi possível contactar o servidor. Verifique a sua ligação."
+  "The server could not be reached. Check your connection.": "Não foi possível contactar o servidor. Verifique a sua ligação.",
+  "Every bias case needs its own id. A repeated case would be counted twice.": "Cada caso de viés precisa do seu próprio id. Um caso repetido seria contado duas vezes."
 }

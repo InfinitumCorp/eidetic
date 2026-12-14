@@ -238,7 +238,7 @@ Checkpoints are signed with Ed25519. The export carries the public key, but chec
 
 ## Fixture fairness
 
-`POST /v1/bias/fixture-evaluations` scores cases whose cohort comes from `FIXTURE_COHORTS` (`avery-quinn`, `jordan-blake`, `casey-morgan`). Those keys are written on the fixture card. The hook does not classify a face, and [Fairlearn](https://fairlearn.org/) is not executed. The metric names match Fairlearn's demographic parity and equalized odds differences.
+`POST /v1/bias/fixture-evaluations` scores cases whose cohort comes from `FIXTURE_COHORTS` (`avery-quinn`, `jordan-blake`, `casey-morgan`). Those keys are written on the fixture card. The hook does not classify a face, and [Fairlearn](https://fairlearn.org/) is not executed. The metric names match Fairlearn's demographic parity and equalized odds differences. Each case needs its own `id`; an evaluation that repeats one is refused with 422, because copies of a case would be counted again.
 
 ## Site context
 

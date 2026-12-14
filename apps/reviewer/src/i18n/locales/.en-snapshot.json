@@ -327,5 +327,6 @@
   "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.",
   "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.",
   "Enrollment failed in the matcher. Nothing was saved. Try again later.": "Enrollment failed in the matcher. Nothing was saved. Try again later.",
-  "The server could not be reached. Check your connection.": "The server could not be reached. Check your connection."
+  "The server could not be reached. Check your connection.": "The server could not be reached. Check your connection.",
+  "Every bias case needs its own id. A repeated case would be counted twice.": "Every bias case needs its own id. A repeated case would be counted twice."
 }

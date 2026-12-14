@@ -329,7 +329,8 @@ export default {
   "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.",
   "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.",
   "Enrollment failed in the matcher. Nothing was saved. Try again later.": "Enrollment failed in the matcher. Nothing was saved. Try again later.",
-  "The server could not be reached. Check your connection.": "The server could not be reached. Check your connection."
+  "The server could not be reached. Check your connection.": "The server could not be reached. Check your connection.",
+  "Every bias case needs its own id. A repeated case would be counted twice.": "Every bias case needs its own id. A repeated case would be counted twice."
  },
  "ru": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Оценка – это доказательство. Решение за вами. Здесь ничего не становится совпадением, пока рецензент не зафиксирует его.",
@@ -662,7 +663,8 @@ export default {
   "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio — необязательный адаптер контекста объектов и активов. ei·det·ic™ не отслеживает людей по спутниковым снимкам или съёмке с дронов.",
   "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio не включён. В дальнейшем он сможет описывать объект или актив. Отслеживание людей остаётся вне области применения.",
   "Enrollment failed in the matcher. Nothing was saved. Try again later.": "Регистрация не удалась в модуле сопоставления. Ничего не сохранено. Повторите попытку позже.",
-  "The server could not be reached. Check your connection.": "Не удалось связаться с сервером. Проверьте подключение."
+  "The server could not be reached. Check your connection.": "Не удалось связаться с сервером. Проверьте подключение.",
+  "Every bias case needs its own id. A repeated case would be counted twice.": "У каждого случая предвзятости должен быть свой идентификатор. Повторённый случай был бы учтён дважды."
  },
  "uk": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Оцінка — це доказ. Решення за вами. Жодне з цього не стане збігом, доки оглядач його не зафіксує.",
@@ -995,7 +997,8 @@ export default {
   "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio — необов’язковий адаптер контексту об’єктів і активів. ei·det·ic™ не відстежує людей за супутниковими знімками чи зйомкою з дронів.",
   "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio не ввімкнено. Згодом він зможе описувати об’єкт або актив. Відстеження людей залишається поза межами.",
   "Enrollment failed in the matcher. Nothing was saved. Try again later.": "Реєстрація не вдалася в модулі зіставлення. Нічого не збережено. Спробуйте ще раз пізніше.",
-  "The server could not be reached. Check your connection.": "Не вдалося зв’язатися з сервером. Перевірте з’єднання."
+  "The server could not be reached. Check your connection.": "Не вдалося зв’язатися з сервером. Перевірте з’єднання.",
+  "Every bias case needs its own id. A repeated case would be counted twice.": "Кожен випадок упередженості потребує власного ідентифікатора. Повторений випадок було б враховано двічі."
  },
  "es": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Una puntuación es evidencia. La decisión es tuya. Nada aquí se convierte en una coincidencia hasta que un revisor lo registre.",
@@ -1328,7 +1331,8 @@ export default {
   "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio es un adaptador opcional de contexto de sitios y activos. ei·det·ic™ no rastrea personas a partir de imágenes de satélite o de drones.",
   "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio no está habilitado. Trabajos posteriores podrán describir un sitio o un activo. El rastreo de personas queda fuera del alcance.",
   "Enrollment failed in the matcher. Nothing was saved. Try again later.": "La inscripción falló en el módulo de coincidencia. No se guardó nada. Inténtelo de nuevo más tarde.",
-  "The server could not be reached. Check your connection.": "No se pudo conectar con el servidor. Comprueba tu conexión."
+  "The server could not be reached. Check your connection.": "No se pudo conectar con el servidor. Comprueba tu conexión.",
+  "Every bias case needs its own id. A repeated case would be counted twice.": "Cada caso de sesgo necesita su propio id. Un caso repetido se contaría dos veces."
  },
  "fr": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Un score est une preuve. La décision vous appartient. Rien ici ne devient un rapprochement jusqu'à ce qu'un examinateur l'enregistre.",
@@ -1661,7 +1665,8 @@ export default {
   "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio est un adaptateur facultatif de contexte pour les sites et les actifs. ei·det·ic™ ne suit pas les personnes à partir d’images satellite ou de drone.",
   "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio n’est pas activé. Des travaux ultérieurs pourront décrire un site ou un actif. Le suivi des personnes reste hors périmètre.",
   "Enrollment failed in the matcher. Nothing was saved. Try again later.": "L'enrôlement a échoué dans le module de correspondance. Rien n'a été enregistré. Réessayez plus tard.",
-  "The server could not be reached. Check your connection.": "Impossible de joindre le serveur. Vérifiez votre connexion."
+  "The server could not be reached. Check your connection.": "Impossible de joindre le serveur. Vérifiez votre connexion.",
+  "Every bias case needs its own id. A repeated case would be counted twice.": "Chaque cas de biais a besoin de son propre identifiant. Un cas répété serait compté deux fois."
  },
  "de": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Ein Score ist ein Beweis. Die Entscheidung liegt bei Ihnen. Hier wird erst dann eine Übereinstimmung, wenn ein Prüfer sie aufzeichnet.",
@@ -1994,7 +1999,8 @@ export default {
   "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio ist ein optionaler Adapter für Standort- und Anlagenkontext. ei·det·ic™ verfolgt keine Personen anhand von Satelliten- oder Drohnenbildern.",
   "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio ist nicht aktiviert. Spätere Arbeiten können einen Standort oder eine Anlage beschreiben. Die Verfolgung von Personen bleibt ausgeschlossen.",
   "Enrollment failed in the matcher. Nothing was saved. Try again later.": "Die Registrierung ist im Abgleichmodul fehlgeschlagen. Es wurde nichts gespeichert. Versuchen Sie es später erneut.",
-  "The server could not be reached. Check your connection.": "Der Server ist nicht erreichbar. Prüfen Sie Ihre Verbindung."
+  "The server could not be reached. Check your connection.": "Der Server ist nicht erreichbar. Prüfen Sie Ihre Verbindung.",
+  "Every bias case needs its own id. A repeated case would be counted twice.": "Jeder Bias-Fall braucht eine eigene ID. Ein wiederholter Fall würde doppelt gezählt."
  },
  "pt": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "Uma pontuação é evidência. A decisão é sua. Nada aqui se tornará uma correspondência até que um revisor a registre.",
@@ -2327,7 +2333,8 @@ export default {
   "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "O Rasterio é um adaptador opcional de contexto de locais e ativos. O ei·det·ic™ não rastreia pessoas a partir de imagens de satélite ou de drone.",
   "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "O Rasterio não está ativado. Trabalhos futuros poderão descrever um local ou ativo. O rastreamento de pessoas continua fora do escopo.",
   "Enrollment failed in the matcher. Nothing was saved. Try again later.": "O registo falhou no módulo de correspondência. Nada foi guardado. Tente novamente mais tarde.",
-  "The server could not be reached. Check your connection.": "Não foi possível contactar o servidor. Verifique a sua ligação."
+  "The server could not be reached. Check your connection.": "Não foi possível contactar o servidor. Verifique a sua ligação.",
+  "Every bias case needs its own id. A repeated case would be counted twice.": "Cada caso de viés precisa do seu próprio id. Um caso repetido seria contado duas vezes."
  },
  "zh": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "评分是证据。决定权在您手中。直到审核员记录之前，这里不会产生匹配。",
@@ -2660,7 +2667,8 @@ export default {
   "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio 是一个可选的场地与资产背景适配器。ei·det·ic™ 不会根据卫星或无人机图像追踪人员。",
   "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio 未启用。后续工作可以描述场地或资产。人员追踪仍不在范围内。",
   "Enrollment failed in the matcher. Nothing was saved. Try again later.": "匹配模块中的登记失败。未保存任何内容。请稍后重试。",
-  "The server could not be reached. Check your connection.": "无法连接到服务器。请检查网络连接。"
+  "The server could not be reached. Check your connection.": "无法连接到服务器。请检查网络连接。",
+  "Every bias case needs its own id. A repeated case would be counted twice.": "每个偏差案例都需要自己的 ID。重复的案例会被计算两次。"
  },
  "ar": {
   "A score is evidence. The decision is yours. Nothing here becomes a match until a reviewer records it.": "النقاط هي دليل. القرار لك. لا يصبح شيء هنا تطابقًا حتى يسجله المراجع.",
@@ -2993,6 +3001,7 @@ export default {
   "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "‏Rasterio محوّل اختياري لسياق المواقع والأصول. لا يتعقّب ei·det·ic™ الأشخاص من صور الأقمار الصناعية أو الطائرات المسيّرة.",
   "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "‏Rasterio غير مُفعَّل. يمكن لعمل لاحق أن يصف موقعًا أو أصلًا. يبقى تعقّب الأشخاص خارج النطاق.",
   "Enrollment failed in the matcher. Nothing was saved. Try again later.": "فشل التسجيل في وحدة المطابقة. لم يُحفظ شيء. حاول مرة أخرى لاحقًا.",
-  "The server could not be reached. Check your connection.": "تعذّر الوصول إلى الخادم. تحقّق من اتصالك."
+  "The server could not be reached. Check your connection.": "تعذّر الوصول إلى الخادم. تحقّق من اتصالك.",
+  "Every bias case needs its own id. A repeated case would be counted twice.": "تحتاج كل حالة تحيّز إلى معرّف خاص بها. ستُحتسب الحالة المكررة مرتين."
  }
 };

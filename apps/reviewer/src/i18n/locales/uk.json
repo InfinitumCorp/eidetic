@@ -329,5 +329,6 @@
   "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio — необов’язковий адаптер контексту об’єктів і активів. ei·det·ic™ не відстежує людей за супутниковими знімками чи зйомкою з дронів.",
   "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio не ввімкнено. Згодом він зможе описувати об’єкт або актив. Відстеження людей залишається поза межами.",
   "Enrollment failed in the matcher. Nothing was saved. Try again later.": "Реєстрація не вдалася в модулі зіставлення. Нічого не збережено. Спробуйте ще раз пізніше.",
-  "The server could not be reached. Check your connection.": "Не вдалося зв’язатися з сервером. Перевірте з’єднання."
+  "The server could not be reached. Check your connection.": "Не вдалося зв’язатися з сервером. Перевірте з’єднання.",
+  "Every bias case needs its own id. A repeated case would be counted twice.": "Кожен випадок упередженості потребує власного ідентифікатора. Повторений випадок було б враховано двічі."
 }

@@ -403,7 +403,8 @@ export default {
   "Geo routing labels a network address with a country or a site category. It does not match identity.": "Geo routing labels a network address with a country or a site category. It does not match identity.",
   "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.",
   "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.",
-  "The server could not be reached. Check your connection.": "The server could not be reached. Check your connection."
+  "The server could not be reached. Check your connection.": "The server could not be reached. Check your connection.",
+  "Every bias case needs its own id. A repeated case would be counted twice.": "Every bias case needs its own id. A repeated case would be counted twice."
  },
  "ru": {
   ". Military workflows are not implemented.": ". Военные рабочие процессы не реализованы.",
@@ -811,7 +812,8 @@ export default {
   "Geo routing labels a network address with a country or a site category. It does not match identity.": "Геомаршрутизация помечает сетевой адрес страной или категорией сайта. Она не сопоставляет личность.",
   "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio — необязательный адаптер контекста объектов и активов. ei·det·ic™ не отслеживает людей по спутниковым снимкам или съёмке с дронов.",
   "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio не включён. В дальнейшем он сможет описывать объект или актив. Отслеживание людей остаётся вне области применения.",
-  "The server could not be reached. Check your connection.": "Не удалось связаться с сервером. Проверьте подключение."
+  "The server could not be reached. Check your connection.": "Не удалось связаться с сервером. Проверьте подключение.",
+  "Every bias case needs its own id. A repeated case would be counted twice.": "У каждого случая предвзятости должен быть свой идентификатор. Повторённый случай был бы учтён дважды."
  },
  "uk": {
   ". Military workflows are not implemented.": ". Військові робочі процеси не реалізовано.",
@@ -1219,7 +1221,8 @@ export default {
   "Geo routing labels a network address with a country or a site category. It does not match identity.": "Геомаршрутизація позначає мережеву адресу країною або категорією сайту. Вона не зіставляє особу.",
   "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio — необов’язковий адаптер контексту об’єктів і активів. ei·det·ic™ не відстежує людей за супутниковими знімками чи зйомкою з дронів.",
   "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio не ввімкнено. Згодом він зможе описувати об’єкт або актив. Відстеження людей залишається поза межами.",
-  "The server could not be reached. Check your connection.": "Не вдалося зв’язатися з сервером. Перевірте з’єднання."
+  "The server could not be reached. Check your connection.": "Не вдалося зв’язатися з сервером. Перевірте з’єднання.",
+  "Every bias case needs its own id. A repeated case would be counted twice.": "Кожен випадок упередженості потребує власного ідентифікатора. Повторений випадок було б враховано двічі."
  },
  "es": {
   ". Military workflows are not implemented.": ". Los flujos de trabajo militares no están implementados.",
@@ -1627,7 +1630,8 @@ export default {
   "Geo routing labels a network address with a country or a site category. It does not match identity.": "El enrutamiento geográfico etiqueta una dirección de red con un país o una categoría de sitio. No identifica a las personas.",
   "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio es un adaptador opcional de contexto de sitios y activos. ei·det·ic™ no rastrea personas a partir de imágenes de satélite o de drones.",
   "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio no está habilitado. Trabajos posteriores podrán describir un sitio o un activo. El rastreo de personas queda fuera del alcance.",
-  "The server could not be reached. Check your connection.": "No se pudo conectar con el servidor. Comprueba tu conexión."
+  "The server could not be reached. Check your connection.": "No se pudo conectar con el servidor. Comprueba tu conexión.",
+  "Every bias case needs its own id. A repeated case would be counted twice.": "Cada caso de sesgo necesita su propio id. Un caso repetido se contaría dos veces."
  },
  "fr": {
   ". Military workflows are not implemented.": ". Les flux de travail militaires ne sont pas implémentés.",
@@ -2035,7 +2039,8 @@ export default {
   "Geo routing labels a network address with a country or a site category. It does not match identity.": "Le routage géographique associe à une adresse réseau un pays ou une catégorie de site. Il ne fait aucune correspondance d’identité.",
   "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio est un adaptateur facultatif de contexte pour les sites et les actifs. ei·det·ic™ ne suit pas les personnes à partir d’images satellite ou de drone.",
   "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio n’est pas activé. Des travaux ultérieurs pourront décrire un site ou un actif. Le suivi des personnes reste hors périmètre.",
-  "The server could not be reached. Check your connection.": "Impossible de joindre le serveur. Vérifiez votre connexion."
+  "The server could not be reached. Check your connection.": "Impossible de joindre le serveur. Vérifiez votre connexion.",
+  "Every bias case needs its own id. A repeated case would be counted twice.": "Chaque cas de biais a besoin de son propre identifiant. Un cas répété serait compté deux fois."
  },
  "de": {
   ". Military workflows are not implemented.": ". Militär-Workflows sind nicht implementiert.",
@@ -2443,7 +2448,8 @@ export default {
   "Geo routing labels a network address with a country or a site category. It does not match identity.": "Das Geo-Routing versieht eine Netzwerkadresse mit einem Land oder einer Website-Kategorie. Es gleicht keine Identität ab.",
   "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio ist ein optionaler Adapter für Standort- und Anlagenkontext. ei·det·ic™ verfolgt keine Personen anhand von Satelliten- oder Drohnenbildern.",
   "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio ist nicht aktiviert. Spätere Arbeiten können einen Standort oder eine Anlage beschreiben. Die Verfolgung von Personen bleibt ausgeschlossen.",
-  "The server could not be reached. Check your connection.": "Der Server ist nicht erreichbar. Prüfen Sie Ihre Verbindung."
+  "The server could not be reached. Check your connection.": "Der Server ist nicht erreichbar. Prüfen Sie Ihre Verbindung.",
+  "Every bias case needs its own id. A repeated case would be counted twice.": "Jeder Bias-Fall braucht eine eigene ID. Ein wiederholter Fall würde doppelt gezählt."
  },
  "pt": {
   ". Military workflows are not implemented.": ". Fluxos de trabalho militares não estão implementados.",
@@ -2851,7 +2857,8 @@ export default {
   "Geo routing labels a network address with a country or a site category. It does not match identity.": "O roteamento geográfico rotula um endereço de rede com um país ou uma categoria de site. Ele não faz correspondência de identidade.",
   "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "O Rasterio é um adaptador opcional de contexto de locais e ativos. O ei·det·ic™ não rastreia pessoas a partir de imagens de satélite ou de drone.",
   "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "O Rasterio não está ativado. Trabalhos futuros poderão descrever um local ou ativo. O rastreamento de pessoas continua fora do escopo.",
-  "The server could not be reached. Check your connection.": "Não foi possível contactar o servidor. Verifique a sua ligação."
+  "The server could not be reached. Check your connection.": "Não foi possível contactar o servidor. Verifique a sua ligação.",
+  "Every bias case needs its own id. A repeated case would be counted twice.": "Cada caso de viés precisa do seu próprio id. Um caso repetido seria contado duas vezes."
  },
  "zh": {
   ". Military workflows are not implemented.": "未实现军事工作流。",
@@ -3259,7 +3266,8 @@ export default {
   "Geo routing labels a network address with a country or a site category. It does not match identity.": "地理路由会为网络地址标注国家/地区或网站类别。它不进行身份匹配。",
   "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio 是一个可选的场地与资产背景适配器。ei·det·ic™ 不会根据卫星或无人机图像追踪人员。",
   "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio 未启用。后续工作可以描述场地或资产。人员追踪仍不在范围内。",
-  "The server could not be reached. Check your connection.": "无法连接到服务器。请检查网络连接。"
+  "The server could not be reached. Check your connection.": "无法连接到服务器。请检查网络连接。",
+  "Every bias case needs its own id. A repeated case would be counted twice.": "每个偏差案例都需要自己的 ID。重复的案例会被计算两次。"
  },
  "ar": {
   ". Military workflows are not implemented.": ". لم يتم تنفيذ سير عمل عسكري.",
@@ -3667,6 +3675,7 @@ export default {
   "Geo routing labels a network address with a country or a site category. It does not match identity.": "يضع التوجيه الجغرافي على عنوان الشبكة وسمًا ببلد أو فئة موقع. وهو لا يطابق الهوية.",
   "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "‏Rasterio محوّل اختياري لسياق المواقع والأصول. لا يتعقّب ei·det·ic™ الأشخاص من صور الأقمار الصناعية أو الطائرات المسيّرة.",
   "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "‏Rasterio غير مُفعَّل. يمكن لعمل لاحق أن يصف موقعًا أو أصلًا. يبقى تعقّب الأشخاص خارج النطاق.",
-  "The server could not be reached. Check your connection.": "تعذّر الوصول إلى الخادم. تحقّق من اتصالك."
+  "The server could not be reached. Check your connection.": "تعذّر الوصول إلى الخادم. تحقّق من اتصالك.",
+  "Every bias case needs its own id. A repeated case would be counted twice.": "تحتاج كل حالة تحيّز إلى معرّف خاص بها. ستُحتسب الحالة المكررة مرتين."
  }
 };
