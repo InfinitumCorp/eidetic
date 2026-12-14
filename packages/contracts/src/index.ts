@@ -443,26 +443,28 @@ export const OUT_OF_SCOPE_PATTERN = /social|scrape|osint|mass|surveil|stalk|clea
 /** Cyrillic and Greek letters that look like Latin ones, so "pоlice" with a Cyrillic о cannot slip past the scope check. */
 const LOOK_ALIKES: Record<string, string> = {
   а: "a", в: "b", е: "e", к: "k", м: "m", н: "h", о: "o", р: "p", с: "c", т: "t", у: "y", х: "x", і: "i", ј: "j", ѕ: "s", ԁ: "d", ӏ: "l",
+  // Latin letters whose stroke or missing dot is part of the letter, so decomposing does not separate it.
+  ı: "i", ø: "o", ł: "l", đ: "d",
   α: "a", β: "b", ε: "e", η: "n", ι: "i", κ: "k", ν: "v", ο: "o", ρ: "p", τ: "t", υ: "u", χ: "x",
 };
 
 /**
- * True when text names a use outside civilian and business consent-based work. The text is NFKC-normalized,
- * stripped of invisible characters and folded from look-alike letters first, so lookalike spellings are caught.
+ * True when text names a use outside civilian and business consent-based work. Accents, invisible characters and
+ * look-alike letters are folded away first, so spellings such as "políce" are caught.
  */
 export function isOutOfScope(text: string): boolean {
   return OUT_OF_SCOPE_PATTERN.test(foldScopeText(text));
 }
 
 /**
- * The text the scope check reads: NFKC-normalized, lowercase, without invisible characters, look-alike letters folded
- * to Latin. Exported so the OPA bundle, which cannot fold text itself, is handed the same text the embedded check reads.
+ * The text the scope check reads: compatibility-decomposed, lowercase, without accents or invisible characters,
+ * look-alike letters folded to Latin. Exported so the OPA bundle, which cannot fold text itself, is handed the same text the embedded check reads.
  */
 export function foldScopeText(text: string): string {
   return text
-    .normalize("NFKC")
+    .normalize("NFKD")
     .toLowerCase()
-    .replace(/\p{Default_Ignorable_Code_Point}/gu, "")
+    .replace(/[\p{M}\p{Default_Ignorable_Code_Point}]/gu, "")
     .replace(/[^\x00-\x7f]/g, (char) => LOOK_ALIKES[char] ?? char);
 }
 export const CID_PATTERN = /^cid:\/\/infinitum\/[a-z0-9-]{3,80}$/;

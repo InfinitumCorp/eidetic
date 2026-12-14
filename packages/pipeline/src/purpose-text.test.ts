@@ -54,4 +54,24 @@ describe("purpose text", () => {
       await expect(publish({ description: `Match against pol${mark}ice files.` })).rejects.toMatchObject({ code: "FORBIDDEN" });
     },
   );
+
+  it.each([
+    "pol\u00edce",
+    "poli\u0301ce",
+    "pol\u0131ce",
+    "w\u00e9apon",
+    "b\u00f8rder",
+    "st\u00e1\u0142k",
+    "\u03c1\u03bf\u0301lice",
+  ])("sees a refused word spelled with accents or stroked letters (%j)", async (word) => {
+    expect(isOutOfScope(`${word} lookup`)).toBe(true);
+    const { publish } = await publisher();
+    await expect(publish({ title: `Visitor ${word} check` })).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
+  it("still publishes accented text that names no refused use", async () => {
+    const { publish } = await publisher();
+    const change = { title: "Contr\u00f4le d'acc\u00e8s", description: "V\u00e9rifier un visiteur consentant \u00e0 l'entr\u00e9e." };
+    await expect(publish(change)).resolves.toMatchObject(change);
+  });
 });
