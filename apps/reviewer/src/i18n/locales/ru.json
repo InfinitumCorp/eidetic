@@ -114,6 +114,7 @@
   "A bias evaluation needs between 1 and 500 labeled cases.": "Для оценки предвзятости нужно от 1 до 500 размеченных случаев.",
   "A Cumulus://ID™ style subject id must look like cid://infinitum/": "Идентификатор субъекта в стиле Cumulus://ID™ должен иметь вид cid://infinitum/",
   "A decision needs a note between 8 and 2000 characters.": "Для решения нужна заметка длиной от 8 до 2000 символов.",
+  "A decision note must be readable text.": "Заметка к решению должна быть читаемым текстом.",
   "A purpose needs a legal basis, a dataset, and a role.": "Для цели нужны правовое основание, набор данных и роль.",
   "A purpose title and description must be readable text.": "Название и описание цели должны быть читаемым текстом.",
   "A reviewer recorded the decision. The similarity score was not the decision.": "Решение записал проверяющий. Оценка сходства не была решением.",

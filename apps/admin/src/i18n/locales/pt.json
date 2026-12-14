@@ -187,6 +187,7 @@
   "A bias evaluation needs between 1 and 500 labeled cases.": "Uma avaliação de viés precisa de 1 a 500 casos rotulados.",
   "A Cumulus://ID™ style subject id must look like cid://infinitum/": "Um id de sujeito no estilo Cumulus://ID™ deve ter a forma cid://infinitum/",
   "A decision needs a note between 8 and 2000 characters.": "Uma decisão precisa de uma nota de 8 a 2000 caracteres.",
+  "A decision note must be readable text.": "A nota de uma decisão tem de ser texto legível.",
   "A purpose needs a legal basis, a dataset, and a role.": "Um propósito precisa de uma base legal, um conjunto de dados e uma função.",
   "A purpose title and description must be readable text.": "O título e a descrição de um propósito têm de ser texto legível.",
   "A reviewer recorded the decision. The similarity score was not the decision.": "Um revisor registrou a decisão. A pontuação de similaridade não foi a decisão.",

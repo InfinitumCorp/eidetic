@@ -187,6 +187,7 @@
   "A bias evaluation needs between 1 and 500 labeled cases.": "يحتاج تقييم التحيز إلى ما بين 1 و500 حالة مصنّفة.",
   "A Cumulus://ID™ style subject id must look like cid://infinitum/": "يجب أن يبدو معرّف صاحب البيانات بنمط Cumulus://ID™ على الشكل cid://infinitum/",
   "A decision needs a note between 8 and 2000 characters.": "يحتاج القرار إلى ملاحظة طولها بين 8 و2000 حرف.",
+  "A decision note must be readable text.": "يجب أن تكون ملاحظة القرار نصًا مقروءًا.",
   "A purpose needs a legal basis, a dataset, and a role.": "يحتاج الغرض إلى أساس قانوني ومجموعة بيانات ودور.",
   "A purpose title and description must be readable text.": "يجب أن يكون عنوان الغرض ووصفه نصًا مقروءًا.",
   "A reviewer recorded the decision. The similarity score was not the decision.": "سجّل مراجِع القرار. درجة التشابه لم تكن هي القرار.",

@@ -176,6 +176,7 @@
   "A bias evaluation needs between 1 and 500 labeled cases.": "A bias evaluation needs between 1 and 500 labeled cases.",
   "A Cumulus://ID™ style subject id must look like cid://infinitum/": "A Cumulus://ID™ style subject id must look like cid://infinitum/",
   "A decision needs a note between 8 and 2000 characters.": "A decision needs a note between 8 and 2000 characters.",
+  "A decision note must be readable text.": "A decision note must be readable text.",
   "A purpose needs a legal basis, a dataset, and a role.": "A purpose needs a legal basis, a dataset, and a role.",
   "A purpose title and description must be readable text.": "A purpose title and description must be readable text.",
   "A reviewer recorded the decision. The similarity score was not the decision.": "A reviewer recorded the decision. The similarity score was not the decision.",

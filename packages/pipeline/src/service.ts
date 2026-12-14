@@ -1244,8 +1244,13 @@ export class EideticService {
     if (input.actor.role !== "reviewer" || input.actor.machine) {
       throw new EideticError("FORBIDDEN", "Only a reviewer can record a human decision.", 403, false);
     }
-    if (input.notes.trim().length < 8 || input.notes.length > 2000) {
+    // Characters that show nothing do not count towards the minimum: the note is the reason a person gave.
+    if (input.notes.replace(IGNORABLE_CHARS, "").trim().length < 8 || input.notes.length > 2000) {
       throw new EideticError("DECISION_INVALID", "A decision needs a note between 8 and 2000 characters.", 422, false);
+    }
+    // Auditors read it back. It may have line breaks and tabs.
+    if (!isReadable(input.notes.replace(/[\t\r\n]/g, " "))) {
+      throw new EideticError("DECISION_INVALID", "A decision note must be readable text.", 422, false);
     }
     const review = await this.deps.repos.reviews.get(input.reviewId);
     if (!review) throw new EideticError("NOT_FOUND", "That review is not on the desk.", 404, false);
@@ -1950,6 +1955,9 @@ const UNSAFE_TEXT_CHARS = /[\p{Cc}\p{Zl}\p{Zp}\u202a-\u202e\u2066-\u2069]/u;
 
 /** What leaves no mark on screen: spaces, zero-width and filler characters, lone accents. */
 const INVISIBLE_TEXT_CHARS = /[\p{White_Space}\p{Default_Ignorable_Code_Point}\p{M}\p{C}]/gu;
+
+/** Zero-width, filler and selector characters. Unlike marks, they never add anything a person reads. */
+const IGNORABLE_CHARS = /\p{Default_Ignorable_Code_Point}/gu;
 
 /** True when text shows something, and shows it in the order it was typed. Joiners and direction marks are kept. */
 function isReadable(text: string): boolean {

@@ -114,6 +114,7 @@
   "A bias evaluation needs between 1 and 500 labeled cases.": "偏差评估需要 1 到 500 个已标注案例。",
   "A Cumulus://ID™ style subject id must look like cid://infinitum/": "Cumulus://ID™ 格式的主体 ID 必须形如 cid://infinitum/",
   "A decision needs a note between 8 and 2000 characters.": "决定需要附上 8 到 2000 个字符的备注。",
+  "A decision note must be readable text.": "决定备注必须是可读文本。",
   "A purpose needs a legal basis, a dataset, and a role.": "用途需要法律依据、数据集和角色。",
   "A purpose title and description must be readable text.": "用途的标题和说明必须是可读文本。",
   "A reviewer recorded the decision. The similarity score was not the decision.": "决定由审查员记录。相似度分数并非决定。",
