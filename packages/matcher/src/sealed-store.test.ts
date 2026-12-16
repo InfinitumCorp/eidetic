@@ -83,6 +83,30 @@ describe("sealed template store", () => {
     await expect(demo.get("templates/cut")).rejects.toThrow(/did not verify/);
   });
 
+  it("refuses an inf512 file that is cut short or has a damaged header, even where plaintext is allowed", async () => {
+    const inner = new MemoryBiometricStore();
+    const demo = new SealedBiometricStore(inner, { key: randomBytes(64), allowPlaintext: true });
+    await demo.put("templates/cut", plain);
+    const whole = Buffer.from(await inner.get("templates/cut"));
+    for (const length of [4, 7, 8, 40, 67]) {
+      await inner.put("templates/cut", whole.subarray(0, length));
+      await expect(demo.get("templates/cut")).rejects.toThrow(/truncated/);
+      await expect(demo.describe("templates/cut")).rejects.toThrow(/truncated/);
+      await expect(demo.reseal("templates/cut")).rejects.toThrow(/truncated/);
+      // The broken file is left as it was, not sealed again as if it were a template.
+      expect(Buffer.from(await inner.get("templates/cut")).equals(whole.subarray(0, length))).toBe(true);
+    }
+    // Version, algorithm, KDF and flag bytes.
+    for (const at of [4, 5, 6, 7]) {
+      const damaged = Buffer.from(whole);
+      damaged[at] ^= 0x02;
+      await inner.put("templates/cut", damaged);
+      await expect(demo.get("templates/cut")).rejects.toThrow(/did not verify/);
+      await expect(demo.reseal("templates/cut")).rejects.toThrow(/did not verify/);
+      expect(Buffer.from(await inner.get("templates/cut")).equals(damaged)).toBe(true);
+    }
+  });
+
   it("reads templates sealed under a previous key and re-seals them under the current one", async () => {
     const inner = new MemoryBiometricStore();
     const oldKey = randomBytes(32);

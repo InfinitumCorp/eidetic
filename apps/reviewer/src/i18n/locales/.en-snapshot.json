@@ -104,7 +104,9 @@
   "A bias evaluation needs between 1 and 500 labeled cases.": "A bias evaluation needs between 1 and 500 labeled cases.",
   "A Cumulus://ID™ style subject id must look like cid://infinitum/": "A Cumulus://ID™ style subject id must look like cid://infinitum/",
   "A decision needs a note between 8 and 2000 characters.": "A decision needs a note between 8 and 2000 characters.",
+  "A decision note must be readable text.": "A decision note must be readable text.",
   "A purpose needs a legal basis, a dataset, and a role.": "A purpose needs a legal basis, a dataset, and a role.",
+  "A purpose title and description must be readable text.": "A purpose title and description must be readable text.",
   "A reviewer recorded the decision. The similarity score was not the decision.": "A reviewer recorded the decision. The similarity score was not the decision.",
   "An admin actor has to start the synthetic demo.": "An admin actor has to start the synthetic demo.",
   "Attribute \"{0}\" has an unsupported value.": "Attribute \"{0}\" has an unsupported value.",
@@ -318,5 +320,15 @@
   "This InsightFace client cannot delete templates, so the purge did not happen.": "This InsightFace client cannot delete templates, so the purge did not happen.",
   "Geo routing settings could not be saved. Nothing changed.": "Geo routing settings could not be saved. Nothing changed.",
   "Geo routing was turned off.": "Geo routing was turned off.",
-  "Geo routing was turned on.": "Geo routing was turned on."
+  "Geo routing was turned on.": "Geo routing was turned on.",
+  "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.": "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.",
+  "Only an admin or an auditor can export a subject access report.": "Only an admin or an auditor can export a subject access report.",
+  "Only an admin or an auditor can export the audit log.": "Only an admin or an auditor can export the audit log.",
+  "OPA did not return a readable decision. The search did not run.": "OPA did not return a readable decision. The search did not run.",
+  "Geo routing labels a network address with a country or a site category. It does not match identity.": "Geo routing labels a network address with a country or a site category. It does not match identity.",
+  "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.",
+  "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.",
+  "Enrollment failed in the matcher. Nothing was saved. Try again later.": "Enrollment failed in the matcher. Nothing was saved. Try again later.",
+  "The server could not be reached. Check your connection.": "The server could not be reached. Check your connection.",
+  "Every bias case needs its own id. A repeated case would be counted twice.": "Every bias case needs its own id. A repeated case would be counted twice."
 }

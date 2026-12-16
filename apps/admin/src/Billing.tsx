@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from "@eidetic/ui";
 import { cidToken } from "./cid";
+import { reach } from "./net";
 
 const REVENUE_URL = String(import.meta.env.VITE_REVENUE_URL || "https://infinitum-revenue.infinitumcorp.workers.dev").replace(/\/+$/, "");
 const PRODUCT = "eidetic";
@@ -31,7 +32,7 @@ interface Entitlement {
 }
 
 async function revenue<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${REVENUE_URL}${path}`, {
+  const response = await reach(`${REVENUE_URL}${path}`, {
     ...init,
     headers: { authorization: `Bearer ${cidToken() ?? ""}`, ...(init?.body ? { "content-type": "application/json" } : {}) },
   });

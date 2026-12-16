@@ -194,8 +194,13 @@ export class MemoryDatabase {
         save: async (releaseId, report, at) => {
           const index = this.bias.findIndex((item) => item.releaseId === releaseId);
           const row = { releaseId, report, createdAt: at };
-          if (index === -1) this.bias.push(row);
-          else this.bias[index] = row;
+          if (index === -1) {
+            this.bias.push(row);
+            return null;
+          }
+          const replaced = this.bias[index].report;
+          this.bias[index] = row;
+          return replaced;
         },
         get: async (releaseId) => this.bias.find((item) => item.releaseId === releaseId)?.report ?? null,
       },

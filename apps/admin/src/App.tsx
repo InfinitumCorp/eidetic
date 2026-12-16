@@ -5,6 +5,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Input, Label, RavenMark } from "@eidetic/ui";
 import { CidAccount, CidSignIn } from "./CidSignIn";
 import { cidToken, useCumulusId } from "./cid";
+import { watchHealth } from "./health";
+import { reach } from "./net";
 import { Billing } from "./Billing";
 import { Usage } from "./Usage";
 
@@ -211,7 +213,7 @@ function apiMessage(body: unknown): string | undefined {
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const used = cidToken() ?? "";
-  const response = await fetch(path, {
+  const response = await reach(path, {
     ...init,
     headers: {
       authorization: `Bearer ${used}`,
@@ -339,14 +341,7 @@ export function App() {
     if (failed) throw failed.reason;
   }
 
-  useEffect(() => {
-    fetch("/v1/health")
-      .then((response) => {
-        if (!response.ok) throw new Error("down");
-        setHealth("up");
-      })
-      .catch(() => setHealth("down"));
-  }, []);
+  useEffect(() => watchHealth(() => setHealth("up"), () => setHealth("down")), []);
 
   useEffect(() => {
     setMeError(null);

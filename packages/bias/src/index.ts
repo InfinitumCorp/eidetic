@@ -72,6 +72,10 @@ export function evaluateFairness(input: { releaseId: string; model: string; case
   if (input.cases.length === 0 || input.cases.length > 500) {
     throw new EideticError("VALIDATION", "A bias evaluation needs between 1 and 500 labeled cases.", 422, false);
   }
+  // A case sent twice would be counted twice: copies of an easy case can shrink a measured gap until the release passes.
+  if (new Set(input.cases.map((item) => item.id)).size !== input.cases.length) {
+    throw new EideticError("VALIDATION", "Every bias case needs its own id. A repeated case would be counted twice.", 422, false);
+  }
   const groups = new Map<string, EvaluationCase[]>();
   for (const item of input.cases) {
     if (!/^[a-z0-9][a-z0-9_-]{0,31}$/.test(item.group)) {

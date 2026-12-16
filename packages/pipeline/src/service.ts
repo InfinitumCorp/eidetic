@@ -265,6 +265,20 @@ export class EideticService {
     return this.bySubject(cid, () => this.enrollSubject({ ...input, purposes }, cid, displayName, attributes));
   }
 
+  /**
+   * The matcher's own refusals pass through. Anything else (a sidecar that is down or timed out, a template that could
+   * not be written) is answered like a failed search: a 502 the desk can show, not an unexplained 500.
+   */
+  private async enrollTemplate(image: Uint8Array): ReturnType<MatcherAdapter["enroll"]> {
+    try {
+      return await this.deps.matcher.enroll(image);
+    } catch (error) {
+      if (error instanceof EideticError) throw error;
+      console.error(JSON.stringify({ level: "error", msg: "matcher enrollment failed", error: error instanceof Error ? error.name : "unknown" }));
+      throw new EideticError("MATCHER_UNAVAILABLE", "Enrollment failed in the matcher. Nothing was saved. Try again later.", 502, false);
+    }
+  }
+
   private async enrollSubject(
     input: Parameters<EideticService["enroll"]>[0],
     cid: string,
@@ -304,7 +318,7 @@ export class EideticService {
     let created: { templateRef: string; quality: number } | null = null;
     const pushed: ConsentReceiptCredential[] = [];
     try {
-      if (needTemplate) created = await this.deps.matcher.enroll(input.image);
+      if (needTemplate) created = await this.enrollTemplate(input.image);
       const now = enrolledAt.toISOString();
       const existingConsents = existing ? await this.deps.repos.consents.listForSubject(cid) : [];
       // An expired grant does not cover a new request, so re-enrolling renews it.
@@ -1036,6 +1050,10 @@ export class EideticService {
     if (purpose.legalBases.some((basis) => !LEGAL_BASES.includes(basis)) || purpose.allowedRoles.some((role) => !ROLES.includes(role))) {
       throw new EideticError("VALIDATION", "Purpose roles and legal bases must use the known sets.", 422, false);
     }
+    // People consent to this wording and reviewers read it. A description may have line breaks and tabs.
+    if (!isReadable(purpose.title) || !isReadable(purpose.description.replace(/[\t\r\n]/g, " "))) {
+      throw new EideticError("VALIDATION", "A purpose title and description must be readable text.", 422, false);
+    }
     if (
       isOutOfScope(purpose.code) ||
       isOutOfScope(purpose.title) ||
@@ -1060,6 +1078,7 @@ export class EideticService {
           outcome: "recorded",
           matchRan: false,
           purposeCode: purpose.code,
+          definitionHash: sha256Hex(canonicalJson(purpose)),
           edition: purpose.edition,
           message: `Purpose ${purpose.code} was published for ${purpose.edition} use.`,
         },
@@ -1314,8 +1333,13 @@ export class EideticService {
     if (input.actor.role !== "reviewer" || input.actor.machine) {
       throw new EideticError("FORBIDDEN", "Only a reviewer can record a human decision.", 403, false);
     }
-    if (input.notes.trim().length < 8 || input.notes.length > 2000) {
+    // Characters that show nothing do not count towards the minimum: the note is the reason a person gave.
+    if (input.notes.replace(IGNORABLE_CHARS, "").trim().length < 8 || input.notes.length > 2000) {
       throw new EideticError("DECISION_INVALID", "A decision needs a note between 8 and 2000 characters.", 422, false);
+    }
+    // Auditors read it back. It may have line breaks and tabs.
+    if (!isReadable(input.notes.replace(/[\t\r\n]/g, " "))) {
+      throw new EideticError("DECISION_INVALID", "A decision note must be readable text.", 422, false);
     }
     const review = await this.deps.repos.reviews.get(input.reviewId);
     if (!review) throw new EideticError("NOT_FOUND", "That review is not on the desk.", 404, false);
@@ -1610,24 +1634,7 @@ export class EideticService {
       model: `${this.deps.matcher.model.name}@${this.deps.matcher.model.version}`,
       cases,
     });
-    const now = this.deps.now().toISOString();
-    const checkpoint = await this.deps.transaction(async (tx) => {
-      await tx.bias.save(releaseId, report, now);
-      const recorded = await tx.audit.record({
-        actorId: actor.id,
-        action: "bias_evaluation",
-        recordedAt: now,
-        attestation: {
-          outcome: "recorded",
-          matchRan: false,
-          releaseId,
-          reportHash: sha256Hex(canonicalJson(report)),
-          message: `Bias evaluation ${releaseId} recorded from supplied cohort labels. Demographics were not inferred from biometrics.`,
-        },
-      });
-      return recorded.checkpoint;
-    });
-    await this.submit(checkpoint);
+    await this.storeBias(actor, report, `Bias evaluation ${releaseId} recorded from supplied cohort labels. Demographics were not inferred from biometrics.`);
     return report;
   }
 
@@ -1642,9 +1649,21 @@ export class EideticService {
       model: `${this.deps.matcher.model.name}@${this.deps.matcher.model.version}`,
       cases,
     });
+    await this.storeBias(actor, report, `Bias evaluation ${releaseId} used synthetic fixture cohort metadata. No face was classified.`);
+    return report;
+  }
+
+  /**
+   * Stores a report and records it. A release id can be evaluated again, so when a different report is replaced the
+   * entry names it and says whether it had passed: a failing result swapped for a passing one is plain in the log.
+   */
+  private async storeBias(actor: Actor, report: FairnessReport, message: string): Promise<void> {
     const now = this.deps.now().toISOString();
+    const reportHash = sha256Hex(canonicalJson(report));
     const checkpoint = await this.deps.transaction(async (tx) => {
-      await tx.bias.save(releaseId, report, now);
+      const previous = await tx.bias.save(report.releaseId, report, now);
+      const previousHash = previous ? sha256Hex(canonicalJson(previous)) : reportHash;
+      const replaced = previous && previousHash !== reportHash ? previous : null;
       const recorded = await tx.audit.record({
         actorId: actor.id,
         action: "bias_evaluation",
@@ -1652,15 +1671,17 @@ export class EideticService {
         attestation: {
           outcome: "recorded",
           matchRan: false,
-          releaseId,
-          reportHash: sha256Hex(canonicalJson(report)),
-          message: `Bias evaluation ${releaseId} used synthetic fixture cohort metadata. No face was classified.`,
+          releaseId: report.releaseId,
+          reportHash,
+          replacedReportHash: replaced ? previousHash : undefined,
+          message: replaced
+            ? `${message} It replaced a report that ${replaced.passesLocalThreshold ? "passed" : "did not pass"} the local threshold.`
+            : message,
         },
       });
       return recorded.checkpoint;
     });
     await this.submit(checkpoint);
-    return report;
   }
 
   async getBias(releaseId: string): Promise<FairnessReport> {
@@ -2018,9 +2039,24 @@ function toSubjectView(subject: SubjectRecord, consents: ConsentGrant[], templat
   };
 }
 
+/** Control characters, line separators, and the bidi overrides and isolates that reorder the text around them. */
+const UNSAFE_TEXT_CHARS = /[\p{Cc}\p{Zl}\p{Zp}\u202a-\u202e\u2066-\u2069]/u;
+
+/** What leaves no mark on screen: spaces, zero-width and filler characters, lone accents. */
+const INVISIBLE_TEXT_CHARS = /[\p{White_Space}\p{Default_Ignorable_Code_Point}\p{M}\p{C}]/gu;
+
+/** Zero-width, filler and selector characters. Unlike marks, they never add anything a person reads. */
+const IGNORABLE_CHARS = /\p{Default_Ignorable_Code_Point}/gu;
+
+/** True when text shows something, and shows it in the order it was typed. Joiners and direction marks are kept. */
+function isReadable(text: string): boolean {
+  return text.replace(INVISIBLE_TEXT_CHARS, "").length > 0 && !UNSAFE_TEXT_CHARS.test(text);
+}
+
+/** A reviewer reads this name before confirming who someone is. */
 function cleanName(name: string): string {
   const trimmed = name.trim();
-  if (trimmed.length < 1 || trimmed.length > 80 || /[\u0000-\u001f]/.test(trimmed)) {
+  if (trimmed.length > 80 || !isReadable(trimmed)) {
     throw new EideticError("VALIDATION", "Display name must be 1–80 visible characters.", 422, false);
   }
   return trimmed;

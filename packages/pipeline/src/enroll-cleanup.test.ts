@@ -2,11 +2,11 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ConsentReceiptCredential, FidesConsentPort } from "@eidetic/consent";
-import { LocalPatternRedactor } from "@eidetic/contracts";
+import { EideticError, LocalPatternRedactor } from "@eidetic/contracts";
 import { MemoryBiometricStore, MockMatcher, syntheticFixture } from "@eidetic/matcher";
 import { LocalPolicyDecider } from "@eidetic/policy";
 import { MemoryDatabase } from "./memory.js";
-import { createIdFactory } from "./runtime.js";
+import { createIdFactory, createMemoryRuntime } from "./runtime.js";
 import { seedReferenceData } from "./seed.js";
 import { EideticService } from "./service.js";
 
@@ -90,5 +90,36 @@ describe("enrollment cleanup after a failed transaction", () => {
     const { told, enroll } = await desk("before-commit", true);
     await expect(enroll()).rejects.toThrow(/Connection terminated/);
     expect(told.map((subject) => subject.status)).toEqual(["granted", "withdrawn"]);
+  });
+});
+
+describe("enrollment when the matcher fails", () => {
+  const enroll = async (failure: Error) => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const runtime = createMemoryRuntime();
+    await seedReferenceData(runtime.repos, { demoMode: true });
+    const admin = (await runtime.repos.actors.get("actor-admin"))!;
+    vi.spyOn(MockMatcher.prototype, "enroll").mockRejectedValue(failure);
+    const result = runtime.service.enroll({
+      actor: admin,
+      cid: AVERY,
+      displayName: "Avery Quinn",
+      legalBasis: "consent",
+      purposes: [{ purposeCode: "record_reconciliation", datasetIds: ["workforce_records"] }],
+      image: syntheticFixture("avery-quinn"),
+    });
+    return { runtime, result };
+  };
+
+  it("answers an unreachable or timed-out sidecar with a 502 refusal, not an unexplained error", async () => {
+    const { runtime, result } = await enroll(new TypeError("fetch failed"));
+    await expect(result).rejects.toMatchObject({ code: "MATCHER_UNAVAILABLE", httpStatus: 502, matchRan: false });
+    expect(await runtime.repos.subjects.get(AVERY)).toBeNull();
+  });
+
+  it("keeps the matcher's own refusal as it is", async () => {
+    const refusal = new EideticError("CAPTURE_REJECTED", "OpenCV could not decode the capture.", 422, false);
+    const { result } = await enroll(refusal);
+    await expect(result).rejects.toBe(refusal);
   });
 });

@@ -457,12 +457,19 @@ export function createRepositories(
     },
     bias: {
       async save(releaseId, report, at) {
-        await sql.query(
+        const values = [releaseId, JSON.stringify(report), at];
+        const inserted = await sql.query(
           `INSERT INTO bias_reports (release_id, report, created_at)
            VALUES ($1, $2::jsonb, $3)
-           ON CONFLICT (release_id) DO UPDATE SET report = EXCLUDED.report, created_at = EXCLUDED.created_at`,
-          [releaseId, JSON.stringify(report), at],
+           ON CONFLICT (release_id) DO NOTHING
+           RETURNING release_id`,
+          values,
         );
+        if (inserted.rows[0]) return null;
+        // The row is locked before it is read, so two writers at once each see the report they really replace.
+        const previous = await sql.query("SELECT report FROM bias_reports WHERE release_id = $1 FOR UPDATE", [releaseId]);
+        await sql.query("UPDATE bias_reports SET report = $2::jsonb, created_at = $3 WHERE release_id = $1", values);
+        return previous.rows[0] ? (jsonValue(previous.rows[0].report) as FairnessReport) : null;
       },
       async get(releaseId) {
         const result = await sql.query("SELECT report FROM bias_reports WHERE release_id = $1", [releaseId]);
