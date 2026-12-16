@@ -1,4 +1,11 @@
 {
+  "ODIN refused that dataset. The match did not run.": "ODIN a refusé ce jeu de données. La comparaison n’a pas été exécutée.",
+  "ODIN accepts a consent-receipt hash only. The match did not run.": "ODIN n’accepte que l’empreinte d’un reçu de consentement. La comparaison n’a pas été exécutée.",
+  "ODIN refused that subject id. The match did not run.": "ODIN a refusé cet identifiant de sujet. La comparaison n’a pas été exécutée.",
+  "ODIN refused that record reference. The match did not run.": "ODIN a refusé cette référence de dossier. La comparaison n’a pas été exécutée.",
+  "ODIN returned a numeric vector. The match did not run.": "ODIN a renvoyé un vecteur numérique. La comparaison n’a pas été exécutée.",
+  "ODIN did not return a readable notice. The match did not run.": "ODIN n’a pas renvoyé d’avis lisible. La comparaison n’a pas été exécutée.",
+  "ODIN did not return a review ticket. The match did not run.": "ODIN n’a pas renvoyé de ticket d’examen. La comparaison n’a pas été exécutée.",
   "Enrollment failed in the matcher. Nothing was saved. Try again later.": "L'enrôlement a échoué dans le module de correspondance. Rien n'a été enregistré. Réessayez plus tard.",
   "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.": "Un identifiant de sujet de style Cumulus://ID™ doit ressembler à cid://infinitum/<id>.",
   "Only an admin or an auditor can export a subject access report.": "Seul un administrateur ou un auditeur peut exporter un rapport d’accès de la personne concernée.",

@@ -1,4 +1,11 @@
 {
+  "ODIN refused that dataset. The match did not run.": "ODIN відхилив цей набір даних. Зіставлення не виконувалося.",
+  "ODIN accepts a consent-receipt hash only. The match did not run.": "ODIN приймає лише хеш розписки про згоду. Зіставлення не виконувалося.",
+  "ODIN refused that subject id. The match did not run.": "ODIN відхилив цей ідентифікатор суб’єкта. Зіставлення не виконувалося.",
+  "ODIN refused that record reference. The match did not run.": "ODIN відхилив це посилання на запис. Зіставлення не виконувалося.",
+  "ODIN returned a numeric vector. The match did not run.": "ODIN повернув числовий вектор. Зіставлення не виконувалося.",
+  "ODIN did not return a readable notice. The match did not run.": "ODIN не повернув читабельного сповіщення. Зіставлення не виконувалося.",
+  "ODIN did not return a review ticket. The match did not run.": "ODIN не повернув заявку на перевірку. Зіставлення не виконувалося.",
   "Enrollment failed in the matcher. Nothing was saved. Try again later.": "Реєстрація не вдалася в модулі зіставлення. Нічого не збережено. Спробуйте ще раз пізніше.",
   "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.": "Ідентифікатор суб’єкта у стилі Cumulus://ID™ має мати вигляд cid://infinitum/<id>.",
   "Only an admin or an auditor can export a subject access report.": "Експортувати звіт про доступ суб’єкта до даних може лише адміністратор або аудитор.",

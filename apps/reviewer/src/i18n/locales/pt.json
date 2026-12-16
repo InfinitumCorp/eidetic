@@ -1,4 +1,11 @@
 {
+  "ODIN refused that dataset. The match did not run.": "ODIN recusou esse conjunto de dados. A comparação não foi executada.",
+  "ODIN accepts a consent-receipt hash only. The match did not run.": "ODIN aceita apenas o hash de um recibo de consentimento. A comparação não foi executada.",
+  "ODIN refused that subject id. The match did not run.": "ODIN recusou esse id de sujeito. A comparação não foi executada.",
+  "ODIN refused that record reference. The match did not run.": "ODIN recusou essa referência de registo. A comparação não foi executada.",
+  "ODIN returned a numeric vector. The match did not run.": "ODIN devolveu um vetor numérico. A comparação não foi executada.",
+  "ODIN did not return a readable notice. The match did not run.": "ODIN não devolveu um aviso legível. A comparação não foi executada.",
+  "ODIN did not return a review ticket. The match did not run.": "ODIN não devolveu um ticket de revisão. A comparação não foi executada.",
   "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.": "Um id de sujeito no estilo Cumulus://ID™ deve ter a forma cid://infinitum/<id>.",
   "Only an admin or an auditor can export a subject access report.": "Somente um administrador ou um auditor pode exportar um relatório de acesso do titular.",
   "Only an admin or an auditor can export the audit log.": "Somente um administrador ou um auditor pode exportar o log de auditoria.",

@@ -1,4 +1,11 @@
 {
+  "ODIN refused that dataset. The match did not run.": "ODIN refused that dataset. The match did not run.",
+  "ODIN accepts a consent-receipt hash only. The match did not run.": "ODIN accepts a consent-receipt hash only. The match did not run.",
+  "ODIN refused that subject id. The match did not run.": "ODIN refused that subject id. The match did not run.",
+  "ODIN refused that record reference. The match did not run.": "ODIN refused that record reference. The match did not run.",
+  "ODIN returned a numeric vector. The match did not run.": "ODIN returned a numeric vector. The match did not run.",
+  "ODIN did not return a readable notice. The match did not run.": "ODIN did not return a readable notice. The match did not run.",
+  "ODIN did not return a review ticket. The match did not run.": "ODIN did not return a review ticket. The match did not run.",
   "Enrollment failed in the matcher. Nothing was saved. Try again later.": "Enrollment failed in the matcher. Nothing was saved. Try again later.",
   "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.": "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.",
   "Only an admin or an auditor can export a subject access report.": "Only an admin or an auditor can export a subject access report.",

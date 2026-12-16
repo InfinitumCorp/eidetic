@@ -1,4 +1,11 @@
 {
+  "ODIN refused that dataset. The match did not run.": "ODIN отклонил этот набор данных. Сопоставление не выполнялось.",
+  "ODIN accepts a consent-receipt hash only. The match did not run.": "ODIN принимает только хеш расписки о согласии. Сопоставление не выполнялось.",
+  "ODIN refused that subject id. The match did not run.": "ODIN отклонил этот идентификатор субъекта. Сопоставление не выполнялось.",
+  "ODIN refused that record reference. The match did not run.": "ODIN отклонил эту ссылку на запись. Сопоставление не выполнялось.",
+  "ODIN returned a numeric vector. The match did not run.": "ODIN вернул числовой вектор. Сопоставление не выполнялось.",
+  "ODIN did not return a readable notice. The match did not run.": "ODIN не вернул читаемого уведомления. Сопоставление не выполнялось.",
+  "ODIN did not return a review ticket. The match did not run.": "ODIN не вернул заявку на проверку. Сопоставление не выполнялось.",
   "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.": "Идентификатор субъекта в стиле Cumulus://ID™ должен иметь вид cid://infinitum/<id>.",
   "Only an admin or an auditor can export a subject access report.": "Экспортировать отчёт о доступе субъекта к данным может только администратор или аудитор.",
   "Only an admin or an auditor can export the audit log.": "Экспортировать журнал аудита может только администратор или аудитор.",

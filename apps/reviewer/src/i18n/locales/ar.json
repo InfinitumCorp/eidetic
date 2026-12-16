@@ -1,4 +1,11 @@
 {
+  "ODIN refused that dataset. The match did not run.": "رفض ODIN مجموعة البيانات هذه. لم تُجرَ المطابقة.",
+  "ODIN accepts a consent-receipt hash only. The match did not run.": "يقبل ODIN تجزئة إيصال الموافقة فقط. لم تُجرَ المطابقة.",
+  "ODIN refused that subject id. The match did not run.": "رفض ODIN معرّف صاحب البيانات هذا. لم تُجرَ المطابقة.",
+  "ODIN refused that record reference. The match did not run.": "رفض ODIN مرجع السجل هذا. لم تُجرَ المطابقة.",
+  "ODIN returned a numeric vector. The match did not run.": "أعاد ODIN متجهًا رقميًا. لم تُجرَ المطابقة.",
+  "ODIN did not return a readable notice. The match did not run.": "لم يُرجع ODIN إشعارًا يمكن قراءته. لم تُجرَ المطابقة.",
+  "ODIN did not return a review ticket. The match did not run.": "لم يُرجع ODIN تذكرة مراجعة. لم تُجرَ المطابقة.",
   "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.": "يجب أن يبدو معرّف صاحب البيانات بنمط Cumulus://ID™ على الشكل cid://infinitum/<id>.",
   "Only an admin or an auditor can export a subject access report.": "المسؤول أو المدقق وحدهما يمكنهما تصدير تقرير وصول صاحب البيانات.",
   "Only an admin or an auditor can export the audit log.": "المسؤول أو المدقق وحدهما يمكنهما تصدير سجل التدقيق.",

@@ -1,4 +1,11 @@
 {
+  "ODIN refused that dataset. The match did not run.": "ODIN 拒绝了该数据集。比对未执行。",
+  "ODIN accepts a consent-receipt hash only. The match did not run.": "ODIN 只接受同意回执哈希。比对未执行。",
+  "ODIN refused that subject id. The match did not run.": "ODIN 拒绝了该主体 ID。比对未执行。",
+  "ODIN refused that record reference. The match did not run.": "ODIN 拒绝了该记录引用。比对未执行。",
+  "ODIN returned a numeric vector. The match did not run.": "ODIN 返回了数值向量。比对未执行。",
+  "ODIN did not return a readable notice. The match did not run.": "ODIN 未返回可读取的通知。比对未执行。",
+  "ODIN did not return a review ticket. The match did not run.": "ODIN 未返回审查工单。比对未执行。",
   "A Cumulus://ID™ style subject id must look like cid://infinitum/<id>.": "Cumulus://ID™ 格式的主体 ID 必须形如 cid://infinitum/<id>。",
   "Only an admin or an auditor can export a subject access report.": "只有管理员或审计员可以导出数据主体访问报告。",
   "Only an admin or an auditor can export the audit log.": "只有管理员或审计员可以导出审计日志。",

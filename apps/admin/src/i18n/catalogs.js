@@ -406,7 +406,14 @@ export default {
   "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.",
   "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.",
   "The server could not be reached. Check your connection.": "The server could not be reached. Check your connection.",
-  "Every bias case needs its own id. A repeated case would be counted twice.": "Every bias case needs its own id. A repeated case would be counted twice."
+  "Every bias case needs its own id. A repeated case would be counted twice.": "Every bias case needs its own id. A repeated case would be counted twice.",
+  "ODIN refused that dataset. The match did not run.": "ODIN refused that dataset. The match did not run.",
+  "ODIN accepts a consent-receipt hash only. The match did not run.": "ODIN accepts a consent-receipt hash only. The match did not run.",
+  "ODIN refused that subject id. The match did not run.": "ODIN refused that subject id. The match did not run.",
+  "ODIN refused that record reference. The match did not run.": "ODIN refused that record reference. The match did not run.",
+  "ODIN returned a numeric vector. The match did not run.": "ODIN returned a numeric vector. The match did not run.",
+  "ODIN did not return a readable notice. The match did not run.": "ODIN did not return a readable notice. The match did not run.",
+  "ODIN did not return a review ticket. The match did not run.": "ODIN did not return a review ticket. The match did not run."
  },
  "ru": {
   ". Military workflows are not implemented.": ". Военные рабочие процессы не реализованы.",
@@ -817,7 +824,14 @@ export default {
   "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio — необязательный адаптер контекста объектов и активов. ei·det·ic™ не отслеживает людей по спутниковым снимкам или съёмке с дронов.",
   "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio не включён. В дальнейшем он сможет описывать объект или актив. Отслеживание людей остаётся вне области применения.",
   "The server could not be reached. Check your connection.": "Не удалось связаться с сервером. Проверьте подключение.",
-  "Every bias case needs its own id. A repeated case would be counted twice.": "У каждого случая предвзятости должен быть свой идентификатор. Повторённый случай был бы учтён дважды."
+  "Every bias case needs its own id. A repeated case would be counted twice.": "У каждого случая предвзятости должен быть свой идентификатор. Повторённый случай был бы учтён дважды.",
+  "ODIN refused that dataset. The match did not run.": "ODIN отклонил этот набор данных. Сопоставление не выполнялось.",
+  "ODIN accepts a consent-receipt hash only. The match did not run.": "ODIN принимает только хеш расписки о согласии. Сопоставление не выполнялось.",
+  "ODIN refused that subject id. The match did not run.": "ODIN отклонил этот идентификатор субъекта. Сопоставление не выполнялось.",
+  "ODIN refused that record reference. The match did not run.": "ODIN отклонил эту ссылку на запись. Сопоставление не выполнялось.",
+  "ODIN returned a numeric vector. The match did not run.": "ODIN вернул числовой вектор. Сопоставление не выполнялось.",
+  "ODIN did not return a readable notice. The match did not run.": "ODIN не вернул читаемого уведомления. Сопоставление не выполнялось.",
+  "ODIN did not return a review ticket. The match did not run.": "ODIN не вернул заявку на проверку. Сопоставление не выполнялось."
  },
  "uk": {
   ". Military workflows are not implemented.": ". Військові робочі процеси не реалізовано.",
@@ -1228,7 +1242,14 @@ export default {
   "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio — необов’язковий адаптер контексту об’єктів і активів. ei·det·ic™ не відстежує людей за супутниковими знімками чи зйомкою з дронів.",
   "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio не ввімкнено. Згодом він зможе описувати об’єкт або актив. Відстеження людей залишається поза межами.",
   "The server could not be reached. Check your connection.": "Не вдалося зв’язатися з сервером. Перевірте з’єднання.",
-  "Every bias case needs its own id. A repeated case would be counted twice.": "Кожен випадок упередженості потребує власного ідентифікатора. Повторений випадок було б враховано двічі."
+  "Every bias case needs its own id. A repeated case would be counted twice.": "Кожен випадок упередженості потребує власного ідентифікатора. Повторений випадок було б враховано двічі.",
+  "ODIN refused that dataset. The match did not run.": "ODIN відхилив цей набір даних. Зіставлення не виконувалося.",
+  "ODIN accepts a consent-receipt hash only. The match did not run.": "ODIN приймає лише хеш розписки про згоду. Зіставлення не виконувалося.",
+  "ODIN refused that subject id. The match did not run.": "ODIN відхилив цей ідентифікатор суб’єкта. Зіставлення не виконувалося.",
+  "ODIN refused that record reference. The match did not run.": "ODIN відхилив це посилання на запис. Зіставлення не виконувалося.",
+  "ODIN returned a numeric vector. The match did not run.": "ODIN повернув числовий вектор. Зіставлення не виконувалося.",
+  "ODIN did not return a readable notice. The match did not run.": "ODIN не повернув читабельного сповіщення. Зіставлення не виконувалося.",
+  "ODIN did not return a review ticket. The match did not run.": "ODIN не повернув заявку на перевірку. Зіставлення не виконувалося."
  },
  "es": {
   ". Military workflows are not implemented.": ". Los flujos de trabajo militares no están implementados.",
@@ -1639,7 +1660,14 @@ export default {
   "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio es un adaptador opcional de contexto de sitios y activos. ei·det·ic™ no rastrea personas a partir de imágenes de satélite o de drones.",
   "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio no está habilitado. Trabajos posteriores podrán describir un sitio o un activo. El rastreo de personas queda fuera del alcance.",
   "The server could not be reached. Check your connection.": "No se pudo conectar con el servidor. Comprueba tu conexión.",
-  "Every bias case needs its own id. A repeated case would be counted twice.": "Cada caso de sesgo necesita su propio id. Un caso repetido se contaría dos veces."
+  "Every bias case needs its own id. A repeated case would be counted twice.": "Cada caso de sesgo necesita su propio id. Un caso repetido se contaría dos veces.",
+  "ODIN refused that dataset. The match did not run.": "ODIN rechazó ese conjunto de datos. La coincidencia no se ejecutó.",
+  "ODIN accepts a consent-receipt hash only. The match did not run.": "ODIN solo acepta el hash de un recibo de consentimiento. La coincidencia no se ejecutó.",
+  "ODIN refused that subject id. The match did not run.": "ODIN rechazó ese id de sujeto. La coincidencia no se ejecutó.",
+  "ODIN refused that record reference. The match did not run.": "ODIN rechazó esa referencia de registro. La coincidencia no se ejecutó.",
+  "ODIN returned a numeric vector. The match did not run.": "ODIN devolvió un vector numérico. La coincidencia no se ejecutó.",
+  "ODIN did not return a readable notice. The match did not run.": "ODIN no devolvió un aviso legible. La coincidencia no se ejecutó.",
+  "ODIN did not return a review ticket. The match did not run.": "ODIN no devolvió un ticket de revisión. La coincidencia no se ejecutó."
  },
  "fr": {
   ". Military workflows are not implemented.": ". Les flux de travail militaires ne sont pas implémentés.",
@@ -2050,7 +2078,14 @@ export default {
   "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio est un adaptateur facultatif de contexte pour les sites et les actifs. ei·det·ic™ ne suit pas les personnes à partir d’images satellite ou de drone.",
   "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio n’est pas activé. Des travaux ultérieurs pourront décrire un site ou un actif. Le suivi des personnes reste hors périmètre.",
   "The server could not be reached. Check your connection.": "Impossible de joindre le serveur. Vérifiez votre connexion.",
-  "Every bias case needs its own id. A repeated case would be counted twice.": "Chaque cas de biais a besoin de son propre identifiant. Un cas répété serait compté deux fois."
+  "Every bias case needs its own id. A repeated case would be counted twice.": "Chaque cas de biais a besoin de son propre identifiant. Un cas répété serait compté deux fois.",
+  "ODIN refused that dataset. The match did not run.": "ODIN a refusé ce jeu de données. La comparaison n’a pas été exécutée.",
+  "ODIN accepts a consent-receipt hash only. The match did not run.": "ODIN n’accepte que l’empreinte d’un reçu de consentement. La comparaison n’a pas été exécutée.",
+  "ODIN refused that subject id. The match did not run.": "ODIN a refusé cet identifiant de sujet. La comparaison n’a pas été exécutée.",
+  "ODIN refused that record reference. The match did not run.": "ODIN a refusé cette référence de dossier. La comparaison n’a pas été exécutée.",
+  "ODIN returned a numeric vector. The match did not run.": "ODIN a renvoyé un vecteur numérique. La comparaison n’a pas été exécutée.",
+  "ODIN did not return a readable notice. The match did not run.": "ODIN n’a pas renvoyé d’avis lisible. La comparaison n’a pas été exécutée.",
+  "ODIN did not return a review ticket. The match did not run.": "ODIN n’a pas renvoyé de ticket d’examen. La comparaison n’a pas été exécutée."
  },
  "de": {
   ". Military workflows are not implemented.": ". Militär-Workflows sind nicht implementiert.",
@@ -2461,7 +2496,14 @@ export default {
   "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio ist ein optionaler Adapter für Standort- und Anlagenkontext. ei·det·ic™ verfolgt keine Personen anhand von Satelliten- oder Drohnenbildern.",
   "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio ist nicht aktiviert. Spätere Arbeiten können einen Standort oder eine Anlage beschreiben. Die Verfolgung von Personen bleibt ausgeschlossen.",
   "The server could not be reached. Check your connection.": "Der Server ist nicht erreichbar. Prüfen Sie Ihre Verbindung.",
-  "Every bias case needs its own id. A repeated case would be counted twice.": "Jeder Bias-Fall braucht eine eigene ID. Ein wiederholter Fall würde doppelt gezählt."
+  "Every bias case needs its own id. A repeated case would be counted twice.": "Jeder Bias-Fall braucht eine eigene ID. Ein wiederholter Fall würde doppelt gezählt.",
+  "ODIN refused that dataset. The match did not run.": "ODIN hat diesen Datensatz abgelehnt. Der Abgleich wurde nicht ausgeführt.",
+  "ODIN accepts a consent-receipt hash only. The match did not run.": "ODIN nimmt nur den Hash einer Einwilligungsquittung an. Der Abgleich wurde nicht ausgeführt.",
+  "ODIN refused that subject id. The match did not run.": "ODIN hat diese Subject-ID abgelehnt. Der Abgleich wurde nicht ausgeführt.",
+  "ODIN refused that record reference. The match did not run.": "ODIN hat diese Aktenreferenz abgelehnt. Der Abgleich wurde nicht ausgeführt.",
+  "ODIN returned a numeric vector. The match did not run.": "ODIN hat einen numerischen Vektor zurückgegeben. Der Abgleich wurde nicht ausgeführt.",
+  "ODIN did not return a readable notice. The match did not run.": "ODIN hat keinen lesbaren Hinweis zurückgegeben. Der Abgleich wurde nicht ausgeführt.",
+  "ODIN did not return a review ticket. The match did not run.": "ODIN hat kein Prüfticket zurückgegeben. Der Abgleich wurde nicht ausgeführt."
  },
  "pt": {
   ". Military workflows are not implemented.": ". Fluxos de trabalho militares não estão implementados.",
@@ -2872,7 +2914,14 @@ export default {
   "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "O Rasterio é um adaptador opcional de contexto de locais e ativos. O ei·det·ic™ não rastreia pessoas a partir de imagens de satélite ou de drone.",
   "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "O Rasterio não está ativado. Trabalhos futuros poderão descrever um local ou ativo. O rastreamento de pessoas continua fora do escopo.",
   "The server could not be reached. Check your connection.": "Não foi possível contactar o servidor. Verifique a sua ligação.",
-  "Every bias case needs its own id. A repeated case would be counted twice.": "Cada caso de viés precisa do seu próprio id. Um caso repetido seria contado duas vezes."
+  "Every bias case needs its own id. A repeated case would be counted twice.": "Cada caso de viés precisa do seu próprio id. Um caso repetido seria contado duas vezes.",
+  "ODIN refused that dataset. The match did not run.": "ODIN recusou esse conjunto de dados. A comparação não foi executada.",
+  "ODIN accepts a consent-receipt hash only. The match did not run.": "ODIN aceita apenas o hash de um recibo de consentimento. A comparação não foi executada.",
+  "ODIN refused that subject id. The match did not run.": "ODIN recusou esse id de sujeito. A comparação não foi executada.",
+  "ODIN refused that record reference. The match did not run.": "ODIN recusou essa referência de registo. A comparação não foi executada.",
+  "ODIN returned a numeric vector. The match did not run.": "ODIN devolveu um vetor numérico. A comparação não foi executada.",
+  "ODIN did not return a readable notice. The match did not run.": "ODIN não devolveu um aviso legível. A comparação não foi executada.",
+  "ODIN did not return a review ticket. The match did not run.": "ODIN não devolveu um ticket de revisão. A comparação não foi executada."
  },
  "zh": {
   ". Military workflows are not implemented.": "未实现军事工作流。",
@@ -3283,7 +3332,14 @@ export default {
   "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "Rasterio 是一个可选的场地与资产背景适配器。ei·det·ic™ 不会根据卫星或无人机图像追踪人员。",
   "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "Rasterio 未启用。后续工作可以描述场地或资产。人员追踪仍不在范围内。",
   "The server could not be reached. Check your connection.": "无法连接到服务器。请检查网络连接。",
-  "Every bias case needs its own id. A repeated case would be counted twice.": "每个偏差案例都需要自己的 ID。重复的案例会被计算两次。"
+  "Every bias case needs its own id. A repeated case would be counted twice.": "每个偏差案例都需要自己的 ID。重复的案例会被计算两次。",
+  "ODIN refused that dataset. The match did not run.": "ODIN 拒绝了该数据集。比对未执行。",
+  "ODIN accepts a consent-receipt hash only. The match did not run.": "ODIN 只接受同意回执哈希。比对未执行。",
+  "ODIN refused that subject id. The match did not run.": "ODIN 拒绝了该主体 ID。比对未执行。",
+  "ODIN refused that record reference. The match did not run.": "ODIN 拒绝了该记录引用。比对未执行。",
+  "ODIN returned a numeric vector. The match did not run.": "ODIN 返回了数值向量。比对未执行。",
+  "ODIN did not return a readable notice. The match did not run.": "ODIN 未返回可读取的通知。比对未执行。",
+  "ODIN did not return a review ticket. The match did not run.": "ODIN 未返回审查工单。比对未执行。"
  },
  "ar": {
   ". Military workflows are not implemented.": ". لم يتم تنفيذ سير عمل عسكري.",
@@ -3694,6 +3750,13 @@ export default {
   "Rasterio is an optional site and asset context adapter. ei·det·ic™ does not track people from satellite or drone imagery.": "‏Rasterio محوّل اختياري لسياق المواقع والأصول. لا يتعقّب ei·det·ic™ الأشخاص من صور الأقمار الصناعية أو الطائرات المسيّرة.",
   "Rasterio is not enabled. Later work can describe a site or asset. Person tracking stays out of scope.": "‏Rasterio غير مُفعَّل. يمكن لعمل لاحق أن يصف موقعًا أو أصلًا. يبقى تعقّب الأشخاص خارج النطاق.",
   "The server could not be reached. Check your connection.": "تعذّر الوصول إلى الخادم. تحقّق من اتصالك.",
-  "Every bias case needs its own id. A repeated case would be counted twice.": "تحتاج كل حالة تحيّز إلى معرّف خاص بها. ستُحتسب الحالة المكررة مرتين."
+  "Every bias case needs its own id. A repeated case would be counted twice.": "تحتاج كل حالة تحيّز إلى معرّف خاص بها. ستُحتسب الحالة المكررة مرتين.",
+  "ODIN refused that dataset. The match did not run.": "رفض ODIN مجموعة البيانات هذه. لم تُجرَ المطابقة.",
+  "ODIN accepts a consent-receipt hash only. The match did not run.": "يقبل ODIN تجزئة إيصال الموافقة فقط. لم تُجرَ المطابقة.",
+  "ODIN refused that subject id. The match did not run.": "رفض ODIN معرّف صاحب البيانات هذا. لم تُجرَ المطابقة.",
+  "ODIN refused that record reference. The match did not run.": "رفض ODIN مرجع السجل هذا. لم تُجرَ المطابقة.",
+  "ODIN returned a numeric vector. The match did not run.": "أعاد ODIN متجهًا رقميًا. لم تُجرَ المطابقة.",
+  "ODIN did not return a readable notice. The match did not run.": "لم يُرجع ODIN إشعارًا يمكن قراءته. لم تُجرَ المطابقة.",
+  "ODIN did not return a review ticket. The match did not run.": "لم يُرجع ODIN تذكرة مراجعة. لم تُجرَ المطابقة."
  }
 };
