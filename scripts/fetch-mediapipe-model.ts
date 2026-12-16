@@ -7,6 +7,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { gateCliArgs } from "../apps/api/src/cli-args.js";
+import { MEDIAPIPE_MODEL_SHA256 } from "../packages/matcher/src/opencv-mediapipe.js";
 
 // The script takes no flags. A mistyped one (say `--dry-run`) must not start a download or create data/models.
 gateCliArgs("Usage: pnpm matcher:fetch-mediapipe-model  (downloads the pinned BlazeFace model into data/models/mediapipe; takes no flags)");
@@ -14,7 +15,7 @@ gateCliArgs("Usage: pnpm matcher:fetch-mediapipe-model  (downloads the pinned Bl
 const file = {
   name: "blaze_face_short_range.tflite",
   url: "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite",
-  sha256: "b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f",
+  sha256: MEDIAPIPE_MODEL_SHA256,
   license: "Apache-2.0",
 };
 

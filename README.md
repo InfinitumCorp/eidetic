@@ -198,7 +198,7 @@ Without both the license flag and the URL, the process refuses to start. The sid
 
 Capture quality stays on the local statistical gate unless you set `CAPTURE_PROVIDER=opencv-mediapipe`. The default remains `local`. CI does not download a model and does not run MediaPipe.
 
-That setting runs Google's open-source [MediaPipe](https://developers.google.com/edge/mediapipe/solutions/vision/face_detector) Face Detector next to [OpenCV](https://opencv.org/), on this machine. The model is BlazeFace short-range (Apache-2.0). The process reads the `.tflite` file from disk. It does not call Google Cloud, Vertex AI, or a billed Vision API, and it does not take an API key.
+That setting runs Google's open-source [MediaPipe](https://developers.google.com/edge/mediapipe/solutions/vision/face_detector) Face Detector next to [OpenCV](https://opencv.org/), on this machine. The model is BlazeFace short-range (Apache-2.0). The process reads the `.tflite` file from disk, and at start refuses any file whose SHA-256 is not the pinned one. It does not call Google Cloud, Vertex AI, or a billed Vision API, and it does not take an API key.
 
 ```bash
 pnpm matcher:fetch-mediapipe-model

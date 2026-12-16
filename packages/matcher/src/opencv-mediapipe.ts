@@ -3,6 +3,8 @@
 // OpenCV answers blur. Nothing from this check is written to disk.
 
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { EideticError } from "@eidetic/contracts";
@@ -13,6 +15,8 @@ import type { CaptureQuality } from "./index.js";
 
 export const MEDIAPIPE_MODEL_FILE = "blaze_face_short_range.tflite";
 export const DEFAULT_MEDIAPIPE_MODEL_PATH = path.join("data", "models", "mediapipe", MEDIAPIPE_MODEL_FILE);
+/** SHA-256 of the pinned BlazeFace file. `pnpm matcher:fetch-mediapipe-model` and the API at start both check against it. */
+export const MEDIAPIPE_MODEL_SHA256 = "b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f";
 export const MEDIAPIPE_MIN_DETECTION_SCORE = 0.5;
 export const MEDIAPIPE_MIN_LAPLACIAN_VARIANCE = 12;
 
@@ -151,7 +155,15 @@ export class LocalOpenCvMediaPipeQualityGate {
   }
 }
 
-export function pythonMediaPipeSignals(modelPath: string, pythonBinary = "python3"): (image: Uint8Array) => Promise<unknown> {
+export function pythonMediaPipeSignals(
+  modelPath: string,
+  pythonBinary = "python3",
+  sha256: string = MEDIAPIPE_MODEL_SHA256,
+): (image: Uint8Array) => Promise<unknown> {
+  // This model decides which captures are accepted, so a changed, substituted or half-downloaded file stops the start.
+  if (createHash("sha256").update(readFileSync(modelPath)).digest("hex") !== sha256) {
+    throw new Error(`MediaPipe model ${modelPath} is not the pinned file (SHA-256 mismatch). Run pnpm matcher:fetch-mediapipe-model.`);
+  }
   const script = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../python/opencv_mediapipe_quality.py");
   return (image) =>
     runPython(

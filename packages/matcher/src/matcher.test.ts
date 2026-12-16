@@ -13,6 +13,7 @@ import {
   createMatcher,
   syntheticFixture,
 } from "./index.js";
+import { MEDIAPIPE_MODEL_SHA256, pythonMediaPipeSignals } from "./opencv-mediapipe.js";
 import { OPENCV_ZOO_MODEL_SHA256, pythonOpenCvZooInference, sealedEmbedding, syntheticPortraitFixtureId, syntheticPortraitPng } from "./opencv-zoo.js";
 
 function keysOf(value: unknown, found: string[] = []): string[] {
@@ -128,6 +129,21 @@ describe("mock matcher", () => {
         opencvMediapipeModelPath: path.join(os.tmpdir(), "eidetic-missing-blaze-face.tflite"),
       }),
     ).toThrow(/not bundled/);
+  });
+
+  it("refuses a local MediaPipe model that is not the pinned file", () => {
+    const directory = mkdtempSync(path.join(os.tmpdir(), "eidetic-blaze-"));
+    try {
+      const model = path.join(directory, "blaze_face_short_range.tflite");
+      writeFileSync(model, "not the pinned weights");
+      const options = { mode: "mock", captureProvider: "opencv-mediapipe", store: new MemoryBiometricStore(), opencvMediapipeModelPath: model } as const;
+      expect(() => createMatcher(options)).toThrow(/SHA-256 mismatch/);
+      const sha256 = createHash("sha256").update("not the pinned weights").digest("hex");
+      expect(pythonMediaPipeSignals(model, "python3", sha256)).toBeTypeOf("function");
+      expect(MEDIAPIPE_MODEL_SHA256).toMatch(/^[0-9a-f]{64}$/);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
   });
 
   it("sends only the synthetic fixture id to a licensed sidecar and drops embeddings", async () => {
