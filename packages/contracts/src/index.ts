@@ -420,6 +420,17 @@ function looksEncoded(value: string): boolean {
   return encoded >= 180;
 }
 
+/** Control characters, line separators, and the bidi overrides and isolates that reorder the text around them. */
+const UNSAFE_TEXT_CHARS = /[\p{Cc}\p{Zl}\p{Zp}\u202a-\u202e\u2066-\u2069]/u;
+
+/** What leaves no mark on screen: spaces, zero-width and filler characters, lone accents. */
+const INVISIBLE_TEXT_CHARS = /[\p{White_Space}\p{Default_Ignorable_Code_Point}\p{M}\p{C}]/gu;
+
+/** True when text shows something, and shows it in the order it was typed. Joiners and direction marks are kept. */
+export function isReadable(text: string): boolean {
+  return text.replace(INVISIBLE_TEXT_CHARS, "").length > 0 && !UNSAFE_TEXT_CHARS.test(text);
+}
+
 const SENSITIVE_ATTRIBUTE = /ssn|passport|password|secret|tax|national|driver|biometric|face|image|template|embedding/i;
 
 export function assertRecordAttributes(record: Record<string, string> | undefined): Record<string, string> {
@@ -429,7 +440,8 @@ export function assertRecordAttributes(record: Record<string, string> | undefine
     if (!/^[A-Za-z][A-Za-z0-9_]{0,32}$/.test(key) || SENSITIVE_ATTRIBUTE.test(key)) {
       throw new EideticError("SENSITIVE_ATTRIBUTE", `Attribute "${key}" is not allowed on an operational record.`, 422, false);
     }
-    if (typeof value !== "string" || value.length === 0 || value.length > 80 || /[\r\n]/.test(value) || /base64|data:/i.test(value)) {
+    // One visible line: reviewers read it as evidence. isReadable refuses empty text and line breaks too.
+    if (typeof value !== "string" || value.length > 80 || !isReadable(value) || /base64|data:/i.test(value)) {
       throw new EideticError("SENSITIVE_ATTRIBUTE", `Attribute "${key}" has an unsupported value.`, 422, false);
     }
     clean[key] = value;

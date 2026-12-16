@@ -14,6 +14,7 @@ import {
   isOutOfScope,
   ROLES,
   assertRecordAttributes,
+  isReadable,
   clipMessage,
   consentIsLive,
   type Actor,
@@ -1950,19 +1951,8 @@ function toSubjectView(subject: SubjectRecord, consents: ConsentGrant[], templat
   };
 }
 
-/** Control characters, line separators, and the bidi overrides and isolates that reorder the text around them. */
-const UNSAFE_TEXT_CHARS = /[\p{Cc}\p{Zl}\p{Zp}\u202a-\u202e\u2066-\u2069]/u;
-
-/** What leaves no mark on screen: spaces, zero-width and filler characters, lone accents. */
-const INVISIBLE_TEXT_CHARS = /[\p{White_Space}\p{Default_Ignorable_Code_Point}\p{M}\p{C}]/gu;
-
 /** Zero-width, filler and selector characters. Unlike marks, they never add anything a person reads. */
 const IGNORABLE_CHARS = /\p{Default_Ignorable_Code_Point}/gu;
-
-/** True when text shows something, and shows it in the order it was typed. Joiners and direction marks are kept. */
-function isReadable(text: string): boolean {
-  return text.replace(INVISIBLE_TEXT_CHARS, "").length > 0 && !UNSAFE_TEXT_CHARS.test(text);
-}
 
 /** A reviewer reads this name before confirming who someone is. */
 function cleanName(name: string): string {
