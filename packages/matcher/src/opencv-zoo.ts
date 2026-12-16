@@ -1,8 +1,8 @@
 // © Infinitum Corporation®. All rights reserved.
 
 import { spawn } from "node:child_process";
-import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { deflateSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
@@ -12,6 +12,12 @@ import type { BiometricStore, EnrollResult, MatchReport, MatchRequest, MatcherAd
 const PORTRAIT_MARKER = "eidetic-synthetic-portrait:";
 const YUNET_FILE = "face_detection_yunet_2023mar.onnx";
 const SFACE_FILE = "face_recognition_sface_2021dec.onnx";
+
+/** SHA-256 of the pinned opencv_zoo weights. `pnpm matcher:fetch-models` and the API at start both check against these. */
+export const OPENCV_ZOO_MODEL_SHA256 = {
+  yunet: "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4",
+  sface: "0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79",
+} as const;
 
 export const OPENCV_ZOO_LICENSE_NOTE =
   "YuNet weights in opencv_zoo/models/face_detection_yunet are published under MIT (Copyright Shiqi Yu). SFace weights in opencv_zoo/models/face_recognition_sface are published under Apache-2.0. Both grants allow commercial use of those files. Training-image provenance is a separate question and is noted in NOTICE. InsightFace weights are not used.";
@@ -150,7 +156,11 @@ export class OpenCvZooMatcher implements MatcherAdapter {
   }
 }
 
-export function pythonOpenCvZooInference(modelDir: string, pythonBinary = "python3"): ZooInference {
+export function pythonOpenCvZooInference(
+  modelDir: string,
+  pythonBinary = "python3",
+  sha256: { yunet: string; sface: string } = OPENCV_ZOO_MODEL_SHA256,
+): ZooInference {
   const yunet = path.join(modelDir, YUNET_FILE);
   const sface = path.join(modelDir, SFACE_FILE);
   if (!existsSync(yunet) || !existsSync(sface)) {
@@ -161,6 +171,9 @@ export function pythonOpenCvZooInference(modelDir: string, pythonBinary = "pytho
       false,
     );
   }
+  // A changed, substituted or half-downloaded model would still be used to decide who a face is, so it stops the start.
+  assertModelHash(yunet, sha256.yunet);
+  assertModelHash(sface, sha256.sface);
   const script = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../python/opencv_zoo_infer.py");
   return {
     infer(image: Uint8Array) {
@@ -171,6 +184,12 @@ export function pythonOpenCvZooInference(modelDir: string, pythonBinary = "pytho
       }));
     },
   };
+}
+
+function assertModelHash(file: string, expected: string): void {
+  if (createHash("sha256").update(readFileSync(file)).digest("hex") !== expected) {
+    throw new Error(`OpenCV Zoo model ${file} is not the pinned file (SHA-256 mismatch). Run pnpm matcher:fetch-models.`);
+  }
 }
 
 // Secrets of the API process (database URL, sealing and signing keys, OpenBao token, ...) that the quality check never
