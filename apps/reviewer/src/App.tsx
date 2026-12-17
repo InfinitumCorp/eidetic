@@ -8,6 +8,7 @@ import { OperatorSearch } from "./OperatorSearch";
 import { useCumulusId } from "./cid";
 import { watchHealth } from "./health";
 import { reach } from "./net";
+import { NOTE_MAX, noteReadable, noteShortfall } from "./note";
 import { confirmableCid, watchQueue, withReread } from "./refresh";
 
 // How long a review has waited, in the largest unit that fits. Over a day is flagged on the queue.
@@ -424,9 +425,9 @@ export function App() {
   // Until the newly selected review has loaded, the panel still shows the previous one: no decision until they match.
   const canDecide =
     me?.role === "reviewer" && detail?.status === "pending" && detail.reviewId === selectedId && detail.searchedBy.id !== me.id;
-  // The API wants a note of at least 8 characters, and a selected candidate to confirm. Say so before the click.
-  const NOTE_MIN = 8;
-  const noteShort = Math.max(0, NOTE_MIN - notes.trim().length);
+  // The API wants a readable note of at least 8 characters, and a selected candidate to confirm. Say so before the click.
+  const noteShort = noteShortfall(notes);
+  const noteOk = noteShort === 0 && noteReadable(notes);
   const confirmable = detail ? confirmableCid(detail.candidates, selectedCid) : null;
 
   return (
@@ -586,17 +587,18 @@ export function App() {
                         <Textarea
                           id="notes"
                           value={notes}
+                          maxLength={NOTE_MAX}
                           onChange={(event) => setNotes(event.target.value)}
                           placeholder="Why are you confirming, rejecting, or leaving this inconclusive?"
                         />
                         <div className="flex flex-wrap gap-2">
-                          <Button disabled={!canDecide || busy || noteShort > 0 || !confirmable} onClick={() => decide("confirm")}>
+                          <Button disabled={!canDecide || busy || !noteOk || !confirmable} onClick={() => decide("confirm")}>
                             Confirm
                           </Button>
-                          <Button variant="outline" disabled={!canDecide || busy || noteShort > 0} onClick={() => decide("reject")}>
+                          <Button variant="outline" disabled={!canDecide || busy || !noteOk} onClick={() => decide("reject")}>
                             Reject
                           </Button>
-                          <Button variant="secondary" disabled={!canDecide || busy || noteShort > 0} onClick={() => decide("inconclusive")}>
+                          <Button variant="secondary" disabled={!canDecide || busy || !noteOk} onClick={() => decide("inconclusive")}>
                             Inconclusive
                           </Button>
                         </div>
@@ -605,7 +607,10 @@ export function App() {
                             {noteShort === 1 ? "Write 1 more character in the note to decide." : `Write ${noteShort} more characters in the note to decide.`}
                           </p>
                         )}
-                        {canDecide && noteShort === 0 && !confirmable && (
+                        {canDecide && noteShort === 0 && !noteOk && (
+                          <p data-testid="note-hint" className="text-xs text-muted-foreground">A decision note must be readable text.</p>
+                        )}
+                        {canDecide && noteOk && !confirmable && (
                           <p className="text-xs text-muted-foreground">Select a candidate to confirm. Reject and inconclusive need no selection.</p>
                         )}
                         {me?.role !== "reviewer" && <p className="text-sm text-muted-foreground">Only a Cumulus ID with the reviewer role can record a decision.</p>}

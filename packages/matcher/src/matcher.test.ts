@@ -1,5 +1,6 @@
 // © Infinitum Corporation®. All rights reserved.
 
+import { createHash } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -12,7 +13,8 @@ import {
   createMatcher,
   syntheticFixture,
 } from "./index.js";
-import { pythonOpenCvZooInference, sealedEmbedding, syntheticPortraitFixtureId, syntheticPortraitPng } from "./opencv-zoo.js";
+import { MEDIAPIPE_MODEL_SHA256, pythonMediaPipeSignals } from "./opencv-mediapipe.js";
+import { OPENCV_ZOO_MODEL_SHA256, pythonOpenCvZooInference, sealedEmbedding, syntheticPortraitFixtureId, syntheticPortraitPng } from "./opencv-zoo.js";
 
 function keysOf(value: unknown, found: string[] = []): string[] {
   if (Array.isArray(value)) value.forEach((item) => keysOf(item, found));
@@ -127,6 +129,21 @@ describe("mock matcher", () => {
         opencvMediapipeModelPath: path.join(os.tmpdir(), "eidetic-missing-blaze-face.tflite"),
       }),
     ).toThrow(/not bundled/);
+  });
+
+  it("refuses a local MediaPipe model that is not the pinned file", () => {
+    const directory = mkdtempSync(path.join(os.tmpdir(), "eidetic-blaze-"));
+    try {
+      const model = path.join(directory, "blaze_face_short_range.tflite");
+      writeFileSync(model, "not the pinned weights");
+      const options = { mode: "mock", captureProvider: "opencv-mediapipe", store: new MemoryBiometricStore(), opencvMediapipeModelPath: model } as const;
+      expect(() => createMatcher(options)).toThrow(/SHA-256 mismatch/);
+      const sha256 = createHash("sha256").update("not the pinned weights").digest("hex");
+      expect(pythonMediaPipeSignals(model, "python3", sha256)).toBeTypeOf("function");
+      expect(MEDIAPIPE_MODEL_SHA256).toMatch(/^[0-9a-f]{64}$/);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
   });
 
   it("sends only the synthetic fixture id to a licensed sidecar and drops embeddings", async () => {
@@ -250,10 +267,29 @@ describe("OpenCV Zoo synthetic-only gate", () => {
       writeFileSync(path.join(dir, "face_detection_yunet_2023mar.onnx"), "");
       writeFileSync(path.join(dir, "face_recognition_sface_2021dec.onnx"), "");
       // Node cannot run the Python script: it exits at once without reading stdin, so writing 4 MB hits EPIPE.
-      const infer = pythonOpenCvZooInference(dir, process.execPath);
+      const empty = createHash("sha256").update("").digest("hex");
+      const infer = pythonOpenCvZooInference(dir, process.execPath, { yunet: empty, sface: empty });
       await expect(infer.infer(Buffer.alloc(4 * 1024 * 1024, 1))).rejects.toThrow(/OpenCV Zoo inference failed/);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
   }, 30_000);
+});
+
+describe("OpenCV Zoo model files", () => {
+  it("refuses model files that are not the pinned weights, before any capture is read", () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), "eidetic-zoo-pin-"));
+    try {
+      writeFileSync(path.join(dir, "face_detection_yunet_2023mar.onnx"), "not the pinned detector");
+      writeFileSync(path.join(dir, "face_recognition_sface_2021dec.onnx"), "not the pinned recognizer");
+      expect(() => createMatcher({ mode: "opencv-zoo", store: new MemoryBiometricStore(), opencvZooModelDir: dir })).toThrow(/yunet.*SHA-256 mismatch/);
+      // A matching detector does not let a substituted recognizer through.
+      const yunet = createHash("sha256").update("not the pinned detector").digest("hex");
+      expect(() => pythonOpenCvZooInference(dir, "python3", { yunet, sface: OPENCV_ZOO_MODEL_SHA256.sface })).toThrow(/sface.*SHA-256 mismatch/);
+      const sface = createHash("sha256").update("not the pinned recognizer").digest("hex");
+      expect(() => pythonOpenCvZooInference(dir, "python3", { yunet, sface })).not.toThrow();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

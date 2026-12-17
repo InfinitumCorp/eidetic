@@ -5,7 +5,7 @@ import { COMPANY, MIL_PRODUCT, PRODUCT } from "@eidetic/contracts";
 import { createApp } from "./app.js";
 import { startAuditVerifySchedule } from "./audit-schedule.js";
 import { startConsentSweepSchedule } from "./consent-schedule.js";
-import { conjureRoutesFromEnv } from "./conjure/conjure.mjs";
+import { conjureFromEnvSafely } from "./conjure-env.js";
 import { openClawRoutesFromEnv } from "./openclaw/openclaw.mjs";
 import { searchRoutesFromEnv } from "./search/search.mjs";
 import { readEnv } from "./env.js";
@@ -49,7 +49,7 @@ const app = createApp({
   accessLog: (line) => console.log(JSON.stringify(line)),
   allowedOrigins: env.allowedOrigins,
   requestLimitPerMinute: env.requestLimitPerMinute,
-  conjure: env.milEnabled ? null : conjureRoutesFromEnv(process.env, { prefix: "/v1/conjure", source: "eidetic" }),
+  conjure: env.milEnabled ? null : conjureFromEnvSafely(process.env, { prefix: "/v1/conjure", source: "eidetic" }),
   openclaw: env.milEnabled ? null : openClawRoutesFromEnv(process.env, { prefix: "/v1/openclaw", product: "eidetic" }),
   search: env.milEnabled ? null : searchRoutesFromEnv(process.env, { prefix: "/v1/search" }),
   dbPing: async () => {
