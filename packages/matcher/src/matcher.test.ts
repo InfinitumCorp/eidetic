@@ -407,6 +407,10 @@ describe("mock matcher", () => {
     expect(cosine([1e200, 1e200], [1e200, 1e200])).toBeCloseTo(1, 10);
     expect(cosine([1e-200, 1e-200], [1e-200, 1e-200])).toBeCloseTo(1, 10);
     expect(cosine([Infinity, 1], [1, 1])).toBe(0);
+    expect(cosine([1, 1], [1, 0])).toBeCloseTo(Math.SQRT1_2, 10);
+    expect(cosine([5e-324, 5e-324], [5e-324, 0])).toBeCloseTo(Math.SQRT1_2, 10);
+    expect(cosine([1e300, 1e-300], [1e300, 1e-300])).toBeCloseTo(1, 10);
+    expect(cosine([1e300, 1e300], [1e-300, 0])).toBeCloseTo(Math.SQRT1_2, 10);
   });
 
   it("readZooResult clamps an out-of-range detector score and treats a non-number as 0", () => {

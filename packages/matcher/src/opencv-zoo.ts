@@ -312,16 +312,21 @@ export function topKLimit(topK: number): number {
 export function cosine(left: number[], right: number[]): number {
   if (left.length !== right.length) return 0;
   const length = left.length;
-  // Scale by the largest magnitude so squaring cannot overflow (1e200) or underflow (1e-200) to a bogus 0 or NaN.
-  let scale = 0;
-  for (let index = 0; index < length; index += 1) scale = Math.max(scale, Math.abs(left[index]), Math.abs(right[index]));
-  if (!Number.isFinite(scale) || scale === 0) return 0;
+  // Cosine ignores each vector's magnitude, so normalise each by its own largest component: squaring cannot overflow
+  // (1e200) or underflow (1e-200), and a tiny vector compared with a huge one is not flushed to zero.
+  let leftScale = 0;
+  let rightScale = 0;
+  for (let index = 0; index < length; index += 1) {
+    leftScale = Math.max(leftScale, Math.abs(left[index]));
+    rightScale = Math.max(rightScale, Math.abs(right[index]));
+  }
+  if (!Number.isFinite(leftScale) || !Number.isFinite(rightScale) || leftScale === 0 || rightScale === 0) return 0;
   let dot = 0;
   let leftNorm = 0;
   let rightNorm = 0;
   for (let index = 0; index < length; index += 1) {
-    const a = left[index] / scale;
-    const b = right[index] / scale;
+    const a = left[index] / leftScale;
+    const b = right[index] / rightScale;
     dot += a * b;
     leftNorm += a * a;
     rightNorm += b * b;
