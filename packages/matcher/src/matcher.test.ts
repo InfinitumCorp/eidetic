@@ -49,6 +49,14 @@ describe("mock matcher", () => {
     expect(keysOf(report)).not.toContain("templateRef");
   });
 
+  it("returns a person once even when the gallery lists them twice", async () => {
+    const matcher = new MockMatcher(new MemoryBiometricStore());
+    const avery = await matcher.enroll(syntheticFixture("avery-quinn"));
+    const member = { cid: "cid://infinitum/fixture-avery-quinn", templateRef: avery.templateRef, recordAttributes: {} };
+    const report = await matcher.match({ probe: syntheticFixture("avery-quinn"), gallery: [member, { ...member }], topK: 5 });
+    expect(report.candidates.map((candidate) => candidate.cid)).toEqual([member.cid]);
+  });
+
   it("applies topK to the mock match, and a negative or non-finite topK returns no candidates instead of the tail", async () => {
     const matcher = new MockMatcher(new MemoryBiometricStore());
     const avery = await matcher.enroll(syntheticFixture("avery-quinn"));

@@ -521,7 +521,10 @@ export class MockMatcher implements MatcherAdapter {
     const probeFixture = readFixtureId(request.probe);
     const probeEmbedding = histogram(request.probe);
     const scored: Array<Omit<MatchCandidate, "rank">> = [];
+    const seenCids = new Set<string>();
     for (const member of request.gallery) {
+      // One person is one candidate: a repeated gallery entry must not appear twice, or crowd out other people in topK.
+      if (seenCids.has(member.cid)) continue;
       let sealed: SealedTemplate | null;
       try {
         sealed = readSealedTemplate(JSON.parse(Buffer.from(await this.store.get(member.templateRef)).toString("utf8")));
@@ -531,6 +534,7 @@ export class MockMatcher implements MatcherAdapter {
       // A missing or damaged template skips that member; before, a template reading null failed the whole match (500).
       // A template of another size comes from another model; zero-padding it would give a false score.
       if (!sealed || sealed.embedding.length !== probeEmbedding.length) continue;
+      seenCids.add(member.cid);
       const confidence = faceScore(probeFixture, probeEmbedding, sealed);
       const evidence: EvidenceItem[] = [
         {
