@@ -91,6 +91,23 @@ function cloneState(s: State): State {
   };
 }
 
+const CONDITION_OPERATORS = new Set(["eq", "ne", "gt", "gte", "lt", "lte", "in", "contains"]);
+
+/** Rejects malformed conditions (arrays, unknown operators) that would otherwise silently match every row. */
+function assertCondition(property: string, cond: unknown): void {
+  if (typeof cond !== "object" || cond === null) return;
+  const errors: string[] = [];
+  if (Array.isArray(cond)) errors.push(`condition on '${property}' must be a scalar or an operator object`);
+  else {
+    const keys = Object.keys(cond);
+    if (!keys.length) errors.push(`condition on '${property}' has no operators`);
+    for (const k of keys) if (!CONDITION_OPERATORS.has(k)) errors.push(`unknown operator '${k}' in condition on '${property}'`);
+    const inList = (cond as { in?: unknown }).in;
+    if (inList !== undefined && !Array.isArray(inList)) errors.push(`'in' operator on '${property}' requires an array`);
+  }
+  if (errors.length) throw new OntologyValidationError(errors);
+}
+
 function matches(value: unknown, cond: Condition): boolean {
   if (typeof cond !== "object" || cond === null) return value === cond;
   const cmp = (a: unknown, b: number | string): number => {
@@ -283,6 +300,7 @@ export class OntologyEngine {
 
   private filterObjects(type: string, where?: Record<string, Condition>): ObjectInstance[] {
     const out: ObjectInstance[] = [];
+    if (where) for (const [k, c] of Object.entries(where)) assertCondition(k, c);
     for (const o of this.state.objects.values()) {
       if (o.type !== type) continue;
       if (where && !Object.entries(where).every(([k, c]) => matches(o.properties[k], c))) continue;

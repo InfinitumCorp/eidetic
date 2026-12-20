@@ -94,6 +94,14 @@ describe("ontology engine queries", () => {
     return e;
   }
 
+  it("rejects malformed where conditions instead of matching everything", () => {
+    const e = seeded();
+    expect(() => e.search({ type: "Doc", where: { lang: { equals: "en" } as never } })).toThrow(OntologyValidationError);
+    expect(() => e.search({ type: "Doc", where: { lang: {} } })).toThrow(OntologyValidationError);
+    expect(() => e.search({ type: "Doc", where: { lang: ["en"] as never } })).toThrow(OntologyValidationError);
+    expect(() => e.search({ type: "Doc", where: { lang: { in: "en" } as never } })).toThrow(OntologyValidationError);
+  });
+
   it("searches with conditions, ordering and paging", () => {
     const e = seeded();
     expect(e.search({ type: "Doc", where: { lang: "en" } }).items.map((o) => o.id)).toEqual(["d1", "d2"]);
