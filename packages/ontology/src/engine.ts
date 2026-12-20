@@ -330,6 +330,7 @@ export class OntologyEngine {
 
   /** Breadth-first walk from `start`; each object is reported once at its shortest depth. */
   traverse(start: string, opts: { linkTypes?: string[]; direction?: Direction; maxDepth?: number } = {}): TraversalHit[] {
+    for (const lt of opts.linkTypes ?? []) this.registry.requireLinkType(lt);
     if (opts.maxDepth !== undefined && (typeof opts.maxDepth !== "number" || !Number.isFinite(opts.maxDepth))) throw new OntologyValidationError([`'maxDepth' must be a finite number`]);
     const maxDepth = Math.min(opts.maxDepth ?? 2, MAX_TRAVERSAL_DEPTH);
     const seen = new Set([start]);
@@ -357,6 +358,7 @@ export class OntologyEngine {
   paths(from: string, to: string, opts: { linkTypes?: string[]; maxDepth?: number } = {}): string[][] {
     for (const r of [from, to]) if (!this.state.objects.has(r)) throw new OntologyValidationError([`'${r}' does not exist`]);
     if (opts.maxDepth !== undefined && (typeof opts.maxDepth !== "number" || !Number.isFinite(opts.maxDepth))) throw new OntologyValidationError([`'maxDepth' must be a finite number`]);
+    for (const lt of opts.linkTypes ?? []) this.registry.requireLinkType(lt);
     const maxDepth = Math.min(opts.maxDepth ?? 4, MAX_TRAVERSAL_DEPTH);
     const found: string[][] = [];
     const dfs = (cur: string, path: string[]) => {

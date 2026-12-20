@@ -126,6 +126,8 @@ describe("ontology engine queries", () => {
     expect(() => e.neighbours(r, { direction: "up" as never })).toThrow(/direction/);
     expect(() => e.traverse(r, { maxDepth: NaN })).toThrow(/maxDepth/);
     expect(() => e.paths(r, r, { maxDepth: Infinity })).toThrow(/maxDepth/);
+    expect(() => e.traverse(r, { linkTypes: ["nope"] })).toThrow();
+    expect(() => e.paths(r, r, { linkTypes: ["nope"] })).toThrow();
   });
 
   it("rejects an unknown orderBy direction instead of silently sorting ascending", () => {
