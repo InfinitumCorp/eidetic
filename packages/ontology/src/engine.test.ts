@@ -334,4 +334,23 @@ describe("persistence", () => {
     eng.createObject("Doc", { id: "d2", title: "Two" });
     expect(eng.appendAudit({ actorId: "u1", action: "a", outcome: "committed", target: null, payloadHash: "x", changes: [] }).seq).toBe(1);
   });
+  it("transaction restores objects, lineage and audit when the callback throws, and keeps them on success", () => {
+    const e = graph();
+    e.createObject("Doc", { id: "d1", title: "One" });
+    e.lineage.addEdge("a", "b", "t0");
+    const audit = { actorId: "u1", action: "a", outcome: "committed" as const, target: null, payloadHash: "x", changes: [] };
+    expect(() => e.transaction(() => {
+      e.createObject("Doc", { id: "d2", title: "Two" });
+      e.lineage.addEdge("b", "c", "t1");
+      e.appendAudit(audit);
+      throw new Error("boom");
+    })).toThrow(/boom/);
+    expect(e.getObject("Doc:d2")).toBeUndefined();
+    expect(e.lineage.all()).toHaveLength(1);
+    expect(e.auditLog()).toHaveLength(0);
+    e.lineage.addEdge("b", "c", "t1");
+    expect(e.lineage.all()).toHaveLength(2);
+    expect(e.transaction(() => e.appendAudit(audit)).seq).toBe(1);
+    expect(e.auditLog()).toHaveLength(1);
+  });
 });
