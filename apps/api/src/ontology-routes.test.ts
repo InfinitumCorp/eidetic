@@ -110,6 +110,37 @@ describe("ontology API", () => {
     expect(p.paths).toEqual([["Document:doc1", "Chunk:c1", "Entity:ann"]]);
   });
 
+  it("masks restricted columns per actor and refuses queries on them", async () => {
+    const app = await testApp();
+    // Reviewers and auditors see memories without their text; operators (curators) and admins see it.
+    const asReviewer = await (await get(app, "/objects/Memory:m2", "reviewer")).json();
+    expect(asReviewer.object.properties.content).toBeUndefined();
+    expect(asReviewer.object.masked).toEqual(["content"]);
+    expect(asReviewer.object.properties.owner).toBe("someone-else");
+    expect((await (await get(app, "/objects/Memory:m2", "admin")).json()).object.properties.content).toBe("lives in Paris");
+
+    const listed = await (await post(app, "/search", { type: "Memory" }, "auditor")).json();
+    expect(listed.total).toBe(2);
+    expect(listed.items.every((i: { properties: Record<string, unknown> }) => !("content" in i.properties))).toBe(true);
+
+    const probe = await post(app, "/search", { type: "Memory", where: { content: { contains: "paris" } } }, "reviewer");
+    expect(probe.status).toBe(403);
+    const refusal = await probe.json();
+    expect(refusal.error.code).toBe("FORBIDDEN");
+    expect(JSON.stringify(refusal)).not.toContain("Paris");
+    expect((await post(app, "/metrics", { metric: "recall_hit_rate", groupBy: { property: "content" } }, "reviewer")).status).toBe(403);
+    expect((await post(app, "/metrics", { metric: "recall_hit_rate" }, "reviewer")).status).toBe(200);
+
+    const hits = await (await post(app, "/traverse", { start: "Document:doc1", maxDepth: 1 }, "reviewer")).json();
+    expect(hits.hits[0].object.masked).toEqual(["text"]);
+
+    // Agents get the same masking through the tool surface.
+    const tool = await post(app, "/tools/call", { name: "ontology.neighbours", arguments: { ref: "Tag:food" } }, "reviewer");
+    expect(tool.status).toBe(200);
+    expect((await tool.json()).content.neighbours[0].object.properties.content).toBeUndefined();
+    expect((await post(app, "/tools/call", { name: "ontology.search", arguments: { type: "Memory", orderBy: { property: "content" } } }, "reviewer")).status).toBe(403);
+  });
+
   it("computes governed metrics and lineage impact", async () => {
     const app = await testApp();
     const overall = await (await post(app, "/metrics", { metric: "recall_hit_rate" })).json();

@@ -11,6 +11,8 @@ import { z } from "zod";
 import { EideticError, isWellFormedJson, type Actor, type Role } from "@eidetic/contracts";
 import {
   MAX_TRAVERSAL_DEPTH,
+  OntologyAccessError,
+  OntologyReader,
   OntologyValidationError,
   type ActionResult,
   type Actor as OntologyActor,
@@ -113,22 +115,24 @@ export function actionStatus(result: ActionResult): 200 | 403 | 404 | 409 | 422 
 interface ReadTool {
   descriptor: ToolDescriptor;
   schema: z.ZodType<unknown>;
-  run: (input: never) => unknown;
+  run: (input: never, actor: OntologyActor) => unknown;
 }
 
 function readTools(o: EideticOntology): ReadTool[] {
   const { engine, registry } = o;
+  // Column-level read policy: every object an actor receives is masked for that actor.
+  const reader = new OntologyReader(engine);
   const tool = <T>(
     toolName: string,
     description: string,
     schema: z.ZodType<T>,
     properties: ToolDescriptor["inputSchema"]["properties"],
     required: string[],
-    run: (input: T) => unknown,
+    run: (input: T, actor: OntologyActor) => unknown,
   ): ReadTool => ({
     descriptor: { name: toolName, description, inputSchema: { type: "object", properties, required, additionalProperties: false } },
     schema: schema as z.ZodType<unknown>,
-    run: run as (input: never) => unknown,
+    run: run as (input: never, actor: OntologyActor) => unknown,
   });
   return [
     tool("ontology.schema", "The object types, link types and governed metrics, with versions and deprecations.", z.object({}).strict(), {}, [], () => registry.toJSON()),
@@ -138,7 +142,7 @@ function readTools(o: EideticOntology): ReadTool[] {
       searchBody,
       { type: { type: "string" }, where: { type: "object" }, orderBy: { type: "object" }, limit: { type: "integer" }, offset: { type: "integer" } },
       ["type"],
-      (q) => engine.search(q),
+      (q, actor) => reader.search(q, actor),
     ),
     tool(
       "ontology.neighbours",
@@ -146,7 +150,7 @@ function readTools(o: EideticOntology): ReadTool[] {
       neighboursBody,
       { ref: { type: "string", description: "Type:id" }, linkType: { type: "string" }, direction: { type: "string" } },
       ["ref"],
-      (q) => ({ neighbours: engine.neighbours(q.ref, { linkType: q.linkType, direction: q.direction }) }),
+      (q, actor) => ({ neighbours: reader.neighbours(q.ref, { linkType: q.linkType, direction: q.direction }, actor) }),
     ),
     tool(
       "ontology.traverse",
@@ -154,7 +158,7 @@ function readTools(o: EideticOntology): ReadTool[] {
       traverseBody,
       { start: { type: "string" }, linkTypes: { type: "array", items: { type: "string" } }, direction: { type: "string" }, maxDepth: { type: "integer" } },
       ["start"],
-      (q) => ({ hits: engine.traverse(q.start, { linkTypes: q.linkTypes, direction: q.direction, maxDepth: q.maxDepth }) }),
+      (q, actor) => ({ hits: reader.traverse(q.start, { linkTypes: q.linkTypes, direction: q.direction, maxDepth: q.maxDepth }, actor) }),
     ),
     tool(
       "ontology.paths",
@@ -162,7 +166,7 @@ function readTools(o: EideticOntology): ReadTool[] {
       pathsBody,
       { from: { type: "string" }, to: { type: "string" }, linkTypes: { type: "array", items: { type: "string" } }, maxDepth: { type: "integer" } },
       ["from", "to"],
-      (q) => ({ paths: engine.paths(q.from, q.to, { linkTypes: q.linkTypes, maxDepth: q.maxDepth }) }),
+      (q) => ({ paths: reader.paths(q.from, q.to, { linkTypes: q.linkTypes, maxDepth: q.maxDepth }) }),
     ),
     tool(
       "ontology.metric",
@@ -170,7 +174,7 @@ function readTools(o: EideticOntology): ReadTool[] {
       aggregateBody,
       { metric: { type: "string" }, where: { type: "object" }, groupBy: { type: "object" } },
       ["metric"],
-      (q) => ({ metric: q.metric, rows: engine.aggregate(q.metric, { where: q.where, groupBy: q.groupBy }) }),
+      (q, actor) => ({ metric: q.metric, rows: reader.aggregate(q.metric, { where: q.where, groupBy: q.groupBy }, actor) }),
     ),
     tool(
       "ontology.impact",
@@ -210,12 +214,16 @@ async function readJson(c: { req: { json: () => Promise<unknown> } }): Promise<u
   return body;
 }
 
-/** Runs an engine read; schema errors from the ontology (unknown type, bad ref, unknown metric) become 422s. */
+/**
+ * Runs an engine read; schema errors from the ontology (unknown type, bad ref, unknown metric) become 422s and
+ * column-policy refusals become 403s. The refusal names no property value, only that the query was refused.
+ */
 function guarded<T>(fn: () => T): T {
   try {
     return fn();
   } catch (err) {
     if (err instanceof OntologyValidationError) throw new EideticError("VALIDATION", err.errors.join("; "), 422, false);
+    if (err instanceof OntologyAccessError) throw new EideticError("FORBIDDEN", "Your role cannot read or query that ontology property.", 403, false);
     throw err;
   }
 }
@@ -224,26 +232,27 @@ export function createOntologyRoutes(ontology: EideticOntology): Hono<{ Variable
   const r = new Hono<{ Variables: Variables }>();
   const tools = readTools(ontology);
   const byName = new Map(tools.map((t) => [t.descriptor.name, t]));
-  const runRead = (toolName: string, input: unknown) => {
+  const reader = new OntologyReader(ontology.engine);
+  const runRead = (toolName: string, input: unknown, actor: Actor) => {
     const t = byName.get(toolName)!;
     const parsed = parse(t.schema, input);
-    return guarded(() => t.run(parsed as never));
+    return guarded(() => t.run(parsed as never, toOntologyActor(actor)));
   };
 
-  r.get("/schema", (c) => c.json(runRead("ontology.schema", {}) as object));
-  r.post("/search", async (c) => c.json(runRead("ontology.search", await readJson(c)) as object));
+  r.get("/schema", (c) => c.json(runRead("ontology.schema", {}, c.get("actor")) as object));
+  r.post("/search", async (c) => c.json(runRead("ontology.search", await readJson(c), c.get("actor")) as object));
   r.get("/objects/:ref", (c) => {
     const key = parse(objectRef, c.req.param("ref"));
-    const object = guarded(() => ontology.engine.getObject(key));
+    const object = guarded(() => reader.getObject(key, toOntologyActor(c.get("actor"))));
     if (!object) throw new EideticError("NOT_FOUND", `${key} does not exist.`, 404, false);
     return c.json({ object });
   });
-  r.post("/neighbours", async (c) => c.json(runRead("ontology.neighbours", await readJson(c)) as object));
-  r.post("/traverse", async (c) => c.json(runRead("ontology.traverse", await readJson(c)) as object));
-  r.post("/paths", async (c) => c.json(runRead("ontology.paths", await readJson(c)) as object));
-  r.post("/metrics", async (c) => c.json(runRead("ontology.metric", await readJson(c)) as object));
-  r.post("/lineage/impact", async (c) => c.json(runRead("ontology.impact", await readJson(c)) as object));
-  r.post("/lineage/provenance", async (c) => c.json(runRead("ontology.provenance", await readJson(c)) as object));
+  r.post("/neighbours", async (c) => c.json(runRead("ontology.neighbours", await readJson(c), c.get("actor")) as object));
+  r.post("/traverse", async (c) => c.json(runRead("ontology.traverse", await readJson(c), c.get("actor")) as object));
+  r.post("/paths", async (c) => c.json(runRead("ontology.paths", await readJson(c), c.get("actor")) as object));
+  r.post("/metrics", async (c) => c.json(runRead("ontology.metric", await readJson(c), c.get("actor")) as object));
+  r.post("/lineage/impact", async (c) => c.json(runRead("ontology.impact", await readJson(c), c.get("actor")) as object));
+  r.post("/lineage/provenance", async (c) => c.json(runRead("ontology.provenance", await readJson(c), c.get("actor")) as object));
 
   r.get("/actions", (c) => c.json({ actions: ontology.actions.describe() }));
   r.post("/actions/:name", async (c) => {
@@ -265,7 +274,7 @@ export function createOntologyRoutes(ontology: EideticOntology): Hono<{ Variable
   r.post("/tools/call", async (c) => {
     const call = parse(toolCallBody, await readJson(c));
     const read = byName.get(call.name);
-    if (read) return c.json({ tool: call.name, isError: false, content: runRead(call.name, call.arguments) });
+    if (read) return c.json({ tool: call.name, isError: false, content: runRead(call.name, call.arguments, c.get("actor")) });
     const prefix = "ontology.action.";
     if (call.name.startsWith(prefix)) {
       const { dryRun, ...params } = call.arguments;

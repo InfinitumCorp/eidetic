@@ -422,6 +422,7 @@ export default {
   "ODIN did not return a readable notice. The match did not run.": "ODIN did not return a readable notice. The match did not run.",
   "ODIN did not return a review ticket. The match did not run.": "ODIN did not return a review ticket. The match did not run.",
   "Only admins and auditors can read the ontology audit trail.": "Only admins and auditors can read the ontology audit trail.",
+  "Your role cannot read or query that ontology property.": "Your role cannot read or query that ontology property.",
   "dryRun must be a boolean.": "dryRun must be a boolean."
  },
  "ru": {
@@ -849,6 +850,7 @@ export default {
   "ODIN did not return a readable notice. The match did not run.": "ODIN не вернул читаемого уведомления. Сопоставление не выполнялось.",
   "ODIN did not return a review ticket. The match did not run.": "ODIN не вернул заявку на проверку. Сопоставление не выполнялось.",
   "Only admins and auditors can read the ontology audit trail.": "Журнал аудита онтологии могут читать только администраторы и аудиторы.",
+  "Your role cannot read or query that ontology property.": "Ваша роль не может читать или запрашивать это свойство онтологии.",
   "dryRun must be a boolean.": "dryRun должен быть логическим значением."
  },
  "uk": {
@@ -1276,6 +1278,7 @@ export default {
   "ODIN did not return a readable notice. The match did not run.": "ODIN не повернув читабельного сповіщення. Зіставлення не виконувалося.",
   "ODIN did not return a review ticket. The match did not run.": "ODIN не повернув заявку на перевірку. Зіставлення не виконувалося.",
   "Only admins and auditors can read the ontology audit trail.": "Журнал аудиту онтології можуть читати лише адміністратори та аудитори.",
+  "Your role cannot read or query that ontology property.": "Ваша роль не може читати або запитувати цю властивість онтології.",
   "dryRun must be a boolean.": "dryRun має бути логічним значенням."
  },
  "es": {
@@ -1703,6 +1706,7 @@ export default {
   "ODIN did not return a readable notice. The match did not run.": "ODIN no devolvió un aviso legible. La coincidencia no se ejecutó.",
   "ODIN did not return a review ticket. The match did not run.": "ODIN no devolvió un ticket de revisión. La coincidencia no se ejecutó.",
   "Only admins and auditors can read the ontology audit trail.": "Solo los administradores y auditores pueden leer el registro de auditoría de la ontología.",
+  "Your role cannot read or query that ontology property.": "Tu rol no puede leer ni consultar esa propiedad de la ontología.",
   "dryRun must be a boolean.": "dryRun debe ser un valor booleano."
  },
  "fr": {
@@ -2130,6 +2134,7 @@ export default {
   "ODIN did not return a readable notice. The match did not run.": "ODIN n’a pas renvoyé d’avis lisible. La comparaison n’a pas été exécutée.",
   "ODIN did not return a review ticket. The match did not run.": "ODIN n’a pas renvoyé de ticket d’examen. La comparaison n’a pas été exécutée.",
   "Only admins and auditors can read the ontology audit trail.": "Seuls les administrateurs et les auditeurs peuvent lire la piste d'audit de l'ontologie.",
+  "Your role cannot read or query that ontology property.": "Votre rôle ne peut ni lire ni interroger cette propriété de l'ontologie.",
   "dryRun must be a boolean.": "dryRun doit être un booléen."
  },
  "de": {
@@ -2557,6 +2562,7 @@ export default {
   "ODIN did not return a readable notice. The match did not run.": "ODIN hat keinen lesbaren Hinweis zurückgegeben. Der Abgleich wurde nicht ausgeführt.",
   "ODIN did not return a review ticket. The match did not run.": "ODIN hat kein Prüfticket zurückgegeben. Der Abgleich wurde nicht ausgeführt.",
   "Only admins and auditors can read the ontology audit trail.": "Nur Administratoren und Prüfer können das Audit-Protokoll der Ontologie lesen.",
+  "Your role cannot read or query that ontology property.": "Ihre Rolle darf diese Ontologie-Eigenschaft weder lesen noch abfragen.",
   "dryRun must be a boolean.": "dryRun muss ein boolescher Wert sein."
  },
  "pt": {
@@ -2984,6 +2990,7 @@ export default {
   "ODIN did not return a readable notice. The match did not run.": "ODIN não devolveu um aviso legível. A comparação não foi executada.",
   "ODIN did not return a review ticket. The match did not run.": "ODIN não devolveu um ticket de revisão. A comparação não foi executada.",
   "Only admins and auditors can read the ontology audit trail.": "Apenas administradores e auditores podem ler a trilha de auditoria da ontologia.",
+  "Your role cannot read or query that ontology property.": "Sua função não pode ler nem consultar essa propriedade da ontologia.",
   "dryRun must be a boolean.": "dryRun deve ser um valor booleano."
  },
  "zh": {
@@ -3411,6 +3418,7 @@ export default {
   "ODIN did not return a readable notice. The match did not run.": "ODIN 未返回可读取的通知。比对未执行。",
   "ODIN did not return a review ticket. The match did not run.": "ODIN 未返回审查工单。比对未执行。",
   "Only admins and auditors can read the ontology audit trail.": "只有管理员和审计员可以读取本体审计记录。",
+  "Your role cannot read or query that ontology property.": "您的角色无法读取或查询该本体属性。",
   "dryRun must be a boolean.": "dryRun 必须是布尔值。"
  },
  "ar": {
@@ -3838,6 +3846,7 @@ export default {
   "ODIN did not return a readable notice. The match did not run.": "لم يُرجع ODIN إشعارًا يمكن قراءته. لم تُجرَ المطابقة.",
   "ODIN did not return a review ticket. The match did not run.": "لم يُرجع ODIN تذكرة مراجعة. لم تُجرَ المطابقة.",
   "Only admins and auditors can read the ontology audit trail.": "يمكن للمسؤولين والمدققين فقط قراءة سجل تدقيق الأنطولوجيا.",
+  "Your role cannot read or query that ontology property.": "لا يمكن لدورك قراءة خاصية الأنطولوجيا هذه أو الاستعلام عنها.",
   "dryRun must be a boolean.": "يجب أن تكون قيمة dryRun منطقية."
  }
 };

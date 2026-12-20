@@ -70,6 +70,18 @@ An action with neither `anyRole` nor `ownerProperty` is refused at registration.
 - A dry run returns the exact changes it would make and changes nothing.
 - A committed run appends an audit entry. A denied run that is not a dry run is audited too.
 
+### Read policy (column masking)
+
+Reads are governed as well as writes. A property can declare `readRoles`: only actors holding one of those roles see it. With `ownerReadable: true` and an `ownerProperty` on the object type, an object's owner can also read the property on their own objects. The registry rejects an empty `readRoles` list, a restricted primary key or owner property, and `ownerReadable` on a type with no `ownerProperty`. Changing a read policy bumps the schema version.
+
+`OntologyReader` (in `policy.ts`) wraps the engine's reads for one actor at a time:
+
+- `getObject`, `search`, `neighbours` and `traverse` remove masked properties from every object they return and list the removed names in `masked`.
+- `search` refuses to filter or sort on a property the actor cannot read, and `aggregate` refuses to filter or group on one. Both throw `OntologyAccessError`. This applies to owners too, because a filter covers other people's rows; without the refusal, a `contains` filter could recover a masked value one guess at a time.
+- Governed metrics still compute over masked properties, because a metric returns an approved aggregate, never a row value. `paths` returns only object references.
+
+The Eidetic seed restricts `Memory.content` to `admin`, `curator` and the memory's owner, `Memory.forgetReason` to those plus `auditor`, and `Chunk.text` to `admin` and `curator`. Every API and agent-tool read goes through `OntologyReader`. A refused query returns 403 `FORBIDDEN` with a fixed message that never contains a property value.
+
 ### Audit log
 
 Each audit entry records `seq`, `recordedAt`, `actorId`, `action`, `outcome`, `target`, `payloadHash` (SHA-256 of the canonical parameters), `changes`, `reason`, `prevHash` and `hash`. The hash is computed as `sha256(prevHash + "\n" + canonicalJson(body))`, the same construction used by `@eidetic/audit`, and the chain starts from 64 zeros.
@@ -127,5 +139,4 @@ ei·det·ic roles map onto ontology roles (`ONTOLOGY_ROLES`): `admin` becomes `a
 
 ## Not built yet
 
-- Read-side column masking for agent queries.
 - An ingest path that writes Memory, Document, Chunk and Entity objects from the pipeline into the ontology.

@@ -24,9 +24,11 @@ export function registerEideticTypes(registry: OntologyRegistry): void {
     primaryKey: "id",
     description: "A remembered fact or note that agents recall.",
     tags: ["pii:possible"],
+    ownerProperty: "owner",
     properties: {
       id: { type: "string", required: true },
-      content: { type: "string", required: true },
+      // Memory text may hold personal data: curators, admins and the memory's owner read it; reviewers and auditors see it masked.
+      content: { type: "string", required: true, readRoles: ["admin", "curator"], ownerReadable: true },
       owner: { type: "string", required: true },
       createdAt: { type: "datetime", required: true },
       lastAccessedAt: { type: "datetime" },
@@ -35,7 +37,7 @@ export function registerEideticTypes(registry: OntologyRegistry): void {
       pinned: { type: "boolean" },
       forgotten: { type: "boolean" },
       forgottenAt: { type: "datetime" },
-      forgetReason: { type: "string" },
+      forgetReason: { type: "string", readRoles: ["admin", "curator", "auditor"], ownerReadable: true },
     },
   });
   registry.registerObjectType({
@@ -53,7 +55,7 @@ export function registerEideticTypes(registry: OntologyRegistry): void {
     properties: {
       id: { type: "string", required: true },
       ordinal: { type: "integer", required: true },
-      text: { type: "string", required: true },
+      text: { type: "string", required: true, readRoles: ["admin", "curator"] },
     },
   });
   registry.registerObjectType({

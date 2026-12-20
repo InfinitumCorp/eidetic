@@ -347,5 +347,6 @@
   "ODIN refused a biometric field. The match did not run.": "ODIN rechazó un campo biométrico. La coincidencia no se ejecutó.",
   "Personnel record notice for ei·det·ic MIL™. Accepts a purpose, a dataset, and a consent-receipt hash. Images, templates, and embeddings are refused. A human reviewer still decides every identity check.": "Aviso de registro de personal para ei·det·ic MIL™. Acepta un propósito, un conjunto de datos y el hash de un recibo de consentimiento. Se rechazan imágenes, plantillas y embeddings. Un revisor humano decide cada comprobación de identidad.",
   "Only admins and auditors can read the ontology audit trail.": "Solo los administradores y auditores pueden leer el registro de auditoría de la ontología.",
+  "Your role cannot read or query that ontology property.": "Tu rol no puede leer ni consultar esa propiedad de la ontología.",
   "dryRun must be a boolean.": "dryRun debe ser un valor booleano."
 }
