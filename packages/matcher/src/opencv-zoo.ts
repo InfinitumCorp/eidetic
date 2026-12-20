@@ -293,8 +293,10 @@ export function topKLimit(topK: number): number {
   return Number.isFinite(topK) ? Math.max(0, Math.floor(topK)) : 0;
 }
 
-function cosine(left: number[], right: number[]): number {
-  const length = Math.min(left.length, right.length);
+/** Cosine similarity clamped to [0, 1]. Vectors of different dimension come from different models and never match. */
+export function cosine(left: number[], right: number[]): number {
+  if (left.length !== right.length) return 0;
+  const length = left.length;
   let dot = 0;
   let leftNorm = 0;
   let rightNorm = 0;

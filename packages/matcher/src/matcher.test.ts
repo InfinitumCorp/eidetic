@@ -14,7 +14,7 @@ import {
   syntheticFixture,
 } from "./index.js";
 import { MEDIAPIPE_MODEL_SHA256, pythonMediaPipeSignals } from "./opencv-mediapipe.js";
-import { OPENCV_ZOO_MODEL_SHA256, pythonOpenCvZooInference, sealedEmbedding, topKLimit, syntheticPortraitFixtureId, syntheticPortraitPng } from "./opencv-zoo.js";
+import { OPENCV_ZOO_MODEL_SHA256, cosine, pythonOpenCvZooInference, sealedEmbedding, topKLimit, syntheticPortraitFixtureId, syntheticPortraitPng } from "./opencv-zoo.js";
 
 function keysOf(value: unknown, found: string[] = []): string[] {
   if (Array.isArray(value)) value.forEach((item) => keysOf(item, found));
@@ -292,6 +292,13 @@ describe("mock matcher", () => {
     const b = { cid: "cid://infinitum/b", templateRef: "templates/b", recordAttributes: {} };
     const report = await matcher.match({ probe: syntheticPortraitPng("avery-quinn"), gallery: [a, { ...a }, b], topK: 2 });
     expect(report.candidates.map((candidate) => candidate.cid)).toEqual([a.cid, b.cid]);
+  });
+
+  it("cosine scores identical vectors 1 and refuses to compare vectors of different dimension", () => {
+    expect(cosine([1, 2, 3], [1, 2, 3])).toBe(1);
+    expect(cosine([1, 0], [0, 1])).toBe(0);
+    expect(cosine([1, 2, 3], [1, 2])).toBe(0);
+    expect(cosine([0, 0], [0, 0])).toBe(0);
   });
 
   it("topKLimit never lets a negative, fractional or non-finite topK slice off the tail", () => {
