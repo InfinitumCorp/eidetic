@@ -345,5 +345,7 @@
   "ODIN did not accept the personnel record notice. The match did not run.": "ODIN n’a pas accepté l’avis de dossier du personnel. La comparaison n’a pas été exécutée.",
   "ODIN returned an identification result. The match did not run.": "ODIN a renvoyé un résultat d’identification. La comparaison n’a pas été exécutée.",
   "ODIN refused a biometric field. The match did not run.": "ODIN a refusé un champ biométrique. La comparaison n’a pas été exécutée.",
-  "Personnel record notice for ei·det·ic MIL™. Accepts a purpose, a dataset, and a consent-receipt hash. Images, templates, and embeddings are refused. A human reviewer still decides every identity check.": "Avis de dossier du personnel pour ei·det·ic MIL™. Accepte un but, un jeu de données et l’empreinte d’un reçu de consentement. Les images, modèles et plongements sont refusés. Un réviseur humain décide chaque contrôle d’identité."
+  "Personnel record notice for ei·det·ic MIL™. Accepts a purpose, a dataset, and a consent-receipt hash. Images, templates, and embeddings are refused. A human reviewer still decides every identity check.": "Avis de dossier du personnel pour ei·det·ic MIL™. Accepte un but, un jeu de données et l’empreinte d’un reçu de consentement. Les images, modèles et plongements sont refusés. Un réviseur humain décide chaque contrôle d’identité.",
+  "Only admins and auditors can read the ontology audit trail.": "Seuls les administrateurs et les auditeurs peuvent lire la piste d'audit de l'ontologie.",
+  "dryRun must be a boolean.": "dryRun doit être un booléen."
 }

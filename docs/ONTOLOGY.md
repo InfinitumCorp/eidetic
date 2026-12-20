@@ -101,8 +101,31 @@ To create the whole set up, call `createEideticOntology({ store: new JsonFileOnt
 3. Add actions with an explicit policy and preconditions. `plan()` must only return changes; the engine applies them.
 4. Add tests next to the code in `packages/ontology/src/*.test.ts`.
 
+## API and agent surface
+
+The API serves the ontology under `/v1/ontology` (`apps/api/src/ontology-routes.ts`). Every route needs a signed-in actor, like the rest of `/v1`. `main.ts` loads the ontology from `ONTOLOGY_STORE_PATH` (default `data/ontology.json`) through `JsonFileOntologyStore`. If no ontology is passed to `createApp`, these routes answer 503 `ONTOLOGY_UNAVAILABLE`.
+
+| Method and path | What it does |
+| --- | --- |
+| `GET /schema` | Object types, link types and metrics, with versions and deprecations |
+| `GET /objects/:Type:id` | One object, or 404 |
+| `POST /search` | `{ type, where?, orderBy?, limit? (max 500), offset? }` |
+| `POST /neighbours` | `{ ref, linkType?, direction? }` |
+| `POST /traverse` | `{ start, linkTypes?, direction?, maxDepth? (max 8) }` |
+| `POST /paths` | `{ from, to, linkTypes?, maxDepth? }` |
+| `POST /metrics` | `{ metric, where?, groupBy?: { property } or { linkType, direction? } }` |
+| `POST /lineage/impact`, `POST /lineage/provenance` | `{ node, maxDepth? }`: downstream or upstream of an object, field (`Type.field`) or `metric:<name>` |
+| `GET /actions` | Action tool descriptors |
+| `POST /actions/:name` | `{ params, dryRun? }`. 200 for committed or dry run, 403 denied, 409 precondition failed, 422 invalid, 404 unknown action |
+| `GET /audit` | Admins and auditors only: the hash-chained ontology audit trail and its verification result |
+| `GET /tools` | MCP-style tool list: read tools (`ontology.schema`, `ontology.search`, `ontology.neighbours`, `ontology.traverse`, `ontology.paths`, `ontology.metric`, `ontology.impact`, `ontology.provenance`) plus `ontology.action.<name>` |
+| `POST /tools/call` | `{ name, arguments }`. Reads validate the same way as the HTTP routes. Actions take `dryRun` inside `arguments`. Returns `{ tool, isError, content }` |
+
+Request bodies are strict: unknown fields are refused with 422.
+
+ei·det·ic roles map onto ontology roles (`ONTOLOGY_ROLES`): `admin` becomes `admin`, `operator` becomes `curator`, and `reviewer` and `auditor` become `reader`. No action policy grants `reader`, so reviewers and auditors can only read, unless the owner rule (`ownerProperty`) applies to them. The ontology actor id is the ei·det·ic actor id.
+
 ## Not built yet
 
-- HTTP routes in `apps/api` for search, traversal, metrics, lineage and actions.
-- An MCP tool endpoint that serves `describe()` and runs actions.
 - Read-side column masking for agent queries.
+- An ingest path that writes Memory, Document, Chunk and Entity objects from the pipeline into the ontology.

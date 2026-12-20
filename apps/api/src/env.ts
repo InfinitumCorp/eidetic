@@ -23,6 +23,8 @@ export interface Env {
   geoEnabled: boolean;
   geoDataDir: string;
   geoSettingsPath: string;
+  /** JSON file holding the ontology objects, links, lineage and hash-chained audit trail. */
+  ontologyStorePath: string;
   insightfaceLicenseAccepted: boolean;
   insightfaceUrl?: string;
   opencvMediapipeUrl?: string;
@@ -133,6 +135,7 @@ export function readEnv(): Env {
     geoEnabled: readFlag("INFINITUM_GEO_ENABLED", process.env.INFINITUM_GEO_ENABLED, false),
     geoDataDir: resolveStorePath(emptyToUndefined(process.env.GEO_DATA_DIR) ?? "data/geo"),
     geoSettingsPath: resolveStorePath(emptyToUndefined(process.env.GEO_SETTINGS_PATH) ?? "data/settings.json"),
+    ontologyStorePath: resolveStorePath(emptyToUndefined(process.env.ONTOLOGY_STORE_PATH) ?? "data/ontology.json"),
     insightfaceLicenseAccepted: readFlag("INSIGHTFACE_LICENSE_ACCEPTED", process.env.INSIGHTFACE_LICENSE_ACCEPTED, false),
     insightfaceUrl: emptyToUndefined(process.env.INSIGHTFACE_URL),
     opencvMediapipeUrl: emptyToUndefined(process.env.OPENCV_MEDIAPIPE_URL),

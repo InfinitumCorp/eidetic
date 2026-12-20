@@ -345,7 +345,9 @@ export default {
   "ODIN refused that record reference. The match did not run.": "ODIN refused that record reference. The match did not run.",
   "ODIN returned a numeric vector. The match did not run.": "ODIN returned a numeric vector. The match did not run.",
   "ODIN did not return a readable notice. The match did not run.": "ODIN did not return a readable notice. The match did not run.",
-  "ODIN did not return a review ticket. The match did not run.": "ODIN did not return a review ticket. The match did not run."
+  "ODIN did not return a review ticket. The match did not run.": "ODIN did not return a review ticket. The match did not run.",
+  "Only admins and auditors can read the ontology audit trail.": "Only admins and auditors can read the ontology audit trail.",
+  "dryRun must be a boolean.": "dryRun must be a boolean."
  },
  "ru": {
   "ei·det·ic MIL™ does not run that workflow. Only an authorized personnel identity check or personnel record reconciliation can run, and the search did not.": "ei·det·ic MIL™ не выполняет этот процесс. Доступны только проверка личности персонала по разрешению или сверка кадровых записей, и поиск не выполнялся.",
@@ -694,7 +696,9 @@ export default {
   "ODIN refused that record reference. The match did not run.": "ODIN отклонил эту ссылку на запись. Сопоставление не выполнялось.",
   "ODIN returned a numeric vector. The match did not run.": "ODIN вернул числовой вектор. Сопоставление не выполнялось.",
   "ODIN did not return a readable notice. The match did not run.": "ODIN не вернул читаемого уведомления. Сопоставление не выполнялось.",
-  "ODIN did not return a review ticket. The match did not run.": "ODIN не вернул заявку на проверку. Сопоставление не выполнялось."
+  "ODIN did not return a review ticket. The match did not run.": "ODIN не вернул заявку на проверку. Сопоставление не выполнялось.",
+  "Only admins and auditors can read the ontology audit trail.": "Журнал аудита онтологии могут читать только администраторы и аудиторы.",
+  "dryRun must be a boolean.": "dryRun должен быть логическим значением."
  },
  "uk": {
   "ei·det·ic MIL™ does not run that workflow. Only an authorized personnel identity check or personnel record reconciliation can run, and the search did not.": "ei·det·ic MIL™ не виконує цей процес. Доступні лише перевірка особи персоналу за дозволом або звірка кадрових записів, і пошук не виконувався.",
@@ -1043,7 +1047,9 @@ export default {
   "ODIN refused that record reference. The match did not run.": "ODIN відхилив це посилання на запис. Зіставлення не виконувалося.",
   "ODIN returned a numeric vector. The match did not run.": "ODIN повернув числовий вектор. Зіставлення не виконувалося.",
   "ODIN did not return a readable notice. The match did not run.": "ODIN не повернув читабельного сповіщення. Зіставлення не виконувалося.",
-  "ODIN did not return a review ticket. The match did not run.": "ODIN не повернув заявку на перевірку. Зіставлення не виконувалося."
+  "ODIN did not return a review ticket. The match did not run.": "ODIN не повернув заявку на перевірку. Зіставлення не виконувалося.",
+  "Only admins and auditors can read the ontology audit trail.": "Журнал аудиту онтології можуть читати лише адміністратори та аудитори.",
+  "dryRun must be a boolean.": "dryRun має бути логічним значенням."
  },
  "es": {
   "ei·det·ic MIL™ does not run that workflow. Only an authorized personnel identity check or personnel record reconciliation can run, and the search did not.": "ei·det·ic MIL™ no ejecuta ese flujo. Solo puede ejecutarse una comprobación de identidad de personal autorizada o una conciliación de registros de personal, y la búsqueda no se ejecutó.",
@@ -1392,7 +1398,9 @@ export default {
   "ODIN refused that record reference. The match did not run.": "ODIN rechazó esa referencia de registro. La coincidencia no se ejecutó.",
   "ODIN returned a numeric vector. The match did not run.": "ODIN devolvió un vector numérico. La coincidencia no se ejecutó.",
   "ODIN did not return a readable notice. The match did not run.": "ODIN no devolvió un aviso legible. La coincidencia no se ejecutó.",
-  "ODIN did not return a review ticket. The match did not run.": "ODIN no devolvió un ticket de revisión. La coincidencia no se ejecutó."
+  "ODIN did not return a review ticket. The match did not run.": "ODIN no devolvió un ticket de revisión. La coincidencia no se ejecutó.",
+  "Only admins and auditors can read the ontology audit trail.": "Solo los administradores y auditores pueden leer el registro de auditoría de la ontología.",
+  "dryRun must be a boolean.": "dryRun debe ser un valor booleano."
  },
  "fr": {
   "ei·det·ic MIL™ does not run that workflow. Only an authorized personnel identity check or personnel record reconciliation can run, and the search did not.": "ei·det·ic MIL™ n’exécute pas ce flux. Seuls un contrôle d’identité du personnel autorisé ou un rapprochement de dossiers du personnel peuvent s’exécuter, et la recherche n’a pas eu lieu.",
@@ -1741,7 +1749,9 @@ export default {
   "ODIN refused that record reference. The match did not run.": "ODIN a refusé cette référence de dossier. La comparaison n’a pas été exécutée.",
   "ODIN returned a numeric vector. The match did not run.": "ODIN a renvoyé un vecteur numérique. La comparaison n’a pas été exécutée.",
   "ODIN did not return a readable notice. The match did not run.": "ODIN n’a pas renvoyé d’avis lisible. La comparaison n’a pas été exécutée.",
-  "ODIN did not return a review ticket. The match did not run.": "ODIN n’a pas renvoyé de ticket d’examen. La comparaison n’a pas été exécutée."
+  "ODIN did not return a review ticket. The match did not run.": "ODIN n’a pas renvoyé de ticket d’examen. La comparaison n’a pas été exécutée.",
+  "Only admins and auditors can read the ontology audit trail.": "Seuls les administrateurs et les auditeurs peuvent lire la piste d'audit de l'ontologie.",
+  "dryRun must be a boolean.": "dryRun doit être un booléen."
  },
  "de": {
   "ei·det·ic MIL™ does not run that workflow. Only an authorized personnel identity check or personnel record reconciliation can run, and the search did not.": "ei·det·ic MIL™ führt diesen Ablauf nicht aus. Es kann nur eine genehmigte Identitätsprüfung von Personal oder ein Abgleich von Personalakten laufen, und die Suche wurde nicht ausgeführt.",
@@ -2090,7 +2100,9 @@ export default {
   "ODIN refused that record reference. The match did not run.": "ODIN hat diese Aktenreferenz abgelehnt. Der Abgleich wurde nicht ausgeführt.",
   "ODIN returned a numeric vector. The match did not run.": "ODIN hat einen numerischen Vektor zurückgegeben. Der Abgleich wurde nicht ausgeführt.",
   "ODIN did not return a readable notice. The match did not run.": "ODIN hat keinen lesbaren Hinweis zurückgegeben. Der Abgleich wurde nicht ausgeführt.",
-  "ODIN did not return a review ticket. The match did not run.": "ODIN hat kein Prüfticket zurückgegeben. Der Abgleich wurde nicht ausgeführt."
+  "ODIN did not return a review ticket. The match did not run.": "ODIN hat kein Prüfticket zurückgegeben. Der Abgleich wurde nicht ausgeführt.",
+  "Only admins and auditors can read the ontology audit trail.": "Nur Administratoren und Prüfer können das Audit-Protokoll der Ontologie lesen.",
+  "dryRun must be a boolean.": "dryRun muss ein boolescher Wert sein."
  },
  "pt": {
   "ei·det·ic MIL™ does not run that workflow. Only an authorized personnel identity check or personnel record reconciliation can run, and the search did not.": "ei·det·ic MIL™ não executa esse fluxo. Só pode correr uma verificação de identidade de pessoal autorizada ou uma reconciliação de registos de pessoal, e a pesquisa não foi executada.",
@@ -2439,7 +2451,9 @@ export default {
   "ODIN refused that record reference. The match did not run.": "ODIN recusou essa referência de registo. A comparação não foi executada.",
   "ODIN returned a numeric vector. The match did not run.": "ODIN devolveu um vetor numérico. A comparação não foi executada.",
   "ODIN did not return a readable notice. The match did not run.": "ODIN não devolveu um aviso legível. A comparação não foi executada.",
-  "ODIN did not return a review ticket. The match did not run.": "ODIN não devolveu um ticket de revisão. A comparação não foi executada."
+  "ODIN did not return a review ticket. The match did not run.": "ODIN não devolveu um ticket de revisão. A comparação não foi executada.",
+  "Only admins and auditors can read the ontology audit trail.": "Apenas administradores e auditores podem ler a trilha de auditoria da ontologia.",
+  "dryRun must be a boolean.": "dryRun deve ser um valor booleano."
  },
  "zh": {
   "ei·det·ic MIL™ does not run that workflow. Only an authorized personnel identity check or personnel record reconciliation can run, and the search did not.": "ei·det·ic MIL™ 不运行该工作流。只能运行经授权的人员身份核对或人员记录核对，搜索未执行。",
@@ -2788,7 +2802,9 @@ export default {
   "ODIN refused that record reference. The match did not run.": "ODIN 拒绝了该记录引用。比对未执行。",
   "ODIN returned a numeric vector. The match did not run.": "ODIN 返回了数值向量。比对未执行。",
   "ODIN did not return a readable notice. The match did not run.": "ODIN 未返回可读取的通知。比对未执行。",
-  "ODIN did not return a review ticket. The match did not run.": "ODIN 未返回审查工单。比对未执行。"
+  "ODIN did not return a review ticket. The match did not run.": "ODIN 未返回审查工单。比对未执行。",
+  "Only admins and auditors can read the ontology audit trail.": "只有管理员和审计员可以读取本体审计记录。",
+  "dryRun must be a boolean.": "dryRun 必须是布尔值。"
  },
  "ar": {
   "ei·det·ic MIL™ does not run that workflow. Only an authorized personnel identity check or personnel record reconciliation can run, and the search did not.": "ei·det·ic MIL™ لا يشغّل هذا المسار. لا يعمل إلا التحقق المصرّح به من هوية الأفراد أو مطابقة سجلات الأفراد، ولم يُجرَ البحث.",
@@ -3137,6 +3153,8 @@ export default {
   "ODIN refused that record reference. The match did not run.": "رفض ODIN مرجع السجل هذا. لم تُجرَ المطابقة.",
   "ODIN returned a numeric vector. The match did not run.": "أعاد ODIN متجهًا رقميًا. لم تُجرَ المطابقة.",
   "ODIN did not return a readable notice. The match did not run.": "لم يُرجع ODIN إشعارًا يمكن قراءته. لم تُجرَ المطابقة.",
-  "ODIN did not return a review ticket. The match did not run.": "لم يُرجع ODIN تذكرة مراجعة. لم تُجرَ المطابقة."
+  "ODIN did not return a review ticket. The match did not run.": "لم يُرجع ODIN تذكرة مراجعة. لم تُجرَ المطابقة.",
+  "Only admins and auditors can read the ontology audit trail.": "يمكن للمسؤولين والمدققين فقط قراءة سجل تدقيق الأنطولوجيا.",
+  "dryRun must be a boolean.": "يجب أن تكون قيمة dryRun منطقية."
  }
 };

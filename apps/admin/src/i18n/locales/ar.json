@@ -421,5 +421,7 @@
   "ODIN did not accept the personnel record notice. The match did not run.": "لم يقبل ODIN إشعار سجل الأفراد. لم تُجرَ المطابقة.",
   "ODIN returned an identification result. The match did not run.": "أعاد ODIN نتيجة تعرّف. لم تُجرَ المطابقة.",
   "ODIN refused a biometric field. The match did not run.": "رفض ODIN حقلاً بيومتريًا. لم تُجرَ المطابقة.",
-  "Personnel record notice for ei·det·ic MIL™. Accepts a purpose, a dataset, and a consent-receipt hash. Images, templates, and embeddings are refused. A human reviewer still decides every identity check.": "إشعار سجل أفراد لـ ei·det·ic MIL™. يقبل غرضًا ومجموعة بيانات وتجزئة إيصال الموافقة. تُرفض الصور والقوالب والمتجهات. ويقرر مراجع بشري كل تحقق من الهوية."
+  "Personnel record notice for ei·det·ic MIL™. Accepts a purpose, a dataset, and a consent-receipt hash. Images, templates, and embeddings are refused. A human reviewer still decides every identity check.": "إشعار سجل أفراد لـ ei·det·ic MIL™. يقبل غرضًا ومجموعة بيانات وتجزئة إيصال الموافقة. تُرفض الصور والقوالب والمتجهات. ويقرر مراجع بشري كل تحقق من الهوية.",
+  "Only admins and auditors can read the ontology audit trail.": "يمكن للمسؤولين والمدققين فقط قراءة سجل تدقيق الأنطولوجيا.",
+  "dryRun must be a boolean.": "يجب أن تكون قيمة dryRun منطقية."
 }

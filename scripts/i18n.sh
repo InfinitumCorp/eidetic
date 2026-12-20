@@ -9,7 +9,7 @@ set -eu
 status=0
 NEXUS="${NEXUS:-../infinitum-nexus}"
 I18N="$NEXUS/packages/i18n/scripts"
-API_SOURCES="apps/api/src/app.ts packages/pipeline/src packages/policy/src packages/consent/src packages/mil/src packages/matcher/src packages/bias/src packages/contracts/src packages/seams/src"
+API_SOURCES="apps/api/src/app.ts apps/api/src/ontology-routes.ts packages/pipeline/src packages/policy/src packages/consent/src packages/mil/src packages/matcher/src packages/bias/src packages/contracts/src packages/seams/src"
 
 for desk in admin reviewer; do
   dir="apps/$desk/src/i18n/locales"

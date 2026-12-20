@@ -418,5 +418,7 @@
   "ODIN did not accept the personnel record notice. The match did not run.": "ODIN did not accept the personnel record notice. The match did not run.",
   "ODIN returned an identification result. The match did not run.": "ODIN returned an identification result. The match did not run.",
   "ODIN refused a biometric field. The match did not run.": "ODIN refused a biometric field. The match did not run.",
-  "Personnel record notice for ei·det·ic MIL™. Accepts a purpose, a dataset, and a consent-receipt hash. Images, templates, and embeddings are refused. A human reviewer still decides every identity check.": "Personnel record notice for ei·det·ic MIL™. Accepts a purpose, a dataset, and a consent-receipt hash. Images, templates, and embeddings are refused. A human reviewer still decides every identity check."
+  "Personnel record notice for ei·det·ic MIL™. Accepts a purpose, a dataset, and a consent-receipt hash. Images, templates, and embeddings are refused. A human reviewer still decides every identity check.": "Personnel record notice for ei·det·ic MIL™. Accepts a purpose, a dataset, and a consent-receipt hash. Images, templates, and embeddings are refused. A human reviewer still decides every identity check.",
+  "Only admins and auditors can read the ontology audit trail.": "Only admins and auditors can read the ontology audit trail.",
+  "dryRun must be a boolean.": "dryRun must be a boolean."
 }

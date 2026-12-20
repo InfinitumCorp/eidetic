@@ -345,5 +345,7 @@
   "ODIN did not accept the personnel record notice. The match did not run.": "ODIN не прийняв сповіщення про кадровий запис. Зіставлення не виконувалося.",
   "ODIN returned an identification result. The match did not run.": "ODIN повернув результат упізнання. Зіставлення не виконувалося.",
   "ODIN refused a biometric field. The match did not run.": "ODIN відхилив біометричне поле. Зіставлення не виконувалося.",
-  "Personnel record notice for ei·det·ic MIL™. Accepts a purpose, a dataset, and a consent-receipt hash. Images, templates, and embeddings are refused. A human reviewer still decides every identity check.": "Сповіщення про кадровий запис для ei·det·ic MIL™. Приймає мету, набір даних і хеш розписки про згоду. Зображення, шаблони та ембединги відхиляються. Кожну перевірку особи вирішує людина."
+  "Personnel record notice for ei·det·ic MIL™. Accepts a purpose, a dataset, and a consent-receipt hash. Images, templates, and embeddings are refused. A human reviewer still decides every identity check.": "Сповіщення про кадровий запис для ei·det·ic MIL™. Приймає мету, набір даних і хеш розписки про згоду. Зображення, шаблони та ембединги відхиляються. Кожну перевірку особи вирішує людина.",
+  "Only admins and auditors can read the ontology audit trail.": "Журнал аудиту онтології можуть читати лише адміністратори та аудитори.",
+  "dryRun must be a boolean.": "dryRun має бути логічним значенням."
 }
