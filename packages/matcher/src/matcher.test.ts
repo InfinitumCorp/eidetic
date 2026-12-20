@@ -215,6 +215,25 @@ describe("mock matcher", () => {
     await expect(matcher.match(request)).rejects.toThrow(/did not find a face/);
   });
 
+  it("OpenCV Zoo match ranks by score and applies topK end to end, including a negative or fractional topK", async () => {
+    const store = new MemoryBiometricStore();
+    const matcher = createMatcher({
+      mode: "opencv-zoo",
+      store,
+      zooInfer: { infer: async () => ({ faceFound: true, detectorScore: 0.9, embedding: [1, 0] }) },
+    });
+    await store.put("templates/low", Buffer.from(JSON.stringify({ embedding: [1, 1] })));
+    await store.put("templates/high", Buffer.from(JSON.stringify({ embedding: [1, 0.1] })));
+    const gallery = [
+      { cid: "cid://infinitum/low", templateRef: "templates/low", recordAttributes: {} },
+      { cid: "cid://infinitum/high", templateRef: "templates/high", recordAttributes: {} },
+    ];
+    const run = async (topK: number) => (await matcher.match({ probe: syntheticPortraitPng("avery-quinn"), gallery, topK })).candidates;
+    expect((await run(5)).map((candidate) => [candidate.cid, candidate.rank])).toEqual([["cid://infinitum/high", 1], ["cid://infinitum/low", 2]]);
+    expect((await run(1.9)).map((candidate) => candidate.cid)).toEqual(["cid://infinitum/high"]);
+    expect(await run(-1)).toEqual([]);
+  });
+
   it("topKLimit never lets a negative, fractional or non-finite topK slice off the tail", () => {
     expect([topKLimit(3), topKLimit(2.9), topKLimit(0), topKLimit(-1), topKLimit(Number.NaN), topKLimit(Infinity)]).toEqual([3, 2, 0, 0, 0, 0]);
   });
