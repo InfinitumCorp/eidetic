@@ -119,6 +119,15 @@ describe("ontology engine queries", () => {
     expect(e.search({ type: "Doc", limit: 1.9 }).items).toHaveLength(1);
   });
 
+  it("rejects an invalid neighbour direction or non-finite traversal depth", () => {
+    const e = seeded();
+    const ref = e.search({ type: "Doc" }).items[0];
+    const r = `Doc:${ref.id}`;
+    expect(() => e.neighbours(r, { direction: "up" as never })).toThrow(/direction/);
+    expect(() => e.traverse(r, { maxDepth: NaN })).toThrow(/maxDepth/);
+    expect(() => e.paths(r, r, { maxDepth: Infinity })).toThrow(/maxDepth/);
+  });
+
   it("rejects an unknown orderBy direction instead of silently sorting ascending", () => {
     const e = seeded();
     expect(() => e.search({ type: "Doc", orderBy: { property: "title", direction: "up" as never } })).toThrow(/direction/);
