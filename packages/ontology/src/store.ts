@@ -4,7 +4,7 @@
 // snapshot through a store after every committed change. JsonFileOntologyStore writes atomically
 // (temp file + rename) so a crash mid-write leaves the previous snapshot intact.
 
-import { mkdirSync, readFileSync, renameSync, writeFileSync, existsSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { dirname } from "node:path";
 
 export interface ObjectInstance {
@@ -96,7 +96,13 @@ export class JsonFileOntologyStore implements OntologyStore {
   save(snapshot: OntologySnapshot): void {
     mkdirSync(dirname(this.path), { recursive: true });
     const tmp = `${this.path}.${process.pid}.tmp`;
-    writeFileSync(tmp, JSON.stringify(snapshot), { mode: 0o600 });
-    renameSync(tmp, this.path);
+    try {
+      writeFileSync(tmp, JSON.stringify(snapshot), { mode: 0o600 });
+      renameSync(tmp, this.path);
+    } catch (err) {
+      // Don't leave an orphaned temp file behind when the write or the rename fails.
+      rmSync(tmp, { force: true });
+      throw err;
+    }
   }
 }
