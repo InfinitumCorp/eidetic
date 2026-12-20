@@ -200,15 +200,18 @@ function runPython(pythonBinary: string, script: string, payload: string): Promi
       if (error) reject(error);
       else resolve(value);
     };
-    child.stdout.on("data", (chunk: Buffer) => {
-      stdout += chunk.toString("utf8");
+    // setEncoding decodes across chunk boundaries; chunk.toString() would corrupt a multibyte character split between two reads.
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
+    child.stdout.on("data", (chunk: string) => {
+      stdout += chunk;
       if (stdout.length > 65536) {
         tooLarge = true;
         child.kill();
       }
     });
-    child.stderr.on("data", (chunk: Buffer) => {
-      if (stderr.length < 500) stderr += chunk.toString("utf8");
+    child.stderr.on("data", (chunk: string) => {
+      if (stderr.length < 500) stderr += chunk;
     });
     // Python that exits before reading the image (mediapipe not installed) closes the pipe: EPIPE must not crash the API.
     child.stdin.on("error", () => undefined);
