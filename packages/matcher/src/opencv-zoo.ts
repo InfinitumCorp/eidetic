@@ -112,7 +112,8 @@ export class OpenCvZooMatcher implements MatcherAdapter {
     const quality = this.assess(request.probe);
     if (!quality.accept) throw new EideticError("CAPTURE_REJECTED", quality.reasons.join(" "), 422, false);
     const inferred = await this.options.infer.infer(request.probe);
-    if (!inferred.faceFound || !inferred.embedding) {
+    const probeEmbedding = inferred.faceFound ? sealedEmbedding({ embedding: inferred.embedding }) : null;
+    if (!probeEmbedding) {
       throw new EideticError("CAPTURE_REJECTED", "YuNet did not find a face in the probe. The match did not continue.", 422, false);
     }
     const scored: Array<{ cid: string; confidence: number; evidence: EvidenceItem[] }> = [];
@@ -124,8 +125,9 @@ export class OpenCvZooMatcher implements MatcherAdapter {
         continue;
       }
       // A missing or damaged template (not an object, no numeric embedding) skips that member instead of failing the match.
-      if (!embedding) continue;
-      const confidence = round4(cosine(inferred.embedding, embedding));
+      // Embeddings of different sizes come from different models; comparing only their shared prefix would give a false score.
+      if (!embedding || embedding.length !== probeEmbedding.length) continue;
+      const confidence = round4(cosine(probeEmbedding, embedding));
       scored.push({
         cid: member.cid,
         confidence,

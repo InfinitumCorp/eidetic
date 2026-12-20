@@ -191,6 +191,30 @@ describe("mock matcher", () => {
     expect(bodies.some((body) => JSON.stringify(body).includes("avery-quinn"))).toBe(true);
   });
 
+  it("OpenCV Zoo match skips templates of another dimension and refuses a non-finite probe embedding", async () => {
+    const store = new MemoryBiometricStore();
+    let probe: number[] = new Array(8).fill(0.5);
+    const matcher = createMatcher({
+      mode: "opencv-zoo",
+      store,
+      zooInfer: { infer: async () => ({ faceFound: true, detectorScore: 0.9, embedding: probe }) },
+    });
+    await store.put("templates/short", Buffer.from(JSON.stringify({ embedding: [0.5, 0.5, 0.5] })));
+    await store.put("templates/same", Buffer.from(JSON.stringify({ embedding: new Array(8).fill(0.5) })));
+    const request = {
+      probe: syntheticPortraitPng("avery-quinn"),
+      gallery: [
+        { cid: "cid://infinitum/short", templateRef: "templates/short", recordAttributes: {} },
+        { cid: "cid://infinitum/same", templateRef: "templates/same", recordAttributes: {} },
+      ],
+      topK: 5,
+    };
+    const report = await matcher.match(request);
+    expect(report.candidates.map((candidate) => candidate.cid)).toEqual(["cid://infinitum/same"]);
+    probe = [...new Array(7).fill(0.5), Number.NaN];
+    await expect(matcher.match(request)).rejects.toThrow(/did not find a face/);
+  });
+
   it("runs the OpenCV Zoo adapter on synthetic portraits and keeps the embedding sealed", async () => {
     const store = new MemoryBiometricStore();
     let calls = 0;
