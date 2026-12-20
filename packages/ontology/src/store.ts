@@ -78,7 +78,14 @@ export class JsonFileOntologyStore implements OntologyStore {
 
   load(): OntologySnapshot {
     if (!existsSync(this.path)) return emptySnapshot();
-    const parsed = JSON.parse(readFileSync(this.path, "utf8")) as Partial<OntologySnapshot>;
+    let raw: unknown;
+    try {
+      raw = JSON.parse(readFileSync(this.path, "utf8"));
+    } catch (err) {
+      throw new Error(`ontology snapshot ${this.path} is not valid JSON: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    if (raw === null || typeof raw !== "object" || Array.isArray(raw)) throw new Error(`ontology snapshot ${this.path} is not a JSON object`);
+    const parsed = raw as Partial<OntologySnapshot>;
     if (parsed.format !== "eidetic.ontology/v1") throw new Error(`unsupported ontology snapshot format '${String(parsed.format)}' in ${this.path}`);
     for (const key of ["objects", "links", "lineage", "audit"] as const) {
       if (!Array.isArray(parsed[key])) throw new Error(`ontology snapshot ${this.path} is missing '${key}'`);

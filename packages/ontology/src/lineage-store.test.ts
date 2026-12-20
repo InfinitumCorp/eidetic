@@ -83,4 +83,15 @@ describe("ontology stores", () => {
     writeFileSync(bad, JSON.stringify({ format: "eidetic.ontology/v1", objects: [], links: [], lineage: [] }));
     expect(() => new JsonFileOntologyStore(bad).load()).toThrow(/missing 'audit'/);
   });
+
+  it("JsonFileOntologyStore reports truncated JSON and non-object snapshots with the file path", () => {
+    const dir = tmp();
+    const bad = join(dir, "bad.json");
+    writeFileSync(bad, '{"format":"eidetic.ont');
+    expect(() => new JsonFileOntologyStore(bad).load()).toThrow(/bad\.json is not valid JSON/);
+    for (const body of ["null", "[]", "42"]) {
+      writeFileSync(bad, body);
+      expect(() => new JsonFileOntologyStore(bad).load()).toThrow(/is not a JSON object/);
+    }
+  });
 });
