@@ -88,4 +88,42 @@ describe("ontology registry", () => {
     expect(r.validateObject("A", { n: 3 }, { partial: true })).toEqual([]);
     expect(r.validateObject("Nope", {})).toEqual(["object type 'Nope' is not registered"]);
   });
+  it("validates column-level readRoles and ownerReadable declarations", () => {
+    const r = new OntologyRegistry(fixed);
+    const def = (props: Record<string, unknown>, ownerProperty?: string) =>
+      ({ name: "Doc", primaryKey: "id", ...(ownerProperty ? { ownerProperty } : {}), properties: { id: { type: "string", required: true }, owner: { type: "string" }, ...props } }) as never;
+    expect(() => r.registerObjectType(def({ s: { type: "string", readRoles: [] } }))).toThrow(/non-empty list/);
+    expect(() => r.registerObjectType(def({ s: { type: "string", readRoles: [""] } }))).toThrow(/non-empty list/);
+    expect(() => r.registerObjectType({ name: "Doc", primaryKey: "id", properties: { id: { type: "string", required: true, readRoles: ["admin"] } } })).toThrow(/primary key 'id' cannot be read-restricted/);
+    expect(() => r.registerObjectType(def({ s: { type: "string", ownerReadable: true } }))).toThrow(/no ownerProperty/);
+    expect(() => r.registerObjectType(def({ s: { type: "string", ownerReadable: "yes" } }))).toThrow(/must be a boolean/);
+    expect(() => r.registerObjectType(def({}, "missing"))).toThrow(/not a declared property/);
+    expect(() => r.registerObjectType(def({ n: { type: "number" } }, "n"))).toThrow(/must be a string/);
+    expect(() => r.registerObjectType(def({ owner2: { type: "string" } }, "owner2")) ).not.toThrow();
+    const t = r.registerObjectType(def({ s: { type: "string", readRoles: ["admin"], ownerReadable: true } }, "owner"));
+    expect(t.properties.s?.readRoles).toEqual(["admin"]);
+  });
+
+  it("copies caller-supplied roles and tags so later mutation cannot alter the registered type", () => {
+    const r = new OntologyRegistry(fixed);
+    const roles = ["admin"];
+    const tags = ["pii"];
+    r.registerObjectType({ name: "Doc", primaryKey: "id", tags, properties: { id: { type: "string", required: true }, s: { type: "string", readRoles: roles } } });
+    roles.push("everyone");
+    tags.push("x");
+    const t = r.getObjectType("Doc")!;
+    expect(t.properties.s?.readRoles).toEqual(["admin"]);
+    expect(t.tags).toEqual(["pii"]);
+  });
+
+  it("validates string[] and json values and rejects non-object property bags", () => {
+    const r = new OntologyRegistry(fixed);
+    r.registerObjectType({ name: "Doc", primaryKey: "id", properties: { id: { type: "string", required: true }, l: { type: "string[]" }, j: { type: "json" }, i: { type: "integer" } } });
+    expect(r.validateObject("Doc", { id: "d", l: ["a"], j: { k: 1 }, i: 2 })).toEqual([]);
+    expect(r.validateObject("Doc", { id: "d", l: ["a", 1] })).toContain("property 'l' must be string[]");
+    expect(r.validateObject("Doc", { id: "d", j: "str" })).toContain("property 'j' must be json");
+    expect(r.validateObject("Doc", { id: "d", i: 1.5 })).toContain("property 'i' must be integer");
+    expect(r.validateObject("Doc", [] as never)).toEqual(["properties must be an object"]);
+    expect(r.validateObject("Doc", { id: null as never })).toContain("missing required property 'id'");
+  });
 });
