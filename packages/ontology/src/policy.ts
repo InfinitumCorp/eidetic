@@ -54,7 +54,7 @@ export function maskObject(registry: OntologyRegistry, obj: ObjectInstance, acto
   const properties: Record<string, unknown> = {};
   const masked: string[] = [];
   for (const [k, v] of Object.entries(obj.properties)) {
-    const def = t.properties[k];
+    const def = Object.hasOwn(t.properties, k) ? t.properties[k] : undefined;
     if (def && !canRead(t, def, actor, obj)) masked.push(k);
     else properties[k] = v;
   }

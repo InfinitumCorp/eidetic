@@ -168,7 +168,7 @@ export class OntologyActions {
       reasons.push(`actor '${actor.id}' needs one of roles [${(a.policy.anyRole ?? []).join(", ")}]${a.policy.ownerProperty ? ` or to own the ${a.objectType}` : ""}`);
     }
     for (const [attr, expected] of Object.entries(a.policy.requireAttributes ?? {})) {
-      const want = expected.startsWith("$") ? target.properties[expected.slice(1)] : expected;
+      const want = expected.startsWith("$") ? (Object.hasOwn(target.properties, expected.slice(1)) ? target.properties[expected.slice(1)] : undefined) : expected;
       if (actor.attributes?.[attr] === undefined || actor.attributes[attr] !== want) reasons.push(`attribute '${attr}' does not match`);
     }
     const targetRef = ref(target.type, target.id);

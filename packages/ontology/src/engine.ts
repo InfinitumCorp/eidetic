@@ -214,7 +214,7 @@ export class OntologyEngine {
           const next = { ...obj.properties };
           for (const [k, v] of Object.entries(c.set)) {
             if (v === null || v === undefined) {
-              if (t.properties[k]?.required) fail(`required property '${k}' cannot be cleared`);
+              if (Object.hasOwn(t.properties, k) && t.properties[k]?.required) fail(`required property '${k}' cannot be cleared`);
               delete next[k];
             } else next[k] = structuredClone(v);
           }

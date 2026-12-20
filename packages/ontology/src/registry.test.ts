@@ -41,7 +41,7 @@ describe("ontology registry", () => {
 
   it("records inherited-looking property names as added in schema history", () => {
     const r = withPair();
-    const v2 = r.registerObjectType({ name: "B", primaryKey: "id", properties: { id: { type: "string", required: true }, toString: { type: "string" } } });
+    const v2 = r.registerObjectType({ name: "B", primaryKey: "id", properties: { id: { type: "string", required: true }, toString: { type: "string" as const } } });
     expect(v2.history.at(-1)!.change).toBe("added toString");
   });
 
