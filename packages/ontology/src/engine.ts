@@ -292,8 +292,11 @@ export class OntologyEngine {
       });
     } else rows.sort((a, b) => a.id.localeCompare(b.id));
     const total = rows.length;
-    const offset = Math.max(0, q.offset ?? 0);
-    const limit = Math.min(Math.max(1, q.limit ?? 100), 1000);
+    for (const [name, v] of [["offset", q.offset], ["limit", q.limit]] as const) {
+      if (v !== undefined && (typeof v !== "number" || !Number.isFinite(v))) throw new OntologyValidationError([`'${name}' must be a finite number`]);
+    }
+    const offset = Math.floor(Math.max(0, q.offset ?? 0));
+    const limit = Math.floor(Math.min(Math.max(1, q.limit ?? 100), 1000));
     rows = rows.slice(offset, offset + limit);
     return { total, items: rows.map((o) => structuredClone(o)) };
   }

@@ -114,6 +114,9 @@ describe("ontology engine queries", () => {
     expect(page.total).toBe(4);
     expect(page.items.map((o) => o.id)).toEqual(["d1", "d3"]);
     expect(() => e.search({ type: "Doc", where: { nope: 1 } })).toThrow(OntologyValidationError);
+    expect(() => e.search({ type: "Doc", limit: NaN })).toThrow(OntologyValidationError);
+    expect(() => e.search({ type: "Doc", offset: Infinity })).toThrow(OntologyValidationError);
+    expect(e.search({ type: "Doc", limit: 1.9 }).items).toHaveLength(1);
   });
 
   it("lists neighbours by direction and link type", () => {
