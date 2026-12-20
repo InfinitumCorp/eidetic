@@ -310,6 +310,30 @@ describe("mock matcher", () => {
     expect(report.candidates.map((candidate) => candidate.cid)).toEqual([a.cid, b.cid]);
   });
 
+  it("OpenCV Zoo match skips an all-zero stored template and refuses an all-zero probe embedding", async () => {
+    const store = new MemoryBiometricStore();
+    let probe: number[] = [1, 0];
+    const matcher = createMatcher({
+      mode: "opencv-zoo",
+      store,
+      zooInfer: { infer: async () => ({ faceFound: true, detectorScore: 0.9, embedding: probe }) },
+    });
+    await store.put("templates/zero", Buffer.from(JSON.stringify({ embedding: [0, 0] })));
+    await store.put("templates/real", Buffer.from(JSON.stringify({ embedding: [1, 0.1] })));
+    const request = {
+      probe: syntheticPortraitPng("avery-quinn"),
+      gallery: [
+        { cid: "cid://infinitum/zero", templateRef: "templates/zero", recordAttributes: {} },
+        { cid: "cid://infinitum/real", templateRef: "templates/real", recordAttributes: {} },
+      ],
+      topK: 5,
+    };
+    expect((await matcher.match(request)).candidates.map((candidate) => candidate.cid)).toEqual(["cid://infinitum/real"]);
+    probe = [0, 0];
+    await expect(matcher.match(request)).rejects.toThrow(/did not find a face/);
+    await expect(matcher.enroll(request.probe)).rejects.toThrow(/did not find a face/);
+  });
+
   it("cosine scores identical vectors 1 and refuses to compare vectors of different dimension", () => {
     expect(cosine([1, 2, 3], [1, 2, 3])).toBe(1);
     expect(cosine([1, 0], [0, 1])).toBe(0);
