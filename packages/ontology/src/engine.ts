@@ -392,6 +392,7 @@ export class OntologyEngine {
       groups.set(g, list);
     };
     const gb = opts.groupBy;
+    if (gb !== undefined && (gb === null || typeof gb !== "object" || !("property" in gb || "linkType" in gb))) throw new OntologyValidationError([`groupBy must specify a 'property' or a 'linkType'`]);
     if (gb && "property" in gb) {
       if (!Object.hasOwn(t.properties, gb.property)) throw new OntologyValidationError([`'${gb.property}' is not a property of '${t.name}'`]);
       for (const o of rows) {

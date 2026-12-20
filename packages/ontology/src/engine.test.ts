@@ -186,6 +186,7 @@ describe("ontology engine queries", () => {
       { group: null, count: 1, value: 0 },
     ]);
     expect(() => e.aggregate("nope")).toThrow(/not registered/);
+    expect(() => e.aggregate("doc_count", { groupBy: {} as never })).toThrow(/groupBy/);
   });
 });
 
