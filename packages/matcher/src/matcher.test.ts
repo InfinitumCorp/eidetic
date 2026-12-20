@@ -276,6 +276,21 @@ describe("mock matcher", () => {
     expect(JSON.parse(Buffer.from(await store.get(enrolled.templateRef)).toString("utf8")).embedding).toEqual(embedding);
   });
 
+  it("OpenCV Zoo enroll refuses a too-short or empty embedding and stores nothing", async () => {
+    const store = new MemoryBiometricStore();
+    let embedding: number[] | null = new Array(7).fill(0.5);
+    const matcher = createMatcher({
+      mode: "opencv-zoo",
+      store,
+      zooInfer: { infer: async () => ({ faceFound: true, detectorScore: 0.9, embedding }) },
+    });
+    const image = syntheticPortraitPng("avery-quinn");
+    for (const bad of [new Array(7).fill(0.5), [], null]) {
+      embedding = bad;
+      await expect(matcher.enroll(image)).rejects.toThrow(/did not find a face/);
+    }
+  });
+
   it("OpenCV Zoo match ranks by score and applies topK end to end, including a negative or fractional topK", async () => {
     const store = new MemoryBiometricStore();
     const matcher = createMatcher({
