@@ -121,6 +121,13 @@ describe("ontology engine queries", () => {
     expect(() => e.search({ type: "Doc", limit: NaN })).toThrow(OntologyValidationError);
     expect(() => e.search({ type: "Doc", offset: Infinity })).toThrow(OntologyValidationError);
     expect(e.search({ type: "Doc", limit: 1.9 }).items).toHaveLength(1);
+    expect(e.search({ type: "Doc", limit: 0 }).items).toHaveLength(1);
+    expect(e.search({ type: "Doc", limit: -5 }).items).toHaveLength(1);
+    expect(e.search({ type: "Doc", limit: 1e9 }).items).toHaveLength(4);
+    expect(e.search({ type: "Doc", offset: -3 }).items).toHaveLength(4);
+    const past = e.search({ type: "Doc", offset: 99 });
+    expect(past.items).toEqual([]);
+    expect(past.total).toBe(4);
   });
 
   it("rejects an invalid neighbour direction or non-finite traversal depth", () => {
