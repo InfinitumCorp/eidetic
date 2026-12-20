@@ -291,6 +291,21 @@ describe("mock matcher", () => {
     }
   });
 
+  it("OpenCV Zoo enroll refuses an embedding that is all zeros or holds a non-finite or non-numeric entry", async () => {
+    let embedding: unknown = null;
+    const matcher = createMatcher({
+      mode: "opencv-zoo",
+      store: new MemoryBiometricStore(),
+      zooInfer: { infer: async () => ({ faceFound: true, detectorScore: 0.9, embedding: embedding as number[] }) },
+    });
+    const image = syntheticPortraitPng("avery-quinn");
+    const base = new Array(8).fill(0.5);
+    for (const bad of [new Array(8).fill(0), [...base.slice(1), "0.5"], [...base.slice(1), null], [...base.slice(1), Number.NaN]]) {
+      embedding = bad;
+      await expect(matcher.enroll(image)).rejects.toThrow(/did not find a face/);
+    }
+  });
+
   it("OpenCV Zoo match ranks by score and applies topK end to end, including a negative or fractional topK", async () => {
     const store = new MemoryBiometricStore();
     const matcher = createMatcher({
