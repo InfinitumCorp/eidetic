@@ -364,7 +364,7 @@ export class OntologyEngine {
     for (const r of [from, to]) if (!this.state.objects.has(r)) throw new OntologyValidationError([`'${r}' does not exist`]);
     if (opts.maxDepth !== undefined && (typeof opts.maxDepth !== "number" || !Number.isFinite(opts.maxDepth))) throw new OntologyValidationError([`'maxDepth' must be a finite number`]);
     for (const lt of opts.linkTypes ?? []) this.registry.requireLinkType(lt);
-    const maxDepth = Math.min(opts.maxDepth ?? 4, MAX_TRAVERSAL_DEPTH);
+    const maxDepth = Math.floor(Math.min(opts.maxDepth ?? 4, MAX_TRAVERSAL_DEPTH));
     const found: string[][] = [];
     const dfs = (cur: string, path: string[]) => {
       if (found.length >= MAX_PATHS) return;

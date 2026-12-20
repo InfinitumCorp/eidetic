@@ -177,6 +177,8 @@ describe("ontology engine queries", () => {
   it("finds multi-hop paths, shortest first, bounded by depth", () => {
     const e = seeded();
     expect(e.paths("Doc:d1", "Doc:d4", { linkTypes: ["cites"], maxDepth: 2 })).toEqual([["Doc:d1", "Doc:d3", "Doc:d4"]]);
+    // a fractional depth budget is rounded down, matching traverse (2.5 hops allows 2, not 3)
+    expect(e.paths("Doc:d1", "Doc:d4", { linkTypes: ["cites"], maxDepth: 1.5 })).toEqual([]);
     const all = e.paths("Doc:d1", "Doc:d4", { linkTypes: ["cites"], maxDepth: 3 });
     expect(all[0]).toEqual(["Doc:d1", "Doc:d3", "Doc:d4"]);
     expect(all).toContainEqual(["Doc:d1", "Doc:d2", "Doc:d3", "Doc:d4"]);
