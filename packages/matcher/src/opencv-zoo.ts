@@ -94,7 +94,9 @@ export class OpenCvZooMatcher implements MatcherAdapter {
     const quality = this.assess(image);
     if (!quality.accept) throw new EideticError("CAPTURE_REJECTED", quality.reasons.join(" "), 422, false);
     const inferred = await this.options.infer.infer(image);
-    if (!inferred.faceFound || !inferred.embedding || inferred.embedding.length < 8 || inferred.embedding.some((value) => typeof value !== "number")) {
+    // A non-finite value would be stored as null by JSON.stringify and leave an unmatchable template behind.
+    const embedding = inferred.faceFound ? sealedEmbedding({ embedding: inferred.embedding }) : null;
+    if (!embedding || embedding.length < 8) {
       throw new EideticError("CAPTURE_REJECTED", "YuNet did not find a face in this synthetic image. The enroll stopped.", 422, false);
     }
     const templateRef = `templates/${(this.options.ids ?? randomId)()}`;
@@ -102,7 +104,7 @@ export class OpenCvZooMatcher implements MatcherAdapter {
       v: 2,
       provider: this.model.name,
       fixtureId: syntheticPortraitFixtureId(image),
-      embedding: inferred.embedding,
+      embedding,
     };
     await this.options.store.put(templateRef, Buffer.from(JSON.stringify(payload)));
     return { templateRef, quality: inferred.detectorScore || quality.score };

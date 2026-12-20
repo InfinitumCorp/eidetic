@@ -260,6 +260,21 @@ describe("mock matcher", () => {
     await expect(matcher.match(request)).rejects.toThrow(/did not find a face/);
   });
 
+  it("OpenCV Zoo enroll refuses a non-finite embedding instead of storing an unmatchable template", async () => {
+    const store = new MemoryBiometricStore();
+    let embedding: number[] = [...new Array(7).fill(0.5), Number.POSITIVE_INFINITY];
+    const matcher = createMatcher({
+      mode: "opencv-zoo",
+      store,
+      zooInfer: { infer: async () => ({ faceFound: true, detectorScore: 0.9, embedding }) },
+    });
+    const image = syntheticPortraitPng("avery-quinn");
+    await expect(matcher.enroll(image)).rejects.toThrow(/did not find a face/);
+    embedding = new Array(8).fill(0.5);
+    const enrolled = await matcher.enroll(image);
+    expect(JSON.parse(Buffer.from(await store.get(enrolled.templateRef)).toString("utf8")).embedding).toEqual(embedding);
+  });
+
   it("OpenCV Zoo match ranks by score and applies topK end to end, including a negative or fractional topK", async () => {
     const store = new MemoryBiometricStore();
     const matcher = createMatcher({
