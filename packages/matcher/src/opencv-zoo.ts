@@ -315,7 +315,10 @@ export function cosine(left: number[], right: number[]): number {
   }
   const denom = Math.sqrt(leftNorm) * Math.sqrt(rightNorm);
   if (!denom) return 0;
-  return Math.max(0, Math.min(1, dot / denom));
+  const similarity = dot / denom;
+  // A non-finite component or an overflowed norm gives NaN, which Math.min/max would pass through as a score.
+  if (!Number.isFinite(similarity)) return 0;
+  return Math.max(0, Math.min(1, similarity));
 }
 
 function round4(value: number): number {

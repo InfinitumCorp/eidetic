@@ -314,6 +314,8 @@ describe("mock matcher", () => {
     expect(cosine([1, 0], [0, 1])).toBe(0);
     expect(cosine([1, 2, 3], [1, 2])).toBe(0);
     expect(cosine([0, 0], [0, 0])).toBe(0);
+    expect(cosine([1, Number.NaN], [1, 1])).toBe(0);
+    expect(cosine([1e200, 1e200], [1e200, 1e200])).toBe(0);
   });
 
   it("readZooResult clamps an out-of-range detector score and treats a non-number as 0", () => {
