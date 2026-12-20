@@ -193,6 +193,29 @@ export class OntologyEngine {
     return touched.map((r) => structuredClone(this.state.objects.get(r)!));
   }
 
+  /**
+   * Runs `fn` as one unit: if it throws (e.g. the audit append cannot be persisted), objects, links, lineage and
+   * audit are restored to their prior state, the store is re-synced best-effort, and the error is rethrown.
+   */
+  transaction<T>(fn: () => T): T {
+    const state = this.state;
+    const edges = this.lineage.all().length;
+    const audit = this.audit.length;
+    try {
+      return fn();
+    } catch (err) {
+      this.state = state;
+      this.lineage.truncate(edges);
+      this.audit.length = audit;
+      try {
+        this.persist();
+      } catch {
+        // disk is already failing; memory is consistent with the last successful save
+      }
+      throw err;
+    }
+  }
+
   createObject(type: string, properties: Record<string, unknown>): ObjectInstance {
     return this.applyChanges([{ op: "create", type, properties }])[0]!;
   }

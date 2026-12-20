@@ -223,9 +223,11 @@ export class OntologyActions {
     if (planErrors.length) return result("invalid", planErrors, changes);
     if (input.dryRun) return result("dry_run", [], changes);
 
-    this.engine.applyChanges(changes);
-    this.engine.lineage.addEdge(`agent:${input.actor.id}`, targetRef, `action:${a.name}`);
-    const audit = this.engine.appendAudit({ actorId: input.actor.id, action: a.name, outcome: "committed", target: targetRef, payloadHash, changes });
+    const audit = this.engine.transaction(() => {
+      this.engine.applyChanges(changes);
+      this.engine.lineage.addEdge(`agent:${input.actor.id}`, targetRef, `action:${a.name}`);
+      return this.engine.appendAudit({ actorId: input.actor.id, action: a.name, outcome: "committed", target: targetRef, payloadHash, changes });
+    });
     return result("committed", [], changes, audit);
   }
 

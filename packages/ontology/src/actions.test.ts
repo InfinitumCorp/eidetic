@@ -2,6 +2,7 @@
 // OntologyActions: registration guards, parameter validation, authorization and audit behaviour.
 
 import { describe, expect, it } from "vitest";
+import { emptySnapshot } from "./store.js";
 import { OntologyActions, OntologyEngine, OntologyRegistry, type ActionType, type Actor } from "./index.js";
 
 const clock = () => new Date("2026-12-20T00:00:00Z");
@@ -45,6 +46,29 @@ describe("OntologyActions.register", () => {
 });
 
 describe("OntologyActions.run", () => {
+  it("leaves no unaudited change behind when the audit entry cannot be persisted", () => {
+    const registry = new OntologyRegistry(clock);
+    registry.registerObjectType({ name: "Note", primaryKey: "id", properties: { id: { type: "string", required: true }, owner: { type: "string" }, body: { type: "string" } } });
+    let saves = 0;
+    let failOn = Infinity;
+    const store = { load: () => emptySnapshot(), save: () => { if (++saves >= failOn) throw new Error("disk full"); } };
+    const engine = new OntologyEngine(registry, { clock, store: store as never });
+    engine.createObject("Note", { id: "n1", owner: "ann", body: "hi" });
+    const actions = new OntologyActions(engine);
+    actions.register({
+      name: "edit_note", objectType: "Note", targetParam: "noteId", description: "Edit", parameters: { noteId: { type: "string", required: true }, body: { type: "string" } },
+      policy: { anyRole: ["admin"] }, plan: (ctx) => [{ op: "update", ref: `Note:${ctx.target.id}`, set: { body: ctx.params.body } }],
+    });
+    failOn = saves + 2; // the change saves, the audit save fails
+    expect(() => actions.run("edit_note", { actor: admin, params: { noteId: "n1", body: "yo" } })).toThrow(/disk full/);
+    expect(engine.getObject("Note:n1")!.properties.body).toBe("hi");
+    expect(engine.auditLog()).toHaveLength(0);
+    expect(engine.lineage.all()).toHaveLength(0);
+    failOn = Infinity;
+    expect(actions.run("edit_note", { actor: admin, params: { noteId: "n1", body: "yo" } }).status).toBe("committed");
+    expect(engine.lineage.all()).toHaveLength(1);
+  });
+
   it("commits for an allowed role and for the owner, and audits the commit", () => {
     const { engine, actions, def } = setup();
     actions.register(def);

@@ -76,4 +76,9 @@ export class LineageGraph {
   all(): LineageEdge[] {
     return [...this.edges];
   }
+
+  /** Drops edges recorded after the first `length` (used to roll back a failed transaction). */
+  truncate(length: number): void {
+    for (const e of this.edges.splice(length)) this.keys.delete(`${e.from}\u0000${e.to}\u0000${e.transformation}`);
+  }
 }

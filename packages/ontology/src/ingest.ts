@@ -302,9 +302,11 @@ export function ingestBatch(engine: OntologyEngine, input: { actor: Actor; batch
   if (planErrors.length) return { status: "invalid", errors: planErrors, ...body };
   if (input.dryRun) return { status: "dry_run", errors: [], ...body };
 
-  if (p.changes.length) engine.applyChanges(p.changes);
-  engine.lineage.addEdge(`agent:${actor.id}`, target, "action:ingest");
-  for (const e of p.lineage) engine.lineage.addEdge(e.from, e.to, e.transformation);
-  const audit = engine.appendAudit({ actorId: actor.id, action: "ingest", outcome: "committed", target, payloadHash, changes: auditSummary(p.changes) });
+  const audit = engine.transaction(() => {
+    if (p.changes.length) engine.applyChanges(p.changes);
+    engine.lineage.addEdge(`agent:${actor.id}`, target, "action:ingest");
+    for (const e of p.lineage) engine.lineage.addEdge(e.from, e.to, e.transformation);
+    return engine.appendAudit({ actorId: actor.id, action: "ingest", outcome: "committed", target, payloadHash, changes: auditSummary(p.changes) });
+  });
   return { status: "committed", errors: [], ...body, audit };
 }
