@@ -35,6 +35,7 @@ describe("ontology engine writes", () => {
     expect(() => e.updateObject("Doc:d1", { words: 1.5 })).toThrow(/integer/);
     expect(() => e.updateObject("Doc:d1", { id: "d9" })).toThrow(/primary key/);
     expect(() => e.updateObject("Doc:d1", { title: null })).toThrow(/cannot be cleared/);
+    expect(() => e.updateObject("Doc:d1", null as never)).toThrow(/properties must be an object/);
   });
 
   it("refuses new objects of a deprecated type", () => {

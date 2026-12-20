@@ -225,9 +225,9 @@ export class OntologyEngine {
         case "update": {
           const obj = s.objects.get(c.ref) ?? fail(`'${c.ref}' does not exist`);
           const t = this.registry.requireObjectType(obj.type);
-          if (t.primaryKey in c.set && c.set[t.primaryKey] !== obj.properties[t.primaryKey]) fail(`primary key '${t.primaryKey}' cannot change`);
           const errs = this.registry.validateObject(obj.type, c.set, { partial: true });
           if (errs.length) fail(errs.join("; "));
+          if (t.primaryKey in c.set && c.set[t.primaryKey] !== obj.properties[t.primaryKey]) fail(`primary key '${t.primaryKey}' cannot change`);
           const next = { ...obj.properties };
           for (const [k, v] of Object.entries(c.set)) {
             if (v === null || v === undefined) {
