@@ -72,6 +72,48 @@ describe("InsightFace sidecar match", () => {
     expect(await run(2.9)).toHaveLength(2);
     for (const topK of [-1, 0, Number.NaN]) expect(await run(topK)).toEqual([]);
   });
+
+  it("does not send gallery members with a missing or non-object template to the sidecar, so they cannot be returned", async () => {
+    const store = new MemoryBiometricStore();
+    await store.put("templates/null", Buffer.from("null"));
+    await store.put("templates/garbage", Buffer.from("not json"));
+    let call = 0;
+    let sent: Array<{ cid: string }> = [];
+    const sidecar = new InsightFaceSidecar({
+      endpoint: "http://sidecar.invalid/match",
+      store,
+      ids: () => `t${(call += 1)}`,
+      fetchImpl: async (_url, init) => {
+        const body = JSON.parse(String(init?.body)) as { op: string; gallery?: Array<{ cid: string }> };
+        if (body.op === "match") sent = body.gallery ?? [];
+        const payload =
+          body.op === "enroll"
+            ? { quality: 0.9 }
+            : {
+                scores: [
+                  { cid: "cid://infinitum/null", confidence: 0.99 },
+                  { cid: "cid://infinitum/garbage", confidence: 0.98 },
+                  { cid: "cid://infinitum/missing", confidence: 0.97 },
+                  { cid: "cid://infinitum/good", confidence: 0.6 },
+                ],
+              };
+        return new Response(JSON.stringify(payload), { status: 200, headers: { "content-type": "application/json" } });
+      },
+    });
+    const good = await sidecar.enroll(syntheticFixture("avery-quinn"));
+    const report = await sidecar.match({
+      probe: syntheticFixture("avery-quinn"),
+      gallery: [
+        { cid: "cid://infinitum/null", templateRef: "templates/null", recordAttributes: {} },
+        { cid: "cid://infinitum/garbage", templateRef: "templates/garbage", recordAttributes: {} },
+        { cid: "cid://infinitum/missing", templateRef: "templates/missing", recordAttributes: {} },
+        { cid: "cid://infinitum/good", templateRef: good.templateRef, recordAttributes: {} },
+      ],
+      topK: 5,
+    });
+    expect(sent.map((member) => member.cid)).toEqual(["cid://infinitum/good"]);
+    expect(report.candidates.map((candidate) => candidate.cid)).toEqual(["cid://infinitum/good"]);
+  });
 });
 
 const replyWith = (body: string, status = 200) => () => Promise.resolve(new Response(body, { status }));
