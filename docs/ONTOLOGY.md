@@ -1,29 +1,108 @@
-# Databricks-style Ontology in Eidetic
+# Eidetic Ontology
 
-Eidetic includes a production-grade, Databricks Unity-style Ontology layer that structures business objects, relationships, governance metrics, data lineage, governed actions, and agent bindings.
+Eidetic has an ontology layer in the style of Databricks Unity Catalog: it records, in one place, what each business object is, how objects connect, how each metric is calculated and which actions may change them. Agents read this definition instead of guessing where data lives or how to compute a number.
 
-## Architecture
+The code is in the workspace package `@eidetic/ontology` (`packages/ontology/src`). Its tests run as part of `pnpm test`.
 
-1. **Semantic Object & Relationship Registry (`src/ontology/registry.ts`)**:
-   - Typed Object Types with primary keys, typed property schemas (`string`, `number`, `integer`, `boolean`, `datetime`, `json`), versioning, and metadata/tags.
-   - Link Types defining directed or symmetric relationships with strict cardinality constraints (`one-to-one`, `one-to-many`, `many-to-one`, `many-to-many`).
-   - Governed Metric Definitions with canonical computations and aggregations (`count`, `sum`, `avg`).
+## Model
 
-2. **Storage, Traversal & Engine (`src/ontology/engine.ts`)**:
-   - Persistence adapters and in-memory engine supporting strict validation on object creation and updates.
-   - Multi-hop graph traversal and semantic metric aggregations.
+| Piece | File | What it holds |
+| --- | --- | --- |
+| Object types | `registry.ts` | PascalCase name, primary key (a required string or integer), typed properties (`string`, `number`, `integer`, `boolean`, `datetime`, `json`, `string[]`), description, tags, metadata, schema version with change history, deprecation |
+| Link types | `registry.ts` | snake_case name, source type, target type, cardinality (`one-to-one`, `one-to-many`, `many-to-one`, `many-to-many`) |
+| Metrics | `registry.ts` | One canonical definition per name: `count`, `sum`, `avg`, `min`, `max` over a property (optionally `age_days` for datetimes), or `ratio` = sum(numerator) / sum(denominator), with an optional filter |
+| Instances, search, traversal, aggregation | `engine.ts` | Validated objects and links, filtered search, neighbours, breadth-first traversal, multi-hop paths, group-by metrics |
+| Lineage | `lineage.ts` | Object- and field-level edges, impact analysis (downstream) and provenance (upstream) |
+| Actions and policies | `actions.ts` | Typed parameters, RBAC/ABAC policy, column-level protection, preconditions, dry-run, audit |
+| Persistence | `store.ts` | `MemoryOntologyStore`, and `JsonFileOntologyStore`, which writes atomically with mode 0600 |
+| Eidetic seed | `domain.ts` | The product's own types, links, metrics, actions and lineage |
 
-3. **Lineage & Provenance Graph (`src/ontology/lineage.ts`)**:
-   - Object and field-level lineage edges tracking upstream sources and transformations.
-   - Automated impact analysis returning downstream dependents.
+### Registration rules
 
-4. **Governed Action Types & Agent Bindings (`src/ontology/actions.ts`)**:
-   - Declarative action definitions bound to object types.
-   - RBAC/ABAC role checks, parameter validation, and hash-chained append-only audit logging.
+- Every definition is validated when it is registered. Bad names, unknown types, a missing or optional primary key, link endpoints that are not registered, and non-numeric metric properties are all rejected with `OntologyValidationError`.
+- If you register an object type again with the same definition, nothing changes. A changed definition raises `schemaVersion` by one and adds a history entry (`added x`, `removed y`, `changed z`). A primary key can never change.
+- A link type or metric name can only have one definition. To get a different computation, register a metric under a new name.
+- A deprecated type keeps its existing objects, but new objects of that type are refused.
 
-5. **Domain Seed (`src/ontology/domain.ts`)**:
-   - Seeds the ontology with the product domain:
-     - **Objects**: `Memory`, `Document`, `Chunk`, `Entity`, `Source`, `Tag`.
-     - **Links**: `derived_from`, `has_chunk`, `mentions`, `tagged`.
-     - **Metrics**: `recall_hit_rate`, `memory_freshness`.
-     - **Actions**: `pin_memory`, `forget_memory`, `merge_entities`.
+### Writes
+
+Every write goes through `engine.applyChanges(changes)`. A change is `create`, `update`, `link` or `unlink`. The whole batch is checked on a working copy and is only committed if every change passes, so a batch either fully succeeds or changes nothing. These checks run on each write:
+
+- property types, required properties, and that no unknown properties are present;
+- primary keys stay the same, and required properties cannot be cleared;
+- link source and target types match the link type;
+- cardinality: in `one-to-many`, each target has at most one source; in `many-to-one`, each source has at most one target; `one-to-one` applies both rules.
+
+`engine.planChanges(changes)` runs the same validation without committing anything.
+
+### Queries
+
+- `search({ type, where, orderBy, limit, offset })`: a `where` value is either an exact value or a condition `{ eq, ne, gt, gte, lt, lte, in, contains }`. `contains` ignores case for strings and checks membership for arrays.
+- `neighbours(ref, { linkType, direction })`: `direction` is `out`, `in` or `both`.
+- `traverse(ref, { linkTypes, direction, maxDepth })`: a breadth-first walk that reports each object once, at its shortest depth. The depth is capped at 8.
+- `paths(from, to, { linkTypes, maxDepth })`: all simple paths, shortest first, capped at 100.
+- `aggregate(metric, { where, groupBy })`: `groupBy` is `{ property }` or `{ linkType }`. Grouping by link type groups objects by the object they link to, for example "recall hit rate per tag".
+
+Object references are written as `Type:id`, for example `Memory:m1`.
+
+## Lineage
+
+Node ids follow a convention: `Memory:m1` (an object), `Memory.content` (a field), `Memory` (a type), `metric:recall_hit_rate`, `agent:recall`, `source:upload`. Edges are frozen and timestamped, and an edge that already exists is ignored.
+
+- `impact(node)` lists everything downstream that depends on the node, nearest first.
+- `provenance(node)` lists everything upstream that the node comes from.
+
+Each committed action adds an edge `agent:<actor> -> Type:id` labelled `action:<name>`.
+
+## Actions and policies
+
+An `ActionType` is bound to one object type. It names the parameter that holds the target's id, declares typed parameters, and has a `policy`:
+
+- `anyRole`: any of these roles may run the action (RBAC).
+- `ownerProperty`: the actor whose id equals this property of the target may also run it (ABAC, row level).
+- `requireAttributes`: each listed actor attribute must equal the given value, or the target's property when the value is `$property`.
+- `protectedProperties`: these properties may only be changed by the listed roles (column level).
+
+An action with neither `anyRole` nor `ownerProperty` is refused at registration.
+
+`actions.run(name, { actor, params, dryRun })` checks, in order: the parameters (unknown parameters are rejected), that the target exists, the row policy, the preconditions, the planned changes, the column policy, and finally the batch validation. It returns one of these statuses: `committed`, `dry_run`, `denied`, `invalid` or `precondition_failed`.
+
+- A dry run returns the exact changes it would make and changes nothing.
+- A committed run appends an audit entry. A denied run that is not a dry run is audited too.
+
+### Audit log
+
+Each audit entry records `seq`, `recordedAt`, `actorId`, `action`, `outcome`, `target`, `payloadHash` (SHA-256 of the canonical parameters), `changes`, `reason`, `prevHash` and `hash`. The hash is computed as `sha256(prevHash + "\n" + canonicalJson(body))`, the same construction used by `@eidetic/audit`, and the chain starts from 64 zeros.
+
+Entries are frozen, and `auditLog()` returns a copy. `verifyAudit()` recomputes the whole chain. The engine refuses to open a snapshot whose chain does not verify.
+
+`actions.describe()` returns MCP-style tool descriptors (`ontology.action.<name>`, JSON Schema input) that agents can use to discover the actions.
+
+## Eidetic seed
+
+- **Objects:** `Memory`, `Document`, `Chunk`, `Entity`, `Source`, `Tag`.
+- **Links:** `Memory -derived_from-> Source` (many-to-one), `Document -has_chunk-> Chunk` (one-to-many), `Chunk -mentions-> Entity` (many-to-many), `Memory -tagged-> Tag` (many-to-many).
+- **Metrics:**
+  - `recall_hit_rate` = sum(recallHits) / sum(recallQueries);
+  - `memory_freshness` = the average number of days since `lastAccessedAt`.
+
+  Both metrics exclude forgotten memories.
+- **Actions:**
+  - `pin_memory`: curator, admin or the owner. It refuses a forgotten memory.
+  - `forget_memory`: a soft delete with a required reason, run by admin or the owner. It refuses a pinned or already forgotten memory.
+  - `merge_entities`: curator or admin. It moves the duplicate's mentions to the surviving entity without creating duplicate links, and marks the duplicate with `mergedInto`.
+
+To create the whole set up, call `createEideticOntology({ store: new JsonFileOntologyStore(path) })`.
+
+## Extending
+
+1. Register the object type in `registerEideticTypes` (or in your own registry). Use a new property for new data; a changed type raises its version automatically.
+2. Add link types and metrics next to it. Each metric needs one canonical definition and a lineage edge from its input fields to `metric:<name>`.
+3. Add actions with an explicit policy and preconditions. `plan()` must only return changes; the engine applies them.
+4. Add tests next to the code in `packages/ontology/src/*.test.ts`.
+
+## Not built yet
+
+- HTTP routes in `apps/api` for search, traversal, metrics, lineage and actions.
+- An MCP tool endpoint that serves `describe()` and runs actions.
+- Read-side column masking for agent queries.

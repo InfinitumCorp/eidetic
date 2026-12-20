@@ -1,0 +1,233 @@
+import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { JsonFileOntologyStore, LineageGraph, OntologyEngine, OntologyRegistry, OntologyValidationError } from "./index.js";
+
+const clock = () => new Date("2026-12-20T00:00:00Z");
+
+function graph(): OntologyEngine {
+  const r = new OntologyRegistry(clock);
+  r.registerObjectType({ name: "Doc", primaryKey: "id", properties: { id: { type: "string", required: true }, title: { type: "string", required: true }, words: { type: "integer" }, lang: { type: "string" } } });
+  r.registerObjectType({ name: "Part", primaryKey: "id", properties: { id: { type: "string", required: true } } });
+  r.registerObjectType({ name: "Person", primaryKey: "id", properties: { id: { type: "string", required: true }, spouse: { type: "string" } } });
+  r.registerLinkType({ name: "has_part", sourceType: "Doc", targetType: "Part", cardinality: "one-to-many" });
+  r.registerLinkType({ name: "cites", sourceType: "Doc", targetType: "Doc", cardinality: "many-to-many" });
+  r.registerLinkType({ name: "married", sourceType: "Person", targetType: "Person", cardinality: "one-to-one" });
+  r.registerLinkType({ name: "authored_by", sourceType: "Doc", targetType: "Person", cardinality: "many-to-one" });
+  r.registerMetric({ name: "doc_count", objectType: "Doc", aggregation: "count" });
+  r.registerMetric({ name: "avg_words", objectType: "Doc", aggregation: "avg", property: "words" });
+  r.registerMetric({ name: "max_words", objectType: "Doc", aggregation: "max", property: "words" });
+  r.registerMetric({ name: "total_words", objectType: "Doc", aggregation: "sum", property: "words" });
+  return new OntologyEngine(r, { clock });
+}
+
+describe("ontology engine writes", () => {
+  it("creates, updates and versions objects with validation", () => {
+    const e = graph();
+    const d = e.createObject("Doc", { id: "d1", title: "One", words: 10 });
+    expect(d).toMatchObject({ type: "Doc", id: "d1", revision: 1 });
+    const u = e.updateObject("Doc:d1", { words: 12 });
+    expect(u.revision).toBe(2);
+    expect(u.properties.words).toBe(12);
+    expect(() => e.createObject("Doc", { id: "d1", title: "dup" })).toThrow(/already exists/);
+    expect(() => e.createObject("Doc", { id: "d2" })).toThrow(/missing required property 'title'/);
+    expect(() => e.updateObject("Doc:d1", { words: 1.5 })).toThrow(/integer/);
+    expect(() => e.updateObject("Doc:d1", { id: "d9" })).toThrow(/primary key/);
+    expect(() => e.updateObject("Doc:d1", { title: null })).toThrow(/cannot be cleared/);
+  });
+
+  it("refuses new objects of a deprecated type", () => {
+    const e = graph();
+    e.registry.deprecateObjectType("Part", "parts are folded into Doc");
+    expect(() => e.createObject("Part", { id: "p1" })).toThrow(/deprecated/);
+  });
+
+  it("applies a batch all-or-nothing", () => {
+    const e = graph();
+    expect(() => e.applyChanges([{ op: "create", type: "Doc", properties: { id: "d1", title: "x" } }, { op: "link", linkType: "has_part", source: "Doc:d1", target: "Part:missing" }])).toThrow(/does not exist/);
+    expect(e.getObject("Doc:d1")).toBeUndefined();
+    expect(e.planChanges([{ op: "create", type: "Doc", properties: { id: "d1", title: "x" } }])).toEqual([]);
+    expect(e.getObject("Doc:d1")).toBeUndefined();
+  });
+
+  it("enforces link endpoint types and every cardinality", () => {
+    const e = graph();
+    for (const id of ["d1", "d2"]) e.createObject("Doc", { id, title: id });
+    for (const id of ["p1", "p2"]) e.createObject("Part", { id });
+    for (const id of ["a", "b", "c"]) e.createObject("Person", { id });
+    expect(() => e.link("has_part", "Part:p1", "Doc:d1")).toThrow(/needs a Doc source/);
+    e.link("has_part", "Doc:d1", "Part:p1");
+    e.link("has_part", "Doc:d1", "Part:p2"); // one-to-many: a doc has many parts
+    expect(() => e.link("has_part", "Doc:d2", "Part:p1")).toThrow(/already the target/);
+    e.link("married", "Person:a", "Person:b");
+    expect(() => e.link("married", "Person:a", "Person:c")).toThrow(/one-to-one/);
+    expect(() => e.link("married", "Person:c", "Person:b")).toThrow(/one-to-one/);
+    e.link("authored_by", "Doc:d1", "Person:a");
+    e.link("authored_by", "Doc:d2", "Person:a"); // many-to-one
+    expect(() => e.link("authored_by", "Doc:d1", "Person:b")).toThrow(/many-to-one/);
+    e.link("cites", "Doc:d1", "Doc:d2");
+    e.link("cites", "Doc:d2", "Doc:d1");
+    expect(e.link("cites", "Doc:d1", "Doc:d2").id).toBe("cites|Doc:d1|Doc:d2"); // idempotent
+    e.unlink("has_part", "Doc:d1", "Part:p1");
+    e.link("has_part", "Doc:d2", "Part:p1");
+    expect(() => e.unlink("has_part", "Doc:d1", "Part:p1")).toThrow(/no 'has_part' link/);
+  });
+});
+
+describe("ontology engine queries", () => {
+  function seeded(): OntologyEngine {
+    const e = graph();
+    e.createObject("Doc", { id: "d1", title: "Alpha notes", words: 100, lang: "en" });
+    e.createObject("Doc", { id: "d2", title: "Beta", words: 300, lang: "en" });
+    e.createObject("Doc", { id: "d3", title: "Gamma alpha", words: 50, lang: "de" });
+    e.createObject("Doc", { id: "d4", title: "Delta" });
+    e.createObject("Person", { id: "ann" });
+    e.createObject("Person", { id: "bob" });
+    e.link("cites", "Doc:d1", "Doc:d2");
+    e.link("cites", "Doc:d2", "Doc:d3");
+    e.link("cites", "Doc:d3", "Doc:d4");
+    e.link("cites", "Doc:d1", "Doc:d3");
+    e.link("authored_by", "Doc:d1", "Person:ann");
+    e.link("authored_by", "Doc:d2", "Person:ann");
+    e.link("authored_by", "Doc:d3", "Person:bob");
+    return e;
+  }
+
+  it("searches with conditions, ordering and paging", () => {
+    const e = seeded();
+    expect(e.search({ type: "Doc", where: { lang: "en" } }).items.map((o) => o.id)).toEqual(["d1", "d2"]);
+    expect(e.search({ type: "Doc", where: { title: { contains: "ALPHA" } } }).items.map((o) => o.id)).toEqual(["d1", "d3"]);
+    expect(e.search({ type: "Doc", where: { words: { gte: 100 } } }).items.map((o) => o.id)).toEqual(["d1", "d2"]);
+    expect(e.search({ type: "Doc", where: { words: { lt: 100 } } }).items.map((o) => o.id)).toEqual(["d3"]);
+    expect(e.search({ type: "Doc", where: { lang: { in: ["de", "fr"] } } }).items.map((o) => o.id)).toEqual(["d3"]);
+    expect(e.search({ type: "Doc", where: { lang: { ne: "en" } } }).items.map((o) => o.id)).toEqual(["d3", "d4"]);
+    const page = e.search({ type: "Doc", orderBy: { property: "words", direction: "desc" }, limit: 2, offset: 1 });
+    expect(page.total).toBe(4);
+    expect(page.items.map((o) => o.id)).toEqual(["d1", "d3"]);
+    expect(() => e.search({ type: "Doc", where: { nope: 1 } })).toThrow(OntologyValidationError);
+  });
+
+  it("lists neighbours by direction and link type", () => {
+    const e = seeded();
+    expect(e.neighbours("Doc:d1", { linkType: "cites", direction: "out" }).map((n) => n.object.id)).toEqual(["d2", "d3"]);
+    expect(e.neighbours("Doc:d3", { linkType: "cites", direction: "in" }).map((n) => n.object.id)).toEqual(["d1", "d2"]);
+    expect(e.neighbours("Person:ann").map((n) => n.object.id).sort()).toEqual(["d1", "d2"]);
+  });
+
+  it("traverses breadth-first within a depth limit", () => {
+    const e = seeded();
+    const hits = e.traverse("Doc:d1", { linkTypes: ["cites"], direction: "out", maxDepth: 1 });
+    expect(hits.map((h) => [h.object.id, h.depth])).toEqual([["d2", 1], ["d3", 1]]);
+    const deep = e.traverse("Doc:d1", { linkTypes: ["cites"], direction: "out", maxDepth: 5 });
+    expect(deep.find((h) => h.object.id === "d4")).toMatchObject({ depth: 2, path: ["Doc:d1", "Doc:d3", "Doc:d4"] });
+    const viaAuthor = e.traverse("Doc:d1", { linkTypes: ["authored_by"], maxDepth: 2 });
+    expect(viaAuthor.map((h) => h.object.id)).toEqual(["ann", "d2"]);
+  });
+
+  it("finds multi-hop paths, shortest first, bounded by depth", () => {
+    const e = seeded();
+    expect(e.paths("Doc:d1", "Doc:d4", { linkTypes: ["cites"], maxDepth: 2 })).toEqual([["Doc:d1", "Doc:d3", "Doc:d4"]]);
+    const all = e.paths("Doc:d1", "Doc:d4", { linkTypes: ["cites"], maxDepth: 3 });
+    expect(all[0]).toEqual(["Doc:d1", "Doc:d3", "Doc:d4"]);
+    expect(all).toContainEqual(["Doc:d1", "Doc:d2", "Doc:d3", "Doc:d4"]);
+    expect(e.paths("Doc:d1", "Person:bob", { maxDepth: 2 })).toEqual([["Doc:d1", "Doc:d3", "Person:bob"]]);
+  });
+
+  it("aggregates governed metrics overall, by property and by link", () => {
+    const e = seeded();
+    expect(e.metricValue("doc_count")).toBe(4);
+    expect(e.metricValue("avg_words")).toBe(150);
+    expect(e.metricValue("total_words")).toBe(450);
+    expect(e.metricValue("max_words", { lang: "en" })).toBe(300);
+    expect(e.aggregate("avg_words", { groupBy: { property: "lang" } })).toEqual([
+      { group: "de", count: 1, value: 50 },
+      { group: "en", count: 2, value: 200 },
+      { group: null, count: 1, value: null },
+    ]);
+    expect(e.aggregate("total_words", { groupBy: { linkType: "authored_by" } })).toEqual([
+      { group: "Person:ann", count: 2, value: 400 },
+      { group: "Person:bob", count: 1, value: 50 },
+      { group: null, count: 1, value: 0 },
+    ]);
+    expect(() => e.aggregate("nope")).toThrow(/not registered/);
+  });
+});
+
+describe("lineage graph", () => {
+  it("records object- and field-level edges and answers impact and provenance", () => {
+    const l = new LineageGraph(clock);
+    l.addEdge("source:upload", "Document", "ingest");
+    l.addEdge("Document", "Chunk", "chunking");
+    l.addEdge("Chunk.text", "Memory.content", "extract");
+    l.addEdge("Chunk", "Chunk.text", "field");
+    l.addEdge("Memory.content", "agent:recall", "retrieval");
+    l.addEdge("Document", "Chunk", "chunking"); // duplicate ignored
+    expect(l.all()).toHaveLength(5);
+    expect(l.all()[0]!.recordedAt).toBe("2026-12-20T00:00:00.000Z");
+    expect(l.impact("source:upload").map((i) => [i.node, i.depth])).toEqual([
+      ["Document", 1],
+      ["Chunk", 2],
+      ["Chunk.text", 3],
+      ["Memory.content", 4],
+      ["agent:recall", 5],
+    ]);
+    expect(l.impact("source:upload", 2).map((i) => i.node)).toEqual(["Document", "Chunk"]);
+    expect(l.provenance("agent:recall").map((i) => i.node)).toEqual(["Memory.content", "Chunk.text", "Chunk", "Document", "source:upload"]);
+    expect(() => l.addEdge("A", "A", "x")).toThrow(/itself/);
+    expect(Object.isFrozen(l.all()[0])).toBe(true);
+  });
+});
+
+describe("persistence", () => {
+  const dirs: string[] = [];
+  afterEach(() => {
+    for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+  });
+
+  it("round-trips objects, links, lineage and audit through a JSON file", () => {
+    const dir = mkdtempSync(join(tmpdir(), "ontology-"));
+    dirs.push(dir);
+    const path = join(dir, "nested", "ontology.json");
+    const e = graph();
+    const first = new OntologyEngine(e.registry, { store: new JsonFileOntologyStore(path), clock });
+    first.createObject("Doc", { id: "d1", title: "x", words: 5 });
+    first.createObject("Doc", { id: "d2", title: "y", words: 7 });
+    first.link("cites", "Doc:d1", "Doc:d2");
+    first.lineage.addEdge("source:a", "Doc", "ingest");
+    first.appendAudit({ actorId: "u1", action: "test", outcome: "committed", target: "Doc:d1", payloadHash: "0".repeat(64), changes: [] });
+    expect(statSync(path).mode & 0o777).toBe(0o600);
+
+    const second = new OntologyEngine(e.registry, { store: new JsonFileOntologyStore(path), clock });
+    expect(second.getObject("Doc:d2")?.properties.words).toBe(7);
+    expect(second.neighbours("Doc:d1", { direction: "out" }).map((n) => n.object.id)).toEqual(["d2"]);
+    expect(second.lineage.impact("source:a").map((i) => i.node)).toEqual(["Doc"]);
+    expect(second.auditLog()).toHaveLength(1);
+    expect(second.metricValue("total_words")).toBe(12);
+    expect(JSON.parse(readFileSync(path, "utf8")).format).toBe("eidetic.ontology/v1");
+  });
+
+  it("refuses to open a snapshot whose audit chain was edited", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "ontology-"));
+    dirs.push(dir);
+    const path = join(dir, "ontology.json");
+    const e = graph();
+    const store = new JsonFileOntologyStore(path);
+    const first = new OntologyEngine(e.registry, { store, clock });
+    first.appendAudit({ actorId: "u1", action: "a", outcome: "committed", target: null, payloadHash: "x", changes: [] });
+    first.appendAudit({ actorId: "u1", action: "b", outcome: "committed", target: null, payloadHash: "y", changes: [] });
+    const snap = store.load();
+    snap.audit[0]!.actorId = "someone-else";
+    store.save(snap);
+    expect(() => new OntologyEngine(e.registry, { store, clock })).toThrow(/broken at seq 1/);
+  });
+
+  it("rejects a file in an unknown format", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "ontology-"));
+    dirs.push(dir);
+    const path = join(dir, "ontology.json");
+    const { writeFileSync } = await import("node:fs");
+    writeFileSync(path, JSON.stringify({ format: "other" }));
+    expect(() => new JsonFileOntologyStore(path).load()).toThrow(/unsupported/);
+  });
+});
