@@ -5,6 +5,7 @@
 // Reads: schema, object search, neighbours, traversal, paths, governed metrics, lineage.
 // Writes: only through governed Action Types (RBAC/ABAC/column policy, preconditions, dry run, hash-chained audit).
 // Agents use the same operations through MCP-style tool descriptors (GET /tools, POST /tools/call).
+// Admins and auditors can also read the audit trail and run a read-only integrity check.
 
 import { Hono } from "hono";
 import { z } from "zod";
@@ -12,6 +13,7 @@ import { EideticError, isWellFormedJson, type Actor, type Role } from "@eidetic/
 import {
   MAX_TRAVERSAL_DEPTH,
   OntologyAccessError,
+  checkIntegrity,
   OntologyReader,
   OntologyValidationError,
   INGEST_LIMITS,
@@ -182,6 +184,11 @@ export const INGEST_TOOL: ToolDescriptor = {
   },
 };
 
+/** True for ontology actors allowed to read the audit trail and run integrity checks. */
+function canAudit(actor: OntologyActor): boolean {
+  return actor.roles.includes("admin") || actor.roles.includes("auditor");
+}
+
 /** One read operation an agent can call by name. Each parses its own input, so HTTP and tool calls validate alike. */
 interface ReadTool {
   descriptor: ToolDescriptor;
@@ -262,6 +269,17 @@ function readTools(o: EideticOntology): ReadTool[] {
       { node: { type: "string" }, maxDepth: { type: "integer" } },
       ["node"],
       (q) => ({ node: q.node, provenance: engine.lineage.provenance(q.node, q.maxDepth) }),
+    ),
+    tool(
+      "ontology.integrity",
+      "Re-check stored objects, links, lineage and the audit chain against the current schema. Read-only; admins and auditors only. Issues name refs and property names, never values.",
+      z.object({}).strict(),
+      {},
+      [],
+      (_q, actor) => {
+        if (!canAudit(actor)) throw new EideticError("FORBIDDEN", "Only admins and auditors can run the ontology integrity check.", 403, false);
+        return checkIntegrity(engine);
+      },
     ),
   ];
 }
@@ -349,6 +367,9 @@ export function createOntologyRoutes(ontology: EideticOntology): Hono<{ Variable
     const entries = ontology.engine.auditLog();
     return c.json({ entries, verification: ontology.engine.verifyAudit(entries) });
   });
+
+  // Read-only integrity check of the stored ontology against the current registry.
+  r.get("/integrity", (c) => c.json(runRead("ontology.integrity", {}, c.get("actor")) as object));
 
   // MCP-style agent surface: list tools, then call one by name with JSON arguments.
   r.get("/tools", (c) => c.json({ tools: [...tools.map((t) => t.descriptor), INGEST_TOOL, ...ontology.actions.describe()] }));

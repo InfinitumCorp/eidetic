@@ -1,7 +1,7 @@
 // © Infinitum Corporation®. All rights reserved.
 // The ontology on the ei·det·ic API: sign-in, reads, governed actions (policy, dry run, audit), MCP-style tools, persistence.
 
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -274,6 +274,41 @@ describe("ontology API", () => {
     const audit = await (await get(app, "/audit", "auditor")).json();
     expect(audit.verification).toEqual({ ok: true });
     expect(JSON.stringify(audit.entries)).not.toContain("Q4 plan");
+  });
+
+  it("runs a read-only integrity check for admins and auditors, over HTTP and as an agent tool", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "eidetic-ontology-integrity-"));
+    dirs.push(dir);
+    const file = join(dir, "ontology.json");
+    seed(createEideticOntology({ clock, store: new JsonFileOntologyStore(file) })).engine.persist();
+    const app = await testApp(createEideticOntology({ clock, store: new JsonFileOntologyStore(file) }));
+
+    const clean = await get(app, "/integrity", "admin");
+    expect(clean.status).toBe(200);
+    expect(await clean.json()).toMatchObject({ ok: true, issues: [], counts: { errors: 0 } });
+    for (const who of ["operator", "reviewer"] as const) {
+      const refused = await get(app, "/integrity", who);
+      expect(refused.status).toBe(403);
+      expect(JSON.stringify(await refused.json())).toContain("Only admins and auditors can run the ontology integrity check.");
+      expect((await post(app, "/tools/call", { name: "ontology.integrity", arguments: {} }, who)).status).toBe(403);
+    }
+    expect((await post(app, "/tools/call", { name: "ontology.integrity", arguments: { fix: true } }, "auditor")).status).toBe(422);
+    const { tools } = await (await get(app, "/tools")).json();
+    expect(tools.map((t: { name: string }) => t.name)).toContain("ontology.integrity");
+
+    // A hand-edited snapshot: a memory loses its required owner and a link points at a missing chunk.
+    const snap = JSON.parse(readFileSync(file, "utf8"));
+    const memory = snap.objects.find((o: { type: string }) => o.type === "Memory");
+    delete memory.properties.owner;
+    snap.links.push({ id: "has_chunk|Document:gone|Chunk:gone", linkType: "has_chunk", source: "Document:gone", target: "Chunk:gone", createdAt: "2026-12-20T00:00:00.000Z" });
+    writeFileSync(file, JSON.stringify(snap));
+    const drifted = await testApp(createEideticOntology({ clock, store: new JsonFileOntologyStore(file) }));
+    const call = await (await post(drifted, "/tools/call", { name: "ontology.integrity", arguments: {} }, "auditor")).json();
+    expect(call.isError).toBe(false);
+    expect(call.content.ok).toBe(false);
+    const kinds = call.content.issues.map((i: { kind: string; subject: string }) => `${i.kind} ${i.subject}`);
+    expect(kinds).toContain(`object_schema Memory:${memory.id}`);
+    expect(kinds.filter((k: string) => k.startsWith("link_dangling"))).toHaveLength(2);
   });
 
   it("persists actions through the JSON store and reloads them with a verified audit chain", async () => {
