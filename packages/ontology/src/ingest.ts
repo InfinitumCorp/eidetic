@@ -138,6 +138,7 @@ class Planner {
   readonly counts = { created: 0, updated: 0, linked: 0, unchanged: 0 };
   private readonly planned = new Map<string, Record<string, unknown>>();
   private readonly plannedLinks = new Set<string>();
+  private readonly plannedEdges = new Set<string>();
 
   constructor(private readonly engine: OntologyEngine) {}
 
@@ -180,7 +181,10 @@ class Planner {
   }
 
   edge(from: string, to: string, transformation: string): void {
-    if (!this.lineage.some((e) => e.from === from && e.to === to && e.transformation === transformation)) this.lineage.push({ from, to, transformation });
+    const key = `${from}\u0000${to}\u0000${transformation}`;
+    if (this.plannedEdges.has(key)) return;
+    this.plannedEdges.add(key);
+    this.lineage.push({ from, to, transformation });
   }
 
   /** The entity that now stands for `id`: follows mergedInto so new mentions land on the survivor. */
