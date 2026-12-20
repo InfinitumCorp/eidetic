@@ -327,4 +327,18 @@ describe("ontology API", () => {
     expect(audit.entries).toHaveLength(1);
     expect(audit.verification).toEqual({ ok: true });
   });
+
+  it("rejects malformed requests with 4xx errors instead of crashing", async () => {
+    const app = await testApp();
+    const raw = (path: string, body: string) => app.request(`/v1/ontology${path}`, { method: "POST", headers: as("operator"), body });
+    expect((await raw("/search", "{not json")).status).toBe(422);
+    expect((await post(app, "/search", { type: "Memory", extra: 1 })).status).toBe(422);
+    expect((await post(app, "/search", { type: "Memory", limit: 501 })).status).toBe(422);
+    expect((await get(app, "/objects/not-a-ref")).status).toBe(422);
+    expect((await get(app, "/objects/Memory:missing")).status).toBe(404);
+    expect((await post(app, "/tools/call", { name: "ontology.nope", arguments: {} })).status).toBe(404);
+    expect((await post(app, "/tools/call", { name: "ontology.action.pin_memory", arguments: { memoryId: "m1", pinned: true, dryRun: "yes" } })).status).toBe(422);
+    expect((await get(app, "/audit", "reviewer")).status).toBe(403);
+    expect((await get(app, "/integrity", "reviewer")).status).toBe(403);
+  });
 });
