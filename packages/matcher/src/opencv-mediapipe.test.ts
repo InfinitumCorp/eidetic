@@ -208,6 +208,16 @@ describe("local opencv-mediapipe capture gate", () => {
     expect(qualityFromSignals({ decoded: true, faceCount: 1, topScore: 1, blurVariance: 100 })).toMatchObject({ accept: true, score: 1 });
   });
 
+  it("refuses malformed detector output and clamps an out-of-range score", () => {
+    const good = { decoded: true, faceCount: 1, topScore: 0.8, blurVariance: 50 };
+    expect(readMediaPipeSignals(good)).toEqual(good);
+    expect(readMediaPipeSignals({ ...good, topScore: 7 }).topScore).toBe(1);
+    expect(readMediaPipeSignals({ ...good, topScore: -3 }).topScore).toBe(0);
+    for (const bad of [null, "x", [good], { ...good, decoded: "yes" }, { ...good, faceCount: 1.5 }, { ...good, faceCount: -1 }, { ...good, faceCount: 33 }, { ...good, topScore: Number.NaN }, { ...good, blurVariance: -1 }, { ...good, blurVariance: Number.POSITIVE_INFINITY }, { ...good, faceCount: "1" }]) {
+      expect(() => readMediaPipeSignals(bad)).toThrow(/unreadable quality result/);
+    }
+  });
+
   it("does not hand the API's secrets to the Python quality check", () => {
     const env = pythonChildEnv({
       PATH: "/usr/bin",
