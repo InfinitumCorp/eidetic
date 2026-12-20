@@ -14,7 +14,7 @@ import {
   syntheticFixture,
 } from "./index.js";
 import { MEDIAPIPE_MODEL_SHA256, pythonMediaPipeSignals } from "./opencv-mediapipe.js";
-import { OPENCV_ZOO_MODEL_SHA256, pythonOpenCvZooInference, sealedEmbedding, syntheticPortraitFixtureId, syntheticPortraitPng } from "./opencv-zoo.js";
+import { OPENCV_ZOO_MODEL_SHA256, pythonOpenCvZooInference, sealedEmbedding, topKLimit, syntheticPortraitFixtureId, syntheticPortraitPng } from "./opencv-zoo.js";
 
 function keysOf(value: unknown, found: string[] = []): string[] {
   if (Array.isArray(value)) value.forEach((item) => keysOf(item, found));
@@ -213,6 +213,10 @@ describe("mock matcher", () => {
     expect(report.candidates.map((candidate) => candidate.cid)).toEqual(["cid://infinitum/same"]);
     probe = [...new Array(7).fill(0.5), Number.NaN];
     await expect(matcher.match(request)).rejects.toThrow(/did not find a face/);
+  });
+
+  it("topKLimit never lets a negative, fractional or non-finite topK slice off the tail", () => {
+    expect([topKLimit(3), topKLimit(2.9), topKLimit(0), topKLimit(-1), topKLimit(Number.NaN), topKLimit(Infinity)]).toEqual([3, 2, 0, 0, 0, 0]);
   });
 
   it("runs the OpenCV Zoo adapter on synthetic portraits and keeps the embedding sealed", async () => {

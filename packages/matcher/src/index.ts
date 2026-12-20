@@ -6,7 +6,7 @@ import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { EideticError, type EvidenceItem } from "@eidetic/contracts";
 import { DEFAULT_MEDIAPIPE_MODEL_PATH, LocalOpenCvMediaPipeQualityGate, pythonMediaPipeSignals } from "./opencv-mediapipe.js";
-import { OpenCvZooMatcher, pythonOpenCvZooInference, sealedEmbedding, type ZooInference } from "./opencv-zoo.js";
+import { OpenCvZooMatcher, pythonOpenCvZooInference, sealedEmbedding, topKLimit, type ZooInference } from "./opencv-zoo.js";
 
 export {
   SealedBiometricStore,
@@ -345,7 +345,7 @@ export class InsightFaceSidecar implements MatcherAdapter {
         return true;
       })
       .sort((left, right) => right.confidence - left.confidence)
-      .slice(0, request.topK)
+      .slice(0, topKLimit(request.topK))
       .map((item, index) => ({
         cid: item.cid,
         confidence: item.confidence,
@@ -553,7 +553,7 @@ export class MockMatcher implements MatcherAdapter {
       scored.push({ cid: member.cid, confidence, evidence });
     }
     scored.sort((left, right) => right.confidence - left.confidence);
-    const candidates = scored.slice(0, request.topK).map((candidate, index) => ({
+    const candidates = scored.slice(0, topKLimit(request.topK)).map((candidate, index) => ({
       ...candidate,
       rank: index + 1,
       evidence:

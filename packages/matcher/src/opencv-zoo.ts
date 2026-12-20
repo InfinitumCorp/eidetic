@@ -144,7 +144,7 @@ export class OpenCvZooMatcher implements MatcherAdapter {
     return {
       model: this.model,
       quality,
-      candidates: scored.slice(0, request.topK).map((candidate, index) => ({ ...candidate, rank: index + 1 })),
+      candidates: scored.slice(0, topKLimit(request.topK)).map((candidate, index) => ({ ...candidate, rank: index + 1 })),
     };
   }
 
@@ -282,6 +282,11 @@ export function sealedEmbedding(stored: unknown): number[] | null {
   const embedding = (stored as { embedding?: unknown }).embedding;
   if (!Array.isArray(embedding) || embedding.length === 0) return null;
   return embedding.every((value) => typeof value === "number" && Number.isFinite(value)) ? (embedding as number[]) : null;
+}
+
+/** A negative topK would make slice() drop the tail instead of limiting the list; NaN or a fraction must not either. */
+export function topKLimit(topK: number): number {
+  return Number.isFinite(topK) ? Math.max(0, Math.floor(topK)) : 0;
 }
 
 function cosine(left: number[], right: number[]): number {
