@@ -93,6 +93,11 @@ describe("governed actions", () => {
     expect(() => engine.search({ type: "Memory", orderBy: { property: "constructor", direction: "asc" } as never })).toThrow(/not a property/);
   });
 
+  it("rejects inherited object keys as metric properties", () => {
+    const { registry } = seeded();
+    expect(() => registry.registerMetric({ name: "bad_metric", objectType: "Memory", aggregation: "avg", property: "constructor" })).toThrow(/not a property/);
+  });
+
   it("treats inherited object keys as unknown parameters", () => {
     const { actions } = seeded();
     const r = actions.run("pin_memory", { actor: admin, params: JSON.parse('{"memoryId":"m1","pinned":true,"constructor":1,"__proto__":{"x":1}}') });

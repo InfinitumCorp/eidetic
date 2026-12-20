@@ -255,7 +255,7 @@ export class OntologyRegistry {
     const numericProp = (p: string | undefined, role: string, allowDate: boolean) => {
       if (!t) return;
       if (!p) return errors.push(`${role} is required for aggregation '${def.aggregation}'`);
-      const pd = t.properties[p];
+      const pd = Object.hasOwn(t.properties, p) ? t.properties[p] : undefined;
       if (!pd) return errors.push(`${role} '${p}' is not a property of '${t.name}'`);
       const ok = pd.type === "number" || pd.type === "integer" || (allowDate && pd.type === "datetime");
       if (!ok) errors.push(`${role} '${p}' must be numeric${allowDate ? " or datetime" : ""}`);
@@ -265,7 +265,7 @@ export class OntologyRegistry {
       numericProp(def.denominator, "denominator", false);
     } else if (def.aggregation !== "count") {
       numericProp(def.property, "property", def.transform === "age_days");
-      if (t && def.property && def.transform === "age_days" && t.properties[def.property]?.type !== "datetime") {
+      if (t && def.property && def.transform === "age_days" && (Object.hasOwn(t.properties, def.property) ? t.properties[def.property] : undefined)?.type !== "datetime") {
         errors.push(`transform 'age_days' needs a datetime property`);
       }
     }
