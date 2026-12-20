@@ -334,6 +334,17 @@ describe("mock matcher", () => {
     await expect(matcher.enroll(request.probe)).rejects.toThrow(/did not find a face/);
   });
 
+  it("cosine clamps opposite vectors to 0 and OpenCV Zoo enroll reports the capture quality when the detector score is 0", async () => {
+    expect(cosine([1, 0], [-1, 0])).toBe(0);
+    const matcher = createMatcher({
+      mode: "opencv-zoo",
+      store: new MemoryBiometricStore(),
+      zooInfer: { infer: async () => ({ faceFound: true, detectorScore: 0, embedding: new Array(8).fill(0.5) }) },
+    });
+    const enrolled = await matcher.enroll(syntheticPortraitPng("avery-quinn"));
+    expect(enrolled.quality).toBeGreaterThan(0);
+  });
+
   it("cosine scores identical vectors 1 and refuses to compare vectors of different dimension", () => {
     expect(cosine([1, 2, 3], [1, 2, 3])).toBe(1);
     expect(cosine([1, 0], [0, 1])).toBe(0);
