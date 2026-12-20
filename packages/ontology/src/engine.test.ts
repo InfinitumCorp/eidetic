@@ -124,6 +124,7 @@ describe("ontology engine queries", () => {
     const ref = e.search({ type: "Doc" }).items[0];
     const r = `Doc:${ref.id}`;
     expect(() => e.neighbours(r, { direction: "up" as never })).toThrow(/direction/);
+    expect(() => e.neighbours(r, { linkType: "" })).toThrow();
     expect(() => e.traverse(r, { maxDepth: NaN })).toThrow(/maxDepth/);
     expect(() => e.paths(r, r, { maxDepth: Infinity })).toThrow(/maxDepth/);
     expect(() => e.traverse(r, { linkTypes: ["nope"] })).toThrow();

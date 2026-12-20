@@ -316,12 +316,12 @@ export class OntologyEngine {
 
   neighbours(objectRef: string, opts: { linkType?: string; direction?: Direction } = {}): Neighbour[] {
     if (!this.state.objects.has(objectRef)) throw new OntologyValidationError([`'${objectRef}' does not exist`]);
-    if (opts.linkType) this.registry.requireLinkType(opts.linkType);
+    if (opts.linkType !== undefined) this.registry.requireLinkType(opts.linkType);
     const dir = opts.direction ?? "both";
     if (dir !== "out" && dir !== "in" && dir !== "both") throw new OntologyValidationError([`direction must be 'out', 'in' or 'both'`]);
     const out: Neighbour[] = [];
     for (const l of this.state.links.values()) {
-      if (opts.linkType && l.linkType !== opts.linkType) continue;
+      if (opts.linkType !== undefined && l.linkType !== opts.linkType) continue;
       if ((dir === "out" || dir === "both") && l.source === objectRef) out.push({ link: l, direction: "out", object: structuredClone(this.state.objects.get(l.target)!) });
       if ((dir === "in" || dir === "both") && l.target === objectRef) out.push({ link: l, direction: "in", object: structuredClone(this.state.objects.get(l.source)!) });
     }
