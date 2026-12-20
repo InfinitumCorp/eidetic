@@ -59,6 +59,35 @@ describe("Keycloak JWT verification", () => {
     expect(await verifyKeycloakAccessToken("not-a-jwt", { issuer, audience, jwks })).toBeNull();
   });
 
+  it("refuses tokens with no subject, malformed realm roles or a disallowed algorithm", async () => {
+    const { privateKey, jwks } = await fixture();
+    const opts = { issuer, audience, jwks };
+    const reviewer = { realm_access: { roles: ["eidetic-reviewer"] } };
+
+    const noSub = await new SignJWT(reviewer)
+      .setProtectedHeader({ alg: "RS256", kid: "test-key" })
+      .setIssuer(issuer).setAudience(audience).setExpirationTime("2m").sign(privateKey);
+    expect(await verifyKeycloakAccessToken(noSub, opts)).toBeNull();
+
+    const emptySub = await new SignJWT(reviewer)
+      .setProtectedHeader({ alg: "RS256", kid: "test-key" })
+      .setIssuer(issuer).setAudience(audience).setSubject("").setExpirationTime("2m").sign(privateKey);
+    expect(await verifyKeycloakAccessToken(emptySub, opts)).toBeNull();
+
+    expect(await verifyKeycloakAccessToken(await token(privateKey, {}), opts)).toBeNull();
+    expect(await verifyKeycloakAccessToken(await token(privateKey, { realm_access: { roles: "eidetic-reviewer" } }), opts)).toBeNull();
+    expect(await verifyKeycloakAccessToken(await token(privateKey, { realm_access: { roles: [42, null] } }), opts)).toBeNull();
+    // Non-string entries are dropped, so the one valid role still maps.
+    expect(await verifyKeycloakAccessToken(await token(privateKey, { realm_access: { roles: [42, "eidetic-reviewer"] } }), opts))
+      .toEqual({ role: "reviewer", subject: "user-1" });
+
+    const hs = await new SignJWT(reviewer)
+      .setProtectedHeader({ alg: "HS256", kid: "test-key" })
+      .setIssuer(issuer).setAudience(audience).setSubject("user-1").setExpirationTime("2m")
+      .sign(new TextEncoder().encode("0123456789abcdef0123456789abcdef"));
+    expect(await verifyKeycloakAccessToken(hs, opts)).toBeNull();
+  });
+
   describe("from the realm's key set URL", () => {
     const servers: Server[] = [];
     async function serve(status: number, body: string): Promise<string> {
