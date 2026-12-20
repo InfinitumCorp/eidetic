@@ -141,6 +141,23 @@ describe("governed actions", () => {
     expect(actions.run("edit_entity_kind", { actor: { ...admin, attributes: { region: "eu" } }, params: { entityId: "ann", name: "Annie" } }).status).toBe("committed");
   });
 
+  it("applies column-level protection to created objects of the bound type", () => {
+    const { actions, engine } = seeded();
+    actions.register({
+      name: "spawn_entity",
+      objectType: "Entity",
+      targetParam: "entityId",
+      description: "Create a sibling entity.",
+      parameters: { entityId: { type: "string", required: true }, name: { type: "string", required: true } },
+      policy: { anyRole: ["curator", "admin"], protectedProperties: { name: ["admin"] } },
+      plan: (ctx) => [{ op: "create", type: "Entity", properties: { id: "spawned", name: String(ctx.params.name) } }],
+    });
+    const r = actions.run("spawn_entity", { actor: curator, params: { entityId: "ann", name: "X" } });
+    expect(r).toMatchObject({ status: "denied", errors: ["property 'name' may only be changed by [admin]"] });
+    expect(engine.getObject("Entity:spawned")).toBeUndefined();
+    expect(actions.run("spawn_entity", { actor: admin, params: { entityId: "ann", name: "X" } }).status).toBe("committed");
+  });
+
   it("refuses ungoverned or malformed action types at registration", () => {
     const { actions } = seeded();
     const base = { objectType: "Tag", targetParam: "tagId", description: "x", parameters: { tagId: { type: "string" as const, required: true } }, plan: () => [] };

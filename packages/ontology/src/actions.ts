@@ -173,10 +173,18 @@ export class OntologyActions {
     }
     const targetRef = ref(target.type, target.id);
     for (const c of changes) {
-      if (c.op !== "update") continue;
-      const changedType = c.ref === targetRef ? target.type : c.ref.slice(0, c.ref.indexOf(":"));
+      let changedType: string;
+      let written: string[];
+      if (c.op === "update") {
+        changedType = c.ref === targetRef ? target.type : c.ref.slice(0, c.ref.indexOf(":"));
+        written = Object.keys(c.set);
+      } else if (c.op === "create") {
+        // Creating an object of the bound type must not bypass column-level protection.
+        changedType = c.type;
+        written = Object.keys(c.properties);
+      } else continue;
       if (changedType !== a.objectType) continue;
-      for (const prop of Object.keys(c.set)) {
+      for (const prop of written) {
         const allowed = a.policy.protectedProperties && Object.hasOwn(a.policy.protectedProperties, prop) ? a.policy.protectedProperties[prop] : undefined;
         if (allowed && !allowed.some((r) => roles.has(r))) reasons.push(`property '${prop}' may only be changed by [${allowed.join(", ")}]`);
       }
