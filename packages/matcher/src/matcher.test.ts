@@ -49,6 +49,24 @@ describe("mock matcher", () => {
     expect(keysOf(report)).not.toContain("templateRef");
   });
 
+  it("applies topK to the mock match, and a negative or non-finite topK returns no candidates instead of the tail", async () => {
+    const matcher = new MockMatcher(new MemoryBiometricStore());
+    const avery = await matcher.enroll(syntheticFixture("avery-quinn"));
+    const jordan = await matcher.enroll(syntheticFixture("jordan-blake"));
+    const request = {
+      probe: syntheticFixture("avery-quinn"),
+      gallery: [
+        { cid: "cid://infinitum/fixture-jordan-blake", templateRef: jordan.templateRef, recordAttributes: {} },
+        { cid: "cid://infinitum/fixture-avery-quinn", templateRef: avery.templateRef, recordAttributes: {} },
+      ],
+    };
+    const one = await matcher.match({ ...request, topK: 1 });
+    expect(one.candidates.map((candidate) => candidate.cid)).toEqual(["cid://infinitum/fixture-avery-quinn"]);
+    for (const topK of [-1, Number.NaN, 0]) {
+      expect((await matcher.match({ ...request, topK })).candidates).toEqual([]);
+    }
+  });
+
   it("skips a sealed template of another embedding size instead of scoring it against a zero-padded vector", async () => {
     const store = new MemoryBiometricStore();
     const matcher = new MockMatcher(store);
