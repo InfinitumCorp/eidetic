@@ -14,6 +14,9 @@ data/models/
 data/geo/*
 !data/geo/.gitkeep
 data/settings.json
+# Ontology objects, links, lineage and audit trail written by the API (ONTOLOGY_STORE_PATH).
+data/ontology.json
+data/ontology.json.*.tmp
 *.log
 coverage
 .DS_Store
