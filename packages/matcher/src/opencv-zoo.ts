@@ -230,8 +230,10 @@ function runPython(pythonBinary: string, script: string, payload: string): Promi
       clearTimeout(timer);
       reject(error);
     };
-    child.stdout.on("data", (chunk: Buffer) => {
-      stdout += chunk.toString("utf8");
+    // setEncoding decodes across chunk boundaries; chunk.toString() would corrupt a multibyte character split between two reads.
+    child.stdout.setEncoding("utf8");
+    child.stdout.on("data", (chunk: string) => {
+      stdout += chunk;
       if (stdout.length > ZOO_STDOUT_LIMIT) {
         tooLarge = true;
         child.kill();
