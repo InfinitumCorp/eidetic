@@ -481,6 +481,19 @@ describe("OpenCV Zoo synthetic-only gate", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   }, 30_000);
+
+  it("reports a 501 when the Python binary cannot be started", async () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), "eidetic-zoo-"));
+    try {
+      writeFileSync(path.join(dir, "face_detection_yunet_2023mar.onnx"), "");
+      writeFileSync(path.join(dir, "face_recognition_sface_2021dec.onnx"), "");
+      const empty = createHash("sha256").update("").digest("hex");
+      const infer = pythonOpenCvZooInference(dir, path.join(dir, "no-such-python"), { yunet: empty, sface: empty });
+      await expect(infer.infer(Buffer.from("x"))).rejects.toMatchObject({ httpStatus: 501, message: expect.stringMatching(/could not start/) });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 30_000);
 });
 
 describe("OpenCV Zoo model files", () => {
