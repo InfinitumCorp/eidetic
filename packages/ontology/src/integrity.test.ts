@@ -111,6 +111,13 @@ describe("ontology integrity check", () => {
     expect(report.counts).toMatchObject({ lineageEdges: 6, warnings: 3, errors: 0 });
   });
 
+  it("does not treat inherited Object properties as ontology fields in lineage", () => {
+    const e = loaded(registry(), {});
+    e.lineage.addEdge("Doc.constructor", "metric:doc_count", "derive");
+    const report = checkIntegrity(e);
+    expect(report.issues.map((i) => i.kind)).toEqual(["lineage_unknown_field"]);
+  });
+
   it("only reads: the snapshot and audit trail are unchanged by a check", () => {
     const o = createEideticOntology({ clock });
     const before = JSON.stringify(o.engine.snapshot());
