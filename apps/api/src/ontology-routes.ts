@@ -5,6 +5,7 @@
 // Reads: schema, object search, neighbours, traversal, paths, governed metrics, lineage.
 // Writes: only through governed Action Types (RBAC/ABAC/column policy, preconditions, dry run, hash-chained audit).
 // Agents use the same operations through MCP-style tool descriptors (GET /tools, POST /tools/call).
+// Admins and auditors can also read the audit trail and run a read-only integrity check.
 
 import { Hono } from "hono";
 import { z } from "zod";
@@ -12,9 +13,14 @@ import { EideticError, isWellFormedJson, type Actor, type Role } from "@eidetic/
 import {
   MAX_TRAVERSAL_DEPTH,
   OntologyAccessError,
+  checkIntegrity,
   OntologyReader,
   OntologyValidationError,
+  INGEST_LIMITS,
+  ingestBatch,
   type ActionResult,
+  type IngestBatch,
+  type IngestResult,
   type Actor as OntologyActor,
   type EideticOntology,
   type ToolDescriptor,
@@ -83,6 +89,50 @@ const aggregateBody = z
   .strict();
 const lineageBody = z.object({ node: z.string().min(1).max(200), maxDepth: z.number().int().min(1).max(32).optional() }).strict();
 const actionBody = z.object({ params: z.record(z.string().min(1).max(64), z.unknown()), dryRun: z.boolean().default(false) }).strict();
+const id = z.string().regex(/^[^\s:]{1,128}$/, "must be an id without spaces or ':'");
+const text = z.string().min(1).max(10_000);
+const ingestBody = z
+  .object({
+    source: z.object({ id, kind: z.string().min(1).max(64), uri: z.string().max(2000).optional(), ingestedAt: z.string().datetime().optional() }).strict(),
+    document: z
+      .object({
+        id,
+        title: z.string().min(1).max(500),
+        uri: z.string().max(2000).optional(),
+        chunks: z
+          .array(
+            z
+              .object({
+                id,
+                ordinal: z.number().int().min(0),
+                text,
+                entities: z.array(z.object({ id, name: z.string().min(1).max(500), kind: z.string().max(64).optional() }).strict()).max(INGEST_LIMITS.entitiesPerChunk).optional(),
+              })
+              .strict(),
+          )
+          .max(INGEST_LIMITS.chunks)
+          .optional(),
+      })
+      .strict()
+      .optional(),
+    memories: z
+      .array(
+        z
+          .object({
+            id,
+            content: text,
+            owner: z.string().min(1).max(128),
+            createdAt: z.string().datetime().optional(),
+            chunkIds: z.array(id).max(INGEST_LIMITS.chunks).optional(),
+            tags: z.array(z.object({ id, label: z.string().min(1).max(200) }).strict()).max(INGEST_LIMITS.tagsPerMemory).optional(),
+          })
+          .strict(),
+      )
+      .max(INGEST_LIMITS.memories)
+      .optional(),
+    dryRun: z.boolean().default(false),
+  })
+  .strict();
 const toolCallBody = z.object({ name: z.string().min(1).max(120), arguments: z.record(z.string().min(1).max(64), z.unknown()).default({}) }).strict();
 
 export const ONTOLOGY_REQUEST_SCHEMAS = {
@@ -93,6 +143,7 @@ export const ONTOLOGY_REQUEST_SCHEMAS = {
   OntologyAggregateRequest: aggregateBody,
   OntologyLineageRequest: lineageBody,
   OntologyActionRequest: actionBody,
+  OntologyIngestRequest: ingestBody,
   OntologyToolCallRequest: toolCallBody,
 };
 
@@ -109,6 +160,33 @@ export function actionStatus(result: ActionResult): 200 | 403 | 404 | 409 | 422 
     default:
       return result.errors.some((e) => e.endsWith("is not registered")) ? 404 : 422;
   }
+}
+
+/** HTTP status for an ingest outcome, mirroring actions: a plan or a commit is a success. */
+export function ingestStatus(result: IngestResult): 200 | 403 | 422 {
+  return result.status === "committed" || result.status === "dry_run" ? 200 : result.status === "denied" ? 403 : 422;
+}
+
+export const INGEST_TOOL: ToolDescriptor = {
+  name: "ontology.ingest",
+  description:
+    "Ingest one pipeline batch (source, document with chunks and entity mentions, extracted memories with tags) all-or-nothing, with per-object lineage. Admins and curators only; set dryRun to preview.",
+  inputSchema: {
+    type: "object",
+    properties: {
+      source: { type: "object", description: "{ id, kind, uri?, ingestedAt? }" },
+      document: { type: "object", description: "{ id, title, uri?, chunks?: [{ id, ordinal, text, entities?: [{ id, name, kind? }] }] }" },
+      memories: { type: "array", items: { type: "object" }, description: "[{ id, content, owner, createdAt?, chunkIds?, tags?: [{ id, label }] }]" },
+      dryRun: { type: "boolean" },
+    },
+    required: ["source"],
+    additionalProperties: false,
+  },
+};
+
+/** True for ontology actors allowed to read the audit trail and run integrity checks. */
+function canAudit(actor: OntologyActor): boolean {
+  return actor.roles.includes("admin") || actor.roles.includes("auditor");
 }
 
 /** One read operation an agent can call by name. Each parses its own input, so HTTP and tool calls validate alike. */
@@ -192,6 +270,17 @@ function readTools(o: EideticOntology): ReadTool[] {
       ["node"],
       (q) => ({ node: q.node, provenance: engine.lineage.provenance(q.node, q.maxDepth) }),
     ),
+    tool(
+      "ontology.integrity",
+      "Re-check stored objects, links, lineage and the audit chain against the current schema. Read-only; admins and auditors only. Issues name refs and property names, never values.",
+      z.object({}).strict(),
+      {},
+      [],
+      (_q, actor) => {
+        if (!canAudit(actor)) throw new EideticError("FORBIDDEN", "Only admins and auditors can run the ontology integrity check.", 403, false);
+        return checkIntegrity(engine);
+      },
+    ),
   ];
 }
 
@@ -261,6 +350,16 @@ export function createOntologyRoutes(ontology: EideticOntology): Hono<{ Variable
     return c.json(result, actionStatus(result));
   });
 
+  // Pipeline ingest: writes a whole batch with lineage; governed like an action (roles, dry run, audit).
+  const runIngest = (input: unknown, actor: Actor): IngestResult => {
+    const { dryRun, ...batch } = parse(ingestBody, input);
+    return ingestBatch(ontology.engine, { actor: toOntologyActor(actor), batch: batch as IngestBatch, dryRun });
+  };
+  r.post("/ingest", async (c) => {
+    const result = runIngest(await readJson(c), c.get("actor"));
+    return c.json(result, ingestStatus(result));
+  });
+
   // The ontology's own hash-chained audit trail: who ran which action on what, including denials.
   r.get("/audit", (c) => {
     const actor = c.get("actor");
@@ -269,12 +368,20 @@ export function createOntologyRoutes(ontology: EideticOntology): Hono<{ Variable
     return c.json({ entries, verification: ontology.engine.verifyAudit(entries) });
   });
 
+  // Read-only integrity check of the stored ontology against the current registry.
+  r.get("/integrity", (c) => c.json(runRead("ontology.integrity", {}, c.get("actor")) as object));
+
   // MCP-style agent surface: list tools, then call one by name with JSON arguments.
-  r.get("/tools", (c) => c.json({ tools: [...tools.map((t) => t.descriptor), ...ontology.actions.describe()] }));
+  r.get("/tools", (c) => c.json({ tools: [...tools.map((t) => t.descriptor), INGEST_TOOL, ...ontology.actions.describe()] }));
   r.post("/tools/call", async (c) => {
     const call = parse(toolCallBody, await readJson(c));
     const read = byName.get(call.name);
     if (read) return c.json({ tool: call.name, isError: false, content: runRead(call.name, call.arguments, c.get("actor")) });
+    if (call.name === INGEST_TOOL.name) {
+      const result = runIngest(call.arguments, c.get("actor"));
+      const status = ingestStatus(result);
+      return c.json({ tool: call.name, isError: status !== 200, content: result }, status);
+    }
     const prefix = "ontology.action.";
     if (call.name.startsWith(prefix)) {
       const { dryRun, ...params } = call.arguments;

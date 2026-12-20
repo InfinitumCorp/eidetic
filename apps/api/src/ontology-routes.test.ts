@@ -1,7 +1,7 @@
 // © Infinitum Corporation®. All rights reserved.
 // The ontology on the ei·det·ic API: sign-in, reads, governed actions (policy, dry run, audit), MCP-style tools, persistence.
 
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -224,6 +224,91 @@ describe("ontology API", () => {
     expect((await post(app, "/tools/call", { name: "ontology.drop_tables", arguments: {} })).status).toBe(404);
     expect((await post(app, "/tools/call", { name: "ontology.search", arguments: { type: "Entity", limit: -1 } })).status).toBe(422);
     expect((await post(app, "/tools/call", { name: "ontology.action.pin_memory", arguments: { memoryId: "m1", pinned: true, dryRun: "yes" } })).status).toBe(422);
+  });
+
+  it("ingests pipeline batches with lineage over HTTP and as an agent tool, governed by role", async () => {
+    const ontology = seed(createEideticOntology({ clock }));
+    const app = await testApp(ontology);
+    const batch = {
+      source: { id: "s2", kind: "connector", uri: "drive://q4.md" },
+      document: { id: "doc2", title: "Q4", chunks: [{ id: "c9", ordinal: 0, text: "Ann owns the Q4 plan", entities: [{ id: "ann", name: "Ann" }, { id: "q4", name: "Q4 plan", kind: "project" }] }] },
+      memories: [{ id: "m9", content: "Ann owns the Q4 plan", owner: "actor-operator", chunkIds: ["c9"], tags: [{ id: "work", label: "Work" }] }],
+    };
+
+    const plan = await post(app, "/ingest", { ...batch, dryRun: true });
+    expect(plan.status).toBe(200);
+    expect((await plan.json()).status).toBe("dry_run");
+    expect(ontology.engine.getObject("Memory:m9")).toBeUndefined();
+
+    const denied = await post(app, "/ingest", batch, "reviewer");
+    expect(denied.status).toBe(403);
+    expect((await denied.json()).status).toBe("denied");
+
+    const done = await post(app, "/ingest", batch);
+    expect(done.status).toBe(200);
+    const body = await done.json();
+    expect(body.status).toBe("committed");
+    expect(body.audit).toMatchObject({ action: "ingest", target: "Source:s2", actorId: "actor-operator" });
+    // Ann already existed: the new chunk mentions her rather than creating a second Ann.
+    expect(ontology.engine.neighbours("Entity:ann", { linkType: "mentions", direction: "in" }).map((n) => n.object.id).sort()).toEqual(["c1", "c9"]);
+
+    const prov = await (await post(app, "/lineage/provenance", { node: "Memory:m9" })).json();
+    expect(JSON.stringify(prov)).toContain("Chunk:c9");
+    const impact = await (await post(app, "/lineage/impact", { node: "Source:s2" })).json();
+    expect(JSON.stringify(impact)).toContain("Entity:q4");
+
+    const { tools } = await (await get(app, "/tools")).json();
+    expect(tools.map((t: { name: string }) => t.name)).toContain("ontology.ingest");
+    const again = await post(app, "/tools/call", { name: "ontology.ingest", arguments: batch });
+    expect(again.status).toBe(200);
+    const call = await again.json();
+    expect(call.isError).toBe(false);
+    expect(call.content.changes).toEqual([]);
+
+    expect((await post(app, "/ingest", { source: { id: "bad id", kind: "x" } })).status).toBe(422);
+    expect((await post(app, "/ingest", { source: { id: "s3", kind: "x" }, extra: 1 })).status).toBe(422);
+    const broken = await post(app, "/ingest", { source: { id: "s3", kind: "x" }, memories: [{ id: "m10", content: "x", owner: "o", chunkIds: ["missing"] }] });
+    expect(broken.status).toBe(422);
+    expect(ontology.engine.getObject("Source:s3")).toBeUndefined();
+
+    const audit = await (await get(app, "/audit", "auditor")).json();
+    expect(audit.verification).toEqual({ ok: true });
+    expect(JSON.stringify(audit.entries)).not.toContain("Q4 plan");
+  });
+
+  it("runs a read-only integrity check for admins and auditors, over HTTP and as an agent tool", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "eidetic-ontology-integrity-"));
+    dirs.push(dir);
+    const file = join(dir, "ontology.json");
+    seed(createEideticOntology({ clock, store: new JsonFileOntologyStore(file) })).engine.persist();
+    const app = await testApp(createEideticOntology({ clock, store: new JsonFileOntologyStore(file) }));
+
+    const clean = await get(app, "/integrity", "admin");
+    expect(clean.status).toBe(200);
+    expect(await clean.json()).toMatchObject({ ok: true, issues: [], counts: { errors: 0 } });
+    for (const who of ["operator", "reviewer"] as const) {
+      const refused = await get(app, "/integrity", who);
+      expect(refused.status).toBe(403);
+      expect(JSON.stringify(await refused.json())).toContain("Only admins and auditors can run the ontology integrity check.");
+      expect((await post(app, "/tools/call", { name: "ontology.integrity", arguments: {} }, who)).status).toBe(403);
+    }
+    expect((await post(app, "/tools/call", { name: "ontology.integrity", arguments: { fix: true } }, "auditor")).status).toBe(422);
+    const { tools } = await (await get(app, "/tools")).json();
+    expect(tools.map((t: { name: string }) => t.name)).toContain("ontology.integrity");
+
+    // A hand-edited snapshot: a memory loses its required owner and a link points at a missing chunk.
+    const snap = JSON.parse(readFileSync(file, "utf8"));
+    const memory = snap.objects.find((o: { type: string }) => o.type === "Memory");
+    delete memory.properties.owner;
+    snap.links.push({ id: "has_chunk|Document:gone|Chunk:gone", linkType: "has_chunk", source: "Document:gone", target: "Chunk:gone", createdAt: "2026-12-20T00:00:00.000Z" });
+    writeFileSync(file, JSON.stringify(snap));
+    const drifted = await testApp(createEideticOntology({ clock, store: new JsonFileOntologyStore(file) }));
+    const call = await (await post(drifted, "/tools/call", { name: "ontology.integrity", arguments: {} }, "auditor")).json();
+    expect(call.isError).toBe(false);
+    expect(call.content.ok).toBe(false);
+    const kinds = call.content.issues.map((i: { kind: string; subject: string }) => `${i.kind} ${i.subject}`);
+    expect(kinds).toContain(`object_schema Memory:${memory.id}`);
+    expect(kinds.filter((k: string) => k.startsWith("link_dangling"))).toHaveLength(2);
   });
 
   it("persists actions through the JSON store and reloads them with a verified audit chain", async () => {

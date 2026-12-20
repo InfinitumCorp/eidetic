@@ -347,6 +347,7 @@
   "ODIN refused a biometric field. The match did not run.": "ODIN 拒绝了生物特征字段。比对未执行。",
   "Personnel record notice for ei·det·ic MIL™. Accepts a purpose, a dataset, and a consent-receipt hash. Images, templates, and embeddings are refused. A human reviewer still decides every identity check.": "ei·det·ic MIL™ 的人员记录通知。接受用途、数据集和同意回执哈希。拒绝图像、模板和嵌入向量。每一次身份核对仍由人工决定。",
   "Only admins and auditors can read the ontology audit trail.": "只有管理员和审计员可以读取本体审计记录。",
+  "Only admins and auditors can run the ontology integrity check.": "只有管理员和审计员可以运行本体完整性检查。",
   "Your role cannot read or query that ontology property.": "您的角色无法读取或查询该本体属性。",
   "dryRun must be a boolean.": "dryRun 必须是布尔值。"
 }
