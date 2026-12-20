@@ -14,7 +14,7 @@ import {
   syntheticFixture,
 } from "./index.js";
 import { MEDIAPIPE_MODEL_SHA256, pythonMediaPipeSignals } from "./opencv-mediapipe.js";
-import { OPENCV_ZOO_MODEL_SHA256, cosine, pythonOpenCvZooInference, readZooResult, sealedEmbedding, topKLimit, syntheticPortraitFixtureId, syntheticPortraitPng } from "./opencv-zoo.js";
+import { OPENCV_ZOO_MODEL_SHA256, cosine, pythonChildEnv, pythonOpenCvZooInference, readZooResult, sealedEmbedding, topKLimit, syntheticPortraitFixtureId, syntheticPortraitPng } from "./opencv-zoo.js";
 
 function keysOf(value: unknown, found: string[] = []): string[] {
   if (Array.isArray(value)) value.forEach((item) => keysOf(item, found));
@@ -355,6 +355,21 @@ describe("mock matcher", () => {
 
   it("topKLimit never lets a negative, fractional or non-finite topK slice off the tail", () => {
     expect([topKLimit(3), topKLimit(2.9), topKLimit(0), topKLimit(-1), topKLimit(Number.NaN), topKLimit(Infinity)]).toEqual([3, 2, 0, 0, 0, 0]);
+  });
+
+  it("pythonChildEnv drops secret-bearing variables and keeps the ones Python needs", () => {
+    const env = pythonChildEnv({
+      PATH: "/bin",
+      HOME: "/home/x",
+      PYTHONPATH: "/lib",
+      DATABASE_URL: "postgres://u:p@h/db",
+      PGPASSWORD: "p",
+      OPENBAO_TOKEN: "t",
+      SEALING_KEY: "k",
+      API_KEY: "k",
+      DB_PASSWORD: "p",
+    });
+    expect(env).toEqual({ PATH: "/bin", HOME: "/home/x", PYTHONPATH: "/lib" });
   });
 
   it("runs the OpenCV Zoo adapter on synthetic portraits and keeps the embedding sealed", async () => {
