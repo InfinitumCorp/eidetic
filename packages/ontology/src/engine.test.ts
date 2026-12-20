@@ -196,7 +196,7 @@ describe("persistence", () => {
     first.link("cites", "Doc:d1", "Doc:d2");
     first.lineage.addEdge("source:a", "Doc", "ingest");
     first.appendAudit({ actorId: "u1", action: "test", outcome: "committed", target: "Doc:d1", payloadHash: "0".repeat(64), changes: [] });
-    expect(statSync(path).mode & 0o777).toBe(0o600);
+    if (process.platform !== "win32") expect(statSync(path).mode & 0o777).toBe(0o600); // POSIX modes are not reported on Windows
 
     const second = new OntologyEngine(e.registry, { store: new JsonFileOntologyStore(path), clock });
     expect(second.getObject("Doc:d2")?.properties.words).toBe(7);
