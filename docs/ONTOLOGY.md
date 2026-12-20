@@ -90,6 +90,17 @@ Entries are frozen, and `auditLog()` returns a copy. `verifyAudit()` recomputes 
 
 `actions.describe()` returns MCP-style tool descriptors (`ontology.action.<name>`, JSON Schema input) that agents can use to discover the actions.
 
+## Ingest
+
+`ingestBatch(engine, { actor, batch, dryRun? })` (`packages/ontology/src/ingest.ts`) is the pipeline's write path into the ontology. A batch holds one `source`, an optional `document` with `chunks` (each with the `entities` it mentions), and `memories` (each with an `owner`, optional `chunkIds` it was extracted from, and `tags`).
+
+- **Governed:** only `admin` and `curator` may ingest. Denials are audited (not on a dry run). A dry run returns the planned `changes` and `lineage` and writes nothing.
+- **All-or-nothing:** shape limits (`INGEST_LIMITS`: 1000 chunks, 100 entities per chunk, 1000 memories, 50 tags per memory), batch checks and the engine's schema and cardinality checks all run before anything is written.
+- **Idempotent:** objects and links that already match are skipped. Changed ingest fields (memory content, chunk text, document title) are updated. `createdAt` and `Source.ingestedAt` are set only the first time. Existing entities and tags are linked to, never renamed.
+- **Respects curation:** a forgotten memory is never revived (it is listed under `skipped`). A mention of a merged entity is recorded on the entity it was merged into. A chunk cannot move to another document, a memory cannot change owner, and a memory cannot change source.
+- **Instance lineage:** every commit records `Source:s -> Document:d` (ingest), `Document:d -> Chunk:c` (chunking), `Chunk:c -> Entity:e` (entity_extraction), and `Source:s` / `Chunk:c -> Memory:m` (memory_extraction), plus `agent:<actor> -> Source:s` (action:ingest). Impact and provenance therefore work for individual objects, for example "which memories and entities came from Source:s2?"
+- **Audit:** one `ingest` entry per batch. Its `changes` list refs and field names only, never values, because memory content and chunk text are column-restricted and auditors read the trail. `payloadHash` binds the full batch.
+
 ## Eidetic seed
 
 - **Objects:** `Memory`, `Document`, `Chunk`, `Entity`, `Source`, `Tag`.
@@ -129,8 +140,9 @@ The API serves the ontology under `/v1/ontology` (`apps/api/src/ontology-routes.
 | `POST /lineage/impact`, `POST /lineage/provenance` | `{ node, maxDepth? }`: downstream or upstream of an object, field (`Type.field`) or `metric:<name>` |
 | `GET /actions` | Action tool descriptors |
 | `POST /actions/:name` | `{ params, dryRun? }`. 200 for committed or dry run, 403 denied, 409 precondition failed, 422 invalid, 404 unknown action |
+| `POST /ingest` | `{ source, document?, memories?, dryRun? }` (see Ingest). 200 for committed or dry run, 403 denied, 422 invalid |
 | `GET /audit` | Admins and auditors only: the hash-chained ontology audit trail and its verification result |
-| `GET /tools` | MCP-style tool list: read tools (`ontology.schema`, `ontology.search`, `ontology.neighbours`, `ontology.traverse`, `ontology.paths`, `ontology.metric`, `ontology.impact`, `ontology.provenance`) plus `ontology.action.<name>` |
+| `GET /tools` | MCP-style tool list: read tools (`ontology.schema`, `ontology.search`, `ontology.neighbours`, `ontology.traverse`, `ontology.paths`, `ontology.metric`, `ontology.impact`, `ontology.provenance`), `ontology.ingest`, plus `ontology.action.<name>` |
 | `POST /tools/call` | `{ name, arguments }`. Reads validate the same way as the HTTP routes. Actions take `dryRun` inside `arguments`. Returns `{ tool, isError, content }` |
 
 Request bodies are strict: unknown fields are refused with 422.
@@ -139,4 +151,4 @@ ei·det·ic roles map onto ontology roles (`ONTOLOGY_ROLES`): `admin` becomes `a
 
 ## Not built yet
 
-- An ingest path that writes Memory, Document, Chunk and Entity objects from the pipeline into the ontology.
+- Calling `ingestBatch` automatically from a document-processing pipeline. ei·det·ic's own pipeline handles consented biometric search and has no documents, so callers use `POST /v1/ontology/ingest` or the `ontology.ingest` tool.
