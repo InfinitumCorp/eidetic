@@ -176,9 +176,9 @@ export class OntologyRegistry {
     }
     const { schemaVersion: _v, history: _h, deprecated: _d, ...prev } = existing;
     if (canonicalJson(prev) === canonicalJson(clean)) return existing;
-    const added = Object.keys(clean.properties).filter((p) => !(p in prev.properties));
-    const removed = Object.keys(prev.properties).filter((p) => !(p in clean.properties));
-    const retyped = Object.keys(clean.properties).filter((p) => p in prev.properties && canonicalJson(prev.properties[p]) !== canonicalJson(clean.properties[p]));
+    const added = Object.keys(clean.properties).filter((p) => !Object.hasOwn(prev.properties, p));
+    const removed = Object.keys(prev.properties).filter((p) => !Object.hasOwn(clean.properties, p));
+    const retyped = Object.keys(clean.properties).filter((p) => Object.hasOwn(prev.properties, p) && canonicalJson(prev.properties[p]) !== canonicalJson(clean.properties[p]));
     const parts = [
       added.length ? `added ${added.join(",")}` : "",
       removed.length ? `removed ${removed.join(",")}` : "",
