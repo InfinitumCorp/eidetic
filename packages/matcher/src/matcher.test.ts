@@ -14,7 +14,7 @@ import {
   syntheticFixture,
 } from "./index.js";
 import { MEDIAPIPE_MODEL_SHA256, pythonMediaPipeSignals } from "./opencv-mediapipe.js";
-import { OPENCV_ZOO_MODEL_SHA256, cosine, pythonOpenCvZooInference, sealedEmbedding, topKLimit, syntheticPortraitFixtureId, syntheticPortraitPng } from "./opencv-zoo.js";
+import { OPENCV_ZOO_MODEL_SHA256, cosine, pythonOpenCvZooInference, readZooResult, sealedEmbedding, topKLimit, syntheticPortraitFixtureId, syntheticPortraitPng } from "./opencv-zoo.js";
 
 function keysOf(value: unknown, found: string[] = []): string[] {
   if (Array.isArray(value)) value.forEach((item) => keysOf(item, found));
@@ -314,6 +314,12 @@ describe("mock matcher", () => {
     expect(cosine([1, 0], [0, 1])).toBe(0);
     expect(cosine([1, 2, 3], [1, 2])).toBe(0);
     expect(cosine([0, 0], [0, 0])).toBe(0);
+  });
+
+  it("readZooResult clamps an out-of-range detector score and treats a non-number as 0", () => {
+    const read = (detectorScore: unknown) => readZooResult(JSON.stringify({ faceFound: true, detectorScore, embedding: [1] })).detectorScore;
+    expect([read(7), read(-2), read("high"), read(null), read(0.4)]).toEqual([1, 0, 0, 0, 0.4]);
+    expect(readZooResult('{"faceFound":"yes"}')).toEqual({ faceFound: false, detectorScore: 0, embedding: null });
   });
 
   it("topKLimit never lets a negative, fractional or non-finite topK slice off the tail", () => {

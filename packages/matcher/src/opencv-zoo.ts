@@ -249,18 +249,24 @@ function runPython(pythonBinary: string, script: string, payload: string): Promi
       settled = true;
       clearTimeout(timer);
       try {
-        const parsed = JSON.parse(stdout) as ZooInferenceResult;
-        resolve({
-          faceFound: parsed.faceFound === true,
-          detectorScore: typeof parsed.detectorScore === "number" ? parsed.detectorScore : 0,
-          embedding: Array.isArray(parsed.embedding) ? parsed.embedding : null,
-        });
+        resolve(readZooResult(stdout));
       } catch {
         reject(new EideticError("CAPTURE_REJECTED", "OpenCV Zoo inference returned an unreadable result.", 502, false));
       }
     });
     child.stdin.end(payload);
   });
+}
+
+/** Parses the sidecar's JSON. The detector score is the enroll quality, so it is held to [0, 1] and a non-number is 0. */
+export function readZooResult(stdout: string): ZooInferenceResult {
+  const parsed = JSON.parse(stdout) as Partial<ZooInferenceResult>;
+  const score = typeof parsed.detectorScore === "number" && Number.isFinite(parsed.detectorScore) ? parsed.detectorScore : 0;
+  return {
+    faceFound: parsed.faceFound === true,
+    detectorScore: Math.max(0, Math.min(1, score)),
+    embedding: Array.isArray(parsed.embedding) ? parsed.embedding : null,
+  };
 }
 
 export function assertOpenCvZooModels(modelDir: string): void {
