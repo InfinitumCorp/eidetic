@@ -37,6 +37,21 @@ describe("LineageGraph", () => {
     expect(g.provenance("metric:m").map((e) => e.node)).toEqual(["Memory:1", "src", "agent:a"]);
   });
 
+  it("reports diamond-shaped nodes once at their shallowest depth and handles unknown nodes", () => {
+    const g = new LineageGraph(clock);
+    g.addEdge("a", "b", "t1");
+    g.addEdge("a", "c", "t2");
+    g.addEdge("b", "d", "t3");
+    g.addEdge("c", "d", "t4");
+    g.addEdge("d", "e", "t5");
+    const impact = g.impact("a");
+    expect(impact.map((e) => [e.node, e.depth])).toEqual([["b", 1], ["c", 1], ["d", 2], ["e", 3]]);
+    expect(impact.find((e) => e.node === "d")?.via).toBe("t3");
+    expect(g.impact("a", 0)).toEqual([]);
+    expect(g.impact("nope")).toEqual([]);
+    expect(g.provenance("nope")).toEqual([]);
+  });
+
   it("freezes edges and seeds from initial edges", () => {
     const seed = new LineageGraph(clock).addEdge("a", "b", "t");
     const g = new LineageGraph(clock, [seed, seed]);
