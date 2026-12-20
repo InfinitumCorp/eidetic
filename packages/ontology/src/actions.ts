@@ -114,8 +114,8 @@ export class OntologyActions {
       if (!(PROPERTY_TYPES as readonly string[]).includes(d.type)) errors.push(`parameter '${p}' has unknown type '${d.type}'`);
     }
     if (t) {
-      if (def.policy.ownerProperty && !t.properties[def.policy.ownerProperty]) errors.push(`owner property '${def.policy.ownerProperty}' is not a property of '${t.name}'`);
-      for (const p of Object.keys(def.policy.protectedProperties ?? {})) if (!t.properties[p]) errors.push(`protected property '${p}' is not a property of '${t.name}'`);
+      if (def.policy.ownerProperty && !Object.hasOwn(t.properties, def.policy.ownerProperty)) errors.push(`owner property '${def.policy.ownerProperty}' is not a property of '${t.name}'`);
+      for (const p of Object.keys(def.policy.protectedProperties ?? {})) if (!Object.hasOwn(t.properties, p)) errors.push(`protected property '${p}' is not a property of '${t.name}'`);
     }
     if (!def.policy.anyRole?.length && !def.policy.ownerProperty) errors.push(`action '${def.name}' needs anyRole or ownerProperty; ungoverned actions are not allowed`);
     if (errors.length) throw new OntologyValidationError(errors);

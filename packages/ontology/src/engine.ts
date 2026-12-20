@@ -259,8 +259,8 @@ export class OntologyEngine {
 
   search(q: SearchQuery): { total: number; items: ObjectInstance[] } {
     const t = this.registry.requireObjectType(q.type);
-    for (const k of Object.keys(q.where ?? {})) if (!t.properties[k]) throw new OntologyValidationError([`'${k}' is not a property of '${q.type}'`]);
-    if (q.orderBy && !t.properties[q.orderBy.property]) throw new OntologyValidationError([`'${q.orderBy.property}' is not a property of '${q.type}'`]);
+    for (const k of Object.keys(q.where ?? {})) if (!Object.hasOwn(t.properties, k)) throw new OntologyValidationError([`'${k}' is not a property of '${q.type}'`]);
+    if (q.orderBy && !Object.hasOwn(t.properties, q.orderBy.property)) throw new OntologyValidationError([`'${q.orderBy.property}' is not a property of '${q.type}'`]);
     let rows = this.filterObjects(q.type, q.where);
     if (q.orderBy) {
       const { property, direction = "asc" } = q.orderBy;
@@ -356,7 +356,7 @@ export class OntologyEngine {
   aggregate(metricName: string, opts: AggregateOptions = {}): AggregateRow[] {
     const m = this.registry.getMetric(metricName) ?? (() => { throw new OntologyValidationError([`metric '${metricName}' is not registered`]); })();
     const t = this.registry.requireObjectType(m.objectType);
-    for (const k of Object.keys(opts.where ?? {})) if (!t.properties[k]) throw new OntologyValidationError([`'${k}' is not a property of '${t.name}'`]);
+    for (const k of Object.keys(opts.where ?? {})) if (!Object.hasOwn(t.properties, k)) throw new OntologyValidationError([`'${k}' is not a property of '${t.name}'`]);
     const base = { ...(m.filter ?? {}), ...(opts.where ?? {}) } as Record<string, Condition>;
     const rows = this.filterObjects(m.objectType, base);
     const groups = new Map<string | null, ObjectInstance[]>();
@@ -367,7 +367,7 @@ export class OntologyEngine {
     };
     const gb = opts.groupBy;
     if (gb && "property" in gb) {
-      if (!t.properties[gb.property]) throw new OntologyValidationError([`'${gb.property}' is not a property of '${t.name}'`]);
+      if (!Object.hasOwn(t.properties, gb.property)) throw new OntologyValidationError([`'${gb.property}' is not a property of '${t.name}'`]);
       for (const o of rows) {
         const v = o.properties[gb.property];
         add(v === undefined || v === null ? null : String(v), o);

@@ -270,7 +270,7 @@ export class OntologyRegistry {
       }
     }
     if (t && def.filter) {
-      for (const k of Object.keys(def.filter)) if (!t.properties[k]) errors.push(`filter property '${k}' is not a property of '${t.name}'`);
+      for (const k of Object.keys(def.filter)) if (!Object.hasOwn(t.properties, k)) errors.push(`filter property '${k}' is not a property of '${t.name}'`);
     }
     const existing = this.metrics.get(def.name);
     if (existing && canonicalJson(existing) !== canonicalJson(def)) errors.push(`metric '${def.name}' already has a canonical definition`);
@@ -294,7 +294,7 @@ export class OntologyRegistry {
     if (!t) return [`object type '${typeName}' is not registered`];
     if (!props || typeof props !== "object" || Array.isArray(props)) return ["properties must be an object"];
     const errors: string[] = [];
-    for (const key of Object.keys(props)) if (!t.properties[key]) errors.push(`unknown property '${key}' on '${typeName}'`);
+    for (const key of Object.keys(props)) if (!Object.hasOwn(t.properties, key)) errors.push(`unknown property '${key}' on '${typeName}'`);
     for (const [name, pd] of Object.entries(t.properties)) {
       const v = props[name];
       if (v === undefined || v === null) {
