@@ -262,7 +262,10 @@ function runPython(pythonBinary: string, script: string, payload: string): Promi
 
 /** Parses the sidecar's JSON. The detector score is the enroll quality, so it is held to [0, 1] and a non-number is 0. */
 export function readZooResult(stdout: string): ZooInferenceResult {
-  const parsed = JSON.parse(stdout) as Partial<ZooInferenceResult>;
+  const raw: unknown = JSON.parse(stdout);
+  // A bare number, string, array or null is not a sidecar result; reading it as "no face" would hide a broken sidecar.
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("OpenCV Zoo sidecar result is not an object.");
+  const parsed = raw as Partial<ZooInferenceResult>;
   const score = typeof parsed.detectorScore === "number" && Number.isFinite(parsed.detectorScore) ? parsed.detectorScore : 0;
   return {
     faceFound: parsed.faceFound === true,

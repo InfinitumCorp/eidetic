@@ -349,6 +349,10 @@ describe("mock matcher", () => {
     expect(readZooResult('{"faceFound":"yes"}')).toEqual({ faceFound: false, detectorScore: 0, embedding: null });
   });
 
+  it("readZooResult rejects JSON that is not an object instead of reading it as no face", () => {
+    for (const text of ["null", "5", '"x"', "[]", "not json"]) expect(() => readZooResult(text)).toThrow();
+  });
+
   it("topKLimit never lets a negative, fractional or non-finite topK slice off the tail", () => {
     expect([topKLimit(3), topKLimit(2.9), topKLimit(0), topKLimit(-1), topKLimit(Number.NaN), topKLimit(Infinity)]).toEqual([3, 2, 0, 0, 0, 0]);
   });
