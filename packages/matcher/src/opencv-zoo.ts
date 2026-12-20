@@ -288,12 +288,14 @@ function isJpeg(image: Uint8Array): boolean {
   return image.length > 3 && image[0] === 0xff && image[1] === 0xd8 && image[2] === 0xff;
 }
 
-/** The embedding of a stored template: a non-empty list of finite numbers, or null for anything else. */
+/** The embedding of a stored template: a non-empty list of finite numbers with at least one non-zero, or null for anything else. */
 export function sealedEmbedding(stored: unknown): number[] | null {
   if (!stored || typeof stored !== "object" || Array.isArray(stored)) return null;
   const embedding = (stored as { embedding?: unknown }).embedding;
   if (!Array.isArray(embedding) || embedding.length === 0) return null;
-  return embedding.every((value) => typeof value === "number" && Number.isFinite(value)) ? (embedding as number[]) : null;
+  if (!embedding.every((value) => typeof value === "number" && Number.isFinite(value))) return null;
+  // An all-zero vector has no direction: cosine scores it 0 against everything, so it would be an unmatchable template.
+  return embedding.some((value) => value !== 0) ? (embedding as number[]) : null;
 }
 
 /** A negative topK would make slice() drop the tail instead of limiting the list; NaN or a fraction must not either. */

@@ -110,6 +110,7 @@ describe("mock matcher", () => {
     expect(sealedEmbedding(null)).toBeNull();
     expect(sealedEmbedding({ embedding: [] })).toBeNull();
     expect(sealedEmbedding({ embedding: [0.1, Number.NaN] })).toBeNull();
+    expect(sealedEmbedding({ embedding: [0, 0, 0] })).toBeNull();
     expect(sealedEmbedding({ embedding: [0.1, 0.2] })).toEqual([0.1, 0.2]);
   });
 
