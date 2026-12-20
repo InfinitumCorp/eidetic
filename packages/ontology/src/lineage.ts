@@ -13,19 +13,24 @@ export interface ImpactEntry {
   via: string;
 }
 
+function edgeKey(e: LineageEdge): string {
+  return `${e.from}\u0000${e.to}\u0000${e.transformation}`;
+}
+
 export class LineageGraph {
   private readonly edges: LineageEdge[] = [];
-  private readonly keys = new Set<string>();
+  private readonly keys = new Map<string, LineageEdge>();
 
   constructor(private readonly clock: () => Date = () => new Date(), initial: LineageEdge[] = []) {
     for (const e of initial) this.insert(e);
   }
 
   private insert(e: LineageEdge): LineageEdge {
-    const key = `${e.from}\u0000${e.to}\u0000${e.transformation}`;
-    if (this.keys.has(key)) return this.edges.find((x) => x.from === e.from && x.to === e.to && x.transformation === e.transformation)!;
-    this.keys.add(key);
+    const key = edgeKey(e);
+    const existing = this.keys.get(key);
+    if (existing) return existing;
     const frozen = Object.freeze({ ...e });
+    this.keys.set(key, frozen);
     this.edges.push(frozen);
     return frozen;
   }
@@ -79,6 +84,6 @@ export class LineageGraph {
 
   /** Drops edges recorded after the first `length` (used to roll back a failed transaction). */
   truncate(length: number): void {
-    for (const e of this.edges.splice(length)) this.keys.delete(`${e.from}\u0000${e.to}\u0000${e.transformation}`);
+    for (const e of this.edges.splice(length)) this.keys.delete(edgeKey(e));
   }
 }
