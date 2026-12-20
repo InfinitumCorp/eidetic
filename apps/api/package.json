@@ -23,6 +23,7 @@
     "@eidetic/geo": "workspace:*",
     "@eidetic/matcher": "workspace:*",
     "@eidetic/mil": "workspace:*",
+    "@eidetic/ontology": "workspace:*",
     "@eidetic/pipeline": "workspace:*",
     "@eidetic/policy": "workspace:*",
     "@eidetic/seams": "workspace:*",

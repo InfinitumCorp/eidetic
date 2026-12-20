@@ -420,7 +420,10 @@ export default {
   "ODIN refused that record reference. The match did not run.": "ODIN refused that record reference. The match did not run.",
   "ODIN returned a numeric vector. The match did not run.": "ODIN returned a numeric vector. The match did not run.",
   "ODIN did not return a readable notice. The match did not run.": "ODIN did not return a readable notice. The match did not run.",
-  "ODIN did not return a review ticket. The match did not run.": "ODIN did not return a review ticket. The match did not run."
+  "ODIN did not return a review ticket. The match did not run.": "ODIN did not return a review ticket. The match did not run.",
+  "Only admins and auditors can read the ontology audit trail.": "Only admins and auditors can read the ontology audit trail.",
+  "Your role cannot read or query that ontology property.": "Your role cannot read or query that ontology property.",
+  "dryRun must be a boolean.": "dryRun must be a boolean."
  },
  "ru": {
   "Personnel identity checks run only with consent and a human reviewer.": "Проверки личности персонала выполняются только с согласием и решением человека.",
@@ -845,7 +848,10 @@ export default {
   "ODIN refused that record reference. The match did not run.": "ODIN отклонил эту ссылку на запись. Сопоставление не выполнялось.",
   "ODIN returned a numeric vector. The match did not run.": "ODIN вернул числовой вектор. Сопоставление не выполнялось.",
   "ODIN did not return a readable notice. The match did not run.": "ODIN не вернул читаемого уведомления. Сопоставление не выполнялось.",
-  "ODIN did not return a review ticket. The match did not run.": "ODIN не вернул заявку на проверку. Сопоставление не выполнялось."
+  "ODIN did not return a review ticket. The match did not run.": "ODIN не вернул заявку на проверку. Сопоставление не выполнялось.",
+  "Only admins and auditors can read the ontology audit trail.": "Журнал аудита онтологии могут читать только администраторы и аудиторы.",
+  "Your role cannot read or query that ontology property.": "Ваша роль не может читать или запрашивать это свойство онтологии.",
+  "dryRun must be a boolean.": "dryRun должен быть логическим значением."
  },
  "uk": {
   "Personnel identity checks run only with consent and a human reviewer.": "Перевірки особи персоналу виконуються лише за згодою та рішенням людини.",
@@ -1270,7 +1276,10 @@ export default {
   "ODIN refused that record reference. The match did not run.": "ODIN відхилив це посилання на запис. Зіставлення не виконувалося.",
   "ODIN returned a numeric vector. The match did not run.": "ODIN повернув числовий вектор. Зіставлення не виконувалося.",
   "ODIN did not return a readable notice. The match did not run.": "ODIN не повернув читабельного сповіщення. Зіставлення не виконувалося.",
-  "ODIN did not return a review ticket. The match did not run.": "ODIN не повернув заявку на перевірку. Зіставлення не виконувалося."
+  "ODIN did not return a review ticket. The match did not run.": "ODIN не повернув заявку на перевірку. Зіставлення не виконувалося.",
+  "Only admins and auditors can read the ontology audit trail.": "Журнал аудиту онтології можуть читати лише адміністратори та аудитори.",
+  "Your role cannot read or query that ontology property.": "Ваша роль не може читати або запитувати цю властивість онтології.",
+  "dryRun must be a boolean.": "dryRun має бути логічним значенням."
  },
  "es": {
   "Personnel identity checks run only with consent and a human reviewer.": "Las comprobaciones de identidad del personal se ejecutan solo con consentimiento y un revisor humano.",
@@ -1695,7 +1704,10 @@ export default {
   "ODIN refused that record reference. The match did not run.": "ODIN rechazó esa referencia de registro. La coincidencia no se ejecutó.",
   "ODIN returned a numeric vector. The match did not run.": "ODIN devolvió un vector numérico. La coincidencia no se ejecutó.",
   "ODIN did not return a readable notice. The match did not run.": "ODIN no devolvió un aviso legible. La coincidencia no se ejecutó.",
-  "ODIN did not return a review ticket. The match did not run.": "ODIN no devolvió un ticket de revisión. La coincidencia no se ejecutó."
+  "ODIN did not return a review ticket. The match did not run.": "ODIN no devolvió un ticket de revisión. La coincidencia no se ejecutó.",
+  "Only admins and auditors can read the ontology audit trail.": "Solo los administradores y auditores pueden leer el registro de auditoría de la ontología.",
+  "Your role cannot read or query that ontology property.": "Tu rol no puede leer ni consultar esa propiedad de la ontología.",
+  "dryRun must be a boolean.": "dryRun debe ser un valor booleano."
  },
  "fr": {
   "Personnel identity checks run only with consent and a human reviewer.": "Les contrôles d’identité du personnel ne s’exécutent qu’avec un consentement et un réviseur humain.",
@@ -2120,7 +2132,10 @@ export default {
   "ODIN refused that record reference. The match did not run.": "ODIN a refusé cette référence de dossier. La comparaison n’a pas été exécutée.",
   "ODIN returned a numeric vector. The match did not run.": "ODIN a renvoyé un vecteur numérique. La comparaison n’a pas été exécutée.",
   "ODIN did not return a readable notice. The match did not run.": "ODIN n’a pas renvoyé d’avis lisible. La comparaison n’a pas été exécutée.",
-  "ODIN did not return a review ticket. The match did not run.": "ODIN n’a pas renvoyé de ticket d’examen. La comparaison n’a pas été exécutée."
+  "ODIN did not return a review ticket. The match did not run.": "ODIN n’a pas renvoyé de ticket d’examen. La comparaison n’a pas été exécutée.",
+  "Only admins and auditors can read the ontology audit trail.": "Seuls les administrateurs et les auditeurs peuvent lire la piste d'audit de l'ontologie.",
+  "Your role cannot read or query that ontology property.": "Votre rôle ne peut ni lire ni interroger cette propriété de l'ontologie.",
+  "dryRun must be a boolean.": "dryRun doit être un booléen."
  },
  "de": {
   "Personnel identity checks run only with consent and a human reviewer.": "Identitätsprüfungen von Personal laufen nur mit Einwilligung und einer menschlichen Prüfung.",
@@ -2545,7 +2560,10 @@ export default {
   "ODIN refused that record reference. The match did not run.": "ODIN hat diese Aktenreferenz abgelehnt. Der Abgleich wurde nicht ausgeführt.",
   "ODIN returned a numeric vector. The match did not run.": "ODIN hat einen numerischen Vektor zurückgegeben. Der Abgleich wurde nicht ausgeführt.",
   "ODIN did not return a readable notice. The match did not run.": "ODIN hat keinen lesbaren Hinweis zurückgegeben. Der Abgleich wurde nicht ausgeführt.",
-  "ODIN did not return a review ticket. The match did not run.": "ODIN hat kein Prüfticket zurückgegeben. Der Abgleich wurde nicht ausgeführt."
+  "ODIN did not return a review ticket. The match did not run.": "ODIN hat kein Prüfticket zurückgegeben. Der Abgleich wurde nicht ausgeführt.",
+  "Only admins and auditors can read the ontology audit trail.": "Nur Administratoren und Prüfer können das Audit-Protokoll der Ontologie lesen.",
+  "Your role cannot read or query that ontology property.": "Ihre Rolle darf diese Ontologie-Eigenschaft weder lesen noch abfragen.",
+  "dryRun must be a boolean.": "dryRun muss ein boolescher Wert sein."
  },
  "pt": {
   "Personnel identity checks run only with consent and a human reviewer.": "As verificações de identidade de pessoal correm apenas com consentimento e um revisor humano.",
@@ -2970,7 +2988,10 @@ export default {
   "ODIN refused that record reference. The match did not run.": "ODIN recusou essa referência de registo. A comparação não foi executada.",
   "ODIN returned a numeric vector. The match did not run.": "ODIN devolveu um vetor numérico. A comparação não foi executada.",
   "ODIN did not return a readable notice. The match did not run.": "ODIN não devolveu um aviso legível. A comparação não foi executada.",
-  "ODIN did not return a review ticket. The match did not run.": "ODIN não devolveu um ticket de revisão. A comparação não foi executada."
+  "ODIN did not return a review ticket. The match did not run.": "ODIN não devolveu um ticket de revisão. A comparação não foi executada.",
+  "Only admins and auditors can read the ontology audit trail.": "Apenas administradores e auditores podem ler a trilha de auditoria da ontologia.",
+  "Your role cannot read or query that ontology property.": "Sua função não pode ler nem consultar essa propriedade da ontologia.",
+  "dryRun must be a boolean.": "dryRun deve ser um valor booleano."
  },
  "zh": {
   "Personnel identity checks run only with consent and a human reviewer.": "人员身份核对仅在获得同意并由人工复核时进行。",
@@ -3395,7 +3416,10 @@ export default {
   "ODIN refused that record reference. The match did not run.": "ODIN 拒绝了该记录引用。比对未执行。",
   "ODIN returned a numeric vector. The match did not run.": "ODIN 返回了数值向量。比对未执行。",
   "ODIN did not return a readable notice. The match did not run.": "ODIN 未返回可读取的通知。比对未执行。",
-  "ODIN did not return a review ticket. The match did not run.": "ODIN 未返回审查工单。比对未执行。"
+  "ODIN did not return a review ticket. The match did not run.": "ODIN 未返回审查工单。比对未执行。",
+  "Only admins and auditors can read the ontology audit trail.": "只有管理员和审计员可以读取本体审计记录。",
+  "Your role cannot read or query that ontology property.": "您的角色无法读取或查询该本体属性。",
+  "dryRun must be a boolean.": "dryRun 必须是布尔值。"
  },
  "ar": {
   "Personnel identity checks run only with consent and a human reviewer.": "لا تُجرى عمليات التحقق من هوية الأفراد إلا بموافقة ومراجعة بشرية.",
@@ -3820,6 +3844,9 @@ export default {
   "ODIN refused that record reference. The match did not run.": "رفض ODIN مرجع السجل هذا. لم تُجرَ المطابقة.",
   "ODIN returned a numeric vector. The match did not run.": "أعاد ODIN متجهًا رقميًا. لم تُجرَ المطابقة.",
   "ODIN did not return a readable notice. The match did not run.": "لم يُرجع ODIN إشعارًا يمكن قراءته. لم تُجرَ المطابقة.",
-  "ODIN did not return a review ticket. The match did not run.": "لم يُرجع ODIN تذكرة مراجعة. لم تُجرَ المطابقة."
+  "ODIN did not return a review ticket. The match did not run.": "لم يُرجع ODIN تذكرة مراجعة. لم تُجرَ المطابقة.",
+  "Only admins and auditors can read the ontology audit trail.": "يمكن للمسؤولين والمدققين فقط قراءة سجل تدقيق الأنطولوجيا.",
+  "Your role cannot read or query that ontology property.": "لا يمكن لدورك قراءة خاصية الأنطولوجيا هذه أو الاستعلام عنها.",
+  "dryRun must be a boolean.": "يجب أن تكون قيمة dryRun منطقية."
  }
 };

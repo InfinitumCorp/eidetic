@@ -421,5 +421,8 @@
   "ODIN did not accept the personnel record notice. The match did not run.": "ODIN не принял уведомление о кадровой записи. Сопоставление не выполнялось.",
   "ODIN returned an identification result. The match did not run.": "ODIN вернул результат опознавания. Сопоставление не выполнялось.",
   "ODIN refused a biometric field. The match did not run.": "ODIN отклонил биометрическое поле. Сопоставление не выполнялось.",
-  "Personnel record notice for ei·det·ic MIL™. Accepts a purpose, a dataset, and a consent-receipt hash. Images, templates, and embeddings are refused. A human reviewer still decides every identity check.": "Уведомление о кадровой записи для ei·det·ic MIL™. Принимает цель, набор данных и хеш расписки о согласии. Изображения, шаблоны и эмбеддинги отклоняются. Каждую проверку личности решает человек."
+  "Personnel record notice for ei·det·ic MIL™. Accepts a purpose, a dataset, and a consent-receipt hash. Images, templates, and embeddings are refused. A human reviewer still decides every identity check.": "Уведомление о кадровой записи для ei·det·ic MIL™. Принимает цель, набор данных и хеш расписки о согласии. Изображения, шаблоны и эмбеддинги отклоняются. Каждую проверку личности решает человек.",
+  "Only admins and auditors can read the ontology audit trail.": "Журнал аудита онтологии могут читать только администраторы и аудиторы.",
+  "Your role cannot read or query that ontology property.": "Ваша роль не может читать или запрашивать это свойство онтологии.",
+  "dryRun must be a boolean.": "dryRun должен быть логическим значением."
 }

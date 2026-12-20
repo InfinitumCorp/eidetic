@@ -120,6 +120,9 @@ importers:
       '@eidetic/mil':
         specifier: workspace:*
         version: link:../../packages/mil
+      '@eidetic/ontology':
+        specifier: workspace:*
+        version: link:../../packages/ontology
       '@eidetic/pipeline':
         specifier: workspace:*
         version: link:../../packages/pipeline

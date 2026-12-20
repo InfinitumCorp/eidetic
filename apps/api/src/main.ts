@@ -2,6 +2,7 @@
 
 import { serve } from "@hono/node-server";
 import { COMPANY, MIL_PRODUCT, PRODUCT } from "@eidetic/contracts";
+import { createEideticOntology, JsonFileOntologyStore } from "@eidetic/ontology";
 import { createApp } from "./app.js";
 import { startAuditVerifySchedule } from "./audit-schedule.js";
 import { startConsentSweepSchedule } from "./consent-schedule.js";
@@ -52,6 +53,7 @@ const app = createApp({
   conjure: env.milEnabled ? null : conjureFromEnvSafely(process.env, { prefix: "/v1/conjure", source: "eidetic" }),
   openclaw: env.milEnabled ? null : openClawRoutesFromEnv(process.env, { prefix: "/v1/openclaw", product: "eidetic" }),
   search: env.milEnabled ? null : searchRoutesFromEnv(process.env, { prefix: "/v1/search" }),
+  ontology: createEideticOntology({ store: new JsonFileOntologyStore(env.ontologyStorePath) }),
   dbPing: async () => {
     try {
       await pool.query("select 1");

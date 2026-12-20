@@ -13,12 +13,18 @@ export interface PropertyDefinition {
   type: PropertyType;
   required?: boolean;
   description?: string;
+  /** Column-level read policy: only actors holding one of these roles see (or filter, sort, group on) this property. */
+  readRoles?: string[];
+  /** With the type's ownerProperty: the object's owner may also read this property on their own objects. */
+  ownerReadable?: boolean;
 }
 
 export interface ObjectTypeDefinition {
   name: string;
   primaryKey: string;
   properties: Record<string, PropertyDefinition>;
+  /** Property holding the id of the actor that owns an object (used by ownerReadable). */
+  ownerProperty?: string;
   description?: string;
   tags?: string[];
   metadata?: Record<string, string>;
@@ -124,6 +130,22 @@ export class OntologyRegistry {
     for (const [prop, pd] of Object.entries(props)) {
       if (!IDENT.test(prop)) errors.push(`property name '${prop}' must be camelCase or snake_case`);
       if (!pd || !(PROPERTY_TYPES as readonly string[]).includes(pd.type)) errors.push(`property '${prop}' has unknown type '${String(pd?.type)}'`);
+      if (pd?.readRoles !== undefined) {
+        if (!Array.isArray(pd.readRoles) || pd.readRoles.length === 0 || !pd.readRoles.every((r) => typeof r === "string" && r.length > 0)) {
+          errors.push(`property '${prop}' readRoles must be a non-empty list of role names`);
+        }
+        if (prop === def.primaryKey) errors.push(`primary key '${prop}' cannot be read-restricted`);
+      }
+      if (pd?.ownerReadable !== undefined) {
+        if (typeof pd.ownerReadable !== "boolean") errors.push(`property '${prop}' ownerReadable must be a boolean`);
+        else if (pd.ownerReadable && !def.ownerProperty) errors.push(`property '${prop}' is ownerReadable but '${String(def.name)}' has no ownerProperty`);
+      }
+    }
+    if (def.ownerProperty !== undefined) {
+      const op = props[def.ownerProperty];
+      if (!op) errors.push(`owner property '${String(def.ownerProperty)}' is not a declared property`);
+      else if (op.type !== "string") errors.push(`owner property '${def.ownerProperty}' must be a string`);
+      else if (op.readRoles) errors.push(`owner property '${def.ownerProperty}' cannot be read-restricted`);
     }
     const pk = props[def.primaryKey];
     if (!pk) errors.push(`primary key '${String(def.primaryKey)}' is not a declared property`);
@@ -137,7 +159,8 @@ export class OntologyRegistry {
     const clean: ObjectTypeDefinition = {
       name: def.name,
       primaryKey: def.primaryKey,
-      properties: Object.fromEntries(Object.entries(props).map(([k, v]) => [k, { ...v }])),
+      properties: Object.fromEntries(Object.entries(props).map(([k, v]) => [k, { ...v, ...(v.readRoles ? { readRoles: [...v.readRoles] } : {}) }])),
+      ...(def.ownerProperty !== undefined ? { ownerProperty: def.ownerProperty } : {}),
       ...(def.description !== undefined ? { description: def.description } : {}),
       ...(def.tags !== undefined ? { tags: [...def.tags] } : {}),
       ...(def.metadata !== undefined ? { metadata: { ...def.metadata } } : {}),

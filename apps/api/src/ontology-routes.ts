@@ -1,0 +1,290 @@
+// © Infinitum Corporation®. All rights reserved.
+//
+// The ontology read/query and action surface for people and AI agents (prefix /v1/ontology).
+// Every route sits behind the API's sign-in middleware, so `actor` is always a signed-in ei·det·ic actor.
+// Reads: schema, object search, neighbours, traversal, paths, governed metrics, lineage.
+// Writes: only through governed Action Types (RBAC/ABAC/column policy, preconditions, dry run, hash-chained audit).
+// Agents use the same operations through MCP-style tool descriptors (GET /tools, POST /tools/call).
+
+import { Hono } from "hono";
+import { z } from "zod";
+import { EideticError, isWellFormedJson, type Actor, type Role } from "@eidetic/contracts";
+import {
+  MAX_TRAVERSAL_DEPTH,
+  OntologyAccessError,
+  OntologyReader,
+  OntologyValidationError,
+  type ActionResult,
+  type Actor as OntologyActor,
+  type EideticOntology,
+  type ToolDescriptor,
+} from "@eidetic/ontology";
+
+type Variables = { actor: Actor; requestId: string };
+
+/**
+ * ei·det·ic roles mapped onto ontology roles. Admins may run every action; operators curate memories and
+ * entities; reviewers and auditors read only (no action policy grants them anything).
+ */
+export const ONTOLOGY_ROLES: Record<Role, string[]> = {
+  admin: ["admin"],
+  operator: ["curator"],
+  reviewer: ["reader"],
+  auditor: ["reader", "auditor"],
+};
+
+export function toOntologyActor(actor: Actor): OntologyActor {
+  return { id: actor.id, roles: ONTOLOGY_ROLES[actor.role] ?? [], attributes: { role: actor.role } };
+}
+
+const name = z.string().regex(/^[A-Za-z][A-Za-z0-9_]{0,63}$/);
+const objectRef = z.string().min(3).max(200).regex(/^[A-Za-z][A-Za-z0-9_]{0,63}:[^\s]{1,128}$/, "must be an object reference Type:id");
+const scalar = z.union([z.string().max(500), z.number(), z.boolean()]);
+const condition = z.union([
+  scalar,
+  z
+    .object({
+      eq: scalar.optional(),
+      ne: scalar.optional(),
+      in: z.array(scalar).max(100).optional(),
+      contains: z.string().max(200).optional(),
+      gt: z.union([z.number(), z.string().max(64)]).optional(),
+      gte: z.union([z.number(), z.string().max(64)]).optional(),
+      lt: z.union([z.number(), z.string().max(64)]).optional(),
+      lte: z.union([z.number(), z.string().max(64)]).optional(),
+    })
+    .strict(),
+]);
+const where = z
+  .record(z.string().min(1).max(64), condition)
+  .refine((r) => Object.keys(r).length <= 32, { message: "At most 32 filters." })
+  .optional();
+const direction = z.enum(["out", "in", "both"]);
+const depth = z.number().int().min(1).max(MAX_TRAVERSAL_DEPTH);
+
+const searchBody = z
+  .object({
+    type: name,
+    where,
+    orderBy: z.object({ property: z.string().min(1).max(64), direction: z.enum(["asc", "desc"]).optional() }).strict().optional(),
+    limit: z.number().int().min(1).max(500).default(50),
+    offset: z.number().int().min(0).max(100_000).default(0),
+  })
+  .strict();
+const neighboursBody = z.object({ ref: objectRef, linkType: name.optional(), direction: direction.optional() }).strict();
+const traverseBody = z.object({ start: objectRef, linkTypes: z.array(name).max(20).optional(), direction: direction.optional(), maxDepth: depth.optional() }).strict();
+const pathsBody = z.object({ from: objectRef, to: objectRef, linkTypes: z.array(name).max(20).optional(), maxDepth: depth.optional() }).strict();
+const aggregateBody = z
+  .object({
+    metric: name,
+    where,
+    groupBy: z.union([z.object({ property: z.string().min(1).max(64) }).strict(), z.object({ linkType: name, direction: z.enum(["out", "in"]).optional() }).strict()]).optional(),
+  })
+  .strict();
+const lineageBody = z.object({ node: z.string().min(1).max(200), maxDepth: z.number().int().min(1).max(32).optional() }).strict();
+const actionBody = z.object({ params: z.record(z.string().min(1).max(64), z.unknown()), dryRun: z.boolean().default(false) }).strict();
+const toolCallBody = z.object({ name: z.string().min(1).max(120), arguments: z.record(z.string().min(1).max(64), z.unknown()).default({}) }).strict();
+
+export const ONTOLOGY_REQUEST_SCHEMAS = {
+  OntologySearchRequest: searchBody,
+  OntologyNeighboursRequest: neighboursBody,
+  OntologyTraverseRequest: traverseBody,
+  OntologyPathsRequest: pathsBody,
+  OntologyAggregateRequest: aggregateBody,
+  OntologyLineageRequest: lineageBody,
+  OntologyActionRequest: actionBody,
+  OntologyToolCallRequest: toolCallBody,
+};
+
+/** HTTP status for an action outcome: refusals are errors, a plan or a commit is a success. */
+export function actionStatus(result: ActionResult): 200 | 403 | 404 | 409 | 422 {
+  switch (result.status) {
+    case "committed":
+    case "dry_run":
+      return 200;
+    case "denied":
+      return 403;
+    case "precondition_failed":
+      return 409;
+    default:
+      return result.errors.some((e) => e.endsWith("is not registered")) ? 404 : 422;
+  }
+}
+
+/** One read operation an agent can call by name. Each parses its own input, so HTTP and tool calls validate alike. */
+interface ReadTool {
+  descriptor: ToolDescriptor;
+  schema: z.ZodType<unknown>;
+  run: (input: never, actor: OntologyActor) => unknown;
+}
+
+function readTools(o: EideticOntology): ReadTool[] {
+  const { engine, registry } = o;
+  // Column-level read policy: every object an actor receives is masked for that actor.
+  const reader = new OntologyReader(engine);
+  const tool = <T>(
+    toolName: string,
+    description: string,
+    schema: z.ZodType<T>,
+    properties: ToolDescriptor["inputSchema"]["properties"],
+    required: string[],
+    run: (input: T, actor: OntologyActor) => unknown,
+  ): ReadTool => ({
+    descriptor: { name: toolName, description, inputSchema: { type: "object", properties, required, additionalProperties: false } },
+    schema: schema as z.ZodType<unknown>,
+    run: run as (input: never, actor: OntologyActor) => unknown,
+  });
+  return [
+    tool("ontology.schema", "The object types, link types and governed metrics, with versions and deprecations.", z.object({}).strict(), {}, [], () => registry.toJSON()),
+    tool(
+      "ontology.search",
+      "Filtered search over one object type. where: {property: value | {eq,ne,in,contains,gt,gte,lt,lte}}.",
+      searchBody,
+      { type: { type: "string" }, where: { type: "object" }, orderBy: { type: "object" }, limit: { type: "integer" }, offset: { type: "integer" } },
+      ["type"],
+      (q, actor) => reader.search(q, actor),
+    ),
+    tool(
+      "ontology.neighbours",
+      "Objects linked to one object, optionally over one link type and direction.",
+      neighboursBody,
+      { ref: { type: "string", description: "Type:id" }, linkType: { type: "string" }, direction: { type: "string" } },
+      ["ref"],
+      (q, actor) => ({ neighbours: reader.neighbours(q.ref, { linkType: q.linkType, direction: q.direction }, actor) }),
+    ),
+    tool(
+      "ontology.traverse",
+      `Breadth-first traversal from an object, at most ${MAX_TRAVERSAL_DEPTH} hops.`,
+      traverseBody,
+      { start: { type: "string" }, linkTypes: { type: "array", items: { type: "string" } }, direction: { type: "string" }, maxDepth: { type: "integer" } },
+      ["start"],
+      (q, actor) => ({ hits: reader.traverse(q.start, { linkTypes: q.linkTypes, direction: q.direction, maxDepth: q.maxDepth }, actor) }),
+    ),
+    tool(
+      "ontology.paths",
+      "Every simple path between two objects, up to a depth limit.",
+      pathsBody,
+      { from: { type: "string" }, to: { type: "string" }, linkTypes: { type: "array", items: { type: "string" } }, maxDepth: { type: "integer" } },
+      ["from", "to"],
+      (q) => ({ paths: reader.paths(q.from, q.to, { linkTypes: q.linkTypes, maxDepth: q.maxDepth }) }),
+    ),
+    tool(
+      "ontology.metric",
+      "Compute a governed metric (one canonical definition), optionally filtered and grouped by a property or a link.",
+      aggregateBody,
+      { metric: { type: "string" }, where: { type: "object" }, groupBy: { type: "object" } },
+      ["metric"],
+      (q, actor) => ({ metric: q.metric, rows: reader.aggregate(q.metric, { where: q.where, groupBy: q.groupBy }, actor) }),
+    ),
+    tool(
+      "ontology.impact",
+      "Everything downstream of an object, field (Type.field) or metric (metric:name): impact analysis.",
+      lineageBody,
+      { node: { type: "string" }, maxDepth: { type: "integer" } },
+      ["node"],
+      (q) => ({ node: q.node, impact: engine.lineage.impact(q.node, q.maxDepth) }),
+    ),
+    tool(
+      "ontology.provenance",
+      "Everything upstream of an object, field or metric: where its data came from.",
+      lineageBody,
+      { node: { type: "string" }, maxDepth: { type: "integer" } },
+      ["node"],
+      (q) => ({ node: q.node, provenance: engine.lineage.provenance(q.node, q.maxDepth) }),
+    ),
+  ];
+}
+
+function parse<T>(schema: z.ZodType<T>, body: unknown): T {
+  const result = schema.safeParse(body);
+  if (!result.success) {
+    throw new EideticError("VALIDATION", result.error.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; "), 422, false);
+  }
+  return result.data;
+}
+
+async function readJson(c: { req: { json: () => Promise<unknown> } }): Promise<unknown> {
+  let body: unknown;
+  try {
+    body = await c.req.json();
+  } catch {
+    throw new EideticError("VALIDATION", "Request body must be JSON.", 422, false);
+  }
+  if (!isWellFormedJson(body)) throw new EideticError("VALIDATION", "Request body must be JSON.", 422, false);
+  return body;
+}
+
+/**
+ * Runs an engine read; schema errors from the ontology (unknown type, bad ref, unknown metric) become 422s and
+ * column-policy refusals become 403s. The refusal names no property value, only that the query was refused.
+ */
+function guarded<T>(fn: () => T): T {
+  try {
+    return fn();
+  } catch (err) {
+    if (err instanceof OntologyValidationError) throw new EideticError("VALIDATION", err.errors.join("; "), 422, false);
+    if (err instanceof OntologyAccessError) throw new EideticError("FORBIDDEN", "Your role cannot read or query that ontology property.", 403, false);
+    throw err;
+  }
+}
+
+export function createOntologyRoutes(ontology: EideticOntology): Hono<{ Variables: Variables }> {
+  const r = new Hono<{ Variables: Variables }>();
+  const tools = readTools(ontology);
+  const byName = new Map(tools.map((t) => [t.descriptor.name, t]));
+  const reader = new OntologyReader(ontology.engine);
+  const runRead = (toolName: string, input: unknown, actor: Actor) => {
+    const t = byName.get(toolName)!;
+    const parsed = parse(t.schema, input);
+    return guarded(() => t.run(parsed as never, toOntologyActor(actor)));
+  };
+
+  r.get("/schema", (c) => c.json(runRead("ontology.schema", {}, c.get("actor")) as object));
+  r.post("/search", async (c) => c.json(runRead("ontology.search", await readJson(c), c.get("actor")) as object));
+  r.get("/objects/:ref", (c) => {
+    const key = parse(objectRef, c.req.param("ref"));
+    const object = guarded(() => reader.getObject(key, toOntologyActor(c.get("actor"))));
+    if (!object) throw new EideticError("NOT_FOUND", `${key} does not exist.`, 404, false);
+    return c.json({ object });
+  });
+  r.post("/neighbours", async (c) => c.json(runRead("ontology.neighbours", await readJson(c), c.get("actor")) as object));
+  r.post("/traverse", async (c) => c.json(runRead("ontology.traverse", await readJson(c), c.get("actor")) as object));
+  r.post("/paths", async (c) => c.json(runRead("ontology.paths", await readJson(c), c.get("actor")) as object));
+  r.post("/metrics", async (c) => c.json(runRead("ontology.metric", await readJson(c), c.get("actor")) as object));
+  r.post("/lineage/impact", async (c) => c.json(runRead("ontology.impact", await readJson(c), c.get("actor")) as object));
+  r.post("/lineage/provenance", async (c) => c.json(runRead("ontology.provenance", await readJson(c), c.get("actor")) as object));
+
+  r.get("/actions", (c) => c.json({ actions: ontology.actions.describe() }));
+  r.post("/actions/:name", async (c) => {
+    const body = parse(actionBody, await readJson(c));
+    const result = ontology.actions.run(c.req.param("name"), { actor: toOntologyActor(c.get("actor")), params: body.params, dryRun: body.dryRun });
+    return c.json(result, actionStatus(result));
+  });
+
+  // The ontology's own hash-chained audit trail: who ran which action on what, including denials.
+  r.get("/audit", (c) => {
+    const actor = c.get("actor");
+    if (actor.role !== "admin" && actor.role !== "auditor") throw new EideticError("FORBIDDEN", "Only admins and auditors can read the ontology audit trail.", 403, false);
+    const entries = ontology.engine.auditLog();
+    return c.json({ entries, verification: ontology.engine.verifyAudit(entries) });
+  });
+
+  // MCP-style agent surface: list tools, then call one by name with JSON arguments.
+  r.get("/tools", (c) => c.json({ tools: [...tools.map((t) => t.descriptor), ...ontology.actions.describe()] }));
+  r.post("/tools/call", async (c) => {
+    const call = parse(toolCallBody, await readJson(c));
+    const read = byName.get(call.name);
+    if (read) return c.json({ tool: call.name, isError: false, content: runRead(call.name, call.arguments, c.get("actor")) });
+    const prefix = "ontology.action.";
+    if (call.name.startsWith(prefix)) {
+      const { dryRun, ...params } = call.arguments;
+      if (dryRun !== undefined && typeof dryRun !== "boolean") throw new EideticError("VALIDATION", "dryRun must be a boolean.", 422, false);
+      const result = ontology.actions.run(call.name.slice(prefix.length), { actor: toOntologyActor(c.get("actor")), params, dryRun: dryRun === true });
+      const status = actionStatus(result);
+      return c.json({ tool: call.name, isError: status !== 200, content: result }, status);
+    }
+    throw new EideticError("NOT_FOUND", `No ontology tool named ${call.name}.`, 404, false);
+  });
+
+  return r;
+}

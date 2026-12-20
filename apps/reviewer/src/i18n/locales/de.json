@@ -345,5 +345,8 @@
   "ODIN did not accept the personnel record notice. The match did not run.": "ODIN hat den Hinweis zur Personalakte nicht angenommen. Der Abgleich wurde nicht ausgeführt.",
   "ODIN returned an identification result. The match did not run.": "ODIN hat ein Identifizierungsergebnis zurückgegeben. Der Abgleich wurde nicht ausgeführt.",
   "ODIN refused a biometric field. The match did not run.": "ODIN hat ein biometrisches Feld abgelehnt. Der Abgleich wurde nicht ausgeführt.",
-  "Personnel record notice for ei·det·ic MIL™. Accepts a purpose, a dataset, and a consent-receipt hash. Images, templates, and embeddings are refused. A human reviewer still decides every identity check.": "Hinweis zur Personalakte für ei·det·ic MIL™. Nimmt einen Zweck, einen Datensatz und den Hash einer Einwilligungsquittung an. Bilder, Templates und Embeddings werden abgelehnt. Ein Mensch entscheidet jede Identitätsprüfung."
+  "Personnel record notice for ei·det·ic MIL™. Accepts a purpose, a dataset, and a consent-receipt hash. Images, templates, and embeddings are refused. A human reviewer still decides every identity check.": "Hinweis zur Personalakte für ei·det·ic MIL™. Nimmt einen Zweck, einen Datensatz und den Hash einer Einwilligungsquittung an. Bilder, Templates und Embeddings werden abgelehnt. Ein Mensch entscheidet jede Identitätsprüfung.",
+  "Only admins and auditors can read the ontology audit trail.": "Nur Administratoren und Prüfer können das Audit-Protokoll der Ontologie lesen.",
+  "Your role cannot read or query that ontology property.": "Ihre Rolle darf diese Ontologie-Eigenschaft weder lesen noch abfragen.",
+  "dryRun must be a boolean.": "dryRun muss ein boolescher Wert sein."
 }

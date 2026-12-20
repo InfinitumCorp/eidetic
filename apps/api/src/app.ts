@@ -26,6 +26,8 @@ import type { ConjureRouteHandler } from "./conjure/conjure.mjs";
 import type { GeoRoutingService } from "./geo-routing.js";
 import type { OpenClawRouteHandler } from "./openclaw/openclaw.mjs";
 import type { SearchRoutes } from "./search/search.mjs";
+import type { EideticOntology } from "@eidetic/ontology";
+import { createOntologyRoutes } from "./ontology-routes.js";
 import { buildOpenApi } from "./openapi.js";
 import { createRequestLimiter } from "./rate-limit.js";
 
@@ -210,6 +212,8 @@ export interface AppDeps {
   requestLimitPerMinute?: number;
   /** @search: Infinitum Search, a web answer with numbered sources (prefix /v1/search). Off when unset and on MIL deployments. */
   search?: SearchRoutes | null;
+  /** Databricks-style ontology: governed objects, links, metrics, lineage and actions (prefix /v1/ontology). Off when unset. */
+  ontology?: EideticOntology | null;
 }
 
 /**
@@ -417,6 +421,15 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
     const res = deps.search ? await deps.search(c.req.raw, { user: c.get("actor").id }) : null;
     return res ?? c.json({ error: { code: "SEARCH_UNAVAILABLE", message: "@search is not configured here.", matchRan: false, requestId: c.get("requestId") } }, 503);
   });
+
+  // The ontology query and governed action surface, for the desks and for AI agents (MCP-style tools).
+  if (deps.ontology) {
+    app.route("/v1/ontology", createOntologyRoutes(deps.ontology));
+  } else {
+    app.all("/v1/ontology/*", (c) =>
+      c.json({ error: { code: "ONTOLOGY_UNAVAILABLE", message: "The ontology is not configured here.", matchRan: false, requestId: c.get("requestId") } }, 503),
+    );
+  }
 
   app.get("/v1/edition", (c) =>
     c.json({
