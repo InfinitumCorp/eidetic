@@ -364,6 +364,29 @@ describe("mock matcher", () => {
     await expect(matcher.enroll(request.probe)).rejects.toThrow(/did not find a face/);
   });
 
+  it("OpenCV Zoo match refuses a non-numeric or non-finite probe embedding and skips stored templates holding one", async () => {
+    const store = new MemoryBiometricStore();
+    let probe: unknown = [1, 0];
+    const matcher = createMatcher({
+      mode: "opencv-zoo",
+      store,
+      zooInfer: { infer: async () => ({ faceFound: true, detectorScore: 0.9, embedding: probe as number[] }) },
+    });
+    await store.put("templates/string", Buffer.from(JSON.stringify({ embedding: [1, "0.1"] })));
+    await store.put("templates/null", Buffer.from(JSON.stringify({ embedding: [1, null] })));
+    await store.put("templates/real", Buffer.from(JSON.stringify({ embedding: [1, 0.1] })));
+    const request = {
+      probe: syntheticPortraitPng("avery-quinn"),
+      gallery: ["string", "null", "real"].map((name) => ({ cid: `cid://infinitum/${name}`, templateRef: `templates/${name}`, recordAttributes: {} })),
+      topK: 5,
+    };
+    expect((await matcher.match(request)).candidates.map((candidate) => candidate.cid)).toEqual(["cid://infinitum/real"]);
+    for (const bad of [[1, "0"], [1, null], [1, Number.NaN], [1, Number.POSITIVE_INFINITY], null]) {
+      probe = bad;
+      await expect(matcher.match(request)).rejects.toThrow(/did not find a face/);
+    }
+  });
+
   it("cosine clamps opposite vectors to 0 and OpenCV Zoo enroll reports the capture quality when the detector score is 0", async () => {
     expect(cosine([1, 0], [-1, 0])).toBe(0);
     const matcher = createMatcher({
