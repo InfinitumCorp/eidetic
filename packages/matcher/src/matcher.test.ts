@@ -276,6 +276,21 @@ describe("mock matcher", () => {
     expect(await run(-1)).toEqual([]);
   });
 
+  it("OpenCV Zoo match returns each gallery person once even when the gallery repeats them", async () => {
+    const store = new MemoryBiometricStore();
+    const matcher = createMatcher({
+      mode: "opencv-zoo",
+      store,
+      zooInfer: { infer: async () => ({ faceFound: true, detectorScore: 0.9, embedding: [1, 0] }) },
+    });
+    await store.put("templates/a", Buffer.from(JSON.stringify({ embedding: [1, 0.1] })));
+    await store.put("templates/b", Buffer.from(JSON.stringify({ embedding: [1, 1] })));
+    const a = { cid: "cid://infinitum/a", templateRef: "templates/a", recordAttributes: {} };
+    const b = { cid: "cid://infinitum/b", templateRef: "templates/b", recordAttributes: {} };
+    const report = await matcher.match({ probe: syntheticPortraitPng("avery-quinn"), gallery: [a, { ...a }, b], topK: 2 });
+    expect(report.candidates.map((candidate) => candidate.cid)).toEqual([a.cid, b.cid]);
+  });
+
   it("topKLimit never lets a negative, fractional or non-finite topK slice off the tail", () => {
     expect([topKLimit(3), topKLimit(2.9), topKLimit(0), topKLimit(-1), topKLimit(Number.NaN), topKLimit(Infinity)]).toEqual([3, 2, 0, 0, 0, 0]);
   });

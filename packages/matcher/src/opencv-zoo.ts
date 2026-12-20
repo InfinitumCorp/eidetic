@@ -117,7 +117,10 @@ export class OpenCvZooMatcher implements MatcherAdapter {
       throw new EideticError("CAPTURE_REJECTED", "YuNet did not find a face in the probe. The match did not continue.", 422, false);
     }
     const scored: Array<{ cid: string; confidence: number; evidence: EvidenceItem[] }> = [];
+    const seenCids = new Set<string>();
     for (const member of request.gallery) {
+      // One person is one candidate: a repeated gallery entry must not appear twice, or crowd out other people in topK.
+      if (seenCids.has(member.cid)) continue;
       let embedding: number[] | null;
       try {
         embedding = sealedEmbedding(JSON.parse(Buffer.from(await this.options.store.get(member.templateRef)).toString("utf8")));
@@ -128,6 +131,7 @@ export class OpenCvZooMatcher implements MatcherAdapter {
       // Embeddings of different sizes come from different models; comparing only their shared prefix would give a false score.
       if (!embedding || embedding.length !== probeEmbedding.length) continue;
       const confidence = round4(cosine(probeEmbedding, embedding));
+      seenCids.add(member.cid);
       scored.push({
         cid: member.cid,
         confidence,
