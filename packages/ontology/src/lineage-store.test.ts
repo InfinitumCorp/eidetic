@@ -58,6 +58,30 @@ describe("LineageGraph", () => {
     expect(g.all()).toHaveLength(1);
     expect(Object.isFrozen(g.all()[0])).toBe(true);
   });
+
+  it("truncate drops later edges and lets them be re-added", () => {
+    const g = new LineageGraph(clock);
+    g.addEdge("a", "b", "t");
+    g.addEdge("b", "c", "t");
+    g.addEdge("c", "d", "t");
+    g.truncate(1);
+    expect(g.all().map((e) => e.to)).toEqual(["b"]);
+    expect(g.impact("a").map((i) => i.node)).toEqual(["b"]);
+    g.addEdge("b", "c", "t");
+    expect(g.all()).toHaveLength(2);
+    g.truncate(10);
+    expect(g.all()).toHaveLength(2);
+  });
+
+  it("limits impact and provenance walks to maxDepth", () => {
+    const g = new LineageGraph(clock);
+    g.addEdge("a", "b", "t");
+    g.addEdge("b", "c", "t");
+    g.addEdge("c", "d", "t");
+    expect(g.impact("a", 2).map((i) => i.node)).toEqual(["b", "c"]);
+    expect(g.provenance("d", 1).map((i) => i.node)).toEqual(["c"]);
+    expect(g.impact("a", 0)).toEqual([]);
+  });
 });
 
 describe("ontology stores", () => {
