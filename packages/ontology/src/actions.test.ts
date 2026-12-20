@@ -99,6 +99,19 @@ describe("OntologyActions.run", () => {
     expect(engine.getObject("Note:n2")).toBeUndefined();
   });
 
+  it("enforces requireAttributes, including $property references to the target", () => {
+    const { actions, def } = setup();
+    actions.register({ ...def, policy: { anyRole: ["reader"], requireAttributes: { dept: "legal", team: "$owner", ghost: "$nope" } } });
+    const run = (attributes?: Record<string, string>) => actions.run("edit_note", { actor: { id: "x", roles: ["reader"], ...(attributes ? { attributes } : {}) }, params: { noteId: "n1", body: "b" } });
+    // No attributes at all: every requirement fails.
+    expect(run().errors).toEqual(["attribute 'dept' does not match", "attribute 'team' does not match", "attribute 'ghost' does not match"]);
+    // Literal and $owner match (target owner is "ann"); $nope never matches a missing property.
+    const partial = run({ dept: "legal", team: "ann", ghost: "undefined" });
+    expect(partial.status).toBe("denied");
+    expect(partial.errors).toEqual(["attribute 'ghost' does not match"]);
+    expect(run({ dept: "sales", team: "bob", ghost: "x" }).errors).toHaveLength(3);
+  });
+
   it("maps precondition failures and plan errors", () => {
     const { actions, def } = setup();
     actions.register({ ...def, name: "pre", preconditions: [() => "not now"] });
