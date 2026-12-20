@@ -287,8 +287,11 @@ export class OntologyEngine {
         const x = a.properties[property];
         const y = b.properties[property];
         if (x === y) return a.id.localeCompare(b.id);
-        if (x === undefined) return 1;
-        if (y === undefined) return -1;
+        const xMissing = x === undefined || x === null;
+        const yMissing = y === undefined || y === null;
+        if (xMissing && yMissing) return a.id.localeCompare(b.id);
+        if (xMissing) return 1;
+        if (yMissing) return -1;
         const cmp = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y));
         return cmp === 0 ? a.id.localeCompare(b.id) : cmp * sign;
       });

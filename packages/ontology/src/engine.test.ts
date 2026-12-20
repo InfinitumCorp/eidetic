@@ -113,6 +113,9 @@ describe("ontology engine queries", () => {
     const page = e.search({ type: "Doc", orderBy: { property: "words", direction: "desc" }, limit: 2, offset: 1 });
     expect(page.total).toBe(4);
     expect(page.items.map((o) => o.id)).toEqual(["d1", "d3"]);
+    e.updateObject("Doc:d4", { words: null });
+    expect(e.search({ type: "Doc", orderBy: { property: "words", direction: "desc" } }).items.map((o) => o.id).at(-1)).toBe("d4");
+    expect(e.search({ type: "Doc", orderBy: { property: "words" } }).items.map((o) => o.id).at(-1)).toBe("d4");
     expect(() => e.search({ type: "Doc", where: { nope: 1 } })).toThrow(OntologyValidationError);
     expect(() => e.search({ type: "Doc", limit: NaN })).toThrow(OntologyValidationError);
     expect(() => e.search({ type: "Doc", offset: Infinity })).toThrow(OntologyValidationError);
