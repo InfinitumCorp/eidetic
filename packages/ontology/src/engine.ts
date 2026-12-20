@@ -181,8 +181,15 @@ export class OntologyEngine {
   applyChanges(changes: Change[]): ObjectInstance[] {
     const working = cloneState(this.state);
     const touched = this.applyTo(working, changes);
+    const previous = this.state;
     this.state = working;
-    this.persist();
+    try {
+      this.persist();
+    } catch (err) {
+      // Keep memory and disk in agreement: a failed save must not leave the change visible in memory.
+      this.state = previous;
+      throw err;
+    }
     return touched.map((r) => structuredClone(this.state.objects.get(r)!));
   }
 
@@ -471,7 +478,12 @@ export class OntologyEngine {
     const body = { ...core, seq: this.audit.length + 1, recordedAt: this.clock().toISOString() };
     const entry = Object.freeze({ ...body, prevHash, hash: auditHash(prevHash, body) }) as OntologyAuditEntry;
     this.audit.push(entry);
-    this.persist();
+    try {
+      this.persist();
+    } catch (err) {
+      this.audit.pop();
+      throw err;
+    }
     return entry;
   }
 

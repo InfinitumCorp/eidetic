@@ -317,4 +317,21 @@ describe("persistence", () => {
     writeFileSync(path, JSON.stringify({ format: "other" }));
     expect(() => new JsonFileOntologyStore(path).load()).toThrow(/unsupported/);
   });
+
+  it("rolls back in-memory state when persisting fails", () => {
+    const e = graph();
+    let fail = false;
+    const inner = e.store;
+    const store = { load: () => inner.load(), save: (snap: Parameters<typeof inner.save>[0]) => { if (fail) throw new Error("disk full"); inner.save(snap); } };
+    const eng = new OntologyEngine(e.registry, { store, clock });
+    eng.createObject("Doc", { id: "d1", title: "One" });
+    fail = true;
+    expect(() => eng.createObject("Doc", { id: "d2", title: "Two" })).toThrow(/disk full/);
+    expect(() => eng.appendAudit({ actorId: "u1", action: "a", outcome: "committed", target: null, payloadHash: "x", changes: [] })).toThrow(/disk full/);
+    expect(eng.getObject("Doc:d2")).toBeUndefined();
+    expect(eng.auditLog()).toHaveLength(0);
+    fail = false;
+    eng.createObject("Doc", { id: "d2", title: "Two" });
+    expect(eng.appendAudit({ actorId: "u1", action: "a", outcome: "committed", target: null, payloadHash: "x", changes: [] }).seq).toBe(1);
+  });
 });
