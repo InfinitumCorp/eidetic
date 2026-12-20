@@ -366,21 +366,23 @@ export class OntologyEngine {
     for (const lt of opts.linkTypes ?? []) this.registry.requireLinkType(lt);
     const maxDepth = Math.floor(Math.min(opts.maxDepth ?? 4, MAX_TRAVERSAL_DEPTH));
     const found: string[][] = [];
-    const dfs = (cur: string, path: string[]) => {
+    // Iterative deepening: collect paths of exactly `limit` hops per pass so that, when the
+    // MAX_PATHS cap truncates the result, it keeps the shortest paths rather than DFS-order ones.
+    const dfs = (cur: string, path: string[], limit: number) => {
       if (found.length >= MAX_PATHS) return;
       if (cur === to && path.length > 1) {
-        found.push(path);
+        if (path.length - 1 === limit) found.push(path);
         return;
       }
-      if (path.length - 1 >= maxDepth) return;
+      if (path.length - 1 >= limit) return;
       for (const n of this.neighbours(cur)) {
         if (opts.linkTypes && !opts.linkTypes.includes(n.link.linkType)) continue;
         const r = ref(n.object.type, n.object.id);
         if (path.includes(r)) continue;
-        dfs(r, [...path, r]);
+        dfs(r, [...path, r], limit);
       }
     };
-    dfs(from, [from]);
+    for (let limit = 1; limit <= maxDepth && found.length < MAX_PATHS; limit++) dfs(from, [from], limit);
     return found.sort((a, b) => a.length - b.length || a.join().localeCompare(b.join()));
   }
 

@@ -185,6 +185,21 @@ describe("ontology engine queries", () => {
     expect(e.paths("Doc:d1", "Person:bob", { maxDepth: 2 })).toEqual([["Doc:d1", "Doc:d3", "Person:bob"]]);
   });
 
+  it("keeps the shortest paths when the result cap truncates", () => {
+    const e = graph();
+    const ids = ["s", "t", ...Array.from({ length: 12 }, (_, i) => `a${i}`), ...Array.from({ length: 12 }, (_, i) => `b${i}`)];
+    for (const id of ids) e.createObject("Doc", { id, title: id });
+    for (let i = 0; i < 12; i++) {
+      e.link("cites", "Doc:s", `Doc:a${i}`);
+      e.link("cites", `Doc:b${i}`, "Doc:t");
+      for (let j = 0; j < 12; j++) e.link("cites", `Doc:a${i}`, `Doc:b${j}`);
+    }
+    e.link("cites", "Doc:s", "Doc:t"); // created last, but the shortest route
+    const found = e.paths("Doc:s", "Doc:t", { linkTypes: ["cites"], maxDepth: 3 });
+    expect(found.length).toBe(100);
+    expect(found[0]).toEqual(["Doc:s", "Doc:t"]);
+  });
+
   it("aggregates governed metrics overall, by property and by link", () => {
     const e = seeded();
     expect(e.metricValue("doc_count")).toBe(4);
