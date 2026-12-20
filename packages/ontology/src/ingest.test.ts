@@ -192,6 +192,28 @@ describe("ontology ingest", () => {
     expect(o.engine.neighbours("Entity:ann", { linkType: "mentions", direction: "in" })).toEqual([]);
   });
 
+  it("re-ingest never renames entities or tags, keeps createdAt, and a mistyped optional field rejects the whole batch", () => {
+    const o = createEideticOntology({ clock });
+    ingestBatch(o.engine, { actor: curator, batch: batch() });
+    const next = batch();
+    next.document!.chunks![0]!.entities![0]!.name = "Annabel";
+    next.memories![0]!.tags![0]!.label = "Renamed";
+    next.memories![0]!.createdAt = "2020-01-01T00:00:00Z";
+    const r = ingestBatch(o.engine, { actor: curator, batch: next });
+    expect(r.status).toBe("committed");
+    expect(r.counts).toMatchObject({ created: 0, updated: 0, linked: 0 });
+    expect(o.engine.getObject("Entity:ann")?.properties.name).toBe("Ann");
+    expect(o.engine.getObject("Tag:place")?.properties.label).toBe("Place");
+    expect(o.engine.getObject("Memory:m1")?.properties.createdAt).toBe("2026-12-20T00:00:00.000Z");
+
+    const o2 = createEideticOntology({ clock });
+    const bad = batch();
+    (bad.document!.chunks![0]!.entities![0] as unknown as { kind: unknown }).kind = 42;
+    expect(ingestBatch(o2.engine, { actor: curator, batch: bad }).status).toBe("invalid");
+    expect(o2.engine.getObject("Source:s1")).toBeUndefined();
+    expect(o2.engine.auditLog()).toEqual([]);
+  });
+
   it("feeds governed metrics and survives a JSON persistence round-trip", () => {
     const dir = mkdtempSync(join(tmpdir(), "onto-ingest-"));
     try {
