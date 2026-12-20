@@ -435,7 +435,8 @@ export class OntologyEngine {
       const v = o.properties[p];
       if (m.transform === "age_days" && p === m.property) {
         if (typeof v !== "string") return undefined;
-        return (now - Date.parse(v)) / DAY_MS;
+        const t = Date.parse(v);
+        return Number.isNaN(t) ? undefined : (now - t) / DAY_MS;
       }
       return typeof v === "number" ? v : undefined;
     };
@@ -456,8 +457,9 @@ export class OntologyEngine {
         if (!vals.length) return m.aggregation === "sum" ? 0 : null;
         if (m.aggregation === "sum") return vals.reduce((a, b) => a + b, 0);
         if (m.aggregation === "avg") return vals.reduce((a, b) => a + b, 0) / vals.length;
-        if (m.aggregation === "min") return Math.min(...vals);
-        return Math.max(...vals);
+        // reduce, not Math.min(...vals): spreading huge arrays overflows the call stack
+        if (m.aggregation === "min") return vals.reduce((a, b) => (b < a ? b : a));
+        return vals.reduce((a, b) => (b > a ? b : a));
       }
     }
   }

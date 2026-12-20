@@ -201,6 +201,18 @@ describe("ontology engine queries", () => {
     expect(found[0]).toEqual(["Doc:s", "Doc:t"]);
   });
 
+  it("computes min/max metrics over mixed and missing values", () => {
+    const r = new OntologyRegistry(clock);
+    r.registerObjectType({ name: "Ev", primaryKey: "id", properties: { id: { type: "string", required: true }, at: { type: "datetime" }, n: { type: "integer" } } });
+    r.registerMetric({ name: "min_n", objectType: "Ev", aggregation: "min", property: "n" });
+    r.registerMetric({ name: "max_n", objectType: "Ev", aggregation: "max", property: "n" });
+    const e = new OntologyEngine(r);
+    e.createObject("Ev", { id: "a", at: "2026-12-19T00:00:00Z", n: 5 });
+    for (let i = 0; i < 50; i++) e.createObject("Ev", { id: `x${i}`, n: i + 1 });
+    expect(e.metricValue("min_n")).toBe(1);
+    expect(e.metricValue("max_n")).toBe(50);
+  });
+
   it("aggregates governed metrics overall, by property and by link", () => {
     const e = seeded();
     expect(e.metricValue("doc_count")).toBe(4);
