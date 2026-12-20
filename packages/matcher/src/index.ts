@@ -318,7 +318,10 @@ export class InsightFaceSidecar implements MatcherAdapter {
   async match(request: MatchRequest): Promise<MatchReport> {
     assertSyntheticFixture(request.probe, this.options.allowOperatorCaptures === true);
     const gallery = [];
+    const sentCids = new Set<string>();
     for (const member of request.gallery) {
+      // One person is sent once, so a repeated gallery entry is not scored twice by the sidecar.
+      if (sentCids.has(member.cid)) continue;
       let fixtureId: string | null = null;
       try {
         const stored = JSON.parse(Buffer.from(await this.options.store.get(member.templateRef)).toString("utf8")) as { fixtureId?: unknown } | null;
@@ -328,6 +331,7 @@ export class InsightFaceSidecar implements MatcherAdapter {
       } catch {
         continue;
       }
+      sentCids.add(member.cid);
       gallery.push({ cid: member.cid, syntheticFixture: fixtureId });
     }
     const response = await this.post({ op: "match", syntheticFixture: readFixtureId(request.probe), gallery });
