@@ -1,5 +1,5 @@
 // © Infinitum Corporation®. All rights reserved.
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -48,6 +48,15 @@ describe("ontology stores", () => {
     store.save(snap);
     expect(store.load().lineage).toHaveLength(1);
     expect(readdirSync(join(dir, "sub"))).toEqual(["o.json"]);
+  });
+
+  it("removes its temp file and keeps the target intact when the rename fails", () => {
+    const dir = tmp();
+    // A directory at the target path makes renameSync fail after the temp file was written.
+    const target = join(dir, "o.json");
+    mkdirSync(target);
+    expect(() => new JsonFileOntologyStore(target).save(emptySnapshot())).toThrow();
+    expect(readdirSync(dir)).toEqual(["o.json"]);
   });
 
   it("MemoryOntologyStore isolates saved state from later mutation", () => {
