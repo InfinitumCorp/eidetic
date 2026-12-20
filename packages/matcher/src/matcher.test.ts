@@ -163,6 +163,9 @@ describe("mock matcher", () => {
     expect(matcher.model.mode).toBe("mock");
     expect(matcher.assess(syntheticFixture("avery-quinn"))).toMatchObject({ provider: "local-statistical", accept: true });
     expect(() => createMatcher({ mode: "insightface", store, licenseAccepted: true })).toThrow(/noncommercial/);
+    // A sidecar URL alone, or with the license flag unset or false, never starts the sidecar.
+    expect(() => createMatcher({ mode: "insightface", store, insightfaceUrl: "http://sidecar.invalid/" })).toThrow(/noncommercial/);
+    expect(() => createMatcher({ mode: "insightface", store, licenseAccepted: false, insightfaceUrl: "http://sidecar.invalid/" })).toThrow(/noncommercial/);
     expect(() =>
       createMatcher({
         mode: "mock",
