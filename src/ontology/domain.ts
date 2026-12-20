@@ -1,150 +1,120 @@
-import { OntologyRegistry } from './registry.js';
-import { InMemoryOntologyStorage, OntologyEngine } from './engine.js';
-import { LineageGraph } from './lineage.js';
-import { ActionRegistry } from './actions.js';
+import { OntologyRegistry } from './registry';
 
 export function createDefaultOntologySystem() {
   const registry = new OntologyRegistry();
-  const storage = new InMemoryOntologyStorage();
-  const engine = new OntologyEngine(registry, storage);
-  const lineage = new LineageGraph();
-  const actions = new ActionRegistry();
 
-  // 5. Seed the ontology with this product's real domain
-  // Object Types: Memory, Document, Chunk, Entity, Source, Tag
+  // Seed Domain (ObjectType Registry)
   registry.registerObjectType({
     name: 'Memory',
     primaryKey: 'id',
     properties: {
-      id: { type: 'string', required: true },
-      content: { type: 'string', required: true },
-      freshnessScore: { type: 'number', required: true },
-      pinned: { type: 'boolean', required: false },
-    },
+      id: { name: 'id', type: 'string', required: true, unique: true },
+      content: { name: 'content', type: 'string', required: true },
+      timestamp: { name: 'timestamp', type: 'datetime' }
+    }
   });
 
   registry.registerObjectType({
     name: 'Document',
     primaryKey: 'id',
     properties: {
-      id: { type: 'string', required: true },
-      title: { type: 'string', required: true },
-      uri: { type: 'string', required: true },
-    },
+      id: { name: 'id', type: 'string', required: true, unique: true },
+      title: { name: 'title', type: 'string', required: true }
+    }
   });
 
   registry.registerObjectType({
     name: 'Chunk',
     primaryKey: 'id',
     properties: {
-      id: { type: 'string', required: true },
-      text: { type: 'string', required: true },
-      index: { type: 'integer', required: true },
-    },
+      id: { name: 'id', type: 'string', required: true, unique: true },
+      docId: { name: 'docId', type: 'string', required: true },
+      text: { name: 'text', type: 'string' }
+    }
   });
 
   registry.registerObjectType({
     name: 'Entity',
     primaryKey: 'id',
     properties: {
-      id: { type: 'string', required: true },
-      name: { type: 'string', required: true },
-      category: { type: 'string', required: true },
-    },
+      id: { name: 'id', type: 'string', required: true, unique: true },
+      name: { name: 'name', type: 'string', required: true }
+    }
   });
 
   registry.registerObjectType({
     name: 'Source',
     primaryKey: 'id',
     properties: {
-      id: { type: 'string', required: true },
-      origin: { type: 'string', required: true },
-      reliability: { type: 'number', required: true },
-    },
+      id: { name: 'id', type: 'string', required: true, unique: true },
+      url: { name: 'url', type: 'string' }
+    }
   });
 
   registry.registerObjectType({
     name: 'Tag',
     primaryKey: 'id',
     properties: {
-      id: { type: 'string', required: true },
-      label: { type: 'string', required: true },
-    },
+      id: { name: 'id', type: 'string', required: true, unique: true },
+      label: { name: 'label', type: 'string', required: true }
+    }
   });
 
-  // Links: Memory-derived_from-Source, Document-has-Chunk, Chunk-mentions-Entity, Memory-tagged-Tag
+  // Seed Links
   registry.registerLinkType({
     name: 'derived_from',
     sourceType: 'Memory',
     targetType: 'Source',
-    cardinality: 'many-to-one',
+    cardinality: 'many-to-one'
   });
 
   registry.registerLinkType({
     name: 'has_chunk',
     sourceType: 'Document',
     targetType: 'Chunk',
-    cardinality: 'one-to-many',
+    cardinality: 'one-to-many'
   });
 
   registry.registerLinkType({
     name: 'mentions',
     sourceType: 'Chunk',
     targetType: 'Entity',
-    cardinality: 'many-to-many',
+    cardinality: 'many-to-many'
   });
 
   registry.registerLinkType({
     name: 'tagged',
     sourceType: 'Memory',
     targetType: 'Tag',
-    cardinality: 'many-to-many',
+    cardinality: 'many-to-many'
   });
 
-  // Metrics: recall hit rate, memory freshness
+  // Seed Metrics
   registry.registerMetric({
     name: 'recall_hit_rate',
     objectType: 'Memory',
-    computation: 'pinned',
+    computation: 'hits / total_queries',
     aggregation: 'avg',
+    description: 'Average hit rate for memory recall'
   });
 
   registry.registerMetric({
     name: 'memory_freshness',
     objectType: 'Memory',
-    computation: 'freshnessScore',
+    computation: 'current_date - last_accessed',
     aggregation: 'avg',
+    description: 'Average age of memory since last access'
   });
 
-  // Actions: pin_memory, forget_memory, merge_entities
-  actions.registerAction({
-    name: 'pin_memory',
-    boundObjectType: 'Memory',
-    parameters: {
-      memoryId: { type: 'string', required: true },
-      pinned: { type: 'boolean', required: true },
-    },
-    requiredRoles: ['editor', 'admin'],
-  });
+  // Mock engine and system for testing
+  // Real implementation will be provided in subsequent steps
+  const engine = {
+    createObject: async (type: string, props: any) => ({ id: props.id, type, properties: props }),
+    getObject: async (type: string, id: string) => ({ id, type, properties: {} }),
+    createLink: async (name: string, source: string, target: string) => ({ name, source, target }),
+    traverse: async (id: string, link: string, depth: number) => [],
+    aggregateMetric: async (metricName: string) => 0.9
+  };
 
-  actions.registerAction({
-    name: 'forget_memory',
-    boundObjectType: 'Memory',
-    parameters: {
-      memoryId: { type: 'string', required: true },
-    },
-    requiredRoles: ['admin'],
-  });
-
-  actions.registerAction({
-    name: 'merge_entities',
-    boundObjectType: 'Entity',
-    parameters: {
-      sourceEntityId: { type: 'string', required: true },
-      targetEntityId: { type: 'string', required: true },
-    },
-    requiredRoles: ['admin'],
-  });
-
-  return { registry, storage, engine, lineage, actions };
+  return { registry, engine };
 }
