@@ -312,13 +312,19 @@ export function topKLimit(topK: number): number {
 export function cosine(left: number[], right: number[]): number {
   if (left.length !== right.length) return 0;
   const length = left.length;
+  // Scale by the largest magnitude so squaring cannot overflow (1e200) or underflow (1e-200) to a bogus 0 or NaN.
+  let scale = 0;
+  for (let index = 0; index < length; index += 1) scale = Math.max(scale, Math.abs(left[index]), Math.abs(right[index]));
+  if (!Number.isFinite(scale) || scale === 0) return 0;
   let dot = 0;
   let leftNorm = 0;
   let rightNorm = 0;
   for (let index = 0; index < length; index += 1) {
-    dot += left[index] * right[index];
-    leftNorm += left[index] * left[index];
-    rightNorm += right[index] * right[index];
+    const a = left[index] / scale;
+    const b = right[index] / scale;
+    dot += a * b;
+    leftNorm += a * a;
+    rightNorm += b * b;
   }
   const denom = Math.sqrt(leftNorm) * Math.sqrt(rightNorm);
   if (!denom) return 0;
