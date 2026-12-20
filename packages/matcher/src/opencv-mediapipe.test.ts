@@ -130,6 +130,25 @@ describe("local opencv-mediapipe capture gate", () => {
     }
   });
 
+  it("rejects a match probe that fails the quality gate before the recognizer sees the gallery, and passes purge and holds through", async () => {
+    const store = new MemoryBiometricStore();
+    let quality = { decoded: true, faceCount: 1, topScore: 0.9, blurVariance: 40 };
+    const matcher = createMatcher({
+      mode: "mock",
+      captureProvider: "opencv-mediapipe",
+      store,
+      mediapipeSignals: async () => quality,
+    });
+    const portrait = syntheticPortraitPng("avery-quinn");
+    const enrolled = await matcher.enroll(portrait);
+    const gallery = [{ cid: "cid://infinitum/fixture-avery-quinn", templateRef: enrolled.templateRef, recordAttributes: {} }];
+    quality = { decoded: true, faceCount: 2, topScore: 0.8, blurVariance: 40 };
+    await expect(matcher.match({ probe: portrait, gallery, topK: 1 })).rejects.toMatchObject({ code: "CAPTURE_REJECTED", httpStatus: 422 });
+    expect(await matcher.holds?.(enrolled.templateRef)).toBe(true);
+    await matcher.purge(enrolled.templateRef);
+    expect(await matcher.holds?.(enrolled.templateRef)).toBe(false);
+  });
+
   it("refuses a photograph that is not a synthetic portrait, and allows one only when the operator flag is on", async () => {
     let calls = 0;
     const locked = createMatcher({
