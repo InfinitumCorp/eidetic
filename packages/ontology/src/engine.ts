@@ -278,6 +278,7 @@ export class OntologyEngine {
     const t = this.registry.requireObjectType(q.type);
     for (const k of Object.keys(q.where ?? {})) if (!Object.hasOwn(t.properties, k)) throw new OntologyValidationError([`'${k}' is not a property of '${q.type}'`]);
     if (q.orderBy && !Object.hasOwn(t.properties, q.orderBy.property)) throw new OntologyValidationError([`'${q.orderBy.property}' is not a property of '${q.type}'`]);
+    if (q.orderBy?.direction !== undefined && q.orderBy.direction !== "asc" && q.orderBy.direction !== "desc") throw new OntologyValidationError([`orderBy direction must be 'asc' or 'desc'`]);
     let rows = this.filterObjects(q.type, q.where);
     if (q.orderBy) {
       const { property, direction = "asc" } = q.orderBy;

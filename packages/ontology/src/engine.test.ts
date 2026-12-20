@@ -119,6 +119,11 @@ describe("ontology engine queries", () => {
     expect(e.search({ type: "Doc", limit: 1.9 }).items).toHaveLength(1);
   });
 
+  it("rejects an unknown orderBy direction instead of silently sorting ascending", () => {
+    const e = seeded();
+    expect(() => e.search({ type: "Doc", orderBy: { property: "title", direction: "up" as never } })).toThrow(/direction/);
+  });
+
   it("breaks orderBy ties by id in both directions", () => {
     const e = graph();
     // canonically equivalent but not ===, so localeCompare ties
