@@ -90,6 +90,38 @@ Entries are frozen, and `auditLog()` returns a copy. `verifyAudit()` recomputes 
 
 `actions.describe()` returns MCP-style tool descriptors (`ontology.action.<name>`, JSON Schema input) that agents can use to discover the actions.
 
+## Ingest
+
+`ingestBatch(engine, { actor, batch, dryRun? })` (`packages/ontology/src/ingest.ts`) is the pipeline's write path into the ontology. A batch holds one `source`, an optional `document` with `chunks` (each with the `entities` it mentions), and `memories` (each with an `owner`, optional `chunkIds` it was extracted from, and `tags`).
+
+- **Governed:** only `admin` and `curator` may ingest. Denials are audited (not on a dry run). A dry run returns the planned `changes` and `lineage` and writes nothing.
+- **All-or-nothing:** shape limits (`INGEST_LIMITS`: 1000 chunks, 100 entities per chunk, 1000 memories, 50 tags per memory), batch checks and the engine's schema and cardinality checks all run before anything is written.
+- **Idempotent:** objects and links that already match are skipped. Changed ingest fields (memory content, chunk text, document title) are updated. `createdAt` and `Source.ingestedAt` are set only the first time. Existing entities and tags are linked to, never renamed.
+- **Respects curation:** a forgotten memory is never revived (it is listed under `skipped`). A mention of a merged entity is recorded on the entity it was merged into. A chunk cannot move to another document, a memory cannot change owner, and a memory cannot change source.
+- **Instance lineage:** every commit records `Source:s -> Document:d` (ingest), `Document:d -> Chunk:c` (chunking), `Chunk:c -> Entity:e` (entity_extraction), and `Source:s` / `Chunk:c -> Memory:m` (memory_extraction), plus `agent:<actor> -> Source:s` (action:ingest). Impact and provenance therefore work for individual objects, for example "which memories and entities came from Source:s2?"
+- **Audit:** one `ingest` entry per batch. Its `changes` list refs and field names only, never values, because memory content and chunk text are column-restricted and auditors read the trail. `payloadHash` binds the full batch.
+
+## Integrity check
+
+The engine validates every write, but it loads a stored snapshot as it is. After a schema change, such as a property becoming required, a type being deprecated or a cardinality being tightened, or after someone edits the file by hand, stored data can stop matching the registry. `checkIntegrity(engine)` (in `packages/ontology/src/integrity.ts`) re-checks the loaded state against the current registry. It only reads and never repairs anything.
+
+| Kind | Severity | Meaning |
+|---|---|---|
+| `object_unknown_type` | error | The object's type is not registered |
+| `object_key_mismatch` | error | The object id differs from its primary key property |
+| `object_schema` | error | The object fails current validation (missing required, wrong type, unknown property) |
+| `object_deprecated_type` | warning | The object's type is deprecated |
+| `link_unknown_type` | error | The link type is not registered |
+| `link_dangling` | error | The source or target object does not exist |
+| `link_type_mismatch` | error | An end has the wrong object type for the link type |
+| `link_cardinality` | error | An object has more links of a single-valued link type than its cardinality allows |
+| `lineage_dangling_object` | warning | A lineage node `Type:id` names a registered type, but no such object exists |
+| `lineage_unknown_field` | warning | A lineage node `Type.field` names a property the type no longer has |
+| `lineage_unknown_metric` | warning | A lineage node `metric:name` names an unregistered metric |
+| `audit_chain` | error | The hash chain does not verify |
+
+The report contains `ok` (true when there are no errors), `checkedAt`, counts and `issues`. Each issue has a `kind`, `severity`, `subject` and `detail`. A detail names refs, types and property names only and never includes a property value, so auditors who cannot read masked columns can safely see it. The check does not look at lineage nodes outside the ontology, such as `source:`, `agent:` or consumer names.
+
 ## Eidetic seed
 
 - **Objects:** `Memory`, `Document`, `Chunk`, `Entity`, `Source`, `Tag`.
@@ -129,8 +161,10 @@ The API serves the ontology under `/v1/ontology` (`apps/api/src/ontology-routes.
 | `POST /lineage/impact`, `POST /lineage/provenance` | `{ node, maxDepth? }`: downstream or upstream of an object, field (`Type.field`) or `metric:<name>` |
 | `GET /actions` | Action tool descriptors |
 | `POST /actions/:name` | `{ params, dryRun? }`. 200 for committed or dry run, 403 denied, 409 precondition failed, 422 invalid, 404 unknown action |
+| `POST /ingest` | `{ source, document?, memories?, dryRun? }` (see Ingest). 200 for committed or dry run, 403 denied, 422 invalid |
 | `GET /audit` | Admins and auditors only: the hash-chained ontology audit trail and its verification result |
-| `GET /tools` | MCP-style tool list: read tools (`ontology.schema`, `ontology.search`, `ontology.neighbours`, `ontology.traverse`, `ontology.paths`, `ontology.metric`, `ontology.impact`, `ontology.provenance`) plus `ontology.action.<name>` |
+| `GET /integrity` | Admins and auditors only: the read-only integrity report (see Integrity check) |
+| `GET /tools` | MCP-style tool list: read tools (`ontology.schema`, `ontology.search`, `ontology.neighbours`, `ontology.traverse`, `ontology.paths`, `ontology.metric`, `ontology.impact`, `ontology.provenance`, `ontology.integrity`), `ontology.ingest`, plus `ontology.action.<name>` |
 | `POST /tools/call` | `{ name, arguments }`. Reads validate the same way as the HTTP routes. Actions take `dryRun` inside `arguments`. Returns `{ tool, isError, content }` |
 
 Request bodies are strict: unknown fields are refused with 422.
@@ -139,4 +173,4 @@ ei·det·ic roles map onto ontology roles (`ONTOLOGY_ROLES`): `admin` becomes `a
 
 ## Not built yet
 
-- An ingest path that writes Memory, Document, Chunk and Entity objects from the pipeline into the ontology.
+- Calling `ingestBatch` automatically from a document-processing pipeline. ei·det·ic's own pipeline handles consented biometric search and has no documents, so callers use `POST /v1/ontology/ingest` or the `ontology.ingest` tool.

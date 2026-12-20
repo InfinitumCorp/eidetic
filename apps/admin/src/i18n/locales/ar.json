@@ -423,6 +423,7 @@
   "ODIN refused a biometric field. The match did not run.": "رفض ODIN حقلاً بيومتريًا. لم تُجرَ المطابقة.",
   "Personnel record notice for ei·det·ic MIL™. Accepts a purpose, a dataset, and a consent-receipt hash. Images, templates, and embeddings are refused. A human reviewer still decides every identity check.": "إشعار سجل أفراد لـ ei·det·ic MIL™. يقبل غرضًا ومجموعة بيانات وتجزئة إيصال الموافقة. تُرفض الصور والقوالب والمتجهات. ويقرر مراجع بشري كل تحقق من الهوية.",
   "Only admins and auditors can read the ontology audit trail.": "يمكن للمسؤولين والمدققين فقط قراءة سجل تدقيق الأنطولوجيا.",
+  "Only admins and auditors can run the ontology integrity check.": "يمكن للمسؤولين والمدققين فقط تشغيل فحص سلامة الأنطولوجيا.",
   "Your role cannot read or query that ontology property.": "لا يمكن لدورك قراءة خاصية الأنطولوجيا هذه أو الاستعلام عنها.",
   "dryRun must be a boolean.": "يجب أن تكون قيمة dryRun منطقية."
 }
