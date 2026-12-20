@@ -46,6 +46,32 @@ describe("InsightFace sidecar match", () => {
       ["cid://infinitum/consented", 0.8, 1],
     ]);
   });
+
+  it("ranks sidecar scores best first and applies topK, so a negative or non-finite topK returns no candidates", async () => {
+    const store = new MemoryBiometricStore();
+    let call = 0;
+    const cids = ["cid://infinitum/a", "cid://infinitum/b", "cid://infinitum/c"];
+    const sidecar = new InsightFaceSidecar({
+      endpoint: "http://sidecar.invalid/match",
+      store,
+      ids: () => `t${(call += 1)}`,
+      fetchImpl: async (_url, init) => {
+        const body = JSON.parse(String(init?.body)) as { op: string };
+        const payload =
+          body.op === "enroll"
+            ? { quality: 0.9 }
+            : { scores: [{ cid: cids[0], confidence: 0.2 }, { cid: cids[1], confidence: 0.9 }, { cid: cids[2], confidence: 0.5 }] };
+        return new Response(JSON.stringify(payload), { status: 200, headers: { "content-type": "application/json" } });
+      },
+    });
+    const gallery: Array<{ cid: string; templateRef: string; recordAttributes: Record<string, string> }> = [];
+    for (const cid of cids) gallery.push({ cid, templateRef: (await sidecar.enroll(syntheticFixture("avery-quinn"))).templateRef, recordAttributes: {} });
+    const run = async (topK: number) =>
+      (await sidecar.match({ probe: syntheticFixture("avery-quinn"), gallery, topK })).candidates.map((candidate) => [candidate.cid, candidate.rank]);
+    expect(await run(2)).toEqual([[cids[1], 1], [cids[2], 2]]);
+    expect(await run(2.9)).toHaveLength(2);
+    for (const topK of [-1, 0, Number.NaN]) expect(await run(topK)).toEqual([]);
+  });
 });
 
 const replyWith = (body: string, status = 200) => () => Promise.resolve(new Response(body, { status }));
