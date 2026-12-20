@@ -91,6 +91,23 @@ function cloneState(s: State): State {
   };
 }
 
+const CONDITION_OPERATORS = new Set(["eq", "ne", "gt", "gte", "lt", "lte", "in", "contains"]);
+
+/** Rejects malformed conditions (arrays, unknown operators) that would otherwise silently match every row. */
+function assertCondition(property: string, cond: unknown): void {
+  if (typeof cond !== "object" || cond === null) return;
+  const errors: string[] = [];
+  if (Array.isArray(cond)) errors.push(`condition on '${property}' must be a scalar or an operator object`);
+  else {
+    const keys = Object.keys(cond);
+    if (!keys.length) errors.push(`condition on '${property}' has no operators`);
+    for (const k of keys) if (!CONDITION_OPERATORS.has(k)) errors.push(`unknown operator '${k}' in condition on '${property}'`);
+    const inList = (cond as { in?: unknown }).in;
+    if (inList !== undefined && !Array.isArray(inList)) errors.push(`'in' operator on '${property}' requires an array`);
+  }
+  if (errors.length) throw new OntologyValidationError(errors);
+}
+
 function matches(value: unknown, cond: Condition): boolean {
   if (typeof cond !== "object" || cond === null) return value === cond;
   const cmp = (a: unknown, b: number | string): number => {
@@ -214,7 +231,7 @@ export class OntologyEngine {
           const next = { ...obj.properties };
           for (const [k, v] of Object.entries(c.set)) {
             if (v === null || v === undefined) {
-              if (t.properties[k]?.required) fail(`required property '${k}' cannot be cleared`);
+              if (Object.hasOwn(t.properties, k) && t.properties[k]?.required) fail(`required property '${k}' cannot be cleared`);
               delete next[k];
             } else next[k] = structuredClone(v);
           }
@@ -259,8 +276,9 @@ export class OntologyEngine {
 
   search(q: SearchQuery): { total: number; items: ObjectInstance[] } {
     const t = this.registry.requireObjectType(q.type);
-    for (const k of Object.keys(q.where ?? {})) if (!t.properties[k]) throw new OntologyValidationError([`'${k}' is not a property of '${q.type}'`]);
-    if (q.orderBy && !t.properties[q.orderBy.property]) throw new OntologyValidationError([`'${q.orderBy.property}' is not a property of '${q.type}'`]);
+    for (const k of Object.keys(q.where ?? {})) if (!Object.hasOwn(t.properties, k)) throw new OntologyValidationError([`'${k}' is not a property of '${q.type}'`]);
+    if (q.orderBy && !Object.hasOwn(t.properties, q.orderBy.property)) throw new OntologyValidationError([`'${q.orderBy.property}' is not a property of '${q.type}'`]);
+    if (q.orderBy?.direction !== undefined && q.orderBy.direction !== "asc" && q.orderBy.direction !== "desc") throw new OntologyValidationError([`orderBy direction must be 'asc' or 'desc'`]);
     let rows = this.filterObjects(q.type, q.where);
     if (q.orderBy) {
       const { property, direction = "asc" } = q.orderBy;
@@ -269,20 +287,28 @@ export class OntologyEngine {
         const x = a.properties[property];
         const y = b.properties[property];
         if (x === y) return a.id.localeCompare(b.id);
-        if (x === undefined) return 1;
-        if (y === undefined) return -1;
-        return (typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y))) * sign;
+        const xMissing = x === undefined || x === null;
+        const yMissing = y === undefined || y === null;
+        if (xMissing && yMissing) return a.id.localeCompare(b.id);
+        if (xMissing) return 1;
+        if (yMissing) return -1;
+        const cmp = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y));
+        return cmp === 0 ? a.id.localeCompare(b.id) : cmp * sign;
       });
     } else rows.sort((a, b) => a.id.localeCompare(b.id));
     const total = rows.length;
-    const offset = Math.max(0, q.offset ?? 0);
-    const limit = Math.min(Math.max(1, q.limit ?? 100), 1000);
+    for (const [name, v] of [["offset", q.offset], ["limit", q.limit]] as const) {
+      if (v !== undefined && (typeof v !== "number" || !Number.isFinite(v))) throw new OntologyValidationError([`'${name}' must be a finite number`]);
+    }
+    const offset = Math.floor(Math.max(0, q.offset ?? 0));
+    const limit = Math.floor(Math.min(Math.max(1, q.limit ?? 100), 1000));
     rows = rows.slice(offset, offset + limit);
     return { total, items: rows.map((o) => structuredClone(o)) };
   }
 
   private filterObjects(type: string, where?: Record<string, Condition>): ObjectInstance[] {
     const out: ObjectInstance[] = [];
+    if (where) for (const [k, c] of Object.entries(where)) assertCondition(k, c);
     for (const o of this.state.objects.values()) {
       if (o.type !== type) continue;
       if (where && !Object.entries(where).every(([k, c]) => matches(o.properties[k], c))) continue;
@@ -293,11 +319,12 @@ export class OntologyEngine {
 
   neighbours(objectRef: string, opts: { linkType?: string; direction?: Direction } = {}): Neighbour[] {
     if (!this.state.objects.has(objectRef)) throw new OntologyValidationError([`'${objectRef}' does not exist`]);
-    if (opts.linkType) this.registry.requireLinkType(opts.linkType);
+    if (opts.linkType !== undefined) this.registry.requireLinkType(opts.linkType);
     const dir = opts.direction ?? "both";
+    if (dir !== "out" && dir !== "in" && dir !== "both") throw new OntologyValidationError([`direction must be 'out', 'in' or 'both'`]);
     const out: Neighbour[] = [];
     for (const l of this.state.links.values()) {
-      if (opts.linkType && l.linkType !== opts.linkType) continue;
+      if (opts.linkType !== undefined && l.linkType !== opts.linkType) continue;
       if ((dir === "out" || dir === "both") && l.source === objectRef) out.push({ link: l, direction: "out", object: structuredClone(this.state.objects.get(l.target)!) });
       if ((dir === "in" || dir === "both") && l.target === objectRef) out.push({ link: l, direction: "in", object: structuredClone(this.state.objects.get(l.source)!) });
     }
@@ -306,6 +333,10 @@ export class OntologyEngine {
 
   /** Breadth-first walk from `start`; each object is reported once at its shortest depth. */
   traverse(start: string, opts: { linkTypes?: string[]; direction?: Direction; maxDepth?: number } = {}): TraversalHit[] {
+    if (!this.state.objects.has(start)) throw new OntologyValidationError([`'${start}' does not exist`]);
+    if (opts.direction !== undefined && opts.direction !== "out" && opts.direction !== "in" && opts.direction !== "both") throw new OntologyValidationError([`direction must be 'out', 'in' or 'both'`]);
+    for (const lt of opts.linkTypes ?? []) this.registry.requireLinkType(lt);
+    if (opts.maxDepth !== undefined && (typeof opts.maxDepth !== "number" || !Number.isFinite(opts.maxDepth))) throw new OntologyValidationError([`'maxDepth' must be a finite number`]);
     const maxDepth = Math.min(opts.maxDepth ?? 2, MAX_TRAVERSAL_DEPTH);
     const seen = new Set([start]);
     const out: TraversalHit[] = [];
@@ -331,7 +362,9 @@ export class OntologyEngine {
   /** All simple paths from `from` to `to` of at most `maxDepth` hops, shortest first. */
   paths(from: string, to: string, opts: { linkTypes?: string[]; maxDepth?: number } = {}): string[][] {
     for (const r of [from, to]) if (!this.state.objects.has(r)) throw new OntologyValidationError([`'${r}' does not exist`]);
-    const maxDepth = Math.min(opts.maxDepth ?? 4, MAX_TRAVERSAL_DEPTH);
+    if (opts.maxDepth !== undefined && (typeof opts.maxDepth !== "number" || !Number.isFinite(opts.maxDepth))) throw new OntologyValidationError([`'maxDepth' must be a finite number`]);
+    for (const lt of opts.linkTypes ?? []) this.registry.requireLinkType(lt);
+    const maxDepth = Math.floor(Math.min(opts.maxDepth ?? 4, MAX_TRAVERSAL_DEPTH));
     const found: string[][] = [];
     const dfs = (cur: string, path: string[]) => {
       if (found.length >= MAX_PATHS) return;
@@ -356,7 +389,7 @@ export class OntologyEngine {
   aggregate(metricName: string, opts: AggregateOptions = {}): AggregateRow[] {
     const m = this.registry.getMetric(metricName) ?? (() => { throw new OntologyValidationError([`metric '${metricName}' is not registered`]); })();
     const t = this.registry.requireObjectType(m.objectType);
-    for (const k of Object.keys(opts.where ?? {})) if (!t.properties[k]) throw new OntologyValidationError([`'${k}' is not a property of '${t.name}'`]);
+    for (const k of Object.keys(opts.where ?? {})) if (!Object.hasOwn(t.properties, k)) throw new OntologyValidationError([`'${k}' is not a property of '${t.name}'`]);
     const base = { ...(m.filter ?? {}), ...(opts.where ?? {}) } as Record<string, Condition>;
     const rows = this.filterObjects(m.objectType, base);
     const groups = new Map<string | null, ObjectInstance[]>();
@@ -366,8 +399,9 @@ export class OntologyEngine {
       groups.set(g, list);
     };
     const gb = opts.groupBy;
+    if (gb !== undefined && (gb === null || typeof gb !== "object" || !("property" in gb || "linkType" in gb))) throw new OntologyValidationError([`groupBy must specify a 'property' or a 'linkType'`]);
     if (gb && "property" in gb) {
-      if (!t.properties[gb.property]) throw new OntologyValidationError([`'${gb.property}' is not a property of '${t.name}'`]);
+      if (!Object.hasOwn(t.properties, gb.property)) throw new OntologyValidationError([`'${gb.property}' is not a property of '${t.name}'`]);
       for (const o of rows) {
         const v = o.properties[gb.property];
         add(v === undefined || v === null ? null : String(v), o);

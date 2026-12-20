@@ -86,6 +86,25 @@ describe("governed actions", () => {
     expect(actions.run("nope", { actor: admin, params: {} }).status).toBe("invalid");
   });
 
+  it("treats inherited object keys as unknown properties and invalid query fields", () => {
+    const { engine } = seeded();
+    expect(() => engine.createObject("Tag", { id: "t9", label: "x", constructor: 1 } as never)).toThrow(/unknown property 'constructor'/);
+    expect(() => engine.search({ type: "Memory", where: { toString: "x" } as never })).toThrow(/not a property/);
+    expect(() => engine.search({ type: "Memory", orderBy: { property: "constructor", direction: "asc" } as never })).toThrow(/not a property/);
+  });
+
+  it("rejects inherited object keys as metric properties", () => {
+    const { registry } = seeded();
+    expect(() => registry.registerMetric({ name: "bad_metric", objectType: "Memory", aggregation: "avg", property: "constructor" })).toThrow(/not a property/);
+  });
+
+  it("treats inherited object keys as unknown parameters", () => {
+    const { actions } = seeded();
+    const r = actions.run("pin_memory", { actor: admin, params: JSON.parse('{"memoryId":"m1","pinned":true,"constructor":1,"__proto__":{"x":1}}') });
+    expect(r.status).toBe("invalid");
+    expect(r.errors).toContain("unknown parameter 'constructor'");
+  });
+
   it("denies by role and ownership (RBAC + ABAC) and audits the denial", () => {
     const { actions, engine } = seeded();
     const denied = actions.run("forget_memory", { actor: mallory, params: { memoryId: "m1", reason: "x" } });

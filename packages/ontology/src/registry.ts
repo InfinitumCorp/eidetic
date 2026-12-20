@@ -176,9 +176,9 @@ export class OntologyRegistry {
     }
     const { schemaVersion: _v, history: _h, deprecated: _d, ...prev } = existing;
     if (canonicalJson(prev) === canonicalJson(clean)) return existing;
-    const added = Object.keys(clean.properties).filter((p) => !(p in prev.properties));
-    const removed = Object.keys(prev.properties).filter((p) => !(p in clean.properties));
-    const retyped = Object.keys(clean.properties).filter((p) => p in prev.properties && canonicalJson(prev.properties[p]) !== canonicalJson(clean.properties[p]));
+    const added = Object.keys(clean.properties).filter((p) => !Object.hasOwn(prev.properties, p));
+    const removed = Object.keys(prev.properties).filter((p) => !Object.hasOwn(clean.properties, p));
+    const retyped = Object.keys(clean.properties).filter((p) => Object.hasOwn(prev.properties, p) && canonicalJson(prev.properties[p]) !== canonicalJson(clean.properties[p]));
     const parts = [
       added.length ? `added ${added.join(",")}` : "",
       removed.length ? `removed ${removed.join(",")}` : "",
@@ -255,7 +255,7 @@ export class OntologyRegistry {
     const numericProp = (p: string | undefined, role: string, allowDate: boolean) => {
       if (!t) return;
       if (!p) return errors.push(`${role} is required for aggregation '${def.aggregation}'`);
-      const pd = t.properties[p];
+      const pd = Object.hasOwn(t.properties, p) ? t.properties[p] : undefined;
       if (!pd) return errors.push(`${role} '${p}' is not a property of '${t.name}'`);
       const ok = pd.type === "number" || pd.type === "integer" || (allowDate && pd.type === "datetime");
       if (!ok) errors.push(`${role} '${p}' must be numeric${allowDate ? " or datetime" : ""}`);
@@ -265,12 +265,12 @@ export class OntologyRegistry {
       numericProp(def.denominator, "denominator", false);
     } else if (def.aggregation !== "count") {
       numericProp(def.property, "property", def.transform === "age_days");
-      if (t && def.property && def.transform === "age_days" && t.properties[def.property]?.type !== "datetime") {
+      if (t && def.property && def.transform === "age_days" && (Object.hasOwn(t.properties, def.property) ? t.properties[def.property] : undefined)?.type !== "datetime") {
         errors.push(`transform 'age_days' needs a datetime property`);
       }
     }
     if (t && def.filter) {
-      for (const k of Object.keys(def.filter)) if (!t.properties[k]) errors.push(`filter property '${k}' is not a property of '${t.name}'`);
+      for (const k of Object.keys(def.filter)) if (!Object.hasOwn(t.properties, k)) errors.push(`filter property '${k}' is not a property of '${t.name}'`);
     }
     const existing = this.metrics.get(def.name);
     if (existing && canonicalJson(existing) !== canonicalJson(def)) errors.push(`metric '${def.name}' already has a canonical definition`);
@@ -294,7 +294,7 @@ export class OntologyRegistry {
     if (!t) return [`object type '${typeName}' is not registered`];
     if (!props || typeof props !== "object" || Array.isArray(props)) return ["properties must be an object"];
     const errors: string[] = [];
-    for (const key of Object.keys(props)) if (!t.properties[key]) errors.push(`unknown property '${key}' on '${typeName}'`);
+    for (const key of Object.keys(props)) if (!Object.hasOwn(t.properties, key)) errors.push(`unknown property '${key}' on '${typeName}'`);
     for (const [name, pd] of Object.entries(t.properties)) {
       const v = props[name];
       if (v === undefined || v === null) {

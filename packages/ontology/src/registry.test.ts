@@ -39,6 +39,12 @@ describe("ontology registry", () => {
     expect(v3.history.at(-1)!.change).toBe("removed n");
   });
 
+  it("records inherited-looking property names as added in schema history", () => {
+    const r = withPair();
+    const v2 = r.registerObjectType({ name: "B", primaryKey: "id", properties: { id: { type: "string", required: true }, toString: { type: "string" as const } } });
+    expect(v2.history.at(-1)!.change).toBe("added toString");
+  });
+
   it("refuses to change a primary key", () => {
     const r = withPair();
     expect(() => r.registerObjectType({ name: "A", primaryKey: "n", properties: { id: { type: "string", required: true }, n: { type: "integer", required: true } } })).toThrow(/cannot change/);

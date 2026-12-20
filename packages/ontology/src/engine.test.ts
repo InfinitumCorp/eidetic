@@ -94,6 +94,14 @@ describe("ontology engine queries", () => {
     return e;
   }
 
+  it("rejects malformed where conditions instead of matching everything", () => {
+    const e = seeded();
+    expect(() => e.search({ type: "Doc", where: { lang: { equals: "en" } as never } })).toThrow(OntologyValidationError);
+    expect(() => e.search({ type: "Doc", where: { lang: {} } })).toThrow(OntologyValidationError);
+    expect(() => e.search({ type: "Doc", where: { lang: ["en"] as never } })).toThrow(OntologyValidationError);
+    expect(() => e.search({ type: "Doc", where: { lang: { in: "en" } as never } })).toThrow(OntologyValidationError);
+  });
+
   it("searches with conditions, ordering and paging", () => {
     const e = seeded();
     expect(e.search({ type: "Doc", where: { lang: "en" } }).items.map((o) => o.id)).toEqual(["d1", "d2"]);
@@ -105,7 +113,48 @@ describe("ontology engine queries", () => {
     const page = e.search({ type: "Doc", orderBy: { property: "words", direction: "desc" }, limit: 2, offset: 1 });
     expect(page.total).toBe(4);
     expect(page.items.map((o) => o.id)).toEqual(["d1", "d3"]);
+    e.updateObject("Doc:d4", { words: null });
+    expect(e.search({ type: "Doc", orderBy: { property: "words", direction: "desc" } }).items.map((o) => o.id).at(-1)).toBe("d4");
+    expect(e.search({ type: "Doc", orderBy: { property: "words" } }).items.map((o) => o.id).at(-1)).toBe("d4");
     expect(() => e.search({ type: "Doc", where: { nope: 1 } })).toThrow(OntologyValidationError);
+    expect(() => e.search({ type: "Doc", limit: NaN })).toThrow(OntologyValidationError);
+    expect(() => e.search({ type: "Doc", offset: Infinity })).toThrow(OntologyValidationError);
+    expect(e.search({ type: "Doc", limit: 1.9 }).items).toHaveLength(1);
+  });
+
+  it("rejects an invalid neighbour direction or non-finite traversal depth", () => {
+    const e = seeded();
+    const ref = e.search({ type: "Doc" }).items[0];
+    const r = `Doc:${ref.id}`;
+    expect(() => e.neighbours(r, { direction: "up" as never })).toThrow(/direction/);
+    expect(() => e.neighbours(r, { linkType: "" })).toThrow();
+    expect(() => e.traverse(r, { maxDepth: NaN })).toThrow(/maxDepth/);
+    expect(() => e.paths(r, r, { maxDepth: Infinity })).toThrow(/maxDepth/);
+    expect(() => e.traverse(r, { linkTypes: ["nope"] })).toThrow();
+    expect(() => e.paths(r, r, { linkTypes: ["nope"] })).toThrow();
+  });
+
+  it("rejects a missing traversal start or bad direction even when maxDepth is 0", () => {
+    const e = seeded();
+    const r = `Doc:${e.search({ type: "Doc" }).items[0].id}`;
+    expect(() => e.traverse("Doc:missing", { maxDepth: 0 })).toThrow(/does not exist/);
+    expect(() => e.traverse(r, { direction: "up" as never, maxDepth: 0 })).toThrow(/direction/);
+    expect(e.traverse(r, { maxDepth: 0 })).toEqual([]);
+  });
+
+  it("rejects an unknown orderBy direction instead of silently sorting ascending", () => {
+    const e = seeded();
+    expect(() => e.search({ type: "Doc", orderBy: { property: "title", direction: "up" as never } })).toThrow(/direction/);
+  });
+
+  it("breaks orderBy ties by id in both directions", () => {
+    const e = graph();
+    // canonically equivalent but not ===, so localeCompare ties
+    e.createObject("Doc", { id: "b", title: "\u00e9" });
+    e.createObject("Doc", { id: "a", title: "e\u0301" });
+    for (const direction of ["asc", "desc"] as const) {
+      expect(e.search({ type: "Doc", orderBy: { property: "title", direction } }).items.map((o) => o.id)).toEqual(["a", "b"]);
+    }
   });
 
   it("lists neighbours by direction and link type", () => {
@@ -128,6 +177,8 @@ describe("ontology engine queries", () => {
   it("finds multi-hop paths, shortest first, bounded by depth", () => {
     const e = seeded();
     expect(e.paths("Doc:d1", "Doc:d4", { linkTypes: ["cites"], maxDepth: 2 })).toEqual([["Doc:d1", "Doc:d3", "Doc:d4"]]);
+    // a fractional depth budget is rounded down, matching traverse (2.5 hops allows 2, not 3)
+    expect(e.paths("Doc:d1", "Doc:d4", { linkTypes: ["cites"], maxDepth: 1.5 })).toEqual([]);
     const all = e.paths("Doc:d1", "Doc:d4", { linkTypes: ["cites"], maxDepth: 3 });
     expect(all[0]).toEqual(["Doc:d1", "Doc:d3", "Doc:d4"]);
     expect(all).toContainEqual(["Doc:d1", "Doc:d2", "Doc:d3", "Doc:d4"]);
@@ -151,6 +202,7 @@ describe("ontology engine queries", () => {
       { group: null, count: 1, value: 0 },
     ]);
     expect(() => e.aggregate("nope")).toThrow(/not registered/);
+    expect(() => e.aggregate("doc_count", { groupBy: {} as never })).toThrow(/groupBy/);
   });
 });
 
@@ -196,7 +248,7 @@ describe("persistence", () => {
     first.link("cites", "Doc:d1", "Doc:d2");
     first.lineage.addEdge("source:a", "Doc", "ingest");
     first.appendAudit({ actorId: "u1", action: "test", outcome: "committed", target: "Doc:d1", payloadHash: "0".repeat(64), changes: [] });
-    expect(statSync(path).mode & 0o777).toBe(0o600);
+    if (process.platform !== "win32") expect(statSync(path).mode & 0o777).toBe(0o600); // POSIX modes are not reported on Windows
 
     const second = new OntologyEngine(e.registry, { store: new JsonFileOntologyStore(path), clock });
     expect(second.getObject("Doc:d2")?.properties.words).toBe(7);

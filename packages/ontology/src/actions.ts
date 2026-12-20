@@ -114,8 +114,8 @@ export class OntologyActions {
       if (!(PROPERTY_TYPES as readonly string[]).includes(d.type)) errors.push(`parameter '${p}' has unknown type '${d.type}'`);
     }
     if (t) {
-      if (def.policy.ownerProperty && !t.properties[def.policy.ownerProperty]) errors.push(`owner property '${def.policy.ownerProperty}' is not a property of '${t.name}'`);
-      for (const p of Object.keys(def.policy.protectedProperties ?? {})) if (!t.properties[p]) errors.push(`protected property '${p}' is not a property of '${t.name}'`);
+      if (def.policy.ownerProperty && !Object.hasOwn(t.properties, def.policy.ownerProperty)) errors.push(`owner property '${def.policy.ownerProperty}' is not a property of '${t.name}'`);
+      for (const p of Object.keys(def.policy.protectedProperties ?? {})) if (!Object.hasOwn(t.properties, p)) errors.push(`protected property '${p}' is not a property of '${t.name}'`);
     }
     if (!def.policy.anyRole?.length && !def.policy.ownerProperty) errors.push(`action '${def.name}' needs anyRole or ownerProperty; ungoverned actions are not allowed`);
     if (errors.length) throw new OntologyValidationError(errors);
@@ -148,7 +148,7 @@ export class OntologyActions {
   validateParameters(a: ActionType, params: Record<string, unknown>): string[] {
     if (!params || typeof params !== "object" || Array.isArray(params)) return ["parameters must be an object"];
     const errors: string[] = [];
-    for (const k of Object.keys(params)) if (!a.parameters[k]) errors.push(`unknown parameter '${k}'`);
+    for (const k of Object.keys(params)) if (!Object.hasOwn(a.parameters, k)) errors.push(`unknown parameter '${k}'`);
     for (const [k, p] of Object.entries(a.parameters)) {
       const v = params[k];
       if (v === undefined || v === null) {
@@ -168,7 +168,7 @@ export class OntologyActions {
       reasons.push(`actor '${actor.id}' needs one of roles [${(a.policy.anyRole ?? []).join(", ")}]${a.policy.ownerProperty ? ` or to own the ${a.objectType}` : ""}`);
     }
     for (const [attr, expected] of Object.entries(a.policy.requireAttributes ?? {})) {
-      const want = expected.startsWith("$") ? target.properties[expected.slice(1)] : expected;
+      const want = expected.startsWith("$") ? (Object.hasOwn(target.properties, expected.slice(1)) ? target.properties[expected.slice(1)] : undefined) : expected;
       if (actor.attributes?.[attr] === undefined || actor.attributes[attr] !== want) reasons.push(`attribute '${attr}' does not match`);
     }
     const targetRef = ref(target.type, target.id);
@@ -177,7 +177,7 @@ export class OntologyActions {
       const changedType = c.ref === targetRef ? target.type : c.ref.slice(0, c.ref.indexOf(":"));
       if (changedType !== a.objectType) continue;
       for (const prop of Object.keys(c.set)) {
-        const allowed = a.policy.protectedProperties?.[prop];
+        const allowed = a.policy.protectedProperties && Object.hasOwn(a.policy.protectedProperties, prop) ? a.policy.protectedProperties[prop] : undefined;
         if (allowed && !allowed.some((r) => roles.has(r))) reasons.push(`property '${prop}' may only be changed by [${allowed.join(", ")}]`);
       }
     }

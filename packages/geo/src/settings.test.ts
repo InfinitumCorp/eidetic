@@ -22,7 +22,7 @@ afterEach(() => {
 
 describe("geo routing paths", () => {
   it("resolves to the repository root from an app directory", () => {
-    const root = path.join(path.sep, "srv", "eidetic");
+    const root = path.resolve(path.sep, "srv", "eidetic");
     for (const app of ["api", "admin", "reviewer"]) {
       expect(repoRootFromCwd(path.join(root, "apps", app))).toBe(root);
     }
