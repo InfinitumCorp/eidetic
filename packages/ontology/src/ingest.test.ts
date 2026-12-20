@@ -115,6 +115,37 @@ describe("ontology ingest", () => {
     expect(o.engine.auditLog()).toEqual([]);
   });
 
+  it("enforces batch limits and tolerates non-object or null entries", () => {
+    expect(validateIngestBatch(null as unknown as IngestBatch)).toEqual(["batch must be an object"]);
+    expect(validateIngestBatch({} as IngestBatch)).toEqual(["source is required"]);
+    const big: IngestBatch = {
+      source: { id: "s", kind: "k" },
+      document: { id: "d", title: "t", chunks: Array.from({ length: 1001 }, (_, i) => ({ id: `c${i}`, ordinal: i, text: "x" })) },
+      memories: Array.from({ length: 1001 }, (_, i) => ({ id: `m${i}`, content: "x", owner: "o" })),
+    };
+    expect(validateIngestBatch(big)).toEqual(expect.arrayContaining(["at most 1000 chunks per batch", "at most 1000 memories per batch"]));
+    const sloppy = { source: { id: "s", kind: "k" }, document: { id: "d", title: "t", chunks: [null] }, memories: [null] } as unknown as IngestBatch;
+    expect(() => validateIngestBatch(sloppy)).not.toThrow();
+    expect(validateIngestBatch(sloppy).length).toBeGreaterThan(0);
+    const dates = { source: { id: "s", kind: "k" }, memories: [{ id: "m", content: "x", owner: "o", createdAt: "not-a-date" }] };
+    expect(validateIngestBatch(dates)).toEqual(["memories[0].createdAt must be a date-time"]);
+  });
+
+  it("denies a missing actor and reports an over-long merge chain as invalid", () => {
+    const o = createEideticOntology({ clock });
+    const r = ingestBatch(o.engine, { actor: undefined as unknown as Actor, batch: batch() });
+    expect(r.status).toBe("denied");
+    expect(o.engine.auditLog()).toEqual([]);
+
+    ingestBatch(o.engine, { actor: curator, batch: batch() });
+    for (let i = 0; i < 20; i++) o.engine.createObject("Entity", { id: `e${i}`, name: "E", ...(i < 19 ? { mergedInto: `e${i + 1}` } : {}) });
+    const b = batch();
+    b.document!.chunks![1]!.entities!.push({ id: "e0", name: "E" });
+    const long = ingestBatch(o.engine, { actor: curator, batch: b });
+    expect(long.status).toBe("invalid");
+    expect(long.errors).toEqual(["Entity:e0 has a merge chain longer than 16"]);
+  });
+
   it("is all-or-nothing: one bad memory leaves the whole batch unwritten", () => {
     const o = createEideticOntology({ clock });
     const b = batch();
