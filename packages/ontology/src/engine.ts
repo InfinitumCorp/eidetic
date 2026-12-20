@@ -330,6 +330,8 @@ export class OntologyEngine {
 
   /** Breadth-first walk from `start`; each object is reported once at its shortest depth. */
   traverse(start: string, opts: { linkTypes?: string[]; direction?: Direction; maxDepth?: number } = {}): TraversalHit[] {
+    if (!this.state.objects.has(start)) throw new OntologyValidationError([`'${start}' does not exist`]);
+    if (opts.direction !== undefined && opts.direction !== "out" && opts.direction !== "in" && opts.direction !== "both") throw new OntologyValidationError([`direction must be 'out', 'in' or 'both'`]);
     for (const lt of opts.linkTypes ?? []) this.registry.requireLinkType(lt);
     if (opts.maxDepth !== undefined && (typeof opts.maxDepth !== "number" || !Number.isFinite(opts.maxDepth))) throw new OntologyValidationError([`'maxDepth' must be a finite number`]);
     const maxDepth = Math.min(opts.maxDepth ?? 2, MAX_TRAVERSAL_DEPTH);

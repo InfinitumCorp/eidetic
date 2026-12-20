@@ -130,6 +130,14 @@ describe("ontology engine queries", () => {
     expect(() => e.paths(r, r, { linkTypes: ["nope"] })).toThrow();
   });
 
+  it("rejects a missing traversal start or bad direction even when maxDepth is 0", () => {
+    const e = seeded();
+    const r = `Doc:${e.search({ type: "Doc" }).items[0].id}`;
+    expect(() => e.traverse("Doc:missing", { maxDepth: 0 })).toThrow(/does not exist/);
+    expect(() => e.traverse(r, { direction: "up" as never, maxDepth: 0 })).toThrow(/direction/);
+    expect(e.traverse(r, { maxDepth: 0 })).toEqual([]);
+  });
+
   it("rejects an unknown orderBy direction instead of silently sorting ascending", () => {
     const e = seeded();
     expect(() => e.search({ type: "Doc", orderBy: { property: "title", direction: "up" as never } })).toThrow(/direction/);
