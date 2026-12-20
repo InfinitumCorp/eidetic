@@ -148,7 +148,7 @@ export class OntologyActions {
   validateParameters(a: ActionType, params: Record<string, unknown>): string[] {
     if (!params || typeof params !== "object" || Array.isArray(params)) return ["parameters must be an object"];
     const errors: string[] = [];
-    for (const k of Object.keys(params)) if (!a.parameters[k]) errors.push(`unknown parameter '${k}'`);
+    for (const k of Object.keys(params)) if (!Object.hasOwn(a.parameters, k)) errors.push(`unknown parameter '${k}'`);
     for (const [k, p] of Object.entries(a.parameters)) {
       const v = params[k];
       if (v === undefined || v === null) {
@@ -177,7 +177,7 @@ export class OntologyActions {
       const changedType = c.ref === targetRef ? target.type : c.ref.slice(0, c.ref.indexOf(":"));
       if (changedType !== a.objectType) continue;
       for (const prop of Object.keys(c.set)) {
-        const allowed = a.policy.protectedProperties?.[prop];
+        const allowed = a.policy.protectedProperties && Object.hasOwn(a.policy.protectedProperties, prop) ? a.policy.protectedProperties[prop] : undefined;
         if (allowed && !allowed.some((r) => roles.has(r))) reasons.push(`property '${prop}' may only be changed by [${allowed.join(", ")}]`);
       }
     }

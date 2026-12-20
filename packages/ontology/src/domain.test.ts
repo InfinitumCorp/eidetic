@@ -86,6 +86,13 @@ describe("governed actions", () => {
     expect(actions.run("nope", { actor: admin, params: {} }).status).toBe("invalid");
   });
 
+  it("treats inherited object keys as unknown parameters", () => {
+    const { actions } = seeded();
+    const r = actions.run("pin_memory", { actor: admin, params: JSON.parse('{"memoryId":"m1","pinned":true,"constructor":1,"__proto__":{"x":1}}') });
+    expect(r.status).toBe("invalid");
+    expect(r.errors).toContain("unknown parameter 'constructor'");
+  });
+
   it("denies by role and ownership (RBAC + ABAC) and audits the denial", () => {
     const { actions, engine } = seeded();
     const denied = actions.run("forget_memory", { actor: mallory, params: { memoryId: "m1", reason: "x" } });
