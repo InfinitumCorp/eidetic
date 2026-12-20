@@ -119,6 +119,16 @@ describe("ontology engine queries", () => {
     expect(e.search({ type: "Doc", limit: 1.9 }).items).toHaveLength(1);
   });
 
+  it("breaks orderBy ties by id in both directions", () => {
+    const e = graph();
+    // canonically equivalent but not ===, so localeCompare ties
+    e.createObject("Doc", { id: "b", title: "\u00e9" });
+    e.createObject("Doc", { id: "a", title: "e\u0301" });
+    for (const direction of ["asc", "desc"] as const) {
+      expect(e.search({ type: "Doc", orderBy: { property: "title", direction } }).items.map((o) => o.id)).toEqual(["a", "b"]);
+    }
+  });
+
   it("lists neighbours by direction and link type", () => {
     const e = seeded();
     expect(e.neighbours("Doc:d1", { linkType: "cites", direction: "out" }).map((n) => n.object.id)).toEqual(["d2", "d3"]);

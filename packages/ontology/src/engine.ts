@@ -288,7 +288,8 @@ export class OntologyEngine {
         if (x === y) return a.id.localeCompare(b.id);
         if (x === undefined) return 1;
         if (y === undefined) return -1;
-        return (typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y))) * sign;
+        const cmp = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y));
+        return cmp === 0 ? a.id.localeCompare(b.id) : cmp * sign;
       });
     } else rows.sort((a, b) => a.id.localeCompare(b.id));
     const total = rows.length;
