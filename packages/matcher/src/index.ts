@@ -529,7 +529,8 @@ export class MockMatcher implements MatcherAdapter {
         continue;
       }
       // A missing or damaged template skips that member; before, a template reading null failed the whole match (500).
-      if (!sealed) continue;
+      // A template of another size comes from another model; zero-padding it would give a false score.
+      if (!sealed || sealed.embedding.length !== probeEmbedding.length) continue;
       const confidence = faceScore(probeFixture, probeEmbedding, sealed);
       const evidence: EvidenceItem[] = [
         {

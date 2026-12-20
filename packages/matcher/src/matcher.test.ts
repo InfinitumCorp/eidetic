@@ -49,6 +49,22 @@ describe("mock matcher", () => {
     expect(keysOf(report)).not.toContain("templateRef");
   });
 
+  it("skips a sealed template of another embedding size instead of scoring it against a zero-padded vector", async () => {
+    const store = new MemoryBiometricStore();
+    const matcher = new MockMatcher(store);
+    const avery = await matcher.enroll(syntheticFixture("avery-quinn"));
+    await store.put("templates/short", Buffer.from('{"v":1,"fixtureId":null,"embedding":[1,0,0]}'));
+    const report = await matcher.match({
+      probe: syntheticFixture("avery-quinn"),
+      gallery: [
+        { cid: "cid://infinitum/short", templateRef: "templates/short", recordAttributes: {} },
+        { cid: "cid://infinitum/fixture-avery-quinn", templateRef: avery.templateRef, recordAttributes: {} },
+      ],
+      topK: 3,
+    });
+    expect(report.candidates.map((candidate) => candidate.cid)).toEqual(["cid://infinitum/fixture-avery-quinn"]);
+  });
+
   it("skips a damaged sealed template instead of failing the whole match", async () => {
     const store = new MemoryBiometricStore();
     const matcher = new MockMatcher(store);
