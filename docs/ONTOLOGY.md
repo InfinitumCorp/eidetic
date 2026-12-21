@@ -138,6 +138,14 @@ Most integrity issues need a person: schema drift, a wrong primary key, a cardin
 
 The result is `{ action: "repair_ontology", status, errors, steps, manual, audit? }`.
 
+## Export
+
+`exportOntology(engine, { actor })` (in `packages/ontology/src/export.ts`) returns `{ manifest, snapshot }`. The snapshot is the full stored state (objects, links, lineage, audit trail), so it contains property values and **only admins** may export it; anyone else gets `status: "denied"` and no bundle. The manifest has `format`, `version`, `exportedAt`, `exportedBy`, per-collection `counts`, `digest` (SHA-256 of the canonical snapshot JSON) and `auditHead` (hash of the last audit entry). `verifyExport(bundle)` re-derives counts, digest and audit head and lists every mismatch, so a stored copy can be checked for edits or truncation. Export is read-only and writes no audit entry.
+
+## Restore
+
+`restoreOntology(engine, { actor, bundle, dryRun? })` (in `packages/ontology/src/restore.ts`) loads a bundle made by `exportOntology`. Only **admins** may run it. Checks, in order: `verifyExport` passes (counts, digest, audit head); the bundle's audit chain verifies; history is never rewritten (the target's audit trail must be empty or a prefix of the bundle's, and a target that holds objects or links without such a trail is refused); and the restored state passes `checkIntegrity` against the current registry. A target whose trail holds only refused attempts (outcome `denied`) may be restored, and those entries are carried into the restore entry as `replacedDeniedEntries`. A dry run reports `dry_run` with the counts and changes nothing. A commit replaces objects, links, lineage and audit, persists, and appends a hash-chained `restore_ontology` entry holding the bundle digest. Refused real runs by non-admins are audited; refused bundles return `status: "invalid"` with the reasons.
+
 ## Eidetic seed
 
 - **Objects:** `Memory`, `Document`, `Chunk`, `Entity`, `Source`, `Tag`.
@@ -179,9 +187,11 @@ The API serves the ontology under `/v1/ontology` (`apps/api/src/ontology-routes.
 | `POST /actions/:name` | `{ params, dryRun? }`. 200 for committed or dry run, 403 denied, 409 precondition failed, 422 invalid, 404 unknown action |
 | `POST /ingest` | `{ source, document?, memories?, dryRun? }` (see Ingest). 200 for committed or dry run, 403 denied, 422 invalid |
 | `GET /audit` | Admins and auditors only: the hash-chained ontology audit trail and its verification result |
+| `GET /export` | Admins only: the export bundle (see Export); 403 with `status: "denied"` otherwise |
+| `POST /restore` | `{ bundle, dryRun? }`. Admins only: restore a verified export bundle (see Restore). 200 committed or dry run, 403 denied, 422 invalid bundle |
 | `GET /integrity` | Admins and auditors only: the read-only integrity report (see Integrity check) |
 | `POST /repair` | `{ dryRun? }`. Admins only: prune dangling links and links with an unregistered type (see Repair). 200 for committed or dry run, 403 denied, 422 invalid |
-| `GET /tools` | MCP-style tool list: read tools (`ontology.schema`, `ontology.search`, `ontology.neighbours`, `ontology.traverse`, `ontology.paths`, `ontology.metric`, `ontology.impact`, `ontology.provenance`, `ontology.integrity`), `ontology.ingest`, `ontology.repair`, plus `ontology.action.<name>` |
+| `GET /tools` | MCP-style tool list: read tools (`ontology.schema`, `ontology.search`, `ontology.neighbours`, `ontology.traverse`, `ontology.paths`, `ontology.metric`, `ontology.impact`, `ontology.provenance`, `ontology.integrity`), `ontology.ingest`, `ontology.repair`, `ontology.export`, `ontology.restore`, plus `ontology.action.<name>` |
 | `POST /tools/call` | `{ name, arguments }`. Reads validate the same way as the HTTP routes. Actions take `dryRun` inside `arguments`. Returns `{ tool, isError, content }` |
 
 Request bodies are strict: unknown fields are refused with 422.

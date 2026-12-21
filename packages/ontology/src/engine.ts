@@ -536,6 +536,30 @@ export class OntologyEngine {
     };
   }
 
+  /**
+   * Replaces objects, links, lineage and audit with a snapshot, then persists. The audit chain of the
+   * snapshot must verify. If persisting fails the previous state is put back.
+   */
+  replaceSnapshot(snap: OntologySnapshot): void {
+    const check = this.verifyAudit(snap.audit);
+    if (!check.ok) throw new Error(`snapshot audit chain is broken at seq ${check.brokenAt}: ${check.reason}`);
+    const prev = { state: this.state, audit: this.audit, lineage: this.lineage.all() };
+    this.state = {
+      objects: new Map(snap.objects.map((o) => [ref(o.type, o.id), structuredClone(o)])),
+      links: new Map(snap.links.map((l) => [l.id, structuredClone(l)])),
+    };
+    this.audit = snap.audit.map((e) => Object.freeze({ ...e }));
+    this.lineage.replaceAll(snap.lineage);
+    try {
+      this.persist();
+    } catch (err) {
+      this.state = prev.state;
+      this.audit = prev.audit;
+      this.lineage.replaceAll(prev.lineage);
+      throw err;
+    }
+  }
+
   /** Writes the current state through the store (lineage edges added directly are saved here too). */
   persist(): void {
     this.store.save(this.snapshot());

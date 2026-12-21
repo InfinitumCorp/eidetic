@@ -42,6 +42,9 @@
     },
     {
       "name": "Assistants"
+    },
+    {
+      "name": "Ontology"
     }
   ],
   "paths": {
@@ -1545,6 +1548,634 @@
         "summary": "@search passthrough: a web answer with numbered sources. Off on MIL.",
         "description": "Any signed-in role.",
         "operationId": "postV1Search",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {}
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/ontology/schema": {
+      "get": {
+        "tags": [
+          "Ontology"
+        ],
+        "summary": "The registered object, link and metric types.",
+        "description": "Any signed-in role.",
+        "operationId": "getV1OntologySchema",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {}
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/ontology/search": {
+      "post": {
+        "tags": [
+          "Ontology"
+        ],
+        "summary": "Filtered object search.",
+        "description": "Any signed-in role.",
+        "operationId": "postV1OntologySearch",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {}
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/ontology/objects/{ref}": {
+      "get": {
+        "tags": [
+          "Ontology"
+        ],
+        "summary": "One object by Type:key reference.",
+        "description": "Any signed-in role.",
+        "operationId": "getV1OntologyObjectsRef",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {}
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/ontology/neighbours": {
+      "post": {
+        "tags": [
+          "Ontology"
+        ],
+        "summary": "Linked objects one hop away.",
+        "description": "Any signed-in role.",
+        "operationId": "postV1OntologyNeighbours",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {}
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/ontology/traverse": {
+      "post": {
+        "tags": [
+          "Ontology"
+        ],
+        "summary": "Multi-hop link traversal with a depth limit.",
+        "description": "Any signed-in role.",
+        "operationId": "postV1OntologyTraverse",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {}
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/ontology/paths": {
+      "post": {
+        "tags": [
+          "Ontology"
+        ],
+        "summary": "Paths between two objects.",
+        "description": "Any signed-in role.",
+        "operationId": "postV1OntologyPaths",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {}
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/ontology/metrics": {
+      "post": {
+        "tags": [
+          "Ontology"
+        ],
+        "summary": "Governed metric, optionally grouped.",
+        "description": "Any signed-in role.",
+        "operationId": "postV1OntologyMetrics",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {}
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/ontology/lineage/impact": {
+      "post": {
+        "tags": [
+          "Ontology"
+        ],
+        "summary": "Everything downstream of an object or field.",
+        "description": "Any signed-in role.",
+        "operationId": "postV1OntologyLineageImpact",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {}
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/ontology/lineage/provenance": {
+      "post": {
+        "tags": [
+          "Ontology"
+        ],
+        "summary": "Everything upstream of an object or field.",
+        "description": "Any signed-in role.",
+        "operationId": "postV1OntologyLineageProvenance",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {}
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/ontology/actions": {
+      "get": {
+        "tags": [
+          "Ontology"
+        ],
+        "summary": "Governed action types and their parameters.",
+        "description": "Any signed-in role.",
+        "operationId": "getV1OntologyActions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {}
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/ontology/actions/{name}": {
+      "post": {
+        "tags": [
+          "Ontology"
+        ],
+        "summary": "Run a governed action, or dry-run it. Policy checked and audited.",
+        "description": "Any signed-in role.",
+        "operationId": "postV1OntologyActionsName",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {}
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/ontology/ingest": {
+      "post": {
+        "tags": [
+          "Ontology"
+        ],
+        "summary": "Ingest a batch with lineage. Governed and audited.",
+        "description": "Any signed-in role.",
+        "operationId": "postV1OntologyIngest",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {}
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/ontology/audit": {
+      "get": {
+        "tags": [
+          "Ontology"
+        ],
+        "summary": "The ontology's hash-chained audit trail.",
+        "description": "Roles: admin, auditor.",
+        "operationId": "getV1OntologyAudit",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {}
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/ontology/integrity": {
+      "get": {
+        "tags": [
+          "Ontology"
+        ],
+        "summary": "Read-only integrity check of the stored ontology.",
+        "description": "Roles: admin, auditor.",
+        "operationId": "getV1OntologyIntegrity",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {}
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/ontology/restore": {
+      "post": {
+        "tags": [
+          "Ontology"
+        ],
+        "summary": "Restore from a verified export bundle. Admin only, audited.",
+        "description": "Roles: admin.",
+        "operationId": "postV1OntologyRestore",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {}
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/ontology/export": {
+      "get": {
+        "tags": [
+          "Ontology"
+        ],
+        "summary": "Export a snapshot with a digest manifest. Admin only, audited.",
+        "description": "Roles: admin.",
+        "operationId": "getV1OntologyExport",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {}
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/ontology/repair": {
+      "post": {
+        "tags": [
+          "Ontology"
+        ],
+        "summary": "Prune dangling or unregistered-type links. Admin only; dryRun previews.",
+        "description": "Roles: admin.",
+        "operationId": "postV1OntologyRepair",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {}
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/ontology/tools": {
+      "get": {
+        "tags": [
+          "Ontology"
+        ],
+        "summary": "MCP-style tool descriptors for AI agents.",
+        "description": "Any signed-in role.",
+        "operationId": "getV1OntologyTools",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {}
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/ontology/tools/call": {
+      "post": {
+        "tags": [
+          "Ontology"
+        ],
+        "summary": "Call an ontology tool by name with JSON arguments.",
+        "description": "Any signed-in role.",
+        "operationId": "postV1OntologyToolsCall",
         "responses": {
           "200": {
             "description": "OK",

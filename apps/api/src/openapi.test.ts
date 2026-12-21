@@ -5,6 +5,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { sha256Hex } from "@eidetic/contracts";
 import { createMemoryRuntime, seedReferenceData } from "@eidetic/pipeline";
+import { createEideticOntology } from "@eidetic/ontology";
 import { createApp, REQUEST_SCHEMAS } from "./app.js";
 import { buildOpenApi, ROUTES } from "./openapi.js";
 
@@ -12,6 +13,7 @@ async function testApp() {
   const runtime = createMemoryRuntime();
   await seedReferenceData(runtime.repos, { demoMode: true });
   return createApp({
+    ontology: createEideticOntology(),
     service: runtime.service,
     repos: runtime.repos,
     authenticate: async (header) => {

@@ -6,9 +6,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { sha256Hex } from "@eidetic/contracts";
-import { createEideticOntology, JsonFileOntologyStore, type EideticOntology } from "@eidetic/ontology";
+import { createEideticOntology, JsonFileOntologyStore, verifyExport, type EideticOntology } from "@eidetic/ontology";
 import { createMemoryRuntime, seedReferenceData } from "@eidetic/pipeline";
-import { createApp } from "./app.js";
+import { createApp, MAX_BODY_BYTES } from "./app.js";
 import { toOntologyActor } from "./ontology-routes.js";
 
 const clock = () => new Date("2026-12-20T00:00:00Z");
@@ -364,6 +364,89 @@ describe("ontology API", () => {
     const audit = await (await get(app2, "/audit", "admin")).json();
     expect(audit.verification).toEqual({ ok: true });
     expect(audit.entries.filter((e: { action: string }) => e.action === "repair_ontology").map((e: { outcome: string }) => e.outcome)).toEqual(["denied", "denied", "denied", "committed", "denied"]);
+  });
+
+  it("exports a verifiable bundle for admins only, over HTTP and as an agent tool", async () => {
+    const app = await testApp(seed(createEideticOntology({ clock })));
+    const { tools } = await (await get(app, "/tools")).json();
+    expect(tools.map((t: { name: string }) => t.name)).toContain("ontology.export");
+    for (const who of ["operator", "reviewer", "auditor"] as const) {
+      const refused = await get(app, "/export", who);
+      expect(refused.status).toBe(403);
+      const body = await refused.json();
+      expect(body.status).toBe("denied");
+      expect(body.bundle).toBeUndefined();
+      expect((await post(app, "/tools/call", { name: "ontology.export", arguments: {} }, who)).status).toBe(403);
+    }
+    const ok = await get(app, "/export", "admin");
+    expect(ok.status).toBe(200);
+    const { bundle } = await ok.json();
+    expect(bundle.manifest.counts.objects).toBe(bundle.snapshot.objects.length);
+    expect(verifyExport(bundle)).toEqual({ ok: true, errors: [] });
+    const call = await (await post(app, "/tools/call", { name: "ontology.export", arguments: {} }, "admin")).json();
+    expect(call.isError).toBe(false);
+    expect(call.content.bundle.manifest.digest).toBe(bundle.manifest.digest);
+    expect((await post(app, "/tools/call", { name: "ontology.export", arguments: { all: true } }, "admin")).status).toBe(422);
+  });
+
+  it("restores a verified export bundle for admins only, over HTTP and as an agent tool", async () => {
+    const source = await testApp(seed(createEideticOntology({ clock })));
+    const { bundle } = await (await get(source, "/export", "admin")).json();
+    const dir = mkdtempSync(join(tmpdir(), "eidetic-ontology-restore-"));
+    dirs.push(dir);
+    const file = join(dir, "ontology.json");
+    const app = await testApp(createEideticOntology({ clock, store: new JsonFileOntologyStore(file) }));
+    const { tools } = await (await get(app, "/tools")).json();
+    expect(tools.map((t: { name: string }) => t.name)).toContain("ontology.restore");
+
+    for (const who of ["operator", "reviewer", "auditor"] as const) {
+      const refused = await post(app, "/restore", { bundle }, who);
+      expect(refused.status).toBe(403);
+      expect((await refused.json()).status).toBe("denied");
+    }
+    expect((await post(app, "/restore", {}, "admin")).status).toBe(422);
+    expect((await post(app, "/restore", { bundle, extra: 1 }, "admin")).status).toBe(422);
+
+    const tampered = structuredClone(bundle);
+    tampered.snapshot.objects[0].properties.tampered = true;
+    const bad = await post(app, "/restore", { bundle: tampered }, "admin");
+    expect(bad.status).toBe(422);
+    expect((await bad.json()).status).toBe("invalid");
+
+    const dry = await post(app, "/restore", { bundle, dryRun: true }, "admin");
+    expect(dry.status).toBe(200);
+    expect((await dry.json()).status).toBe("dry_run");
+
+    const call = await post(app, "/tools/call", { name: "ontology.restore", arguments: { bundle } }, "admin");
+    expect(call.status).toBe(200);
+    const result = await call.json();
+    expect(result.content.status).toBe("committed");
+    expect(result.content.audit).toMatchObject({ action: "restore_ontology", outcome: "committed" });
+
+    // A second restore of the same bundle now conflicts with the restore entry in the trail.
+    expect((await post(app, "/restore", { bundle }, "admin")).status).toBe(422);
+
+    // Persisted: a fresh load has the objects and an intact audit chain.
+    const reloaded = createEideticOntology({ clock, store: new JsonFileOntologyStore(file) });
+    expect(reloaded.engine.snapshot().objects).toEqual(bundle.snapshot.objects);
+    const app2 = await testApp(reloaded);
+    expect((await (await get(app2, "/audit", "admin")).json()).verification).toEqual({ ok: true });
+  });
+
+  it("refuses an oversized restore body with 413 before reading it, and leaves the ontology and audit trail unchanged", async () => {
+    const o = seed(createEideticOntology({ clock }));
+    const app = await testApp(o);
+    const before = JSON.stringify(o.engine.snapshot());
+    const auditBefore = (await (await get(app, "/audit", "admin")).json()).entries.length;
+    const res = await app.request("/v1/ontology/restore", {
+      method: "POST",
+      headers: as("admin"),
+      body: JSON.stringify({ bundle: { pad: "x".repeat(MAX_BODY_BYTES + 1) } }),
+    });
+    expect(res.status).toBe(413);
+    expect((await res.json()).error).toMatchObject({ code: "VALIDATION", matchRan: false });
+    expect(JSON.stringify(o.engine.snapshot())).toBe(before);
+    expect((await (await get(app, "/audit", "admin")).json()).entries.length).toBe(auditBefore);
   });
 
   it("persists actions through the JSON store and reloads them with a verified audit chain", async () => {
