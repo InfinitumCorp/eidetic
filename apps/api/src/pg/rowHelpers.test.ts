@@ -1,7 +1,7 @@
 // © Infinitum Corporation®. All rights reserved.
 
 import { describe, expect, it } from "vitest";
-import { jsonObject, textArray } from "./stores.js";
+import { jsonObject, text, textArray, timestampOrNull } from "./stores.js";
 
 describe("textArray", () => {
   it("returns arrays of strings", () => {
@@ -30,5 +30,22 @@ describe("jsonObject", () => {
 
   it("propagates the corrupt JSON error", () => {
     expect(() => jsonObject("{bad")).toThrow("Expected valid JSON");
+  });
+});
+
+describe("text", () => {
+  it("returns string columns and names the key when invalid", () => {
+    expect(text({ name: "x" }, "name")).toBe("x");
+    expect(() => text({ name: 1 }, "name")).toThrow("Expected text in name");
+    expect(() => text({}, "name")).toThrow("Expected text in name");
+  });
+});
+
+describe("timestampOrNull", () => {
+  it("maps null and undefined to null, otherwise delegates to timestamp", () => {
+    expect(timestampOrNull({ at: null }, "at")).toBeNull();
+    expect(timestampOrNull({}, "at")).toBeNull();
+    expect(timestampOrNull({ at: new Date("2026-01-02T03:04:05Z") }, "at")).toBe("2026-01-02T03:04:05.000Z");
+    expect(() => timestampOrNull({ at: "garbage" }, "at")).toThrow("Expected timestamp in at");
   });
 });

@@ -658,7 +658,7 @@ function mapCheckpoint(row: Record<string, unknown>): MerkleCheckpoint {
   };
 }
 
-function text(row: Record<string, unknown>, key: string): string {
+export function text(row: Record<string, unknown>, key: string): string {
   const value = row[key];
   if (typeof value !== "string") throw new Error(`Expected text in ${key}`);
   return value;
@@ -688,7 +688,7 @@ export function timestamp(row: Record<string, unknown>, key: string): string {
   throw new Error(`Expected timestamp in ${key}`);
 }
 
-function timestampOrNull(row: Record<string, unknown>, key: string): string | null {
+export function timestampOrNull(row: Record<string, unknown>, key: string): string | null {
   if (row[key] == null) return null;
   return timestamp(row, key);
 }
