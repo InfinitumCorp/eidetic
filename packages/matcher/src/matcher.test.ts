@@ -115,6 +115,10 @@ describe("mock matcher", () => {
     // eslint-disable-next-line no-sparse-arrays
     expect(sealedEmbedding({ embedding: [, 0.5] })).toBeNull();
     expect(sealedEmbedding({ embedding: [0.1, Infinity] })).toBeNull();
+    expect(sealedEmbedding([0.1, 0.2])).toBeNull();
+    expect(sealedEmbedding({ embedding: ["0.1", "0.2"] })).toBeNull();
+    expect(sealedEmbedding({ embedding: [0.1, null] })).toBeNull();
+    expect(sealedEmbedding({ embedding: "0.1,0.2" })).toBeNull();
   });
 
   it("rejects a tiny capture and purges a template", async () => {
