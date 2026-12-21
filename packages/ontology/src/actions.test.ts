@@ -176,4 +176,9 @@ describe("OntologyActions", () => {
     const def = { name: "bad_desc", objectType: "Tag", targetParam: "tagId", description: undefined, parameters: { tagId: { type: "string", required: true } }, policy: { anyRole: ["admin"] }, plan: () => [] };
     expect(() => actions.register(def as never)).toThrow(/description must be a string/);
   });
+  it("register rejects non-boolean required and non-string description on a parameter", () => {
+    const { actions } = createEideticOntology({ clock });
+    const def = { name: "bad_param", objectType: "Tag", targetParam: "tagId", description: "x", parameters: { tagId: { type: "string", required: "yes", description: 5 } }, policy: { anyRole: ["admin"] }, plan: () => [] };
+    expect(() => actions.register(def as never)).toThrow(/required must be a boolean[\s\S]*description must be a string/);
+  });
 });

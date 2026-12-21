@@ -130,6 +130,8 @@ export class OntologyActions {
         continue;
       }
       if (!/^[a-z][a-zA-Z0-9_]{0,63}$/.test(p)) errors.push(`parameter name '${p}' is invalid`);
+      if (d.required !== undefined && typeof d.required !== "boolean") errors.push(`parameter '${p}' required must be a boolean`);
+      if (d.description !== undefined && typeof d.description !== "string") errors.push(`parameter '${p}' description must be a string`);
       if (!(PROPERTY_TYPES as readonly string[]).includes(d.type)) errors.push(`parameter '${p}' has unknown type '${d.type}'`);
     }
     if (t) {
