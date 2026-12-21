@@ -675,7 +675,7 @@ function numberValue(value: unknown): number {
   throw new Error("Expected number");
 }
 
-function timestamp(row: Record<string, unknown>, key: string): string {
+export function timestamp(row: Record<string, unknown>, key: string): string {
   const value = row[key];
   if (value instanceof Date) return value.toISOString();
   if (typeof value === "string") {
