@@ -24,7 +24,7 @@ import type {
   SubjectRecord,
   TemplatePointer,
 } from "@eidetic/contracts";
-import { ROLES } from "@eidetic/contracts";
+import { LEGAL_BASES, ROLES } from "@eidetic/contracts";
 import type { Repositories } from "@eidetic/pipeline";
 import { RecordFieldCipher } from "./cipher.js";
 import { asSql, type Sql } from "./pool.js";
@@ -569,7 +569,7 @@ function mapConsent(row: Record<string, unknown>): ConsentGrant {
     cid: text(row, "cid"),
     purposeCode: text(row, "purpose_code"),
     datasetIds: textArray(row.dataset_ids),
-    legalBasis: text(row, "legal_basis") as LegalBasis,
+    legalBasis: legalBasisValue(text(row, "legal_basis")),
     status: text(row, "status") as ConsentGrant["status"],
     grantedAt: timestamp(row, "granted_at"),
     withdrawnAt: timestampOrNull(row, "withdrawn_at"),
@@ -596,7 +596,7 @@ function mapSearch(row: Record<string, unknown>): SearchRecord {
     id: text(row, "id"),
     actorId: text(row, "actor_id"),
     purposeCode: text(row, "purpose_code"),
-    legalBasis: text(row, "legal_basis") as LegalBasis,
+    legalBasis: legalBasisValue(text(row, "legal_basis")),
     datasetId: text(row, "dataset_id"),
     edition: text(row, "edition") as SearchRecord["edition"],
     subjectCid: typeof row.subject_cid === "string" ? row.subject_cid : null,
@@ -669,6 +669,12 @@ export function text(row: Record<string, unknown>, key: string): string {
 export function roleValue(value: string): Role {
   if (!(ROLES as readonly string[]).includes(value)) throw new Error(`Unknown role: ${value}`);
   return value as Role;
+}
+
+/** A legal basis outside LEGAL_BASES (corrupt row, newer schema) must not flow into consent checks as a typed LegalBasis. */
+export function legalBasisValue(value: string): LegalBasis {
+  if (!(LEGAL_BASES as readonly string[]).includes(value)) throw new Error(`Unknown legal basis: ${value}`);
+  return value as LegalBasis;
 }
 
 export function textArray(value: unknown): string[] {
