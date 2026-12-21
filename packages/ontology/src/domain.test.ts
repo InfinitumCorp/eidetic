@@ -150,6 +150,46 @@ describe("governed actions", () => {
     expect(() => actions.register({ ...base, name: "y_tag", policy: { ownerProperty: "owner" } })).toThrow(/owner property/);
   });
 
+  it("matches \"$\" attribute policies against the target property, and does not audit dry-run denials", () => {
+    const { actions, engine } = seeded();
+    actions.register({
+      name: "touch_memory",
+      objectType: "Memory",
+      targetParam: "memoryId",
+      description: "Touch a memory.",
+      parameters: { memoryId: { type: "string", required: true } },
+      policy: { anyRole: ["user"], requireAttributes: { tenant: "$owner" } },
+      plan: (ctx) => [{ op: "update", ref: `Memory:${ctx.target.id}`, set: { recallQueries: 11 } }],
+    });
+    const wrong = { ...alice, attributes: { tenant: "bob" } };
+    expect(actions.run("touch_memory", { actor: alice, params: { memoryId: "m1" } }).errors).toEqual(["attribute 'tenant' does not match"]);
+    const before = engine.auditLog().length;
+    const dry = actions.run("touch_memory", { actor: wrong, params: { memoryId: "m1" }, dryRun: true });
+    expect(dry.status).toBe("denied");
+    expect(dry.audit).toBeUndefined();
+    expect(engine.auditLog()).toHaveLength(before);
+    expect(actions.run("touch_memory", { actor: wrong, params: { memoryId: "m1" } }).audit).toMatchObject({ outcome: "denied" });
+    expect(actions.run("touch_memory", { actor: { ...alice, attributes: { tenant: "alice" } }, params: { memoryId: "m1" } }).status).toBe("committed");
+  });
+
+  it("reports a throwing plan as invalid without committing", () => {
+    const { actions, engine } = seeded();
+    actions.register({
+      name: "boom_tag",
+      objectType: "Tag",
+      targetParam: "tagId",
+      description: "Always fails to plan.",
+      parameters: { tagId: { type: "string", required: true } },
+      policy: { anyRole: ["admin"] },
+      plan: () => {
+        throw new Error("cannot plan");
+      },
+    });
+    const before = engine.auditLog().length;
+    expect(actions.run("boom_tag", { actor: admin, params: { tagId: "food" } })).toMatchObject({ status: "invalid", errors: ["cannot plan"] });
+    expect(engine.auditLog()).toHaveLength(before);
+  });
+
   it("checks preconditions", () => {
     const { actions } = seeded();
     expect(actions.run("forget_memory", { actor: admin, params: { memoryId: "m3", reason: "x" } })).toMatchObject({ status: "precondition_failed", errors: ["Memory:m3 is pinned; unpin it first"] });
