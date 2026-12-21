@@ -664,7 +664,7 @@ function text(row: Record<string, unknown>, key: string): string {
   return value;
 }
 
-function textArray(value: unknown): string[] {
+export function textArray(value: unknown): string[] {
   if (!Array.isArray(value) || value.some((item) => typeof item !== "string")) throw new Error("Expected text array");
   return value as string[];
 }
@@ -703,7 +703,7 @@ export function jsonValue(value: unknown): unknown {
   }
 }
 
-function jsonObject(value: unknown): Record<string, string> {
+export function jsonObject(value: unknown): Record<string, string> {
   const parsed = jsonValue(value);
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
   const out: Record<string, string> = {};
