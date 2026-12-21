@@ -239,7 +239,7 @@ export class OntologyActions {
     } catch (err) {
       return result("invalid", err instanceof OntologyValidationError ? err.errors : [err instanceof Error ? err.message : String(err)]);
     }
-    if (!Array.isArray(changes) || changes.some((c) => !c || typeof c !== "object" || typeof c.op !== "string" || (c.op === "update" && (typeof c.ref !== "string" || !c.set || typeof c.set !== "object" || Array.isArray(c.set))) || (c.op === "create" && (typeof c.type !== "string" || !c.properties || typeof c.properties !== "object" || Array.isArray(c.properties))) || ((c.op === "link" || c.op === "unlink") && (typeof c.linkType !== "string" || typeof c.source !== "string" || typeof c.target !== "string")))) {
+    if (!Array.isArray(changes) || changes.some((c) => !c || typeof c !== "object" || !["create", "update", "link", "unlink"].includes(c.op) || (c.op === "update" && (typeof c.ref !== "string" || !c.set || typeof c.set !== "object" || Array.isArray(c.set))) || (c.op === "create" && (typeof c.type !== "string" || !c.properties || typeof c.properties !== "object" || Array.isArray(c.properties))) || ((c.op === "link" || c.op === "unlink") && (typeof c.linkType !== "string" || typeof c.source !== "string" || typeof c.target !== "string")))) {
       return result("invalid", [`action '${a.name}' plan returned malformed changes`]);
     }
     const colAuth = this.authorize(a, input.actor, target, changes);
