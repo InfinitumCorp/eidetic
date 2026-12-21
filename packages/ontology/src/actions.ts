@@ -231,7 +231,7 @@ export class OntologyActions {
       } catch (err) {
         return result("invalid", err instanceof OntologyValidationError ? err.errors : [err instanceof Error ? err.message : String(err)]);
       }
-      if (msg) return result("precondition_failed", [msg]);
+      if (msg) return result("precondition_failed", [String(msg)]);
     }
     let changes: Change[];
     try {

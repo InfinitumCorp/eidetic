@@ -66,6 +66,14 @@ describe("OntologyActions", () => {
     expect(res).toMatchObject({ status: "invalid", errors: ["precondition exploded"] });
   });
 
+  it("reports a truthy non-string precondition result as a string error", () => {
+    const { engine, actions } = createEideticOntology({ clock });
+    engine.createObject("Tag", { id: "food", label: "Food" });
+    actions.register({ name: "bool_pre", objectType: "Tag", targetParam: "tagId", description: "x", parameters: { tagId: { type: "string" as const, required: true } }, policy: { anyRole: ["admin"] }, preconditions: [(() => true) as never], plan: () => [] });
+    const res = actions.run("bool_pre", { actor: { id: "root", roles: ["admin"] }, params: { tagId: "food" } });
+    expect(res).toMatchObject({ status: "precondition_failed", errors: ["true"] });
+  });
+
   it("reports a non-Error throw from a precondition or plan as a string message", () => {
     const { engine, actions } = createEideticOntology({ clock });
     engine.createObject("Tag", { id: "food", label: "Food" });
