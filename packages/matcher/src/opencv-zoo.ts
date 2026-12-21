@@ -298,7 +298,11 @@ export function sealedEmbedding(stored: unknown): number[] | null {
   if (!stored || typeof stored !== "object" || Array.isArray(stored)) return null;
   const embedding = (stored as { embedding?: unknown }).embedding;
   if (!Array.isArray(embedding) || embedding.length === 0) return null;
-  if (!embedding.every((value) => typeof value === "number" && Number.isFinite(value))) return null;
+  // every() skips holes in a sparse array, so walk the indices instead.
+  for (let index = 0; index < embedding.length; index += 1) {
+    const value: unknown = embedding[index];
+    if (typeof value !== "number" || !Number.isFinite(value)) return null;
+  }
   // An all-zero vector has no direction: cosine scores it 0 against everything, so it would be an unmatchable template.
   return embedding.some((value) => value !== 0) ? (embedding as number[]) : null;
 }
