@@ -103,6 +103,11 @@ export class OntologyActions {
 
   register(def: ActionType): ActionType {
     const errors: string[] = [];
+    if (!def || typeof def !== "object") throw new OntologyValidationError(["action definition must be an object"]);
+    if (!def.parameters || typeof def.parameters !== "object" || Array.isArray(def.parameters)) errors.push("action parameters must be an object");
+    if (!def.policy || typeof def.policy !== "object") errors.push("action policy must be an object");
+    if (typeof def.plan !== "function") errors.push("action plan must be a function");
+    if (errors.length) throw new OntologyValidationError(errors);
     if (!IDENT.test(def.name)) errors.push(`action name '${def.name}' must be snake_case`);
     if (this.actions.has(def.name)) errors.push(`action '${def.name}' is already registered`);
     const t = this.engine.registry.getObjectType(def.objectType);

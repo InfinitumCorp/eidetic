@@ -124,4 +124,12 @@ describe("OntologyActions", () => {
     expect(ok.status).toBe("committed");
     expect(engine.getObject("Tag:food")!.properties.label).toBe("Meals");
   });
+
+  it("register rejects malformed definitions with a validation error instead of a TypeError", () => {
+    const { actions } = createEideticOntology({ clock });
+    const base = { name: "bad_def", objectType: "Tag", targetParam: "tagId", description: "x", parameters: { tagId: { type: "string", required: true } }, policy: { anyRole: ["admin"] }, plan: () => [] };
+    for (const bad of [null, { ...base, parameters: undefined }, { ...base, policy: undefined }, { ...base, plan: undefined }]) {
+      expect(() => actions.register(bad as never)).toThrow(/must be/);
+    }
+  });
 });
