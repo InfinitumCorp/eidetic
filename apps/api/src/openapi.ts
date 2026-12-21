@@ -18,6 +18,8 @@ export interface RouteDoc {
   body?: string;
   query?: string;
   status?: number;
+  /** Extra documented error statuses beyond 401/403/422. */
+  errors?: number[];
   /** No bearer token needed. */
   open?: boolean;
 }
@@ -75,7 +77,7 @@ export const ROUTES: RouteDoc[] = [
   { method: "post", path: "/v1/search", tag: "Assistants", summary: "@search passthrough: a web answer with numbered sources. Off on MIL." },
   { method: "get", path: "/v1/ontology/schema", tag: "Ontology", summary: "The registered object, link and metric types." },
   { method: "post", path: "/v1/ontology/search", tag: "Ontology", summary: "Filtered object search.", body: "OntologySearchRequest" },
-  { method: "get", path: "/v1/ontology/objects/:ref", tag: "Ontology", summary: "One object by Type:key reference." },
+  { method: "get", path: "/v1/ontology/objects/:ref", tag: "Ontology", summary: "One object by Type:key reference.", errors: [404] },
   { method: "post", path: "/v1/ontology/neighbours", tag: "Ontology", summary: "Linked objects one hop away.", body: "OntologyNeighboursRequest" },
   { method: "post", path: "/v1/ontology/traverse", tag: "Ontology", summary: "Multi-hop link traversal with a depth limit.", body: "OntologyTraverseRequest" },
   { method: "post", path: "/v1/ontology/paths", tag: "Ontology", summary: "Paths between two objects.", body: "OntologyPathsRequest" },
@@ -83,7 +85,7 @@ export const ROUTES: RouteDoc[] = [
   { method: "post", path: "/v1/ontology/lineage/impact", tag: "Ontology", summary: "Everything downstream of an object or field.", body: "OntologyLineageRequest" },
   { method: "post", path: "/v1/ontology/lineage/provenance", tag: "Ontology", summary: "Everything upstream of an object or field.", body: "OntologyLineageRequest" },
   { method: "get", path: "/v1/ontology/actions", tag: "Ontology", summary: "Governed action types and their parameters." },
-  { method: "post", path: "/v1/ontology/actions/:name", tag: "Ontology", summary: "Run a governed action, or dry-run it. Policy checked and audited.", body: "OntologyActionRequest" },
+  { method: "post", path: "/v1/ontology/actions/:name", tag: "Ontology", summary: "Run a governed action, or dry-run it. Policy checked and audited.", errors: [404, 409], body: "OntologyActionRequest" },
   { method: "post", path: "/v1/ontology/ingest", tag: "Ontology", summary: "Ingest a batch with lineage. Governed and audited.", body: "OntologyIngestRequest" },
   { method: "get", path: "/v1/ontology/audit", tag: "Ontology", summary: "The ontology's hash-chained audit trail.", roles: ["admin", "auditor"] },
   { method: "get", path: "/v1/ontology/integrity", tag: "Ontology", summary: "Read-only integrity check of the stored ontology.", roles: ["admin", "auditor"] },
@@ -91,7 +93,7 @@ export const ROUTES: RouteDoc[] = [
   { method: "get", path: "/v1/ontology/export", tag: "Ontology", summary: "Export a snapshot with a digest manifest. Admin only, audited.", roles: ["admin"] },
   { method: "post", path: "/v1/ontology/repair", tag: "Ontology", summary: "Prune dangling or unregistered-type links. Admin only; dryRun previews.", roles: ["admin"], body: "OntologyRepairRequest" },
   { method: "get", path: "/v1/ontology/tools", tag: "Ontology", summary: "MCP-style tool descriptors for AI agents." },
-  { method: "post", path: "/v1/ontology/tools/call", tag: "Ontology", summary: "Call an ontology tool by name with JSON arguments.", body: "OntologyToolCallRequest" },
+  { method: "post", path: "/v1/ontology/tools/call", tag: "Ontology", summary: "Call an ontology tool by name with JSON arguments.", errors: [404], body: "OntologyToolCallRequest" },
 ];
 
 const ERROR_SCHEMA = {
@@ -153,6 +155,7 @@ export function buildOpenApi(schemas: Record<string, z.ZodType>): Record<string,
         [status]: { description: "OK", headers: { "X-Request-Id": { $ref: "#/components/headers/RequestId" } }, content: { "application/json": {} } },
         ...(route.open ? {} : { "401": { $ref: "#/components/responses/Error" }, "403": { $ref: "#/components/responses/Error" } }),
         ...(route.body || route.query ? { "422": { $ref: "#/components/responses/Error" } } : {}),
+        ...Object.fromEntries((route.errors ?? []).map((code) => [String(code), { $ref: "#/components/responses/Error" }])),
         default: { $ref: "#/components/responses/Error" },
       },
     };

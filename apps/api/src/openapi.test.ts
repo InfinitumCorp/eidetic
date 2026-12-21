@@ -90,4 +90,11 @@ describe("OpenAPI document", () => {
     }
     expect(Object.keys(doc.components.schemas.OntologySearchRequest.properties ?? {})).toContain("type");
   });
+  it("documents 404 and 409 on the ontology routes that really return them", () => {
+    const doc = buildOpenApi(REQUEST_SCHEMAS) as unknown as { paths: Record<string, Record<string, { responses: Record<string, unknown> }>> };
+    expect(doc.paths["/v1/ontology/objects/{ref}"]!.get!.responses["404"]).toBeDefined();
+    expect(doc.paths["/v1/ontology/actions/{name}"]!.post!.responses["409"]).toBeDefined();
+    expect(doc.paths["/v1/ontology/tools/call"]!.post!.responses["404"]).toBeDefined();
+    expect(doc.paths["/v1/ontology/search"]!.post!.responses["404"]).toBeUndefined();
+  });
 });
