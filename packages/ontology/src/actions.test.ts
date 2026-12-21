@@ -47,4 +47,22 @@ describe("OntologyActions", () => {
       expect(actions.run("pin_memory", { actor, params })).toMatchObject({ status: "denied", errors: ["an authenticated actor is required"] });
     }
   });
+
+  it("reports a throwing precondition as invalid instead of propagating the exception", () => {
+    const { engine, actions } = createEideticOntology({ clock });
+    engine.createObject("Tag", { id: "food", label: "Food" });
+    actions.register({
+      name: "boom_pin",
+      objectType: "Tag",
+      targetParam: "tagId",
+      description: "throws in precondition",
+      parameters: { tagId: { type: "string", required: true } },
+      policy: { anyRole: ["admin"] },
+      preconditions: [() => { throw new Error("precondition exploded"); }],
+      plan: () => [],
+    });
+    const actor: Actor = { id: "root", roles: ["admin"] };
+    const res = actions.run("boom_pin", { actor, params: { tagId: "food" } });
+    expect(res).toMatchObject({ status: "invalid", errors: ["precondition exploded"] });
+  });
 });

@@ -200,7 +200,12 @@ export class OntologyActions {
     const preAuth = this.authorize(a, input.actor, target);
     if (preAuth.length) return this.deny(a, input, targetRef, payloadHash, preAuth);
     for (const pre of a.preconditions ?? []) {
-      const msg = pre(ctx);
+      let msg: string | undefined;
+      try {
+        msg = pre(ctx);
+      } catch (err) {
+        return result("invalid", err instanceof OntologyValidationError ? err.errors : [(err as Error).message]);
+      }
       if (msg) return result("precondition_failed", [msg]);
     }
     let changes: Change[];
