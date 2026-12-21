@@ -174,6 +174,11 @@ describe("OntologyActions", () => {
     const def = { name: "bad_owner", objectType: "Counter", targetParam: "id", description: "x", parameters: { id: { type: "string", required: true } }, policy: { ownerProperty: "n" }, plan: () => [] };
     expect(() => actions.register(def as never)).toThrow(/must be a string property/);
   });
+  it("register rejects a blank description", () => {
+    const { actions } = createEideticOntology({ clock });
+    const def = { name: "bad_def", objectType: "Tag", targetParam: "tagId", description: "  ", parameters: { tagId: { type: "string", required: true } }, policy: { anyRole: ["admin"] }, plan: () => [] };
+    expect(() => actions.register(def as never)).toThrow(/description must not be blank/);
+  });
   it("register rejects requireAttributes referencing unknown target properties", () => {
     const { actions } = createEideticOntology({ clock });
     const base = { name: "bad_def", objectType: "Tag", targetParam: "tagId", description: "x", parameters: { tagId: { type: "string", required: true } }, policy: { anyRole: ["admin"], requireAttributes: { team: "$nope" } }, plan: () => [] };
