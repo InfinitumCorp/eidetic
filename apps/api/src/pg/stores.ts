@@ -358,8 +358,8 @@ export function createRepositories(
           [actorId, since],
         );
         const row = result.rows[0] ?? {};
-        const oldestCountedAt = row.oldest_ms == null ? null : new Date(Math.floor(Number(row.oldest_ms))).toISOString();
-        return { counted: Number(row.counted ?? 0), rateLimited: Number(row.rate_limited ?? 0), oldestCountedAt };
+        const oldestCountedAt = row.oldest_ms == null ? null : new Date(Math.floor(numberValue(row.oldest_ms))).toISOString();
+        return { counted: numberValue(row.counted ?? 0), rateLimited: numberValue(row.rate_limited ?? 0), oldestCountedAt };
       },
     },
     candidates: {
@@ -401,7 +401,7 @@ export function createRepositories(
       },
       async countPending() {
         const result = await sql.query("SELECT count(*)::int AS pending FROM reviews WHERE status = 'pending'");
-        return Number(result.rows[0]?.pending ?? 0);
+        return numberValue(result.rows[0]?.pending ?? 0);
       },
       async listQueue(status, options) {
         // Review, search, rank-1 candidate, that subject's name and the searcher's name in one read.
