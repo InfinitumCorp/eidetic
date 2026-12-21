@@ -168,6 +168,12 @@ describe("OntologyActions", () => {
     }
     expect(actions.list()).toHaveLength(before);
   });
+  it("register rejects a non-string ownerProperty", () => {
+    const { actions, engine } = createEideticOntology({ clock });
+    engine.registry.registerObjectType({ name: "Counter", primaryKey: "id", properties: { id: { type: "string", required: true }, n: { type: "integer" } } });
+    const def = { name: "bad_owner", objectType: "Counter", targetParam: "id", description: "x", parameters: { id: { type: "string", required: true } }, policy: { ownerProperty: "n" }, plan: () => [] };
+    expect(() => actions.register(def as never)).toThrow(/must be a string property/);
+  });
   it("register rejects requireAttributes referencing unknown target properties", () => {
     const { actions } = createEideticOntology({ clock });
     const base = { name: "bad_def", objectType: "Tag", targetParam: "tagId", description: "x", parameters: { tagId: { type: "string", required: true } }, policy: { anyRole: ["admin"], requireAttributes: { team: "$nope" } }, plan: () => [] };
