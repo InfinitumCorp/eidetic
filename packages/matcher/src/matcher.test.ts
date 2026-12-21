@@ -439,6 +439,16 @@ describe("mock matcher", () => {
     expect(cosine([1e300, 1e300], [1e-300, 0])).toBeCloseTo(Math.SQRT1_2, 10);
   });
 
+  it("cosine is symmetric and unchanged by scaling either vector", () => {
+    const left = [0.3, -1.2, 4, 0.05];
+    const right = [2, 0.4, 3.5, -0.7];
+    const base = cosine(left, right);
+    expect(base).toBeGreaterThan(0);
+    expect(cosine(right, left)).toBeCloseTo(base, 12);
+    expect(cosine(left.map((v) => v * 1000), right)).toBeCloseTo(base, 10);
+    expect(cosine(left, right.map((v) => v * 1e-6))).toBeCloseTo(base, 10);
+  });
+
   it("readZooResult clamps an out-of-range detector score and treats a non-number as 0", () => {
     const read = (detectorScore: unknown) => readZooResult(JSON.stringify({ faceFound: true, detectorScore, embedding: [1] })).detectorScore;
     expect([read(7), read(-2), read("high"), read(null), read(0.4)]).toEqual([1, 0, 0, 0, 0.4]);
