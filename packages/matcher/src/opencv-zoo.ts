@@ -278,8 +278,10 @@ export function sealedEmbedding(stored: unknown): number[] | null {
   return embedding.every((value) => typeof value === "number" && Number.isFinite(value)) ? (embedding as number[]) : null;
 }
 
-function cosine(left: number[], right: number[]): number {
-  const length = Math.min(left.length, right.length);
+/** Cosine similarity clamped to 0..1. Embeddings of different sizes come from different models and are not comparable: 0. */
+export function cosine(left: number[], right: number[]): number {
+  if (left.length !== right.length) return 0;
+  const length = left.length;
   let dot = 0;
   let leftNorm = 0;
   let rightNorm = 0;
@@ -289,7 +291,7 @@ function cosine(left: number[], right: number[]): number {
     rightNorm += right[index] * right[index];
   }
   const denom = Math.sqrt(leftNorm) * Math.sqrt(rightNorm);
-  if (!denom) return 0;
+  if (!denom || !Number.isFinite(denom)) return 0;
   return Math.max(0, Math.min(1, dot / denom));
 }
 

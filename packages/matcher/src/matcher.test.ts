@@ -14,7 +14,7 @@ import {
   syntheticFixture,
 } from "./index.js";
 import { MEDIAPIPE_MODEL_SHA256, pythonMediaPipeSignals } from "./opencv-mediapipe.js";
-import { OPENCV_ZOO_MODEL_SHA256, pythonOpenCvZooInference, readZooInference, sealedEmbedding, syntheticPortraitFixtureId, syntheticPortraitPng } from "./opencv-zoo.js";
+import { OPENCV_ZOO_MODEL_SHA256, cosine, pythonOpenCvZooInference, readZooInference, sealedEmbedding, syntheticPortraitFixtureId, syntheticPortraitPng } from "./opencv-zoo.js";
 
 function keysOf(value: unknown, found: string[] = []): string[] {
   if (Array.isArray(value)) value.forEach((item) => keysOf(item, found));
@@ -65,6 +65,9 @@ describe("mock matcher", () => {
       topK: 3,
     });
     expect(report.candidates.map((candidate) => candidate.cid)).toEqual(["cid://infinitum/fixture-avery-quinn"]);
+    expect(cosine([1, 2, 3], [1, 2, 3, 99])).toBe(0);
+    expect(cosine([1, 0], [1, 0])).toBe(1);
+    expect(cosine([1e200, 0], [1e200, 0])).toBe(0);
     expect(sealedEmbedding(null)).toBeNull();
     expect(sealedEmbedding({ embedding: [] })).toBeNull();
     expect(sealedEmbedding({ embedding: [0.1, Number.NaN] })).toBeNull();
