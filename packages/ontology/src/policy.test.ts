@@ -135,6 +135,15 @@ describe("ontology read policy: query denial", () => {
     }
   });
 
+  it("reports malformed search where/orderBy as validation errors rather than TypeErrors or leaks", () => {
+    const { r } = seeded();
+    for (const bad of [{ where: "content" }, { where: ["content"] }, { orderBy: "content" }, { orderBy: 5 }]) {
+      const call = () => r.search({ type: "Memory", ...bad } as never, reader);
+      expect(call).toThrow();
+      expect(call).not.toThrow(TypeError);
+    }
+  });
+
   it("treats omitted aggregate options like an empty option set", () => {
     const { r } = seeded();
     expect(r.aggregate("recall_hit_rate", undefined, reader)[0]!.value).toBeCloseTo(0.8);
