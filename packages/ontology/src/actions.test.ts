@@ -85,6 +85,14 @@ describe("OntologyActions", () => {
     });
   });
 
+  it("denies an actor whose roles contain non-string entries", () => {
+    const { actions } = createEideticOntology({ clock });
+    const name = actions.list()[0]!.name;
+    for (const roles of [[1], [null], [{}]]) {
+      expect(actions.run(name, { actor: { id: "x", roles } as never, params: {} })).toMatchObject({ status: "denied", errors: ["an authenticated actor is required"] });
+    }
+  });
+
   it("denies a missing or non-object run input instead of throwing a TypeError", () => {
     const { engine, actions } = createEideticOntology({ clock });
     const name = actions.list()[0]!.name;
