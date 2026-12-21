@@ -229,7 +229,7 @@ export class OntologyActions {
       try {
         msg = pre(ctx);
       } catch (err) {
-        return result("invalid", err instanceof OntologyValidationError ? err.errors : [(err as Error).message]);
+        return result("invalid", err instanceof OntologyValidationError ? err.errors : [err instanceof Error ? err.message : String(err)]);
       }
       if (msg) return result("precondition_failed", [msg]);
     }
@@ -237,7 +237,7 @@ export class OntologyActions {
     try {
       changes = a.plan(ctx);
     } catch (err) {
-      return result("invalid", err instanceof OntologyValidationError ? err.errors : [(err as Error).message]);
+      return result("invalid", err instanceof OntologyValidationError ? err.errors : [err instanceof Error ? err.message : String(err)]);
     }
     if (!Array.isArray(changes) || changes.some((c) => !c || typeof c !== "object" || typeof c.op !== "string" || (c.op === "update" && (typeof c.ref !== "string" || !c.set || typeof c.set !== "object")))) {
       return result("invalid", [`action '${a.name}' plan returned malformed changes`]);

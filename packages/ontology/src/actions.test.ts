@@ -66,6 +66,17 @@ describe("OntologyActions", () => {
     expect(res).toMatchObject({ status: "invalid", errors: ["precondition exploded"] });
   });
 
+  it("reports a non-Error throw from a precondition or plan as a string message", () => {
+    const { engine, actions } = createEideticOntology({ clock });
+    engine.createObject("Tag", { id: "food", label: "Food" });
+    const base = { objectType: "Tag", targetParam: "tagId", description: "throws a string", parameters: { tagId: { type: "string" as const, required: true } }, policy: { anyRole: ["admin"] } };
+    actions.register({ ...base, name: "str_pre", preconditions: [() => { throw "pre failed"; }], plan: () => [] });
+    actions.register({ ...base, name: "str_plan", plan: () => { throw "plan failed"; } });
+    const actor: Actor = { id: "root", roles: ["admin"] };
+    expect(actions.run("str_pre", { actor, params: { tagId: "food" } })).toMatchObject({ status: "invalid", errors: ["pre failed"] });
+    expect(actions.run("str_plan", { actor, params: { tagId: "food" } })).toMatchObject({ status: "invalid", errors: ["plan failed"] });
+  });
+
   it("reports malformed plan output as invalid instead of throwing a TypeError", () => {
     const { engine, actions } = createEideticOntology({ clock });
     engine.createObject("Tag", { id: "food", label: "Food" });
