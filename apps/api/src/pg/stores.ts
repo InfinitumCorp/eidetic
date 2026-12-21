@@ -9,7 +9,6 @@ import {
   type AuditRepository,
   type CheckpointSigner,
   type MerkleCheckpoint,
-  type MerkleFrontier,
 } from "@eidetic/audit";
 import type { FairnessReport } from "@eidetic/bias";
 import type {
@@ -57,7 +56,8 @@ export function createRepositories(
       const candidate =
         last && stored && numberValue(stored.through_seq) === last.seq && stored.frontier != null ? jsonValue(stored.frontier) : null;
       // A frontier that does not parse, or does not cover exactly the entries so far, is ignored.
-      const frontier = candidate && MerkleAccumulator.fromFrontier(candidate)?.size === last?.seq ? (candidate as MerkleFrontier) : null;
+      const restored = candidate ? MerkleAccumulator.fromFrontier(candidate) : null;
+      const frontier = restored && restored.size === last?.seq ? restored.frontier() : null;
       let hashes: string[] | undefined;
       if (last && !frontier) {
         const listed = await sql.query("SELECT hash FROM audit_entries ORDER BY seq ASC");
