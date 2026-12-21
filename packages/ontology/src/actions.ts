@@ -114,7 +114,13 @@ export class OntologyActions {
     if (!t) errors.push(`object type '${def.objectType}' is not registered`);
     const tp = def.parameters[def.targetParam];
     if (!tp || tp.type !== "string" || !tp.required) errors.push(`target parameter '${def.targetParam}' must be a required string parameter`);
+    if (def.policy.anyRole !== undefined && (!Array.isArray(def.policy.anyRole) || def.policy.anyRole.some((r) => typeof r !== "string"))) errors.push("action policy anyRole must be an array of strings");
+    if (def.preconditions !== undefined && (!Array.isArray(def.preconditions) || def.preconditions.some((f) => typeof f !== "function"))) errors.push("action preconditions must be an array of functions");
     for (const [p, d] of Object.entries(def.parameters)) {
+      if (!d || typeof d !== "object") {
+        errors.push(`parameter '${p}' must be an object`);
+        continue;
+      }
       if (!/^[a-z][a-zA-Z0-9_]{0,63}$/.test(p)) errors.push(`parameter name '${p}' is invalid`);
       if (!(PROPERTY_TYPES as readonly string[]).includes(d.type)) errors.push(`parameter '${p}' has unknown type '${d.type}'`);
     }

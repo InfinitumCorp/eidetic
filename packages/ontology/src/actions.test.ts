@@ -132,4 +132,19 @@ describe("OntologyActions", () => {
       expect(() => actions.register(bad as never)).toThrow(/must be/);
     }
   });
+
+  it("register rejects null parameter descriptors, non-array anyRole and bad preconditions", () => {
+    const { actions } = createEideticOntology({ clock });
+    const before = actions.list().length;
+    const base = { name: "bad_def", objectType: "Tag", targetParam: "tagId", description: "x", parameters: { tagId: { type: "string", required: true } }, policy: { anyRole: ["admin"] }, plan: () => [] };
+    for (const bad of [
+      { ...base, parameters: { ...base.parameters, extra: null } },
+      { ...base, policy: { anyRole: "admin" } },
+      { ...base, preconditions: "nope" },
+      { ...base, preconditions: [null] },
+    ]) {
+      expect(() => actions.register(bad as never)).toThrow(/must be/);
+    }
+    expect(actions.list()).toHaveLength(before);
+  });
 });
