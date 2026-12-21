@@ -1,7 +1,7 @@
 // © Infinitum Corporation®. All rights reserved.
 
 import { describe, expect, it } from "vitest";
-import { jsonObject, text, textArray, timestampOrNull } from "./stores.js";
+import { evidenceArray, jsonObject, text, textArray, timestampOrNull } from "./stores.js";
 
 describe("textArray", () => {
   it("returns arrays of strings", () => {
@@ -47,5 +47,17 @@ describe("timestampOrNull", () => {
     expect(timestampOrNull({}, "at")).toBeNull();
     expect(timestampOrNull({ at: new Date("2026-01-02T03:04:05Z") }, "at")).toBe("2026-01-02T03:04:05.000Z");
     expect(() => timestampOrNull({ at: "garbage" }, "at")).toThrow("Expected timestamp in at");
+  });
+});
+
+describe("evidenceArray", () => {
+  it("accepts arrays and JSON text arrays", () => {
+    expect(evidenceArray([])).toEqual([]);
+    expect(evidenceArray("[]")).toEqual([]);
+  });
+  it("rejects null, objects and corrupt JSON", () => {
+    expect(() => evidenceArray(null)).toThrow("Expected evidence array");
+    expect(() => evidenceArray({})).toThrow("Expected evidence array");
+    expect(() => evidenceArray("{")).toThrow("Expected valid JSON");
   });
 });

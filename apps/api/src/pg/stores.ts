@@ -614,7 +614,7 @@ function mapCandidate(row: Record<string, unknown>): StoredCandidate {
     cid: text(row, "cid"),
     confidence: numberValue(row.confidence),
     rank: numberValue(row.rank),
-    evidence: jsonValue(row.evidence) as EvidenceItem[],
+    evidence: evidenceArray(row.evidence),
     createdAt: timestamp(row, "created_at"),
   };
 }
@@ -713,3 +713,10 @@ export function jsonObject(value: unknown): Record<string, string> {
   return out;
 }
 
+
+/** Candidate evidence must be a JSON array; null or an object would crash downstream consumers that iterate it. */
+export function evidenceArray(value: unknown): EvidenceItem[] {
+  const parsed = jsonValue(value);
+  if (!Array.isArray(parsed)) throw new Error("Expected evidence array");
+  return parsed as EvidenceItem[];
+}
