@@ -436,6 +436,11 @@ export class MemoryBiometricStore implements BiometricStore {
   }
 }
 
+/** A thrown value is a missing-file error only when it is an object carrying code ENOENT. */
+function isNotFound(error: unknown): boolean {
+  return typeof error === "object" && error !== null && (error as { code?: unknown }).code === "ENOENT";
+}
+
 export class FilesystemBiometricStore implements BiometricStore {
   constructor(private readonly root: string) {}
 
@@ -472,7 +477,7 @@ export class FilesystemBiometricStore implements BiometricStore {
     try {
       return (await stat(full)).isFile();
     } catch (error) {
-      if ((error as NodeJS.ErrnoException)?.code === "ENOENT") return false;
+      if (isNotFound(error)) return false;
       throw error;
     }
   }
