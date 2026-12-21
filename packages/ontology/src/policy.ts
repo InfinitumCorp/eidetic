@@ -110,7 +110,8 @@ export class OntologyReader {
     return this.engine.paths(from, to, opts);
   }
 
-  aggregate(metricName: string, opts: AggregateOptions, actor: Actor): AggregateRow[] {
+  aggregate(metricName: string, opts: AggregateOptions | undefined, actor: Actor): AggregateRow[] {
+    opts ??= {};
     const m = this.registry.getMetric(metricName);
     if (m) {
       // Malformed shapes fall through to the engine, which rejects them with a validation error.

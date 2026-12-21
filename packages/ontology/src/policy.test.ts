@@ -134,4 +134,9 @@ describe("ontology read policy: query denial", () => {
       expect(call).not.toThrow(TypeError);
     }
   });
+
+  it("treats omitted aggregate options like an empty option set", () => {
+    const { r } = seeded();
+    expect(r.aggregate("recall_hit_rate", undefined, reader)[0]!.value).toBeCloseTo(0.8);
+  });
 });
