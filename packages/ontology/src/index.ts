@@ -10,3 +10,4 @@ export * from "./policy.js";
 export * from "./ingest.js";
 export * from "./integrity.js";
 export * from "./repair.js";
+export * from "./export.js";

@@ -19,10 +19,12 @@ import {
   INGEST_LIMITS,
   ingestBatch,
   repairOntology,
+  exportOntology,
   type ActionResult,
   type IngestBatch,
   type IngestResult,
   type RepairResult,
+  type ExportResult,
   type Actor as OntologyActor,
   type EideticOntology,
   type ToolDescriptor,
@@ -175,6 +177,18 @@ export function ingestStatus(result: IngestResult): 200 | 403 | 422 {
 export function repairStatus(result: RepairResult): 200 | 403 {
   return result.status === "denied" ? 403 : 200;
 }
+
+/** HTTP status for an export: a bundle is 200, a non-admin refusal is 403. */
+export function exportStatus(result: ExportResult): 200 | 403 {
+  return result.status === "denied" ? 403 : 200;
+}
+
+export const EXPORT_TOOL: ToolDescriptor = {
+  name: "ontology.export",
+  description:
+    "Export the full stored ontology (objects, links, lineage, audit trail) with a manifest of counts and a SHA-256 digest. Includes property values, so admins only.",
+  inputSchema: { type: "object", properties: {}, required: [], additionalProperties: false },
+};
 
 export const REPAIR_TOOL: ToolDescriptor = {
   name: "ontology.repair",
@@ -397,13 +411,22 @@ export function createOntologyRoutes(ontology: EideticOntology): Hono<{ Variable
     const { dryRun } = parse(repairBody, input);
     return repairOntology(ontology.engine, { actor: toOntologyActor(actor), dryRun });
   };
+  // Admin-only export: manifest (counts, digest, audit head) plus the full snapshot.
+  const runExport = (input: unknown, actor: Actor): ExportResult => {
+    parse(z.object({}).strict(), input);
+    return exportOntology(ontology.engine, { actor: toOntologyActor(actor) });
+  };
+  r.get("/export", (c) => {
+    const result = runExport({}, c.get("actor"));
+    return c.json(result, exportStatus(result));
+  });
   r.post("/repair", async (c) => {
     const result = runRepair(await readJson(c), c.get("actor"));
     return c.json(result, repairStatus(result));
   });
 
   // MCP-style agent surface: list tools, then call one by name with JSON arguments.
-  r.get("/tools", (c) => c.json({ tools: [...tools.map((t) => t.descriptor), INGEST_TOOL, REPAIR_TOOL, ...ontology.actions.describe()] }));
+  r.get("/tools", (c) => c.json({ tools: [...tools.map((t) => t.descriptor), INGEST_TOOL, REPAIR_TOOL, EXPORT_TOOL, ...ontology.actions.describe()] }));
   r.post("/tools/call", async (c) => {
     const call = parse(toolCallBody, await readJson(c));
     const read = byName.get(call.name);
@@ -416,6 +439,11 @@ export function createOntologyRoutes(ontology: EideticOntology): Hono<{ Variable
     if (call.name === REPAIR_TOOL.name) {
       const result = runRepair(call.arguments, c.get("actor"));
       const status = repairStatus(result);
+      return c.json({ tool: call.name, isError: status !== 200, content: result }, status);
+    }
+    if (call.name === EXPORT_TOOL.name) {
+      const result = runExport(call.arguments, c.get("actor"));
+      const status = exportStatus(result);
       return c.json({ tool: call.name, isError: status !== 200, content: result }, status);
     }
     const prefix = "ontology.action.";

@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { sha256Hex } from "@eidetic/contracts";
-import { createEideticOntology, JsonFileOntologyStore, type EideticOntology } from "@eidetic/ontology";
+import { createEideticOntology, JsonFileOntologyStore, verifyExport, type EideticOntology } from "@eidetic/ontology";
 import { createMemoryRuntime, seedReferenceData } from "@eidetic/pipeline";
 import { createApp } from "./app.js";
 import { toOntologyActor } from "./ontology-routes.js";
@@ -364,6 +364,29 @@ describe("ontology API", () => {
     const audit = await (await get(app2, "/audit", "admin")).json();
     expect(audit.verification).toEqual({ ok: true });
     expect(audit.entries.filter((e: { action: string }) => e.action === "repair_ontology").map((e: { outcome: string }) => e.outcome)).toEqual(["denied", "denied", "denied", "committed", "denied"]);
+  });
+
+  it("exports a verifiable bundle for admins only, over HTTP and as an agent tool", async () => {
+    const app = await testApp(seed(createEideticOntology({ clock })));
+    const { tools } = await (await get(app, "/tools")).json();
+    expect(tools.map((t: { name: string }) => t.name)).toContain("ontology.export");
+    for (const who of ["operator", "reviewer", "auditor"] as const) {
+      const refused = await get(app, "/export", who);
+      expect(refused.status).toBe(403);
+      const body = await refused.json();
+      expect(body.status).toBe("denied");
+      expect(body.bundle).toBeUndefined();
+      expect((await post(app, "/tools/call", { name: "ontology.export", arguments: {} }, who)).status).toBe(403);
+    }
+    const ok = await get(app, "/export", "admin");
+    expect(ok.status).toBe(200);
+    const { bundle } = await ok.json();
+    expect(bundle.manifest.counts.objects).toBe(bundle.snapshot.objects.length);
+    expect(verifyExport(bundle)).toEqual({ ok: true, errors: [] });
+    const call = await (await post(app, "/tools/call", { name: "ontology.export", arguments: {} }, "admin")).json();
+    expect(call.isError).toBe(false);
+    expect(call.content.bundle.manifest.digest).toBe(bundle.manifest.digest);
+    expect((await post(app, "/tools/call", { name: "ontology.export", arguments: { all: true } }, "admin")).status).toBe(422);
   });
 
   it("persists actions through the JSON store and reloads them with a verified audit chain", async () => {
