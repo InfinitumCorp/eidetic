@@ -171,4 +171,9 @@ describe("OntologyActions", () => {
     }
     expect(actions.list()).toHaveLength(before);
   });
+  it("register rejects a non-string description", () => {
+    const { actions } = createEideticOntology({ clock });
+    const def = { name: "bad_desc", objectType: "Tag", targetParam: "tagId", description: undefined, parameters: { tagId: { type: "string", required: true } }, policy: { anyRole: ["admin"] }, plan: () => [] };
+    expect(() => actions.register(def as never)).toThrow(/description must be a string/);
+  });
 });

@@ -110,6 +110,7 @@ export class OntologyActions {
     if (typeof def.name !== "string") errors.push("action name must be a string");
     if (typeof def.objectType !== "string") errors.push("action objectType must be a string");
     if (typeof def.targetParam !== "string") errors.push("action targetParam must be a string");
+    if (typeof def.description !== "string") errors.push("action description must be a string");
     if (errors.length) throw new OntologyValidationError(errors);
     if (!IDENT.test(def.name)) errors.push(`action name '${def.name}' must be snake_case`);
     if (this.actions.has(def.name)) errors.push(`action '${def.name}' is already registered`);
