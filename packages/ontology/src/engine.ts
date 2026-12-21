@@ -178,7 +178,7 @@ export class OntologyEngine {
       this.applyTo(cloneState(this.state), changes);
       return [];
     } catch (err) {
-      return err instanceof OntologyValidationError ? err.errors : [String((err as Error).message)];
+      return err instanceof OntologyValidationError ? err.errors : [err instanceof Error ? err.message : String(err)];
     }
   }
 
