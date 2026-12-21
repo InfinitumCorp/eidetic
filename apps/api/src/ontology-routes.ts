@@ -18,9 +18,11 @@ import {
   OntologyValidationError,
   INGEST_LIMITS,
   ingestBatch,
+  repairOntology,
   type ActionResult,
   type IngestBatch,
   type IngestResult,
+  type RepairResult,
   type Actor as OntologyActor,
   type EideticOntology,
   type ToolDescriptor,
@@ -134,6 +136,7 @@ const ingestBody = z
   })
   .strict();
 const toolCallBody = z.object({ name: z.string().min(1).max(120), arguments: z.record(z.string().min(1).max(64), z.unknown()).default({}) }).strict();
+const repairBody = z.object({ dryRun: z.boolean().default(false) }).strict();
 
 export const ONTOLOGY_REQUEST_SCHEMAS = {
   OntologySearchRequest: searchBody,
@@ -144,6 +147,7 @@ export const ONTOLOGY_REQUEST_SCHEMAS = {
   OntologyLineageRequest: lineageBody,
   OntologyActionRequest: actionBody,
   OntologyIngestRequest: ingestBody,
+  OntologyRepairRequest: repairBody,
   OntologyToolCallRequest: toolCallBody,
 };
 
@@ -166,6 +170,23 @@ export function actionStatus(result: ActionResult): 200 | 403 | 404 | 409 | 422 
 export function ingestStatus(result: IngestResult): 200 | 403 | 422 {
   return result.status === "committed" || result.status === "dry_run" ? 200 : result.status === "denied" ? 403 : 422;
 }
+
+/** HTTP status for a repair outcome: a plan or a commit is 200, a non-admin refusal is 403. */
+export function repairStatus(result: RepairResult): 200 | 403 {
+  return result.status === "denied" ? 403 : 200;
+}
+
+export const REPAIR_TOOL: ToolDescriptor = {
+  name: "ontology.repair",
+  description:
+    "Remove stored links that are dangling or have an unregistered link type, as reported by the integrity check. Admins only; set dryRun to preview the plan. Other integrity issues are returned as manual.",
+  inputSchema: {
+    type: "object",
+    properties: { dryRun: { type: "boolean" } },
+    required: [],
+    additionalProperties: false,
+  },
+};
 
 export const INGEST_TOOL: ToolDescriptor = {
   name: "ontology.ingest",
@@ -371,8 +392,18 @@ export function createOntologyRoutes(ontology: EideticOntology): Hono<{ Variable
   // Read-only integrity check of the stored ontology against the current registry.
   r.get("/integrity", (c) => c.json(runRead("ontology.integrity", {}, c.get("actor")) as object));
 
+  // Admin-only guarded repair: prune links that are dangling or have an unregistered link type.
+  const runRepair = (input: unknown, actor: Actor): RepairResult => {
+    const { dryRun } = parse(repairBody, input);
+    return repairOntology(ontology.engine, { actor: toOntologyActor(actor), dryRun });
+  };
+  r.post("/repair", async (c) => {
+    const result = runRepair(await readJson(c), c.get("actor"));
+    return c.json(result, repairStatus(result));
+  });
+
   // MCP-style agent surface: list tools, then call one by name with JSON arguments.
-  r.get("/tools", (c) => c.json({ tools: [...tools.map((t) => t.descriptor), INGEST_TOOL, ...ontology.actions.describe()] }));
+  r.get("/tools", (c) => c.json({ tools: [...tools.map((t) => t.descriptor), INGEST_TOOL, REPAIR_TOOL, ...ontology.actions.describe()] }));
   r.post("/tools/call", async (c) => {
     const call = parse(toolCallBody, await readJson(c));
     const read = byName.get(call.name);
@@ -380,6 +411,11 @@ export function createOntologyRoutes(ontology: EideticOntology): Hono<{ Variable
     if (call.name === INGEST_TOOL.name) {
       const result = runIngest(call.arguments, c.get("actor"));
       const status = ingestStatus(result);
+      return c.json({ tool: call.name, isError: status !== 200, content: result }, status);
+    }
+    if (call.name === REPAIR_TOOL.name) {
+      const result = runRepair(call.arguments, c.get("actor"));
+      const status = repairStatus(result);
       return c.json({ tool: call.name, isError: status !== 200, content: result }, status);
     }
     const prefix = "ontology.action.";

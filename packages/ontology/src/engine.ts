@@ -203,6 +203,22 @@ export class OntologyEngine {
     this.applyChanges([{ op: "unlink", linkType, source, target }]);
   }
 
+  /**
+   * Removes stored links by id without schema validation and persists. Only for integrity repair
+   * (a dangling link or one with an unregistered type cannot pass applyChanges). Unknown ids are skipped.
+   */
+  pruneLinks(ids: string[]): LinkInstance[] {
+    const removed: LinkInstance[] = [];
+    for (const id of ids) {
+      const l = this.state.links.get(id);
+      if (!l) continue;
+      this.state.links.delete(id);
+      removed.push(l);
+    }
+    if (removed.length) this.persist();
+    return removed;
+  }
+
   private applyTo(s: State, changes: Change[]): string[] {
     const at = this.clock().toISOString();
     const touched: string[] = [];
