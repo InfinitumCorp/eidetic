@@ -150,6 +150,26 @@ describe("governed actions", () => {
     expect(() => actions.register({ ...base, name: "y_tag", policy: { ownerProperty: "owner" } })).toThrow(/owner property/);
   });
 
+  it("rejects bad names, parameter types and protected properties at registration", () => {
+    const { actions } = seeded();
+    const base = { objectType: "Tag", targetParam: "tagId", description: "x", parameters: { tagId: { type: "string" as const, required: true } }, policy: { anyRole: ["admin"] }, plan: () => [] };
+    expect(() => actions.register({ ...base, name: "BadName" })).toThrow(/snake_case/);
+    expect(() => actions.register({ ...base, name: "z_tag", objectType: "Nope" })).toThrow(/is not registered/);
+    expect(() => actions.register({ ...base, name: "z_tag", parameters: { ...base.parameters, "Bad-Param": { type: "string" as const } } })).toThrow(/parameter name 'Bad-Param' is invalid/);
+    expect(() => actions.register({ ...base, name: "z_tag", parameters: { ...base.parameters, w: { type: "blob" as never } } })).toThrow(/unknown type 'blob'/);
+    expect(() => actions.register({ ...base, name: "z_tag", policy: { anyRole: ["admin"], protectedProperties: { ghost: ["admin"] } } })).toThrow(/protected property 'ghost'/);
+    expect(actions.get("z_tag")).toBeUndefined();
+  });
+
+  it("rejects unknown actions, non-object params and missing targets", () => {
+    const { actions, engine } = seeded();
+    const before = engine.auditLog().length;
+    expect(actions.run("nope", { actor: admin, params: {} })).toMatchObject({ status: "invalid", errors: ["action 'nope' is not registered"] });
+    expect(actions.run("pin_memory", { actor: admin, params: [] as never }).errors).toEqual(["parameters must be an object"]);
+    expect(actions.run("pin_memory", { actor: admin, params: { memoryId: "ghost", pinned: true } })).toMatchObject({ status: "invalid", errors: ["'Memory:ghost' does not exist"] });
+    expect(engine.auditLog()).toHaveLength(before);
+  });
+
   it("matches \"$\" attribute policies against the target property, and does not audit dry-run denials", () => {
     const { actions, engine } = seeded();
     actions.register({
