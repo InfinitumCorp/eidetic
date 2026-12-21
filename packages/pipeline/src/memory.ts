@@ -143,7 +143,7 @@ export class MemoryDatabase {
       },
       candidates: {
         insertMany: async (candidates) => {
-          this.candidates.push(...candidates);
+          for (const candidate of candidates) this.candidates.push(candidate);
         },
         listForSearch: async (searchId) =>
           this.candidates
