@@ -4,6 +4,7 @@ import type { Pool, PoolClient } from "pg";
 import {
   AuditLog,
   MerkleAccumulator,
+  AUDIT_ACTIONS,
   type AuditEntry,
   type AuditRepository,
   type CheckpointSigner,
@@ -642,7 +643,7 @@ function mapAudit(row: Record<string, unknown>): AuditEntry {
     seq: numberValue(row.seq),
     recordedAt: text(row, "recorded_at"),
     actorId: text(row, "actor_id"),
-    action: text(row, "action") as AuditEntry["action"],
+    action: oneOf(text(row, "action"), AUDIT_ACTIONS, "audit action"),
     attestation: jsonValue(row.attestation) as AuditEntry["attestation"],
     payloadHash: text(row, "payload_hash"),
     prevHash: text(row, "prev_hash"),

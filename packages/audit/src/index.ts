@@ -26,20 +26,23 @@ export {
 
 export const GENESIS = "0".repeat(64);
 
-export type AuditAction =
-  | "enroll"
-  | "withdraw"
-  | "erase"
-  | "search"
-  | "review"
-  | "purpose_upsert"
-  | "bias_evaluation"
-  | "subject_access"
-  | "consent_lapsed"
-  | "consent_renewed"
-  | "audit_export"
-  | "assistant_call"
-  | "settings_change";
+export const AUDIT_ACTIONS = [
+  "enroll",
+  "withdraw",
+  "erase",
+  "search",
+  "review",
+  "purpose_upsert",
+  "bias_evaluation",
+  "subject_access",
+  "consent_lapsed",
+  "consent_renewed",
+  "audit_export",
+  "assistant_call",
+  "settings_change",
+] as const;
+
+export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
 export interface AuditEntry {
   seq: number;
