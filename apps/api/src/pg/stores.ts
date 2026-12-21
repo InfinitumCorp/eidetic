@@ -693,9 +693,14 @@ function timestampOrNull(row: Record<string, unknown>, key: string): string | nu
   return timestamp(row, key);
 }
 
-function jsonValue(value: unknown): unknown {
-  if (typeof value === "string") return JSON.parse(value);
-  return value;
+/** JSON columns may arrive pre-parsed or as text; corrupt text raises a clear error rather than a bare SyntaxError. */
+export function jsonValue(value: unknown): unknown {
+  if (typeof value !== "string") return value;
+  try {
+    return JSON.parse(value);
+  } catch {
+    throw new Error("Expected valid JSON");
+  }
 }
 
 function jsonObject(value: unknown): Record<string, string> {
