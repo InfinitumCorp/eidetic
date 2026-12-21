@@ -136,6 +136,7 @@ export class OntologyActions {
     }
     if (t) {
       if (def.policy.ownerProperty && !Object.hasOwn(t.properties, def.policy.ownerProperty)) errors.push(`owner property '${def.policy.ownerProperty}' is not a property of '${t.name}'`);
+      for (const v of Object.values(isPlain(def.policy.requireAttributes) ? def.policy.requireAttributes : {})) if (typeof v === "string" && v.startsWith("$") && !Object.hasOwn(t.properties, v.slice(1))) errors.push(`requireAttributes reference '${v}' is not a property of '${t.name}'`);
       for (const p of Object.keys(def.policy.protectedProperties ?? {})) if (!Object.hasOwn(t.properties, p)) errors.push(`protected property '${p}' is not a property of '${t.name}'`);
     }
     if (!def.policy.anyRole?.length && !def.policy.ownerProperty) errors.push(`action '${def.name}' needs anyRole or ownerProperty; ungoverned actions are not allowed`);

@@ -166,6 +166,11 @@ describe("OntologyActions", () => {
     }
     expect(actions.list()).toHaveLength(before);
   });
+  it("register rejects requireAttributes referencing unknown target properties", () => {
+    const { actions } = createEideticOntology({ clock });
+    const base = { name: "bad_def", objectType: "Tag", targetParam: "tagId", description: "x", parameters: { tagId: { type: "string", required: true } }, policy: { anyRole: ["admin"], requireAttributes: { team: "$nope" } }, plan: () => [] };
+    expect(() => actions.register(base as never)).toThrow(/not a property of/);
+  });
   it("register rejects non-string name, objectType and targetParam", () => {
     const { actions } = createEideticOntology({ clock });
     const before = actions.list().length;
