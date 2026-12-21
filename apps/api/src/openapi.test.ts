@@ -78,4 +78,16 @@ describe("OpenAPI document", () => {
     const committed = readFileSync(path.resolve(process.cwd(), "docs/openapi.json"), "utf8").replace(/\r\n/g, "\n");
     expect(committed).toBe(`${JSON.stringify(buildOpenApi(REQUEST_SCHEMAS), null, 2)}\n`);
   });
+  it("gives every ontology POST route a request body schema from the schema the route parses with", () => {
+    const doc = buildOpenApi(REQUEST_SCHEMAS) as { paths: Record<string, Record<string, { requestBody?: { content: Record<string, { schema: { $ref: string } }> } }>>; components: { schemas: Record<string, { type?: string; properties?: Record<string, unknown> }> } };
+    const posts = ROUTES.filter((r) => r.method === "post" && r.path.startsWith("/v1/ontology/"));
+    expect(posts.length).toBeGreaterThan(0);
+    for (const r of posts) {
+      const express = r.path.replace(/:(\w+)/g, "{$1}");
+      const ref = doc.paths[express]?.post?.requestBody?.content["application/json"]?.schema.$ref;
+      expect(ref, r.path).toMatch(/^#\/components\/schemas\/Ontology\w+Request$/);
+      expect(doc.components.schemas[ref!.split("/").pop()!], r.path).toBeDefined();
+    }
+    expect(Object.keys(doc.components.schemas.OntologySearchRequest.properties ?? {})).toContain("type");
+  });
 });
