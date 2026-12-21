@@ -120,7 +120,7 @@ export class OntologyActions {
     if (!tp || tp.type !== "string" || !tp.required) errors.push(`target parameter '${def.targetParam}' must be a required string parameter`);
     if (def.policy.anyRole !== undefined && (!Array.isArray(def.policy.anyRole) || def.policy.anyRole.some((r) => typeof r !== "string" || !r.trim()))) errors.push("action policy anyRole must be an array of non-empty strings");
     const isPlain = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
-    if (def.policy.ownerProperty !== undefined && typeof def.policy.ownerProperty !== "string") errors.push("action policy ownerProperty must be a string");
+    if (def.policy.ownerProperty !== undefined && (typeof def.policy.ownerProperty !== "string" || !def.policy.ownerProperty.trim())) errors.push("action policy ownerProperty must be a non-empty string");
     if (def.policy.requireAttributes !== undefined && (!isPlain(def.policy.requireAttributes) || Object.entries(def.policy.requireAttributes).some(([k, v]) => !k.trim() || typeof v !== "string"))) errors.push("action policy requireAttributes must map non-empty attribute names to strings");
     if (def.policy.protectedProperties !== undefined && (!isPlain(def.policy.protectedProperties) || Object.values(def.policy.protectedProperties).some((v) => !Array.isArray(v) || v.some((r) => typeof r !== "string" || !r.trim())))) errors.push("action policy protectedProperties must map property names to arrays of non-empty role strings");
     if (def.preconditions !== undefined && (!Array.isArray(def.preconditions) || def.preconditions.some((f) => typeof f !== "function"))) errors.push("action preconditions must be an array of functions");

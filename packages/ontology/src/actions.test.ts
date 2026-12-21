@@ -162,6 +162,7 @@ describe("OntologyActions", () => {
       { anyRole: ["admin"], protectedProperties: { label: [""] } },
       { anyRole: ["admin"], protectedProperties: { label: ["  "] } },
       { anyRole: ["admin"], ownerProperty: 7 },
+      { anyRole: ["admin"], ownerProperty: "  " },
     ]) {
       expect(() => actions.register({ ...base, policy } as never)).toThrow(/must (map|be)/);
     }
