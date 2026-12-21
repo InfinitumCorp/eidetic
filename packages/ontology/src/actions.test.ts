@@ -88,7 +88,7 @@ describe("OntologyActions", () => {
   it("reports malformed plan output as invalid instead of throwing a TypeError", () => {
     const { engine, actions } = createEideticOntology({ clock });
     engine.createObject("Tag", { id: "food", label: "Food" });
-    const bad: unknown[] = [null, [null], [{ op: "update", ref: "Tag:food" }], "nope"];
+    const bad: unknown[] = [null, [null], [{ op: "update", ref: "Tag:food" }], [{ op: "update", ref: "Tag:food", set: ["label"] }], "nope"];
     bad.forEach((out, n) => {
       actions.register({
         name: `bad_plan_${n}`,

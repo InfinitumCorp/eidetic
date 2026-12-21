@@ -239,7 +239,7 @@ export class OntologyActions {
     } catch (err) {
       return result("invalid", err instanceof OntologyValidationError ? err.errors : [err instanceof Error ? err.message : String(err)]);
     }
-    if (!Array.isArray(changes) || changes.some((c) => !c || typeof c !== "object" || typeof c.op !== "string" || (c.op === "update" && (typeof c.ref !== "string" || !c.set || typeof c.set !== "object")))) {
+    if (!Array.isArray(changes) || changes.some((c) => !c || typeof c !== "object" || typeof c.op !== "string" || (c.op === "update" && (typeof c.ref !== "string" || !c.set || typeof c.set !== "object" || Array.isArray(c.set))))) {
       return result("invalid", [`action '${a.name}' plan returned malformed changes`]);
     }
     const colAuth = this.authorize(a, input.actor, target, changes);
