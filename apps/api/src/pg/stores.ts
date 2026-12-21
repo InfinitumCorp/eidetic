@@ -644,7 +644,7 @@ function mapAudit(row: Record<string, unknown>): AuditEntry {
     recordedAt: text(row, "recorded_at"),
     actorId: text(row, "actor_id"),
     action: oneOf(text(row, "action"), AUDIT_ACTIONS, "audit action"),
-    attestation: jsonValue(row.attestation) as AuditEntry["attestation"],
+    attestation: attestationValue(row.attestation),
     payloadHash: text(row, "payload_hash"),
     prevHash: text(row, "prev_hash"),
     hash: text(row, "hash"),
@@ -689,6 +689,16 @@ export function legalBasisValue(value: string): LegalBasis {
 export function editionValue(value: string): Edition {
   if (!(EDITIONS as readonly string[]).includes(value)) throw new Error(`Unknown edition: ${value}`);
   return value as Edition;
+}
+
+/** A stored attestation missing its required fields (corrupt row) must fail loudly, not flow on as a typed AuditAttestation. Content is not rewritten, so the entry hash still verifies. */
+export function attestationValue(value: unknown): AuditEntry["attestation"] {
+  const parsed = jsonValue(value);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Expected audit attestation object");
+  const item = parsed as Record<string, unknown>;
+  if (item.outcome !== "allowed" && item.outcome !== "denied" && item.outcome !== "recorded") throw new Error("Expected valid attestation outcome");
+  if (typeof item.matchRan !== "boolean" || typeof item.message !== "string") throw new Error("Expected valid attestation matchRan and message");
+  return parsed as AuditEntry["attestation"];
 }
 
 export function textArray(value: unknown): string[] {

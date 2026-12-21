@@ -1,7 +1,7 @@
 // © Infinitum Corporation®. All rights reserved.
 
 import { describe, expect, it } from "vitest";
-import { editionValue, evidenceArray, jsonObject, legalBasisValue, oneOf, roleValue, text, textArray, timestampOrNull } from "./stores.js";
+import { attestationValue, editionValue, evidenceArray, jsonObject, legalBasisValue, oneOf, roleValue, text, textArray, timestampOrNull } from "./stores.js";
 
 describe("textArray", () => {
   it("returns arrays of strings", () => {
@@ -91,5 +91,22 @@ describe("oneOf", () => {
   it("accepts allowed values and rejects others", () => {
     expect(oneOf("decided", ["pending", "decided"] as const, "review status")).toBe("decided");
     expect(() => oneOf("done", ["pending", "decided"] as const, "review status")).toThrow("Unknown review status: done");
+  });
+});
+
+describe("attestationValue", () => {
+  const ok = { outcome: "allowed", matchRan: false, message: "ok" };
+
+  it("accepts objects and JSON text with the required fields", () => {
+    expect(attestationValue(ok)).toEqual(ok);
+    expect(attestationValue(JSON.stringify(ok))).toEqual(ok);
+  });
+
+  it("rejects null, arrays, bad outcome and missing fields", () => {
+    expect(() => attestationValue(null)).toThrow("Expected audit attestation object");
+    expect(() => attestationValue([])).toThrow("Expected audit attestation object");
+    expect(() => attestationValue({ ...ok, outcome: "maybe" })).toThrow("Expected valid attestation outcome");
+    expect(() => attestationValue({ ...ok, matchRan: "no" })).toThrow("Expected valid attestation matchRan and message");
+    expect(() => attestationValue({ outcome: "denied", matchRan: true })).toThrow("Expected valid attestation matchRan and message");
   });
 });
