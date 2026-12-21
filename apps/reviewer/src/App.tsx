@@ -7,7 +7,7 @@ import { CidAccount, CidSignIn } from "./CidSignIn";
 import { OperatorSearch } from "./OperatorSearch";
 import { useCumulusId } from "./cid";
 import { watchHealth } from "./health";
-import { reach } from "./net";
+import { errorMessage, reach } from "./net";
 import { NOTE_MAX, noteReadable, noteShortfall } from "./note";
 import { confirmableCid, watchQueue, withReread } from "./refresh";
 
@@ -360,7 +360,7 @@ export function App() {
       if (!stillFor(personId)) return;
       if (text(seeded.reviewId)) setSelectedId(seeded.reviewId);
     } catch (reason) {
-      if (stillFor(personId)) setError((reason as ApiError).message);
+      if (stillFor(personId)) setError(errorMessage(reason));
     } finally {
       setBusy(false);
     }
@@ -389,8 +389,8 @@ export function App() {
         setReceipt({ message: text(result.message) ? result.message : "", hash });
       }
     } catch (reason) {
-      const apiError = reason as ApiError;
-      if (stillFor(personId)) setError(apiError.matchRan === false ? { text: apiError.message, note: "No new match was run." } : apiError.message);
+      const apiError: Partial<ApiError> = reason instanceof Error ? reason : {};
+      if (stillFor(personId)) setError(apiError.matchRan === false ? { text: errorMessage(reason), note: "No new match was run." } : errorMessage(reason));
     }
     // Refresh after a decision and after a refusal alike: another reviewer may have decided it first (409), or a
     // consent change may have landed. A failed refresh does not turn a saved decision into a reported failure.

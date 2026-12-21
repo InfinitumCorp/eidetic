@@ -167,7 +167,7 @@ export function OperatorSearch({ call, role, demoMode, onQueued }: { call: Call;
       onQueued(typeof result.reviewId === "string" ? result.reviewId : "");
     } catch (reason) {
       // Refusals from the API already say whether the match ran.
-      setOutcome({ ok: false, text: (reason as Error).message });
+      setOutcome({ ok: false, text: errorMessage(reason) });
     } finally {
       setBusy(false);
       loadAllowance();
