@@ -365,6 +365,14 @@ describe("ontology engine refs, clearing and metric edge cases", () => {
     expect(e.metricValue("note_age")).toBeCloseTo(6);
   });
 
+  it("computes min/max over very large object sets without exceeding the argument limit", () => {
+    const e = graph();
+    const objs = Array.from({ length: 300_000 }, (_, i) => ({ properties: { words: i } })) as never[];
+    const compute = (e as unknown as { compute: (m: unknown, o: unknown[], now: number) => number | null }).compute.bind(e);
+    expect(compute({ aggregation: "max", property: "words" }, objs, 0)).toBe(299_999);
+    expect(compute({ aggregation: "min", property: "words" }, objs, 0)).toBe(0);
+  });
+
   it("returns null for avg/max over no values, 0 for sum, and null for a zero-denominator ratio", () => {
     const e = graph();
     e.registry.registerMetric({ name: "words_per_doc", objectType: "Doc", aggregation: "ratio", numerator: "words", denominator: "words" });

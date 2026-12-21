@@ -468,8 +468,8 @@ export class OntologyEngine {
         if (!vals.length) return m.aggregation === "sum" ? 0 : null;
         if (m.aggregation === "sum") return vals.reduce((a, b) => a + b, 0);
         if (m.aggregation === "avg") return vals.reduce((a, b) => a + b, 0) / vals.length;
-        if (m.aggregation === "min") return Math.min(...vals);
-        return Math.max(...vals);
+        if (m.aggregation === "min") return vals.reduce((a, b) => (b < a ? b : a));
+        return vals.reduce((a, b) => (b > a ? b : a));
       }
     }
   }
