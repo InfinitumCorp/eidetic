@@ -140,6 +140,8 @@ describe("OntologyActions", () => {
     for (const bad of [
       { ...base, parameters: { ...base.parameters, extra: null } },
       { ...base, policy: { anyRole: "admin" } },
+      { ...base, policy: { anyRole: [""] } },
+      { ...base, policy: { anyRole: ["  "] } },
       { ...base, preconditions: "nope" },
       { ...base, preconditions: [null] },
     ]) {
