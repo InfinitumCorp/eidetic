@@ -17,3 +17,8 @@ export async function reach(input: string, init?: RequestInit): Promise<Response
     throw error;
   }
 }
+
+/** The message of a caught value. Anything thrown may be a non-Error, and `.message` of one is undefined, which would clear the desk's error line instead of showing it. */
+export function errorMessage(reason: unknown): string {
+  return reason instanceof Error ? reason.message : String(reason);
+}

@@ -46,3 +46,12 @@ describe.each(desks)("%s desk requests", (name, desk) => {
     }
   });
 });
+
+describe("errorMessage", () => {
+  it("returns the message of an Error and the text of anything else", async () => {
+    const { errorMessage } = await import("./net");
+    expect(errorMessage(new Error("boom"))).toBe("boom");
+    expect(errorMessage("plain")).toBe("plain");
+    expect(errorMessage(undefined)).toBe("undefined");
+  });
+});
