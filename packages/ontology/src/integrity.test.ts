@@ -111,6 +111,14 @@ describe("ontology integrity check", () => {
     expect(report.counts).toMatchObject({ lineageEdges: 6, warnings: 3, errors: 0 });
   });
 
+  it("treats inherited object keys as unknown lineage fields", () => {
+    const e = loaded(registry(), {});
+    e.lineage.addEdge("Doc.constructor", "metric:doc_count", "derive");
+    expect(checkIntegrity(e).issues).toEqual([
+      { kind: "lineage_unknown_field", severity: "warning", subject: "Doc.constructor -> metric:doc_count", detail: "'Doc' has no property 'constructor'" },
+    ]);
+  });
+
   it("only reads: the snapshot and audit trail are unchanged by a check", () => {
     const o = createEideticOntology({ clock });
     const before = JSON.stringify(o.engine.snapshot());
