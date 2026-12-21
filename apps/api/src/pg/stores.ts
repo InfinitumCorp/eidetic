@@ -520,7 +520,7 @@ function mapPurpose(row: Record<string, unknown>): PurposeDefinition {
     title: text(row, "title"),
     description: text(row, "description"),
     edition: text(row, "edition") as PurposeDefinition["edition"],
-    legalBases: textArray(row.legal_bases) as PurposeDefinition["legalBases"],
+    legalBases: textArray(row.legal_bases).map(legalBasisValue),
     datasetIds: textArray(row.dataset_ids),
     allowedRoles: textArray(row.allowed_roles).map(roleValue),
     active: row.active === true,
