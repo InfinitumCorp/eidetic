@@ -1,7 +1,7 @@
 // © Infinitum Corporation®. All rights reserved.
 
 import { describe, expect, it } from "vitest";
-import { attestationValue, editionValue, evidenceArray, jsonObject, legalBasisValue, oneOf, roleValue, text, textArray, timestampOrNull } from "./stores.js";
+import { attestationValue, editionValue, evidenceArray, fairnessReportValue, jsonObject, legalBasisValue, oneOf, roleValue, text, textArray, timestampOrNull } from "./stores.js";
 
 describe("textArray", () => {
   it("returns arrays of strings", () => {
@@ -108,5 +108,28 @@ describe("attestationValue", () => {
     expect(() => attestationValue({ ...ok, outcome: "maybe" })).toThrow("Expected valid attestation outcome");
     expect(() => attestationValue({ ...ok, matchRan: "no" })).toThrow("Expected valid attestation matchRan and message");
     expect(() => attestationValue({ outcome: "denied", matchRan: true })).toThrow("Expected valid attestation matchRan and message");
+  });
+});
+
+describe("fairnessReportValue", () => {
+  const ok = {
+    releaseId: "r1",
+    model: "m",
+    byGroup: {},
+    metrics: { demographic_parity_difference: 0.1, equalized_odds_difference: 0.2 },
+    passesLocalThreshold: true,
+  };
+
+  it("accepts objects and JSON text with the required fields", () => {
+    expect(fairnessReportValue(ok)).toEqual(ok);
+    expect(fairnessReportValue(JSON.stringify(ok))).toEqual(ok);
+  });
+
+  it("rejects null, arrays and missing or malformed fields", () => {
+    expect(() => fairnessReportValue(null)).toThrow("Expected fairness report object");
+    expect(() => fairnessReportValue([])).toThrow("Expected fairness report object");
+    expect(() => fairnessReportValue({ ...ok, releaseId: 1 })).toThrow("releaseId");
+    expect(() => fairnessReportValue({ ...ok, byGroup: [] })).toThrow("byGroup");
+    expect(() => fairnessReportValue({ ...ok, metrics: { demographic_parity_difference: "x" } })).toThrow("metrics");
   });
 });

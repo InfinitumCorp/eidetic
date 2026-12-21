@@ -472,11 +472,11 @@ export function createRepositories(
         // The row is locked before it is read, so two writers at once each see the report they really replace.
         const previous = await sql.query("SELECT report FROM bias_reports WHERE release_id = $1 FOR UPDATE", [releaseId]);
         await sql.query("UPDATE bias_reports SET report = $2::jsonb, created_at = $3 WHERE release_id = $1", values);
-        return previous.rows[0] ? (jsonValue(previous.rows[0].report) as FairnessReport) : null;
+        return previous.rows[0] ? fairnessReportValue(previous.rows[0].report) : null;
       },
       async get(releaseId) {
         const result = await sql.query("SELECT report FROM bias_reports WHERE release_id = $1", [releaseId]);
-        return result.rows[0] ? (jsonValue(result.rows[0].report) as FairnessReport) : null;
+        return result.rows[0] ? fairnessReportValue(result.rows[0].report) : null;
       },
     },
     audit: new AuditLog(audit, signer),
@@ -699,6 +699,23 @@ export function attestationValue(value: unknown): AuditEntry["attestation"] {
   if (item.outcome !== "allowed" && item.outcome !== "denied" && item.outcome !== "recorded") throw new Error("Expected valid attestation outcome");
   if (typeof item.matchRan !== "boolean" || typeof item.message !== "string") throw new Error("Expected valid attestation matchRan and message");
   return parsed as AuditEntry["attestation"];
+}
+
+/** A stored bias report missing its core fields (corrupt row) must fail loudly, not flow on as a typed FairnessReport. */
+export function fairnessReportValue(value: unknown): FairnessReport {
+  const parsed = jsonValue(value);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Expected fairness report object");
+  const item = parsed as Record<string, unknown>;
+  const metrics = item.metrics as Record<string, unknown> | null | undefined;
+  const byGroup = item.byGroup;
+  if (typeof item.releaseId !== "string" || typeof item.model !== "string" || typeof item.passesLocalThreshold !== "boolean") {
+    throw new Error("Expected valid fairness report releaseId, model and passesLocalThreshold");
+  }
+  if (!byGroup || typeof byGroup !== "object" || Array.isArray(byGroup)) throw new Error("Expected fairness report byGroup object");
+  if (!metrics || typeof metrics !== "object" || !Number.isFinite(metrics.demographic_parity_difference) || !Number.isFinite(metrics.equalized_odds_difference)) {
+    throw new Error("Expected fairness report metrics");
+  }
+  return parsed as FairnessReport;
 }
 
 export function textArray(value: unknown): string[] {
