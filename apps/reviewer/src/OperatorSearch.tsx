@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Button, Card, CardContent, Label } from "@eidetic/ui";
+import { errorMessage } from "./net";
 
 interface Purpose {
   code: string;
@@ -123,7 +124,7 @@ export function OperatorSearch({ call, role, demoMode, onQueued }: { call: Call;
             .filter((purpose) => purpose.edition !== "mil" || milOn),
         );
       })
-      .catch((reason: Error) => setOutcome({ ok: false, text: reason.message }));
+      .catch((reason: unknown) => setOutcome({ ok: false, text: errorMessage(reason) }));
   }, [call, role, milOn]);
 
   const purpose = useMemo(() => purposes.find((item) => item.code === purposeCode) ?? purposes[0], [purposes, purposeCode]);

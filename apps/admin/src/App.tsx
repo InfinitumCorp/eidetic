@@ -362,16 +362,16 @@ export function App() {
         }
         if (current) setMe((previous) => (previous && previous.id === actor.id && previous.role === actor.role ? previous : actor));
       })
-      .catch((reason: Error) => {
+      .catch((reason: unknown) => {
         if (!current) return;
         // A transient failure while re-checking a refreshed token keeps the person signed in (and their unsaved
         // work); the reason shows as an ordinary error. Only a real refusal, or no session yet, shows the sign-in card.
         if (isTransient(reason) && meRef.current) {
-          setError(reason.message);
+          setError(errorMessage(reason));
           return;
         }
         setMe(null);
-        setMeError(reason.message);
+        setMeError(errorMessage(reason));
       });
     return () => {
       current = false;
@@ -416,7 +416,7 @@ export function App() {
       setError(null);
     }
     shownFor.current = me.id;
-    reload().catch((reason: Error) => setError(reason.message));
+    reload().catch((reason: unknown) => setError(errorMessage(reason)));
   }, [me]);
 
   async function enroll(event: FormEvent) {

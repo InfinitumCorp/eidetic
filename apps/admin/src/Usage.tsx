@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@eidetic/ui";
+import { errorMessage } from "./net";
 
 interface UsageStats {
   since: string;
@@ -66,11 +67,11 @@ export function Usage({ api, refresh }: { api: Call; refresh: unknown }) {
         setStats(body);
         setError(null);
       })
-      .catch((reason: Error) => {
+      .catch((reason: unknown) => {
         if (!live) return;
         // Figures for another window must not stay under this window's label.
         setStats((previous) => (previous && previous.hours === hours ? previous : null));
-        setError(reason.message);
+        setError(errorMessage(reason));
       });
     return () => {
       live = false;

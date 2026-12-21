@@ -110,7 +110,7 @@ export function Billing({ signedIn }: { signedIn: boolean }) {
         if (entry && (typeof entry.plan !== "string" || typeof entry.status !== "string")) throw new Error(`Billing request failed (${BAD_GATEWAY})`);
         setCurrent(entry);
       })
-      .catch((e: Error) => setError(e.message));
+      .catch((e: unknown) => setError(errorMessage(e)));
   }, [signedIn]);
 
   async function go(key: string, path: string, payload: Record<string, unknown>) {
