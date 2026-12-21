@@ -162,4 +162,13 @@ describe("OntologyActions", () => {
     }
     expect(actions.list()).toHaveLength(before);
   });
+  it("register rejects non-string name, objectType and targetParam", () => {
+    const { actions } = createEideticOntology({ clock });
+    const before = actions.list().length;
+    const base = { name: "bad_def", objectType: "Tag", targetParam: "tagId", description: "x", parameters: { tagId: { type: "string", required: true } }, policy: { anyRole: ["admin"] }, plan: () => [] };
+    for (const bad of [{ ...base, name: undefined }, { ...base, objectType: 5 }, { ...base, targetParam: undefined }]) {
+      expect(() => actions.register(bad as never)).toThrow(/must be a string/);
+    }
+    expect(actions.list()).toHaveLength(before);
+  });
 });
