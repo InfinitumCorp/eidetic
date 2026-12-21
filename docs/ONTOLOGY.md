@@ -201,3 +201,7 @@ ei·det·ic roles map onto ontology roles (`ONTOLOGY_ROLES`): `admin` becomes `a
 ## Not built yet
 
 - Calling `ingestBatch` automatically from a document-processing pipeline. ei·det·ic's own pipeline handles consented biometric search and has no documents, so callers use `POST /v1/ontology/ingest` or the `ontology.ingest` tool.
+
+### Repair: dangling lineage
+
+Repair also removes lineage edges whose ontology-object endpoint no longer exists (`lineage_dangling_object`). They appear as `lineageSteps` in the plan and result; a commit records one `unlink_lineage` change per edge in the audit entry. Other lineage warnings (unknown field or metric) stay in `manual`.

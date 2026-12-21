@@ -11,6 +11,7 @@ import { OntologyRegistry, OntologyValidationError, type Condition, type MetricD
 import {
   emptySnapshot,
   MemoryOntologyStore,
+  type LineageEdge,
   type LinkInstance,
   type ObjectInstance,
   type OntologyAuditEntry,
@@ -226,6 +227,13 @@ export class OntologyEngine {
       this.state.links.delete(id);
       removed.push(l);
     }
+    if (removed.length) this.persist();
+    return removed;
+  }
+
+  /** Removes lineage edges by "from -> to" subject (used by repair for edges to missing objects) and persists. */
+  pruneLineage(subjects: string[]): LineageEdge[] {
+    const removed = this.lineage.removeBySubject(new Set(subjects));
     if (removed.length) this.persist();
     return removed;
   }

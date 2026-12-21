@@ -55,7 +55,7 @@ describe("ontology repair", () => {
       objects: [obj("Doc", "d1", { id: "d1", title: "A" }), obj("Person", "p1", { id: "p1" })],
       links: [link("authored_by", "Doc:d1", "Person:p1")],
     });
-    expect(planRepair(engine)).toEqual({ steps: [], manual: [], counts: { steps: 0, manual: 0 } });
+    expect(planRepair(engine)).toEqual({ steps: [], lineageSteps: [], manual: [], counts: { steps: 0, manual: 0 } });
   });
 
   it("keeps non-repairable problems for a human: schema drift, key mismatch and a broken audit chain", () => {
@@ -143,5 +143,24 @@ describe("ontology repair", () => {
     expect(engine.pruneLinks(["nope|Doc:d1|Doc:d1"])).toEqual([]);
     expect(store.load().links).toEqual([]);
     expect(engine.auditLog()).toEqual([]);
+  });
+});
+
+describe("ontology repair: dangling lineage", () => {
+  it("plans, dry-runs and prunes lineage edges that point at missing objects", () => {
+    const { engine } = loaded({ objects: [obj("Doc", "d1", { id: "d1", title: "A" })] });
+    engine.lineage.addEdge("source:x", "Doc:d1", "ingest");
+    engine.lineage.addEdge("source:x", "Doc:d404", "ingest");
+    const plan = planRepair(engine);
+    expect(plan.lineageSteps.map((s) => s.subject)).toEqual(["source:x -> Doc:d404"]);
+    expect(plan.manual).toEqual([]);
+    const dry = repairOntology(engine, { actor: admin, dryRun: true });
+    expect(dry.status).toBe("dry_run");
+    expect(engine.lineage.all()).toHaveLength(2);
+    const done = repairOntology(engine, { actor: admin });
+    expect(done.status).toBe("committed");
+    expect(engine.lineage.all().map((e) => e.to)).toEqual(["Doc:d1"]);
+    expect(done.audit?.changes).toEqual([{ op: "unlink_lineage", from: "source:x", to: "Doc:d404", transformation: "ingest" }]);
+    expect(checkIntegrity(engine).issues.filter((i) => i.kind === "lineage_dangling_object")).toEqual([]);
   });
 });
