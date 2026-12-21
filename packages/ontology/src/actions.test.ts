@@ -156,6 +156,7 @@ describe("OntologyActions", () => {
     for (const policy of [
       { anyRole: ["admin"], requireAttributes: { team: 5 } },
       { anyRole: ["admin"], requireAttributes: ["x"] },
+      { anyRole: ["admin"], requireAttributes: { " ": "x" } },
       { anyRole: ["admin"], protectedProperties: { label: "admin" } },
       { anyRole: ["admin"], protectedProperties: { label: [1] } },
       { anyRole: ["admin"], protectedProperties: { label: [""] } },
