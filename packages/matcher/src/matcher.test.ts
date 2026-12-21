@@ -14,7 +14,7 @@ import {
   syntheticFixture,
 } from "./index.js";
 import { MEDIAPIPE_MODEL_SHA256, pythonMediaPipeSignals } from "./opencv-mediapipe.js";
-import { OPENCV_ZOO_MODEL_SHA256, pythonOpenCvZooInference, sealedEmbedding, syntheticPortraitFixtureId, syntheticPortraitPng } from "./opencv-zoo.js";
+import { OPENCV_ZOO_MODEL_SHA256, pythonOpenCvZooInference, readZooInference, sealedEmbedding, syntheticPortraitFixtureId, syntheticPortraitPng } from "./opencv-zoo.js";
 
 function keysOf(value: unknown, found: string[] = []): string[] {
   if (Array.isArray(value)) value.forEach((item) => keysOf(item, found));
@@ -274,6 +274,15 @@ describe("OpenCV Zoo synthetic-only gate", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   }, 30_000);
+});
+
+describe("OpenCV Zoo sidecar result", () => {
+  it("keeps an embedding only when every value is a finite number", () => {
+    expect(readZooInference(JSON.parse('{"faceFound":true,"detectorScore":0.9,"embedding":[0.1,0.2]}')).embedding).toEqual([0.1, 0.2]);
+    expect(readZooInference(JSON.parse('{"faceFound":true,"embedding":[0.1,1e999]}')).embedding).toBeNull();
+    expect(readZooInference({ faceFound: true, embedding: [0.1, "x"] as unknown as number[] }).embedding).toBeNull();
+    expect(readZooInference(null)).toEqual({ faceFound: false, detectorScore: 0, embedding: null });
+  });
 });
 
 describe("OpenCV Zoo model files", () => {

@@ -242,11 +242,7 @@ function runPython(pythonBinary: string, script: string, payload: string): Promi
       clearTimeout(timer);
       try {
         const parsed = JSON.parse(stdout) as ZooInferenceResult;
-        resolve({
-          faceFound: parsed.faceFound === true,
-          detectorScore: typeof parsed.detectorScore === "number" ? parsed.detectorScore : 0,
-          embedding: Array.isArray(parsed.embedding) ? parsed.embedding : null,
-        });
+        resolve(readZooInference(parsed));
       } catch {
         reject(new EideticError("CAPTURE_REJECTED", "OpenCV Zoo inference returned an unreadable result.", 502, false));
       }
@@ -351,4 +347,14 @@ function crc32(buffer: Buffer): number {
     for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
   }
   return (crc ^ 0xffffffff) >>> 0;
+}
+
+/** The sidecar's answer reduced to its known fields. An embedding is kept only as a list of finite numbers: 1e999 parses to Infinity and would turn cosine scores into NaN. */
+export function readZooInference(parsed: Partial<ZooInferenceResult> | null): ZooInferenceResult {
+  const embedding = parsed?.embedding;
+  return {
+    faceFound: parsed?.faceFound === true,
+    detectorScore: typeof parsed?.detectorScore === "number" ? parsed.detectorScore : 0,
+    embedding: Array.isArray(embedding) && embedding.every((value) => typeof value === "number" && Number.isFinite(value)) ? embedding : null,
+  };
 }
