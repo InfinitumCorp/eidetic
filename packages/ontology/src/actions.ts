@@ -214,6 +214,9 @@ export class OntologyActions {
     } catch (err) {
       return result("invalid", err instanceof OntologyValidationError ? err.errors : [(err as Error).message]);
     }
+    if (!Array.isArray(changes) || changes.some((c) => !c || typeof c !== "object" || typeof c.op !== "string" || (c.op === "update" && (typeof c.ref !== "string" || !c.set || typeof c.set !== "object")))) {
+      return result("invalid", [`action '${a.name}' plan returned malformed changes`]);
+    }
     const colAuth = this.authorize(a, input.actor, target, changes);
     if (colAuth.length) return this.deny(a, input, targetRef, payloadHash, colAuth);
     const planErrors = this.engine.planChanges(changes);

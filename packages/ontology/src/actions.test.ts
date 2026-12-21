@@ -65,4 +65,23 @@ describe("OntologyActions", () => {
     const res = actions.run("boom_pin", { actor, params: { tagId: "food" } });
     expect(res).toMatchObject({ status: "invalid", errors: ["precondition exploded"] });
   });
+
+  it("reports malformed plan output as invalid instead of throwing a TypeError", () => {
+    const { engine, actions } = createEideticOntology({ clock });
+    engine.createObject("Tag", { id: "food", label: "Food" });
+    const bad: unknown[] = [null, [null], [{ op: "update", ref: "Tag:food" }], "nope"];
+    bad.forEach((out, n) => {
+      actions.register({
+        name: `bad_plan_${n}`,
+        objectType: "Tag",
+        targetParam: "tagId",
+        description: "malformed plan",
+        parameters: { tagId: { type: "string", required: true } },
+        policy: { anyRole: ["admin"] },
+        plan: () => out as never,
+      });
+      const res = actions.run(`bad_plan_${n}`, { actor: { id: "root", roles: ["admin"] }, params: { tagId: "food" } });
+      expect(res.status).toBe("invalid");
+    });
+  });
 });
