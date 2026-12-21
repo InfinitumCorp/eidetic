@@ -122,6 +122,17 @@ describe("ontology engine queries", () => {
     expect(e.search({ type: "Doc", limit: 1.9 }).items).toHaveLength(1);
   });
 
+  it("clamps search paging: limit floor of 1, negative offset to 0, offset past the end", () => {
+    const e = seeded();
+    expect(e.search({ type: "Doc", limit: 0 }).items.map((o) => o.id)).toEqual(["d1"]);
+    expect(e.search({ type: "Doc", limit: -5 }).items).toHaveLength(1);
+    expect(e.search({ type: "Doc", offset: -3, limit: 2 }).items.map((o) => o.id)).toEqual(["d1", "d2"]);
+    expect(e.search({ type: "Doc", offset: 1.9, limit: 1 }).items.map((o) => o.id)).toEqual(["d2"]);
+    const past = e.search({ type: "Doc", offset: 99 });
+    expect(past.items).toEqual([]);
+    expect(past.total).toBe(4);
+  });
+
   it("rejects an invalid neighbour direction or non-finite traversal depth", () => {
     const e = seeded();
     const ref = e.search({ type: "Doc" }).items[0];
