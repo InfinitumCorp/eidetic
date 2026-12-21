@@ -93,4 +93,35 @@ describe("OntologyActions", () => {
     }
     expect(engine.auditLog().length).toBe(0);
   });
+
+  it("denies column-protected changes, audits the denial, and skips the audit on dry run", () => {
+    const { engine, actions } = createEideticOntology({ clock });
+    engine.createObject("Tag", { id: "food", label: "Food" });
+    actions.register({
+      name: "relabel_tag",
+      objectType: "Tag",
+      targetParam: "tagId",
+      description: "relabel",
+      parameters: { tagId: { type: "string", required: true }, label: { type: "string", required: true } },
+      policy: { anyRole: ["editor", "admin"], protectedProperties: { label: ["admin"] } },
+      plan: (ctx) => [{ op: "update", ref: `Tag:${String(ctx.params.tagId)}`, set: { label: ctx.params.label } }],
+    });
+    const editor: Actor = { id: "ed", roles: ["editor"] };
+    const params = { tagId: "food", label: "Meals" };
+
+    const dry = actions.run("relabel_tag", { actor: editor, params, dryRun: true });
+    expect(dry.status).toBe("denied");
+    expect(dry.audit).toBeUndefined();
+    expect(engine.auditLog().length).toBe(0);
+
+    const real = actions.run("relabel_tag", { actor: editor, params });
+    expect(real.status).toBe("denied");
+    expect(real.errors[0]).toContain("property 'label' may only be changed by [admin]");
+    expect(real.audit).toMatchObject({ outcome: "denied", actorId: "ed" });
+    expect(engine.getObject("Tag:food")!.properties.label).toBe("Food");
+
+    const ok = actions.run("relabel_tag", { actor: { id: "root", roles: ["admin"] }, params });
+    expect(ok.status).toBe("committed");
+    expect(engine.getObject("Tag:food")!.properties.label).toBe("Meals");
+  });
 });
