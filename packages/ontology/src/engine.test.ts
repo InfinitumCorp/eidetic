@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { JsonFileOntologyStore, LineageGraph, OntologyEngine, OntologyRegistry, OntologyValidationError } from "./index.js";
+import { parseRef, ref } from "./engine.js";
 
 const clock = () => new Date("2026-12-20T00:00:00Z");
 
@@ -314,5 +315,46 @@ describe("persistence", () => {
     const { writeFileSync } = await import("node:fs");
     writeFileSync(path, JSON.stringify({ format: "other" }));
     expect(() => new JsonFileOntologyStore(path).load()).toThrow(/unsupported/);
+  });
+});
+
+describe("ontology engine refs, clearing and metric edge cases", () => {
+  it("parses Type:id references and rejects malformed ones", () => {
+    expect(ref("Doc", 7)).toBe("Doc:7");
+    expect(parseRef("Doc:d1")).toEqual({ type: "Doc", id: "d1" });
+    expect(parseRef("Doc:a:b")).toEqual({ type: "Doc", id: "a:b" });
+    for (const bad of ["", "Doc", ":d1", "Doc:"]) expect(() => parseRef(bad)).toThrow(OntologyValidationError);
+  });
+
+  it("clears an optional property with null but keeps the rest", () => {
+    const e = graph();
+    e.createObject("Doc", { id: "d1", title: "One", words: 10, lang: "en" });
+    const u = e.updateObject("Doc:d1", { lang: null });
+    expect(u.properties).toEqual({ id: "d1", title: "One", words: 10 });
+    expect(u.revision).toBe(2);
+  });
+
+  it("computes age_days from a timestamp and ignores non-string values", () => {
+    const e = graph();
+    e.registry.registerObjectType({ name: "Note", primaryKey: "id", properties: { id: { type: "string", required: true }, at: { type: "datetime" } } });
+    e.registry.registerMetric({ name: "note_age", objectType: "Note", aggregation: "avg", property: "at", transform: "age_days" });
+    expect(e.metricValue("note_age")).toBeNull();
+    e.createObject("Note", { id: "n1", at: "2026-12-10T00:00:00Z" });
+    e.createObject("Note", { id: "n2", at: "2026-12-18T00:00:00Z" });
+    e.createObject("Note", { id: "n3" });
+    expect(e.metricValue("note_age")).toBeCloseTo(6);
+  });
+
+  it("returns null for avg/max over no values, 0 for sum, and null for a zero-denominator ratio", () => {
+    const e = graph();
+    e.registry.registerMetric({ name: "words_per_doc", objectType: "Doc", aggregation: "ratio", numerator: "words", denominator: "words" });
+    expect(e.metricValue("avg_words")).toBeNull();
+    expect(e.metricValue("max_words")).toBeNull();
+    expect(e.metricValue("total_words")).toBe(0);
+    expect(e.metricValue("words_per_doc")).toBeNull();
+    e.createObject("Doc", { id: "d1", title: "One" });
+    expect(e.metricValue("words_per_doc")).toBeNull();
+    e.updateObject("Doc:d1", { words: 5 });
+    expect(e.metricValue("words_per_doc")).toBe(1);
   });
 });
