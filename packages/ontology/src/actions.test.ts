@@ -84,4 +84,13 @@ describe("OntologyActions", () => {
       expect(res.status).toBe("invalid");
     });
   });
+
+  it("denies a missing or non-object run input instead of throwing a TypeError", () => {
+    const { engine, actions } = createEideticOntology({ clock });
+    const name = actions.list()[0]!.name;
+    for (const bad of [undefined, null, "x", 5]) {
+      expect(actions.run(name, bad as never)).toMatchObject({ status: "denied", errors: ["an authenticated actor is required"] });
+    }
+    expect(engine.auditLog().length).toBe(0);
+  });
 });

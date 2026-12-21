@@ -188,6 +188,7 @@ export class OntologyActions {
     const a = this.actions.get(name);
     const result = (status: ActionStatus, errors: string[], changes: Change[] = [], audit?: OntologyAuditEntry): ActionResult => ({ action: name, status, errors, changes, ...(audit ? { audit } : {}) });
     if (!a) return result("invalid", [`action '${name}' is not registered`]);
+    if (!input || typeof input !== "object") return result("denied", ["an authenticated actor is required"]);
     if (!input.actor || typeof input.actor.id !== "string" || !input.actor.id || !Array.isArray(input.actor.roles)) return result("denied", ["an authenticated actor is required"]);
     const paramErrors = this.validateParameters(a, input.params);
     if (paramErrors.length) return result("invalid", paramErrors);
