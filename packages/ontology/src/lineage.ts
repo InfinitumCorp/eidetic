@@ -30,6 +30,13 @@ export class LineageGraph {
     return frozen;
   }
 
+  /** Replaces every edge (used when restoring a verified snapshot). */
+  replaceAll(edges: LineageEdge[]): void {
+    this.edges.length = 0;
+    this.keys.clear();
+    for (const e of edges) this.insert(e);
+  }
+
   addEdge(from: string, to: string, transformation: string): LineageEdge {
     if (!from || !to || !transformation) throw new Error("lineage edge needs from, to and transformation");
     if (from === to) throw new Error(`lineage edge cannot point '${from}' at itself`);

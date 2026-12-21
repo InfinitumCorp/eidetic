@@ -20,6 +20,8 @@ import {
   ingestBatch,
   repairOntology,
   exportOntology,
+  restoreOntology,
+  type RestoreResult,
   type ActionResult,
   type IngestBatch,
   type IngestResult,
@@ -140,6 +142,8 @@ const ingestBody = z
 const toolCallBody = z.object({ name: z.string().min(1).max(120), arguments: z.record(z.string().min(1).max(64), z.unknown()).default({}) }).strict();
 const repairBody = z.object({ dryRun: z.boolean().default(false) }).strict();
 
+const restoreBody = z.object({ bundle: z.unknown().refine((v) => v !== undefined, "bundle is required"), dryRun: z.boolean().default(false) }).strict();
+
 export const ONTOLOGY_REQUEST_SCHEMAS = {
   OntologySearchRequest: searchBody,
   OntologyNeighboursRequest: neighboursBody,
@@ -150,6 +154,7 @@ export const ONTOLOGY_REQUEST_SCHEMAS = {
   OntologyActionRequest: actionBody,
   OntologyIngestRequest: ingestBody,
   OntologyRepairRequest: repairBody,
+  OntologyRestoreRequest: restoreBody,
   OntologyToolCallRequest: toolCallBody,
 };
 
@@ -182,6 +187,23 @@ export function repairStatus(result: RepairResult): 200 | 403 {
 export function exportStatus(result: ExportResult): 200 | 403 {
   return result.status === "denied" ? 403 : 200;
 }
+
+/** HTTP status for a restore: committed or dry run is 200, non-admin 403, a refused bundle 422. */
+export function restoreStatus(result: RestoreResult): 200 | 403 | 422 {
+  return result.status === "denied" ? 403 : result.status === "invalid" ? 422 : 200;
+}
+
+export const RESTORE_TOOL: ToolDescriptor = {
+  name: "ontology.restore",
+  description:
+    "Restore the ontology from a verified export bundle (see ontology.export). Admins only. The target must be empty or its audit trail must be a prefix of the bundle's; set dryRun to validate without changing anything.",
+  inputSchema: {
+    type: "object",
+    properties: { bundle: { type: "object" }, dryRun: { type: "boolean" } },
+    required: ["bundle"],
+    additionalProperties: false,
+  },
+};
 
 export const EXPORT_TOOL: ToolDescriptor = {
   name: "ontology.export",
@@ -416,6 +438,14 @@ export function createOntologyRoutes(ontology: EideticOntology): Hono<{ Variable
     parse(z.object({}).strict(), input);
     return exportOntology(ontology.engine, { actor: toOntologyActor(actor) });
   };
+  const runRestore = (input: unknown, actor: Actor): RestoreResult => {
+    const { bundle, dryRun } = parse(restoreBody, input);
+    return restoreOntology(ontology.engine, { actor: toOntologyActor(actor), bundle, dryRun });
+  };
+  r.post("/restore", async (c) => {
+    const result = runRestore(await readJson(c), c.get("actor"));
+    return c.json(result, restoreStatus(result));
+  });
   r.get("/export", (c) => {
     const result = runExport({}, c.get("actor"));
     return c.json(result, exportStatus(result));
@@ -426,7 +456,7 @@ export function createOntologyRoutes(ontology: EideticOntology): Hono<{ Variable
   });
 
   // MCP-style agent surface: list tools, then call one by name with JSON arguments.
-  r.get("/tools", (c) => c.json({ tools: [...tools.map((t) => t.descriptor), INGEST_TOOL, REPAIR_TOOL, EXPORT_TOOL, ...ontology.actions.describe()] }));
+  r.get("/tools", (c) => c.json({ tools: [...tools.map((t) => t.descriptor), INGEST_TOOL, REPAIR_TOOL, EXPORT_TOOL, RESTORE_TOOL, ...ontology.actions.describe()] }));
   r.post("/tools/call", async (c) => {
     const call = parse(toolCallBody, await readJson(c));
     const read = byName.get(call.name);
@@ -439,6 +469,11 @@ export function createOntologyRoutes(ontology: EideticOntology): Hono<{ Variable
     if (call.name === REPAIR_TOOL.name) {
       const result = runRepair(call.arguments, c.get("actor"));
       const status = repairStatus(result);
+      return c.json({ tool: call.name, isError: status !== 200, content: result }, status);
+    }
+    if (call.name === RESTORE_TOOL.name) {
+      const result = runRestore(call.arguments, c.get("actor"));
+      const status = restoreStatus(result);
       return c.json({ tool: call.name, isError: status !== 200, content: result }, status);
     }
     if (call.name === EXPORT_TOOL.name) {
