@@ -91,6 +91,25 @@ describe("mock matcher", () => {
     expect(report.candidates.map((candidate) => candidate.cid)).toEqual(["cid://infinitum/fixture-avery-quinn"]);
   });
 
+  it("scores an unnormalised sealed template by direction, not by a raw dot product clamped to 1", async () => {
+    const store = new MemoryBiometricStore();
+    const matcher = new MockMatcher(store);
+    const probe = new Uint8Array(4096).map((_, index) => index % 40);
+    const bins = new Array<number>(32).fill(0);
+    for (const value of probe) bins[value % 32] += 1;
+    const orthogonal = bins.map((_, index) => (index === 0 ? 1 : 0));
+    // Same direction as a probe bin 0 only partly, but scaled huge: a raw dot product would clamp to 1.
+    orthogonal[1] = 0;
+    const huge = orthogonal.map((value) => value * 1e6);
+    await store.put("templates/huge", Buffer.from(JSON.stringify({ v: 1, fixtureId: null, embedding: huge })));
+    const report = await matcher.match({
+      probe,
+      gallery: [{ cid: "cid://infinitum/huge", templateRef: "templates/huge", recordAttributes: {} }],
+      topK: 1,
+    });
+    expect(report.candidates[0]?.confidence).toBeLessThan(0.5);
+  });
+
   it("skips a damaged sealed template instead of failing the whole match", async () => {
     const store = new MemoryBiometricStore();
     const matcher = new MockMatcher(store);

@@ -6,7 +6,7 @@ import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { EideticError, type EvidenceItem } from "@eidetic/contracts";
 import { DEFAULT_MEDIAPIPE_MODEL_PATH, LocalOpenCvMediaPipeQualityGate, pythonMediaPipeSignals } from "./opencv-mediapipe.js";
-import { OpenCvZooMatcher, pythonOpenCvZooInference, sealedEmbedding, topKLimit, type ZooInference } from "./opencv-zoo.js";
+import { OpenCvZooMatcher, cosine, pythonOpenCvZooInference, sealedEmbedding, topKLimit, type ZooInference } from "./opencv-zoo.js";
 
 export {
   SealedBiometricStore,
@@ -598,11 +598,8 @@ function readSealedTemplate(stored: unknown): SealedTemplate | null {
 
 function faceScore(probeFixture: string | null, probeEmbedding: number[], sealed: SealedTemplate): number {
   if (probeFixture && sealed.fixtureId) return probeFixture === sealed.fixtureId ? 0.97 : 0.18;
-  let dot = 0;
-  for (let index = 0; index < probeEmbedding.length; index += 1) {
-    dot += probeEmbedding[index] * (sealed.embedding[index] ?? 0);
-  }
-  return round4(Math.max(0, Math.min(1, dot)));
+  // Cosine, not a raw dot product: a stored template that was not unit length would otherwise clamp to a perfect 1.
+  return round4(cosine(probeEmbedding, sealed.embedding));
 }
 
 /**
