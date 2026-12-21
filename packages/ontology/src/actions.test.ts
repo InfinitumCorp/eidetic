@@ -74,6 +74,14 @@ describe("OntologyActions", () => {
     expect(res).toMatchObject({ status: "precondition_failed", errors: ["true"] });
   });
 
+  it("rejects an async precondition instead of reporting '[object Promise]'", () => {
+    const { engine, actions } = createEideticOntology({ clock });
+    engine.createObject("Tag", { id: "food", label: "Food" });
+    actions.register({ name: "async_pre", objectType: "Tag", targetParam: "tagId", description: "x", parameters: { tagId: { type: "string" as const, required: true } }, policy: { anyRole: ["admin"] }, preconditions: [(async () => "never") as never], plan: () => [] });
+    const res = actions.run("async_pre", { actor: { id: "root", roles: ["admin"] }, params: { tagId: "food" } });
+    expect(res).toMatchObject({ status: "invalid", errors: ["action 'async_pre' precondition must be synchronous"] });
+  });
+
   it("reports a non-Error throw from a precondition or plan as a string message", () => {
     const { engine, actions } = createEideticOntology({ clock });
     engine.createObject("Tag", { id: "food", label: "Food" });

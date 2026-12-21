@@ -231,6 +231,10 @@ export class OntologyActions {
       } catch (err) {
         return result("invalid", err instanceof OntologyValidationError ? err.errors : [err instanceof Error ? err.message : String(err)]);
       }
+      if (msg && typeof (msg as unknown as { then?: unknown }).then === "function") {
+        void Promise.resolve(msg).catch(() => undefined);
+        return result("invalid", [`action '${a.name}' precondition must be synchronous`]);
+      }
       if (msg) return result("precondition_failed", [String(msg)]);
     }
     let changes: Change[];
