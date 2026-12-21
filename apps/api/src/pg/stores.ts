@@ -738,5 +738,12 @@ export function jsonObject(value: unknown): Record<string, string> {
 export function evidenceArray(value: unknown): EvidenceItem[] {
   const parsed = jsonValue(value);
   if (!Array.isArray(parsed)) throw new Error("Expected evidence array");
+  const kinds = ["template_similarity", "record_attribute", "capture_quality", "alternative"];
+  for (const item of parsed) {
+    const entry = item as Partial<EvidenceItem> | null;
+    if (!entry || typeof entry !== "object" || typeof entry.summary !== "string" || !kinds.includes(entry.kind as string) || typeof entry.weight !== "number" || !Number.isFinite(entry.weight)) {
+      throw new Error("Expected evidence item");
+    }
+  }
   return parsed as EvidenceItem[];
 }

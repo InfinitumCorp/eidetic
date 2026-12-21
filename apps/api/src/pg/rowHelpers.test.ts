@@ -54,11 +54,15 @@ describe("evidenceArray", () => {
   it("accepts arrays and JSON text arrays", () => {
     expect(evidenceArray([])).toEqual([]);
     expect(evidenceArray("[]")).toEqual([]);
+    expect(evidenceArray([{ kind: "alternative", summary: "x", weight: 0.5 }])).toHaveLength(1);
   });
   it("rejects null, objects and corrupt JSON", () => {
     expect(() => evidenceArray(null)).toThrow("Expected evidence array");
     expect(() => evidenceArray({})).toThrow("Expected evidence array");
     expect(() => evidenceArray("{")).toThrow("Expected valid JSON");
+    expect(() => evidenceArray([null])).toThrow("Expected evidence item");
+    expect(() => evidenceArray([{ kind: "bogus", summary: "x", weight: 1 }])).toThrow("Expected evidence item");
+    expect(() => evidenceArray([{ kind: "alternative", summary: "x", weight: "1" }])).toThrow("Expected evidence item");
   });
 });
 
