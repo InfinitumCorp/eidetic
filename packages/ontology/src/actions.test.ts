@@ -82,6 +82,14 @@ describe("OntologyActions", () => {
     expect(res).toMatchObject({ status: "invalid", errors: ["action 'async_pre' precondition must be synchronous"] });
   });
 
+  it("rejects an async plan instead of reporting malformed changes", () => {
+    const { engine, actions } = createEideticOntology({ clock });
+    engine.createObject("Tag", { id: "food", label: "Food" });
+    actions.register({ name: "async_plan", objectType: "Tag", targetParam: "tagId", description: "x", parameters: { tagId: { type: "string" as const, required: true } }, policy: { anyRole: ["admin"] }, plan: (async () => []) as never });
+    const res = actions.run("async_plan", { actor: { id: "root", roles: ["admin"] }, params: { tagId: "food" } });
+    expect(res).toMatchObject({ status: "invalid", errors: ["action 'async_plan' plan must be synchronous"] });
+  });
+
   it("denies protected-property changes made to another object of the bound type", () => {
     const { engine, actions } = createEideticOntology({ clock });
     engine.createObject("Tag", { id: "food", label: "Food" });
