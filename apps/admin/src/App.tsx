@@ -242,8 +242,8 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
 
 /** A refusal that clears with time (the API or the sign-in issuer busy or down), not a verdict on who is signed in. */
 function isTransient(reason: unknown): boolean {
-  const status = (reason as { status?: number } | null)?.status;
-  return status === 429 || (status !== undefined && status >= 500);
+  const status = typeof reason === "object" && reason !== null ? (reason as { status?: unknown }).status : undefined;
+  return typeof status === "number" && (status === 429 || status >= 500);
 }
 
 const UNAUTHENTICATED = "eidetic-unauthenticated";
