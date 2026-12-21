@@ -311,6 +311,61 @@ describe("ontology API", () => {
     expect(kinds.filter((k: string) => k.startsWith("link_dangling"))).toHaveLength(2);
   });
 
+  it("repairs dangling links for admins only, with a dry run, an audit entry and a persisted result", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "eidetic-ontology-repair-"));
+    dirs.push(dir);
+    const file = join(dir, "ontology.json");
+    seed(createEideticOntology({ clock, store: new JsonFileOntologyStore(file) })).engine.persist();
+    const snap = JSON.parse(readFileSync(file, "utf8"));
+    snap.links.push({ id: "has_chunk|Document:gone|Chunk:gone", linkType: "has_chunk", source: "Document:gone", target: "Chunk:gone", createdAt: "2026-12-20T00:00:00.000Z" });
+    writeFileSync(file, JSON.stringify(snap));
+    const app = await testApp(createEideticOntology({ clock, store: new JsonFileOntologyStore(file) }));
+
+    const { tools } = await (await get(app, "/tools")).json();
+    expect(tools.map((t: { name: string }) => t.name)).toContain("ontology.repair");
+
+    // Non-admins are refused and the refusal is audited; nothing changes.
+    for (const who of ["operator", "reviewer", "auditor"] as const) {
+      const refused = await post(app, "/repair", {}, who);
+      expect(refused.status).toBe(403);
+      const body = await refused.json();
+      expect(body.status).toBe("denied");
+      expect(body.steps).toEqual([]);
+    }
+    expect((await get(app, "/integrity", "admin")).status).toBe(200);
+    expect((await (await get(app, "/integrity", "admin")).json()).ok).toBe(false);
+
+    // A dry run returns the plan and leaves the dangling link in place.
+    const dry = await post(app, "/repair", { dryRun: true }, "admin");
+    expect(dry.status).toBe(200);
+    const plan = await dry.json();
+    expect(plan.status).toBe("dry_run");
+    expect(plan.steps.map((s: { linkId: string }) => s.linkId)).toEqual(["has_chunk|Document:gone|Chunk:gone"]);
+    expect(plan.audit).toBeUndefined();
+    expect((await (await get(app, "/integrity", "admin")).json()).ok).toBe(false);
+
+    // Strict body: unknown fields are refused with 422.
+    expect((await post(app, "/repair", { fix: true }, "admin")).status).toBe(422);
+
+    // An agent calls the repair tool: the same guarded operation.
+    const call = await post(app, "/tools/call", { name: "ontology.repair", arguments: { dryRun: false } }, "admin");
+    expect(call.status).toBe(200);
+    const result = await call.json();
+    expect(result.isError).toBe(false);
+    expect(result.content.status).toBe("committed");
+    expect(result.content.audit).toMatchObject({ action: "repair_ontology", outcome: "committed" });
+    expect((await post(app, "/tools/call", { name: "ontology.repair", arguments: {} }, "operator")).status).toBe(403);
+
+    // The repair is persisted: a fresh app loads the cleaned snapshot with an intact audit chain.
+    const reloaded = createEideticOntology({ clock, store: new JsonFileOntologyStore(file) });
+    expect(reloaded.engine.snapshot().links.some((l) => l.id === "has_chunk|Document:gone|Chunk:gone")).toBe(false);
+    const app2 = await testApp(reloaded);
+    expect((await (await get(app2, "/integrity", "admin")).json()).ok).toBe(true);
+    const audit = await (await get(app2, "/audit", "admin")).json();
+    expect(audit.verification).toEqual({ ok: true });
+    expect(audit.entries.filter((e: { action: string }) => e.action === "repair_ontology").map((e: { outcome: string }) => e.outcome)).toEqual(["denied", "denied", "denied", "committed", "denied"]);
+  });
+
   it("persists actions through the JSON store and reloads them with a verified audit chain", async () => {
     const dir = mkdtempSync(join(tmpdir(), "eidetic-ontology-api-"));
     dirs.push(dir);

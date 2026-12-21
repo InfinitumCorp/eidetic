@@ -122,6 +122,22 @@ The engine validates every write, but it loads a stored snapshot as it is. After
 
 The report contains `ok` (true when there are no errors), `checkedAt`, counts and `issues`. Each issue has a `kind`, `severity`, `subject` and `detail`. A detail names refs, types and property names only and never includes a property value, so auditors who cannot read masked columns can safely see it. The check does not look at lineage nodes outside the ontology, such as `source:`, `agent:` or consumer names.
 
+## Repair
+
+Most integrity issues need a person: schema drift, a wrong primary key, a cardinality breach or a broken audit chain cannot be fixed without deciding what the data should say. Two link problems are unambiguous, because the link cannot be reached through the query engine at all:
+
+- `link_unknown_type`: the link's type is no longer registered;
+- `link_dangling`: the link's source or target object does not exist.
+
+`planRepair(engine)` (in `packages/ontology/src/repair.ts`) derives the list of `unlink` steps from the integrity report and returns every other issue under `manual`. `repairOntology(engine, { actor, dryRun })` applies the plan:
+
+- **Admin only.** Any other actor gets `status: "denied"` and no change. A denied real run (not a dry run) is audited with `outcome: "denied"`.
+- **Dry run** returns the plan (`status: "dry_run"`, `steps`, `manual`) without changing the snapshot or appending an audit entry.
+- **Commit** prunes the planned links through `engine.pruneLinks(ids)` (the only write that bypasses schema validation, since a dangling link cannot pass `applyChanges`), persists the snapshot and appends a `repair_ontology` audit entry whose `changes` list the removed links. A run with nothing to repair commits zero changes. Running it twice is a no-op.
+- **Readable data is never touched:** valid links, objects, lineage and the audit trail are left alone. Lineage warnings and link type mismatches stay in `manual`.
+
+The result is `{ action: "repair_ontology", status, errors, steps, manual, audit? }`.
+
 ## Eidetic seed
 
 - **Objects:** `Memory`, `Document`, `Chunk`, `Entity`, `Source`, `Tag`.
@@ -164,7 +180,8 @@ The API serves the ontology under `/v1/ontology` (`apps/api/src/ontology-routes.
 | `POST /ingest` | `{ source, document?, memories?, dryRun? }` (see Ingest). 200 for committed or dry run, 403 denied, 422 invalid |
 | `GET /audit` | Admins and auditors only: the hash-chained ontology audit trail and its verification result |
 | `GET /integrity` | Admins and auditors only: the read-only integrity report (see Integrity check) |
-| `GET /tools` | MCP-style tool list: read tools (`ontology.schema`, `ontology.search`, `ontology.neighbours`, `ontology.traverse`, `ontology.paths`, `ontology.metric`, `ontology.impact`, `ontology.provenance`, `ontology.integrity`), `ontology.ingest`, plus `ontology.action.<name>` |
+| `POST /repair` | `{ dryRun? }`. Admins only: prune dangling links and links with an unregistered type (see Repair). 200 for committed or dry run, 403 denied, 422 invalid |
+| `GET /tools` | MCP-style tool list: read tools (`ontology.schema`, `ontology.search`, `ontology.neighbours`, `ontology.traverse`, `ontology.paths`, `ontology.metric`, `ontology.impact`, `ontology.provenance`, `ontology.integrity`), `ontology.ingest`, `ontology.repair`, plus `ontology.action.<name>` |
 | `POST /tools/call` | `{ name, arguments }`. Reads validate the same way as the HTTP routes. Actions take `dryRun` inside `arguments`. Returns `{ tool, isError, content }` |
 
 Request bodies are strict: unknown fields are refused with 422.

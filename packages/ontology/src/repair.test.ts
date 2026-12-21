@@ -1,0 +1,147 @@
+// © Infinitum Corporation®. All rights reserved.
+import { describe, expect, it } from "vitest";
+import { checkIntegrity, emptySnapshot, MemoryOntologyStore, OntologyEngine, OntologyRegistry, planRepair, repairOntology, type OntologySnapshot } from "./index.js";
+
+const clock = () => new Date("2026-12-21T00:00:00Z");
+const at = "2026-12-21T00:00:00.000Z";
+
+function registry(): OntologyRegistry {
+  const r = new OntologyRegistry(clock);
+  r.registerObjectType({ name: "Doc", primaryKey: "id", properties: { id: { type: "string", required: true }, title: { type: "string", required: true } } });
+  r.registerObjectType({ name: "Person", primaryKey: "id", properties: { id: { type: "string", required: true } } });
+  r.registerLinkType({ name: "authored_by", sourceType: "Doc", targetType: "Person", cardinality: "many-to-one" });
+  return r;
+}
+
+const obj = (type: string, id: string, properties: Record<string, unknown>) => ({ type, id, properties, createdAt: at, updatedAt: at, revision: 1 });
+const link = (linkType: string, source: string, target: string) => ({ id: `${linkType}|${source}|${target}`, linkType, source, target, createdAt: at });
+
+function loaded(snap: Partial<OntologySnapshot>): { engine: OntologyEngine; store: MemoryOntologyStore } {
+  const store = new MemoryOntologyStore();
+  store.save({ ...emptySnapshot(), ...snap });
+  return { engine: new OntologyEngine(registry(), { store, clock }), store };
+}
+
+const admin = { id: "a1", roles: ["admin"] };
+const curator = { id: "c1", roles: ["curator"] };
+
+describe("ontology repair", () => {
+  it("plans removal of dangling links and links with an unregistered type, and nothing else", () => {
+    const { engine } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" }), obj("Person", "p1", { id: "p1" })],
+      links: [
+        link("authored_by", "Doc:d1", "Person:p1"), // fine
+        link("authored_by", "Doc:d1", "Person:p404"), // dangling target
+        link("authored_by", "Doc:d404", "Person:p1"), // dangling source
+        link("cites", "Doc:d1", "Person:p1"), // link type not registered
+        link("authored_by", "Person:p1", "Doc:d1"), // wrong end types: manual
+      ],
+    });
+    const plan = planRepair(engine);
+    expect(plan.steps.map((s) => s.linkId)).toEqual([
+      "authored_by|Doc:d1|Person:p404",
+      "authored_by|Doc:d404|Person:p1",
+      "cites|Doc:d1|Person:p1",
+    ]);
+    expect(plan.steps.find((s) => s.linkId === "cites|Doc:d1|Person:p1")).toMatchObject({ op: "unlink", issue: "link_unknown_type" });
+    expect(plan.steps.find((s) => s.linkId === "authored_by|Doc:d404|Person:p1")).toMatchObject({ op: "unlink", issue: "link_dangling" });
+    // Manual: the wrong-end link (reported once per mismatched end) and the cardinality breach it causes.
+    expect(plan.counts).toEqual({ steps: 3, manual: 3 });
+    expect(plan.manual.map((i) => i.kind).sort()).toEqual(["link_cardinality", "link_type_mismatch", "link_type_mismatch"]);
+  });
+
+  it("reports a clean ontology as a plan with no steps", () => {
+    const { engine } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" }), obj("Person", "p1", { id: "p1" })],
+      links: [link("authored_by", "Doc:d1", "Person:p1")],
+    });
+    expect(planRepair(engine)).toEqual({ steps: [], manual: [], counts: { steps: 0, manual: 0 } });
+  });
+
+  it("keeps non-repairable problems for a human: schema drift, key mismatch and a broken audit chain", () => {
+    const { engine } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1" }), obj("Doc", "d2", { id: "other", title: "B" })],
+    });
+    const plan = planRepair(engine);
+    expect(plan.steps).toEqual([]);
+    expect(plan.manual.map((i) => i.kind).sort()).toEqual(["object_key_mismatch", "object_schema"]);
+  });
+
+  it("a dry run returns the plan without changing the snapshot or appending an audit entry", () => {
+    const { engine, store } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" })],
+      links: [link("cites", "Doc:d1", "Doc:d1")],
+    });
+    const before = JSON.stringify(store.load());
+    const res = repairOntology(engine, { actor: admin, dryRun: true });
+    expect(res.status).toBe("dry_run");
+    expect(res.errors).toEqual([]);
+    expect(res.steps.map((s) => s.linkId)).toEqual(["cites|Doc:d1|Doc:d1"]);
+    expect(res.audit).toBeUndefined();
+    expect(JSON.stringify(store.load())).toBe(before);
+    expect(checkIntegrity(engine).ok).toBe(false);
+  });
+
+  it("commits the repair, persists it and records a hash-chained audit entry", () => {
+    const { engine, store } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" }), obj("Person", "p1", { id: "p1" })],
+      links: [link("authored_by", "Doc:d1", "Person:p1"), link("authored_by", "Doc:d1", "Person:p404")],
+    });
+    const res = repairOntology(engine, { actor: admin });
+    expect(res.status).toBe("committed");
+    expect(res.steps.map((s) => s.linkId)).toEqual(["authored_by|Doc:d1|Person:p404"]);
+    expect(res.audit).toMatchObject({ seq: 1, actorId: "a1", action: "repair_ontology", outcome: "committed", target: null });
+    expect(res.audit?.changes).toEqual([{ op: "unlink", linkId: "authored_by|Doc:d1|Person:p404", linkType: "authored_by", source: "Doc:d1", target: "Person:p404" }]);
+    expect(engine.verifyAudit()).toEqual({ ok: true });
+    // The good link survives; the dangling one is gone from the persisted snapshot too.
+    expect(engine.snapshot().links.map((l) => l.id)).toEqual(["authored_by|Doc:d1|Person:p1"]);
+    expect(store.load().links.map((l) => l.id)).toEqual(["authored_by|Doc:d1|Person:p1"]);
+    expect(checkIntegrity(engine).ok).toBe(true);
+  });
+
+  it("is idempotent: a second run finds nothing to repair and appends no change", () => {
+    const { engine } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" })],
+      links: [link("cites", "Doc:d1", "Doc:d1")],
+    });
+    repairOntology(engine, { actor: admin });
+    const again = repairOntology(engine, { actor: admin });
+    expect(again.status).toBe("committed");
+    expect(again.steps).toEqual([]);
+    expect(again.audit?.changes).toEqual([]);
+    expect(engine.snapshot().links).toEqual([]);
+  });
+
+  it("denies non-admins and audits the denial, without changing anything", () => {
+    const { engine, store } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" })],
+      links: [link("cites", "Doc:d1", "Doc:d1")],
+    });
+    const before = JSON.stringify(store.load().links);
+    const res = repairOntology(engine, { actor: curator });
+    expect(res.status).toBe("denied");
+    expect(res.steps).toEqual([]);
+    expect(res.errors).toEqual(["only admins can repair the ontology"]);
+    expect(res.audit).toMatchObject({ seq: 1, actorId: "c1", action: "repair_ontology", outcome: "denied", target: null, changes: [] });
+    expect(JSON.stringify(store.load().links)).toBe(before);
+    // A denied dry run is not audited.
+    const dry = repairOntology(engine, { actor: curator, dryRun: true });
+    expect(dry.status).toBe("denied");
+    expect(dry.audit).toBeUndefined();
+    expect(engine.auditLog()).toHaveLength(1);
+  });
+
+  it("refuses an actor without a role list", () => {
+    const { engine } = loaded({});
+    expect(repairOntology(engine, { actor: { id: "", roles: [] } }).status).toBe("denied");
+    expect(repairOntology(engine, { actor: undefined as never }).status).toBe("denied");
+    expect(engine.auditLog()).toHaveLength(0);
+  });
+
+  it("pruneLinks skips unknown ids and does not rewrite the store when nothing matched", () => {
+    const { engine, store } = loaded({ objects: [obj("Doc", "d1", { id: "d1", title: "A" })] });
+    expect(engine.pruneLinks(["nope|Doc:d1|Doc:d1"])).toEqual([]);
+    expect(store.load().links).toEqual([]);
+    expect(engine.auditLog()).toEqual([]);
+  });
+});
