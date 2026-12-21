@@ -77,6 +77,7 @@ describe("InsightFace sidecar match", () => {
     const store = new MemoryBiometricStore();
     await store.put("templates/null", Buffer.from("null"));
     await store.put("templates/garbage", Buffer.from("not json"));
+    await store.put("templates/array", Buffer.from("[]"));
     let call = 0;
     let sent: Array<{ cid: string }> = [];
     const sidecar = new InsightFaceSidecar({
@@ -94,6 +95,7 @@ describe("InsightFace sidecar match", () => {
                   { cid: "cid://infinitum/null", confidence: 0.99 },
                   { cid: "cid://infinitum/garbage", confidence: 0.98 },
                   { cid: "cid://infinitum/missing", confidence: 0.97 },
+                  { cid: "cid://infinitum/array", confidence: 0.96 },
                   { cid: "cid://infinitum/good", confidence: 0.6 },
                 ],
               };
@@ -107,6 +109,7 @@ describe("InsightFace sidecar match", () => {
         { cid: "cid://infinitum/null", templateRef: "templates/null", recordAttributes: {} },
         { cid: "cid://infinitum/garbage", templateRef: "templates/garbage", recordAttributes: {} },
         { cid: "cid://infinitum/missing", templateRef: "templates/missing", recordAttributes: {} },
+        { cid: "cid://infinitum/array", templateRef: "templates/array", recordAttributes: {} },
         { cid: "cid://infinitum/good", templateRef: good.templateRef, recordAttributes: {} },
       ],
       topK: 5,

@@ -326,7 +326,7 @@ export class InsightFaceSidecar implements MatcherAdapter {
       try {
         const stored = JSON.parse(Buffer.from(await this.options.store.get(member.templateRef)).toString("utf8")) as { fixtureId?: unknown } | null;
         // A template that is not an object is skipped; only a text fixture id goes to the sidecar, never a number or object.
-        if (!stored || typeof stored !== "object") continue;
+        if (!stored || typeof stored !== "object" || Array.isArray(stored)) continue;
         fixtureId = typeof stored.fixtureId === "string" ? stored.fixtureId : null;
       } catch {
         continue;
