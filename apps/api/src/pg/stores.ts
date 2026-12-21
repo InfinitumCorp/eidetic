@@ -678,7 +678,12 @@ function numberValue(value: unknown): number {
 function timestamp(row: Record<string, unknown>, key: string): string {
   const value = row[key];
   if (value instanceof Date) return value.toISOString();
-  if (typeof value === "string") return new Date(value).toISOString();
+  if (typeof value === "string") {
+    const parsed = new Date(value);
+    // An unparseable string would otherwise surface as an opaque "Invalid time value" RangeError.
+    if (Number.isNaN(parsed.getTime())) throw new Error(`Expected timestamp in ${key}`);
+    return parsed.toISOString();
+  }
   throw new Error(`Expected timestamp in ${key}`);
 }
 
