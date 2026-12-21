@@ -185,6 +185,20 @@ describe("ontology engine queries", () => {
     expect(e.paths("Doc:d1", "Person:bob", { maxDepth: 2 })).toEqual([["Doc:d1", "Doc:d3", "Person:bob"]]);
   });
 
+  it("keeps the shortest paths when the result cap is hit", () => {
+    const e = graph();
+    const ids = ["s", "a", "b", "c", "d", "e", "t"];
+    for (const id of ids) e.createObject("Doc", { id, title: id });
+    const mids = ["a", "b", "c", "d", "e"];
+    for (const x of mids) for (const y of mids) if (x !== y) e.link("cites", `Doc:${x}`, `Doc:${y}`);
+    for (const x of mids) { e.link("cites", "Doc:s", `Doc:${x}`); e.link("cites", `Doc:${x}`, "Doc:t"); }
+    e.link("cites", "Doc:s", "Doc:t"); // created last, so a plain DFS would reach it after the cap
+    const all = e.paths("Doc:s", "Doc:t", { maxDepth: 7 });
+    expect(all).toHaveLength(100);
+    expect(all[0]).toEqual(["Doc:s", "Doc:t"]);
+    expect(all.map((p) => p.length)).toEqual([...all.map((p) => p.length)].sort((a, b) => a - b));
+  });
+
   it("aggregates governed metrics overall, by property and by link", () => {
     const e = seeded();
     expect(e.metricValue("doc_count")).toBe(4);
