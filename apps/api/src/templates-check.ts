@@ -140,7 +140,7 @@ export async function checkTemplateStore(options: TemplateCheckOptions): Promise
       report.keptUnknown =
         "This database and template folder do not agree (live templates are missing, or the database knows none of the files). Check DATABASE_URL and BIOMETRIC_STORE_PATH.";
     } else {
-      leftovers.push(...unknown);
+      for (const name of unknown) leftovers.push(name);
     }
     for (const name of leftovers) {
       await rm(path.join(directory, name), { force: true });
