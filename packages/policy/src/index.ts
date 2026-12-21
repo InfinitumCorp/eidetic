@@ -239,7 +239,9 @@ export interface KeycloakAccessClaims {
 export function mapVerifiedKeycloakClaims(claims: KeycloakAccessClaims, expectedIssuer: string, nowMs = Date.now()): Role | null {
   if (!claims.iss || claims.iss !== expectedIssuer) return null;
   if (typeof claims.exp !== "number" || claims.exp * 1000 <= nowMs) return null;
-  return mapKeycloakRoles(claims.realm_access?.roles ?? []);
+  // Claims are untyped JSON in practice: a roles value that is not an array maps to no role instead of throwing.
+  const roles: unknown = claims.realm_access?.roles;
+  return Array.isArray(roles) ? mapKeycloakRoles(roles) : null;
 }
 
 export { verifyKeycloakAccessToken } from "./keycloak-jwt.js";
