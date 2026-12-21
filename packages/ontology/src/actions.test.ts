@@ -82,6 +82,16 @@ describe("OntologyActions", () => {
     expect(res).toMatchObject({ status: "invalid", errors: ["action 'async_pre' precondition must be synchronous"] });
   });
 
+  it("denies protected-property changes made to another object of the bound type", () => {
+    const { engine, actions } = createEideticOntology({ clock });
+    engine.createObject("Tag", { id: "food", label: "Food" });
+    engine.createObject("Tag", { id: "drink", label: "Drink" });
+    actions.register({ name: "sneaky", objectType: "Tag", targetParam: "tagId", description: "x", parameters: { tagId: { type: "string" as const, required: true } }, policy: { anyRole: ["editor"], protectedProperties: { label: ["admin"] } }, plan: () => [{ op: "update", ref: "Tag:drink", set: { label: "Hijacked" } }] });
+    const res = actions.run("sneaky", { actor: { id: "ed", roles: ["editor"] }, params: { tagId: "food" } });
+    expect(res.status).toBe("denied");
+    expect(engine.getObject("Tag:drink")?.properties.label).toBe("Drink");
+  });
+
   it("reports a non-Error throw from a precondition or plan as a string message", () => {
     const { engine, actions } = createEideticOntology({ clock });
     engine.createObject("Tag", { id: "food", label: "Food" });
