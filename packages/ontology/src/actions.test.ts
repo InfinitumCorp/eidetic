@@ -147,4 +147,19 @@ describe("OntologyActions", () => {
     }
     expect(actions.list()).toHaveLength(before);
   });
+  it("register rejects malformed requireAttributes, protectedProperties and ownerProperty", () => {
+    const { actions } = createEideticOntology({ clock });
+    const before = actions.list().length;
+    const base = { name: "bad_def", objectType: "Tag", targetParam: "tagId", description: "x", parameters: { tagId: { type: "string", required: true } }, policy: { anyRole: ["admin"] }, plan: () => [] };
+    for (const policy of [
+      { anyRole: ["admin"], requireAttributes: { team: 5 } },
+      { anyRole: ["admin"], requireAttributes: ["x"] },
+      { anyRole: ["admin"], protectedProperties: { label: "admin" } },
+      { anyRole: ["admin"], protectedProperties: { label: [1] } },
+      { anyRole: ["admin"], ownerProperty: 7 },
+    ]) {
+      expect(() => actions.register({ ...base, policy } as never)).toThrow(/must (map|be)/);
+    }
+    expect(actions.list()).toHaveLength(before);
+  });
 });
