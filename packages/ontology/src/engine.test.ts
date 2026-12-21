@@ -101,6 +101,9 @@ describe("ontology engine queries", () => {
     expect(() => e.search({ type: "Doc", where: { lang: {} } })).toThrow(OntologyValidationError);
     expect(() => e.search({ type: "Doc", where: { lang: ["en"] as never } })).toThrow(OntologyValidationError);
     expect(() => e.search({ type: "Doc", where: { lang: { in: "en" } as never } })).toThrow(OntologyValidationError);
+    expect(() => e.search({ type: "Doc", where: { title: { contains: { x: 1 } } as never } })).toThrow(OntologyValidationError);
+    expect(() => e.search({ type: "Doc", where: { words: { gt: [1] } as never } })).toThrow(OntologyValidationError);
+    expect(() => e.search({ type: "Doc", where: { words: { lt: null } as never } })).toThrow(OntologyValidationError);
   });
 
   it("searches with conditions, ordering and paging", () => {

@@ -104,6 +104,11 @@ function assertCondition(property: string, cond: unknown): void {
     for (const k of keys) if (!CONDITION_OPERATORS.has(k)) errors.push(`unknown operator '${k}' in condition on '${property}'`);
     const inList = (cond as { in?: unknown }).in;
     if (inList !== undefined && !Array.isArray(inList)) errors.push(`'in' operator on '${property}' requires an array`);
+    const c = cond as Record<string, unknown>;
+    for (const op of ["gt", "gte", "lt", "lte"]) {
+      if (c[op] !== undefined && typeof c[op] !== "number" && typeof c[op] !== "string") errors.push(`'${op}' operator on '${property}' requires a number or string`);
+    }
+    if (c.contains !== undefined && !["string", "number", "boolean"].includes(typeof c.contains)) errors.push(`'contains' operator on '${property}' requires a scalar`);
   }
   if (errors.length) throw new OntologyValidationError(errors);
 }
@@ -120,7 +125,7 @@ function matches(value: unknown, cond: Condition): boolean {
   if (cond.in !== undefined && !cond.in.includes(value as Scalar)) return false;
   if (cond.contains !== undefined) {
     if (typeof value === "string") {
-      if (!value.toLowerCase().includes(cond.contains.toLowerCase())) return false;
+      if (!value.toLowerCase().includes(String(cond.contains).toLowerCase())) return false;
     } else if (Array.isArray(value)) {
       if (!value.includes(cond.contains)) return false;
     } else return false;
