@@ -1,0 +1,50 @@
+// © Infinitum Corporation®. All rights reserved.
+// OntologyActions: tool descriptor type mapping and actor shape validation.
+
+import { describe, expect, it } from "vitest";
+import { createEideticOntology, type Actor } from "./index.js";
+
+const clock = () => new Date("2026-12-20T00:00:00Z");
+
+describe("OntologyActions", () => {
+  it("maps every parameter type to its JSON Schema type and keeps descriptions", () => {
+    const { actions } = createEideticOntology({ clock });
+    actions.register({
+      name: "typed_tag",
+      objectType: "Tag",
+      targetParam: "tagId",
+      description: "typed",
+      parameters: {
+        tagId: { type: "string", required: true, description: "the tag" },
+        count: { type: "integer" },
+        ratio: { type: "number" },
+        flag: { type: "boolean" },
+        blob: { type: "json" },
+        names: { type: "string[]" },
+        when: { type: "datetime" },
+      },
+      policy: { anyRole: ["admin"] },
+      plan: () => [],
+    });
+    const d = actions.describe().find((x) => x.name === "ontology.action.typed_tag")!;
+    expect(d.inputSchema.required).toEqual(["tagId"]);
+    expect(d.inputSchema.properties).toEqual({
+      tagId: { type: "string", description: "the tag" },
+      count: { type: "integer" },
+      ratio: { type: "number" },
+      flag: { type: "boolean" },
+      blob: { type: "object" },
+      names: { type: "array", items: { type: "string" } },
+      when: { type: "string", format: "date-time" },
+    });
+  });
+
+  it("denies actors whose roles are not an array or that are missing entirely", () => {
+    const { actions } = createEideticOntology({ clock });
+    const params = { memoryId: "m1", pinned: true };
+    const bad = [{ id: "root", roles: "admin" }, null, undefined] as unknown as Actor[];
+    for (const actor of bad) {
+      expect(actions.run("pin_memory", { actor, params })).toMatchObject({ status: "denied", errors: ["an authenticated actor is required"] });
+    }
+  });
+});
