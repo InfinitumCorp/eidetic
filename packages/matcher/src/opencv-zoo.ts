@@ -242,11 +242,7 @@ function runPython(pythonBinary: string, script: string, payload: string): Promi
       clearTimeout(timer);
       try {
         const parsed = JSON.parse(stdout) as ZooInferenceResult;
-        resolve({
-          faceFound: parsed.faceFound === true,
-          detectorScore: typeof parsed.detectorScore === "number" ? parsed.detectorScore : 0,
-          embedding: Array.isArray(parsed.embedding) ? parsed.embedding : null,
-        });
+        resolve(readZooInference(parsed));
       } catch {
         reject(new EideticError("CAPTURE_REJECTED", "OpenCV Zoo inference returned an unreadable result.", 502, false));
       }
@@ -282,8 +278,10 @@ export function sealedEmbedding(stored: unknown): number[] | null {
   return embedding.every((value) => typeof value === "number" && Number.isFinite(value)) ? (embedding as number[]) : null;
 }
 
-function cosine(left: number[], right: number[]): number {
-  const length = Math.min(left.length, right.length);
+/** Cosine similarity clamped to 0..1. Embeddings of different sizes come from different models and are not comparable: 0. */
+export function cosine(left: number[], right: number[]): number {
+  if (left.length !== right.length) return 0;
+  const length = left.length;
   let dot = 0;
   let leftNorm = 0;
   let rightNorm = 0;
@@ -293,7 +291,7 @@ function cosine(left: number[], right: number[]): number {
     rightNorm += right[index] * right[index];
   }
   const denom = Math.sqrt(leftNorm) * Math.sqrt(rightNorm);
-  if (!denom) return 0;
+  if (!denom || !Number.isFinite(denom)) return 0;
   return Math.max(0, Math.min(1, dot / denom));
 }
 
@@ -351,4 +349,14 @@ function crc32(buffer: Buffer): number {
     for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
   }
   return (crc ^ 0xffffffff) >>> 0;
+}
+
+/** The sidecar's answer reduced to its known fields. An embedding is kept only as a list of finite numbers: 1e999 parses to Infinity and would turn cosine scores into NaN. */
+export function readZooInference(parsed: Partial<ZooInferenceResult> | null): ZooInferenceResult {
+  const embedding = parsed?.embedding;
+  return {
+    faceFound: parsed?.faceFound === true,
+    detectorScore: typeof parsed?.detectorScore === "number" ? parsed.detectorScore : 0,
+    embedding: Array.isArray(embedding) && embedding.every((value) => typeof value === "number" && Number.isFinite(value)) ? embedding : null,
+  };
 }

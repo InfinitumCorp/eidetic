@@ -460,7 +460,7 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
     const body = parse(geoSettingsBody, await readJson(c));
     const geo = deps.geoRouting;
     const unsaved = (error: unknown) => {
-      console.error(JSON.stringify({ level: "error", msg: "geo routing settings could not be saved", error: (error as Error)?.name }));
+      console.error(JSON.stringify({ level: "error", msg: "geo routing settings could not be saved", error: error instanceof Error ? error.name : typeof error }));
       return new EideticError("POLICY_UNAVAILABLE", "Geo routing settings could not be saved. Nothing changed.", 503, false);
     };
     const previous = geo.read().geoRouting;
@@ -478,7 +478,7 @@ export function createApp(deps: AppDeps): Hono<{ Variables: Variables }> {
       try {
         geo.write(previous);
       } catch (restoreError) {
-        console.error(JSON.stringify({ level: "error", msg: "geo routing setting changed without an audit entry", error: (restoreError as Error)?.name }));
+        console.error(JSON.stringify({ level: "error", msg: "geo routing setting changed without an audit entry", error: restoreError instanceof Error ? restoreError.name : typeof restoreError }));
         throw error;
       }
       throw unsaved(error);

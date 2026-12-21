@@ -103,18 +103,42 @@ export class OntologyActions {
 
   register(def: ActionType): ActionType {
     const errors: string[] = [];
+    if (!def || typeof def !== "object") throw new OntologyValidationError(["action definition must be an object"]);
+    if (!def.parameters || typeof def.parameters !== "object" || Array.isArray(def.parameters)) errors.push("action parameters must be an object");
+    if (!def.policy || typeof def.policy !== "object") errors.push("action policy must be an object");
+    if (typeof def.plan !== "function") errors.push("action plan must be a function");
+    if (typeof def.name !== "string") errors.push("action name must be a string");
+    if (typeof def.objectType !== "string") errors.push("action objectType must be a string");
+    if (typeof def.targetParam !== "string") errors.push("action targetParam must be a string");
+    if (typeof def.description !== "string") errors.push("action description must be a string");
+    if (errors.length) throw new OntologyValidationError(errors);
+    if (!def.description.trim()) errors.push("action description must not be blank");
     if (!IDENT.test(def.name)) errors.push(`action name '${def.name}' must be snake_case`);
     if (this.actions.has(def.name)) errors.push(`action '${def.name}' is already registered`);
     const t = this.engine.registry.getObjectType(def.objectType);
     if (!t) errors.push(`object type '${def.objectType}' is not registered`);
     const tp = def.parameters[def.targetParam];
     if (!tp || tp.type !== "string" || !tp.required) errors.push(`target parameter '${def.targetParam}' must be a required string parameter`);
+    if (def.policy.anyRole !== undefined && (!Array.isArray(def.policy.anyRole) || def.policy.anyRole.some((r) => typeof r !== "string" || !r.trim()))) errors.push("action policy anyRole must be an array of non-empty strings");
+    const isPlain = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+    if (def.policy.ownerProperty !== undefined && (typeof def.policy.ownerProperty !== "string" || !def.policy.ownerProperty.trim())) errors.push("action policy ownerProperty must be a non-empty string");
+    if (def.policy.requireAttributes !== undefined && (!isPlain(def.policy.requireAttributes) || Object.entries(def.policy.requireAttributes).some(([k, v]) => !k.trim() || typeof v !== "string"))) errors.push("action policy requireAttributes must map non-empty attribute names to strings");
+    if (def.policy.protectedProperties !== undefined && (!isPlain(def.policy.protectedProperties) || Object.values(def.policy.protectedProperties).some((v) => !Array.isArray(v) || v.some((r) => typeof r !== "string" || !r.trim())))) errors.push("action policy protectedProperties must map property names to arrays of non-empty role strings");
+    if (def.preconditions !== undefined && (!Array.isArray(def.preconditions) || def.preconditions.some((f) => typeof f !== "function"))) errors.push("action preconditions must be an array of functions");
     for (const [p, d] of Object.entries(def.parameters)) {
+      if (!d || typeof d !== "object") {
+        errors.push(`parameter '${p}' must be an object`);
+        continue;
+      }
       if (!/^[a-z][a-zA-Z0-9_]{0,63}$/.test(p)) errors.push(`parameter name '${p}' is invalid`);
+      if (d.required !== undefined && typeof d.required !== "boolean") errors.push(`parameter '${p}' required must be a boolean`);
+      if (d.description !== undefined && typeof d.description !== "string") errors.push(`parameter '${p}' description must be a string`);
       if (!(PROPERTY_TYPES as readonly string[]).includes(d.type)) errors.push(`parameter '${p}' has unknown type '${d.type}'`);
     }
     if (t) {
       if (def.policy.ownerProperty && !Object.hasOwn(t.properties, def.policy.ownerProperty)) errors.push(`owner property '${def.policy.ownerProperty}' is not a property of '${t.name}'`);
+      else if (def.policy.ownerProperty && t.properties[def.policy.ownerProperty]?.type !== "string") errors.push(`owner property '${def.policy.ownerProperty}' of '${t.name}' must be a string property (it is compared with the actor id)`);
+      for (const v of Object.values(isPlain(def.policy.requireAttributes) ? def.policy.requireAttributes : {})) if (typeof v === "string" && v.startsWith("$") && !Object.hasOwn(t.properties, v.slice(1))) errors.push(`requireAttributes reference '${v}' is not a property of '${t.name}'`);
       for (const p of Object.keys(def.policy.protectedProperties ?? {})) if (!Object.hasOwn(t.properties, p)) errors.push(`protected property '${p}' is not a property of '${t.name}'`);
     }
     if (!def.policy.anyRole?.length && !def.policy.ownerProperty) errors.push(`action '${def.name}' needs anyRole or ownerProperty; ungoverned actions are not allowed`);
@@ -188,7 +212,8 @@ export class OntologyActions {
     const a = this.actions.get(name);
     const result = (status: ActionStatus, errors: string[], changes: Change[] = [], audit?: OntologyAuditEntry): ActionResult => ({ action: name, status, errors, changes, ...(audit ? { audit } : {}) });
     if (!a) return result("invalid", [`action '${name}' is not registered`]);
-    if (!input.actor || typeof input.actor.id !== "string" || !input.actor.id || !Array.isArray(input.actor.roles)) return result("denied", ["an authenticated actor is required"]);
+    if (!input || typeof input !== "object") return result("denied", ["an authenticated actor is required"]);
+    if (!input.actor || typeof input.actor.id !== "string" || !input.actor.id || !Array.isArray(input.actor.roles) || input.actor.roles.some((r) => typeof r !== "string")) return result("denied", ["an authenticated actor is required"]);
     const paramErrors = this.validateParameters(a, input.params);
     if (paramErrors.length) return result("invalid", paramErrors);
     const targetRef = ref(a.objectType, String(input.params[a.targetParam]));
@@ -200,14 +225,30 @@ export class OntologyActions {
     const preAuth = this.authorize(a, input.actor, target);
     if (preAuth.length) return this.deny(a, input, targetRef, payloadHash, preAuth);
     for (const pre of a.preconditions ?? []) {
-      const msg = pre(ctx);
-      if (msg) return result("precondition_failed", [msg]);
+      let msg: string | undefined;
+      try {
+        msg = pre(ctx);
+      } catch (err) {
+        return result("invalid", err instanceof OntologyValidationError ? err.errors : [err instanceof Error ? err.message : String(err)]);
+      }
+      if (msg && typeof (msg as unknown as { then?: unknown }).then === "function") {
+        void Promise.resolve(msg).catch(() => undefined);
+        return result("invalid", [`action '${a.name}' precondition must be synchronous`]);
+      }
+      if (msg) return result("precondition_failed", [String(msg)]);
     }
     let changes: Change[];
     try {
       changes = a.plan(ctx);
     } catch (err) {
-      return result("invalid", err instanceof OntologyValidationError ? err.errors : [(err as Error).message]);
+      return result("invalid", err instanceof OntologyValidationError ? err.errors : [err instanceof Error ? err.message : String(err)]);
+    }
+    if (changes && typeof (changes as unknown as { then?: unknown }).then === "function") {
+      void Promise.resolve(changes).catch(() => undefined);
+      return result("invalid", [`action '${a.name}' plan must be synchronous`]);
+    }
+    if (!Array.isArray(changes) || changes.some((c) => !c || typeof c !== "object" || !["create", "update", "link", "unlink"].includes(c.op) || (c.op === "update" && (typeof c.ref !== "string" || !c.set || typeof c.set !== "object" || Array.isArray(c.set))) || (c.op === "create" && (typeof c.type !== "string" || !c.properties || typeof c.properties !== "object" || Array.isArray(c.properties))) || ((c.op === "link" || c.op === "unlink") && (typeof c.linkType !== "string" || typeof c.source !== "string" || typeof c.target !== "string")))) {
+      return result("invalid", [`action '${a.name}' plan returned malformed changes`]);
     }
     const colAuth = this.authorize(a, input.actor, target, changes);
     if (colAuth.length) return this.deny(a, input, targetRef, payloadHash, colAuth);

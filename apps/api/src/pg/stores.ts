@@ -4,16 +4,17 @@ import type { Pool, PoolClient } from "pg";
 import {
   AuditLog,
   MerkleAccumulator,
+  AUDIT_ACTIONS,
   type AuditEntry,
   type AuditRepository,
   type CheckpointSigner,
   type MerkleCheckpoint,
-  type MerkleFrontier,
 } from "@eidetic/audit";
 import type { FairnessReport } from "@eidetic/bias";
 import type {
   Actor,
   ConsentGrant,
+  Edition,
   EvidenceItem,
   LegalBasis,
   PurposeDefinition,
@@ -24,6 +25,7 @@ import type {
   SubjectRecord,
   TemplatePointer,
 } from "@eidetic/contracts";
+import { EDITIONS, LEGAL_BASES, ROLES } from "@eidetic/contracts";
 import type { Repositories } from "@eidetic/pipeline";
 import { RecordFieldCipher } from "./cipher.js";
 import { asSql, type Sql } from "./pool.js";
@@ -54,7 +56,8 @@ export function createRepositories(
       const candidate =
         last && stored && numberValue(stored.through_seq) === last.seq && stored.frontier != null ? jsonValue(stored.frontier) : null;
       // A frontier that does not parse, or does not cover exactly the entries so far, is ignored.
-      const frontier = candidate && MerkleAccumulator.fromFrontier(candidate)?.size === last?.seq ? (candidate as MerkleFrontier) : null;
+      const restored = candidate ? MerkleAccumulator.fromFrontier(candidate) : null;
+      const frontier = restored && restored.size === last?.seq ? restored.frontier() : null;
       let hashes: string[] | undefined;
       if (last && !frontier) {
         const listed = await sql.query("SELECT hash FROM audit_entries ORDER BY seq ASC");
@@ -358,8 +361,8 @@ export function createRepositories(
           [actorId, since],
         );
         const row = result.rows[0] ?? {};
-        const oldestCountedAt = row.oldest_ms == null ? null : new Date(Math.floor(Number(row.oldest_ms))).toISOString();
-        return { counted: Number(row.counted ?? 0), rateLimited: Number(row.rate_limited ?? 0), oldestCountedAt };
+        const oldestCountedAt = row.oldest_ms == null ? null : new Date(Math.floor(numberValue(row.oldest_ms))).toISOString();
+        return { counted: numberValue(row.counted ?? 0), rateLimited: numberValue(row.rate_limited ?? 0), oldestCountedAt };
       },
     },
     candidates: {
@@ -401,7 +404,7 @@ export function createRepositories(
       },
       async countPending() {
         const result = await sql.query("SELECT count(*)::int AS pending FROM reviews WHERE status = 'pending'");
-        return Number(result.rows[0]?.pending ?? 0);
+        return numberValue(result.rows[0]?.pending ?? 0);
       },
       async listQueue(status, options) {
         // Review, search, rank-1 candidate, that subject's name and the searcher's name in one read.
@@ -469,11 +472,11 @@ export function createRepositories(
         // The row is locked before it is read, so two writers at once each see the report they really replace.
         const previous = await sql.query("SELECT report FROM bias_reports WHERE release_id = $1 FOR UPDATE", [releaseId]);
         await sql.query("UPDATE bias_reports SET report = $2::jsonb, created_at = $3 WHERE release_id = $1", values);
-        return previous.rows[0] ? (jsonValue(previous.rows[0].report) as FairnessReport) : null;
+        return previous.rows[0] ? fairnessReportValue(previous.rows[0].report) : null;
       },
       async get(releaseId) {
         const result = await sql.query("SELECT report FROM bias_reports WHERE release_id = $1", [releaseId]);
-        return result.rows[0] ? (jsonValue(result.rows[0].report) as FairnessReport) : null;
+        return result.rows[0] ? fairnessReportValue(result.rows[0].report) : null;
       },
     },
     audit: new AuditLog(audit, signer),
@@ -510,7 +513,7 @@ export async function withTransaction<T>(
 }
 
 function mapActor(row: Record<string, unknown>): Actor {
-  return { id: text(row, "id"), displayName: text(row, "display_name"), role: text(row, "role") as Role };
+  return { id: text(row, "id"), displayName: text(row, "display_name"), role: roleValue(text(row, "role")) };
 }
 
 function mapPurpose(row: Record<string, unknown>): PurposeDefinition {
@@ -518,10 +521,10 @@ function mapPurpose(row: Record<string, unknown>): PurposeDefinition {
     code: text(row, "code"),
     title: text(row, "title"),
     description: text(row, "description"),
-    edition: text(row, "edition") as PurposeDefinition["edition"],
-    legalBases: textArray(row.legal_bases) as PurposeDefinition["legalBases"],
+    edition: editionValue(text(row, "edition")),
+    legalBases: textArray(row.legal_bases).map(legalBasisValue),
     datasetIds: textArray(row.dataset_ids),
-    allowedRoles: textArray(row.allowed_roles) as PurposeDefinition["allowedRoles"],
+    allowedRoles: textArray(row.allowed_roles).map(roleValue),
     active: row.active === true,
   };
 }
@@ -531,7 +534,7 @@ function mapSubject(cipher: RecordFieldCipher, row: Record<string, unknown>): Su
   return {
     cid,
     displayName: text(row, "display_name"),
-    status: text(row, "status") as SubjectRecord["status"],
+    status: oneOf(text(row, "status"), ["active", "withdrawn"] as const, "subject status"),
     recordAttributes: openAttributes(cipher, cid, row.record_attributes),
     enrolledAt: timestamp(row, "enrolled_at"),
     withdrawnAt: timestampOrNull(row, "withdrawn_at"),
@@ -568,8 +571,8 @@ function mapConsent(row: Record<string, unknown>): ConsentGrant {
     cid: text(row, "cid"),
     purposeCode: text(row, "purpose_code"),
     datasetIds: textArray(row.dataset_ids),
-    legalBasis: text(row, "legal_basis") as LegalBasis,
-    status: text(row, "status") as ConsentGrant["status"],
+    legalBasis: legalBasisValue(text(row, "legal_basis")),
+    status: oneOf(text(row, "status"), ["granted", "withdrawn"] as const, "consent status"),
     grantedAt: timestamp(row, "granted_at"),
     withdrawnAt: timestampOrNull(row, "withdrawn_at"),
     receiptHash: text(row, "receipt_hash"),
@@ -595,11 +598,11 @@ function mapSearch(row: Record<string, unknown>): SearchRecord {
     id: text(row, "id"),
     actorId: text(row, "actor_id"),
     purposeCode: text(row, "purpose_code"),
-    legalBasis: text(row, "legal_basis") as LegalBasis,
+    legalBasis: legalBasisValue(text(row, "legal_basis")),
     datasetId: text(row, "dataset_id"),
-    edition: text(row, "edition") as SearchRecord["edition"],
+    edition: editionValue(text(row, "edition")),
     subjectCid: typeof row.subject_cid === "string" ? row.subject_cid : null,
-    status: text(row, "status") as SearchRecord["status"],
+    status: oneOf(text(row, "status"), ["pending_review", "decided", "denied"] as const, "search status"),
     denialCode: typeof row.denial_code === "string" ? row.denial_code : null,
     modelName: typeof row.model_name === "string" ? row.model_name : null,
     modelVersion: typeof row.model_version === "string" ? row.model_version : null,
@@ -614,7 +617,7 @@ function mapCandidate(row: Record<string, unknown>): StoredCandidate {
     cid: text(row, "cid"),
     confidence: numberValue(row.confidence),
     rank: numberValue(row.rank),
-    evidence: jsonValue(row.evidence) as EvidenceItem[],
+    evidence: evidenceArray(row.evidence),
     createdAt: timestamp(row, "created_at"),
   };
 }
@@ -624,8 +627,8 @@ function mapReview(cipher: RecordFieldCipher, row: Record<string, unknown>): Rev
   return {
     id,
     searchId: text(row, "search_id"),
-    status: text(row, "status") as ReviewRecord["status"],
-    decision: typeof row.decision === "string" ? (row.decision as ReviewRecord["decision"]) : null,
+    status: oneOf(text(row, "status"), ["pending", "decided"] as const, "review status"),
+    decision: typeof row.decision === "string" ? oneOf(row.decision, ["confirm", "reject", "inconclusive"] as const, "review decision") : null,
     selectedCid: typeof row.selected_cid === "string" ? row.selected_cid : null,
     // Sealed on write; plaintext rows written before sealing pass through and are sealed on the next write.
     notes: typeof row.notes === "string" && row.notes.length > 0 ? cipher.open(SEALED_COLUMNS.reviewsNotes, id, row.notes) : null,
@@ -640,8 +643,8 @@ function mapAudit(row: Record<string, unknown>): AuditEntry {
     seq: numberValue(row.seq),
     recordedAt: text(row, "recorded_at"),
     actorId: text(row, "actor_id"),
-    action: text(row, "action") as AuditEntry["action"],
-    attestation: jsonValue(row.attestation) as AuditEntry["attestation"],
+    action: oneOf(text(row, "action"), AUDIT_ACTIONS, "audit action"),
+    attestation: attestationValue(row.attestation),
     payloadHash: text(row, "payload_hash"),
     prevHash: text(row, "prev_hash"),
     hash: text(row, "hash"),
@@ -658,41 +661,103 @@ function mapCheckpoint(row: Record<string, unknown>): MerkleCheckpoint {
   };
 }
 
-function text(row: Record<string, unknown>, key: string): string {
+export function text(row: Record<string, unknown>, key: string): string {
   const value = row[key];
   if (typeof value !== "string") throw new Error(`Expected text in ${key}`);
   return value;
 }
 
-function textArray(value: unknown): string[] {
+/** A stored enum outside its allowed values (corrupt row, newer schema) must not flow on as a typed union member. */
+export function oneOf<T extends string>(value: string, allowed: readonly T[], label: string): T {
+  if (!(allowed as readonly string[]).includes(value)) throw new Error(`Unknown ${label}: ${value}`);
+  return value as T;
+}
+
+/** A role outside ROLES (corrupt row, newer schema) must not flow into authorization checks as a typed Role. */
+export function roleValue(value: string): Role {
+  if (!(ROLES as readonly string[]).includes(value)) throw new Error(`Unknown role: ${value}`);
+  return value as Role;
+}
+
+/** A legal basis outside LEGAL_BASES (corrupt row, newer schema) must not flow into consent checks as a typed LegalBasis. */
+export function legalBasisValue(value: string): LegalBasis {
+  if (!(LEGAL_BASES as readonly string[]).includes(value)) throw new Error(`Unknown legal basis: ${value}`);
+  return value as LegalBasis;
+}
+
+/** An edition outside EDITIONS (corrupt row, newer schema) must not flow into edition gating as a typed Edition. */
+export function editionValue(value: string): Edition {
+  if (!(EDITIONS as readonly string[]).includes(value)) throw new Error(`Unknown edition: ${value}`);
+  return value as Edition;
+}
+
+/** A stored attestation missing its required fields (corrupt row) must fail loudly, not flow on as a typed AuditAttestation. Content is not rewritten, so the entry hash still verifies. */
+export function attestationValue(value: unknown): AuditEntry["attestation"] {
+  const parsed = jsonValue(value);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Expected audit attestation object");
+  const item = parsed as Record<string, unknown>;
+  if (item.outcome !== "allowed" && item.outcome !== "denied" && item.outcome !== "recorded") throw new Error("Expected valid attestation outcome");
+  if (typeof item.matchRan !== "boolean" || typeof item.message !== "string") throw new Error("Expected valid attestation matchRan and message");
+  return parsed as AuditEntry["attestation"];
+}
+
+/** A stored bias report missing its core fields (corrupt row) must fail loudly, not flow on as a typed FairnessReport. */
+export function fairnessReportValue(value: unknown): FairnessReport {
+  const parsed = jsonValue(value);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Expected fairness report object");
+  const item = parsed as Record<string, unknown>;
+  const metrics = item.metrics as Record<string, unknown> | null | undefined;
+  const byGroup = item.byGroup;
+  if (typeof item.releaseId !== "string" || typeof item.model !== "string" || typeof item.passesLocalThreshold !== "boolean") {
+    throw new Error("Expected valid fairness report releaseId, model and passesLocalThreshold");
+  }
+  if (!byGroup || typeof byGroup !== "object" || Array.isArray(byGroup)) throw new Error("Expected fairness report byGroup object");
+  if (!metrics || typeof metrics !== "object" || !Number.isFinite(metrics.demographic_parity_difference) || !Number.isFinite(metrics.equalized_odds_difference)) {
+    throw new Error("Expected fairness report metrics");
+  }
+  return parsed as FairnessReport;
+}
+
+export function textArray(value: unknown): string[] {
   if (!Array.isArray(value) || value.some((item) => typeof item !== "string")) throw new Error("Expected text array");
   return value as string[];
 }
 
-function numberValue(value: unknown): number {
-  if (typeof value === "number") return value;
-  if (typeof value === "string" && value.trim() !== "") return Number(value);
-  throw new Error("Expected number");
+/** Postgres numerics arrive as numbers or strings; NaN and Infinity would silently poison seq checks and scores, so they are rejected. */
+export function numberValue(value: unknown): number {
+  const parsed = typeof value === "number" ? value : typeof value === "string" && value.trim() !== "" ? Number(value) : Number.NaN;
+  if (!Number.isFinite(parsed)) throw new Error("Expected number");
+  return parsed;
 }
 
-function timestamp(row: Record<string, unknown>, key: string): string {
+export function timestamp(row: Record<string, unknown>, key: string): string {
   const value = row[key];
   if (value instanceof Date) return value.toISOString();
-  if (typeof value === "string") return new Date(value).toISOString();
+  if (typeof value === "string") {
+    const parsed = new Date(value);
+    // An unparseable string would otherwise surface as an opaque "Invalid time value" RangeError.
+    if (Number.isNaN(parsed.getTime())) throw new Error(`Expected timestamp in ${key}`);
+    return parsed.toISOString();
+  }
   throw new Error(`Expected timestamp in ${key}`);
 }
 
-function timestampOrNull(row: Record<string, unknown>, key: string): string | null {
+export function timestampOrNull(row: Record<string, unknown>, key: string): string | null {
   if (row[key] == null) return null;
   return timestamp(row, key);
 }
 
-function jsonValue(value: unknown): unknown {
-  if (typeof value === "string") return JSON.parse(value);
-  return value;
+/** JSON columns may arrive pre-parsed or as text; corrupt text raises a clear error rather than a bare SyntaxError. */
+export function jsonValue(value: unknown): unknown {
+  if (typeof value !== "string") return value;
+  try {
+    return JSON.parse(value);
+  } catch {
+    throw new Error("Expected valid JSON");
+  }
 }
 
-function jsonObject(value: unknown): Record<string, string> {
+export function jsonObject(value: unknown): Record<string, string> {
   const parsed = jsonValue(value);
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
   const out: Record<string, string> = {};
@@ -702,3 +767,17 @@ function jsonObject(value: unknown): Record<string, string> {
   return out;
 }
 
+
+/** Candidate evidence must be a JSON array; null or an object would crash downstream consumers that iterate it. */
+export function evidenceArray(value: unknown): EvidenceItem[] {
+  const parsed = jsonValue(value);
+  if (!Array.isArray(parsed)) throw new Error("Expected evidence array");
+  const kinds = ["template_similarity", "record_attribute", "capture_quality", "alternative"];
+  for (const item of parsed) {
+    const entry = item as Partial<EvidenceItem> | null;
+    if (!entry || typeof entry !== "object" || typeof entry.summary !== "string" || !kinds.includes(entry.kind as string) || typeof entry.weight !== "number" || !Number.isFinite(entry.weight)) {
+      throw new Error("Expected evidence item");
+    }
+  }
+  return parsed as EvidenceItem[];
+}

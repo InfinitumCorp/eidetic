@@ -104,6 +104,11 @@ function assertCondition(property: string, cond: unknown): void {
     for (const k of keys) if (!CONDITION_OPERATORS.has(k)) errors.push(`unknown operator '${k}' in condition on '${property}'`);
     const inList = (cond as { in?: unknown }).in;
     if (inList !== undefined && !Array.isArray(inList)) errors.push(`'in' operator on '${property}' requires an array`);
+    const c = cond as Record<string, unknown>;
+    for (const op of ["gt", "gte", "lt", "lte"]) {
+      if (c[op] !== undefined && typeof c[op] !== "number" && typeof c[op] !== "string") errors.push(`'${op}' operator on '${property}' requires a number or string`);
+    }
+    if (c.contains !== undefined && !["string", "number", "boolean"].includes(typeof c.contains)) errors.push(`'contains' operator on '${property}' requires a scalar`);
   }
   if (errors.length) throw new OntologyValidationError(errors);
 }
@@ -120,7 +125,7 @@ function matches(value: unknown, cond: Condition): boolean {
   if (cond.in !== undefined && !cond.in.includes(value as Scalar)) return false;
   if (cond.contains !== undefined) {
     if (typeof value === "string") {
-      if (!value.toLowerCase().includes(cond.contains.toLowerCase())) return false;
+      if (!value.toLowerCase().includes(String(cond.contains).toLowerCase())) return false;
     } else if (Array.isArray(value)) {
       if (!value.includes(cond.contains)) return false;
     } else return false;
@@ -173,7 +178,7 @@ export class OntologyEngine {
       this.applyTo(cloneState(this.state), changes);
       return [];
     } catch (err) {
-      return err instanceof OntologyValidationError ? err.errors : [String((err as Error).message)];
+      return err instanceof OntologyValidationError ? err.errors : [err instanceof Error ? err.message : String(err)];
     }
   }
 
@@ -181,8 +186,14 @@ export class OntologyEngine {
   applyChanges(changes: Change[]): ObjectInstance[] {
     const working = cloneState(this.state);
     const touched = this.applyTo(working, changes);
+    const previous = this.state;
     this.state = working;
-    this.persist();
+    try {
+      this.persist();
+    } catch (err) {
+      this.state = previous;
+      throw err;
+    }
     return touched.map((r) => structuredClone(this.state.objects.get(r)!));
   }
 
@@ -366,13 +377,16 @@ export class OntologyEngine {
     for (const lt of opts.linkTypes ?? []) this.registry.requireLinkType(lt);
     const maxDepth = Math.floor(Math.min(opts.maxDepth ?? 4, MAX_TRAVERSAL_DEPTH));
     const found: string[][] = [];
+    // Iterative deepening: collect paths of exactly `limit` hops per pass so the MAX_PATHS cap
+    // always keeps the shortest paths rather than whichever the depth-first walk meets first.
+    let limit = 1;
     const dfs = (cur: string, path: string[]) => {
       if (found.length >= MAX_PATHS) return;
       if (cur === to && path.length > 1) {
-        found.push(path);
+        if (path.length - 1 === limit) found.push(path);
         return;
       }
-      if (path.length - 1 >= maxDepth) return;
+      if (path.length - 1 >= limit) return;
       for (const n of this.neighbours(cur)) {
         if (opts.linkTypes && !opts.linkTypes.includes(n.link.linkType)) continue;
         const r = ref(n.object.type, n.object.id);
@@ -380,7 +394,7 @@ export class OntologyEngine {
         dfs(r, [...path, r]);
       }
     };
-    dfs(from, [from]);
+    for (; limit <= maxDepth && found.length < MAX_PATHS; limit++) dfs(from, [from]);
     return found.sort((a, b) => a.length - b.length || a.join().localeCompare(b.join()));
   }
 
@@ -433,9 +447,11 @@ export class OntologyEngine {
       const v = o.properties[p];
       if (m.transform === "age_days" && p === m.property) {
         if (typeof v !== "string") return undefined;
-        return (now - Date.parse(v)) / DAY_MS;
+        // An unparseable date is no value at all; a NaN would poison every sum, average, min and max.
+        const days = (now - Date.parse(v)) / DAY_MS;
+        return Number.isFinite(days) ? days : undefined;
       }
-      return typeof v === "number" ? v : undefined;
+      return typeof v === "number" && Number.isFinite(v) ? v : undefined;
     };
     switch (m.aggregation) {
       case "count":
@@ -454,8 +470,8 @@ export class OntologyEngine {
         if (!vals.length) return m.aggregation === "sum" ? 0 : null;
         if (m.aggregation === "sum") return vals.reduce((a, b) => a + b, 0);
         if (m.aggregation === "avg") return vals.reduce((a, b) => a + b, 0) / vals.length;
-        if (m.aggregation === "min") return Math.min(...vals);
-        return Math.max(...vals);
+        if (m.aggregation === "min") return vals.reduce((a, b) => (b < a ? b : a));
+        return vals.reduce((a, b) => (b > a ? b : a));
       }
     }
   }
@@ -467,7 +483,12 @@ export class OntologyEngine {
     const body = { ...core, seq: this.audit.length + 1, recordedAt: this.clock().toISOString() };
     const entry = Object.freeze({ ...body, prevHash, hash: auditHash(prevHash, body) }) as OntologyAuditEntry;
     this.audit.push(entry);
-    this.persist();
+    try {
+      this.persist();
+    } catch (err) {
+      this.audit.pop();
+      throw err;
+    }
     return entry;
   }
 

@@ -61,7 +61,7 @@ export function installGracefulShutdown(options: ShutdownOptions): (signal: stri
         });
       } catch (error) {
         code = 1;
-        log({ level: "error", msg: "server close failed", name: (error as Error).name });
+        log({ level: "error", msg: "server close failed", name: error instanceof Error ? error.name : typeof error });
       }
       const backgroundError = await background;
       if (backgroundError) {
@@ -72,7 +72,7 @@ export function installGracefulShutdown(options: ShutdownOptions): (signal: stri
         await options.pool.end();
       } catch (error) {
         code = 1;
-        log({ level: "error", msg: "database pool close failed", name: (error as Error).name });
+        log({ level: "error", msg: "database pool close failed", name: error instanceof Error ? error.name : typeof error });
       }
       clearTimeout(timer);
       log({ level: "info", msg: "stopped", code });

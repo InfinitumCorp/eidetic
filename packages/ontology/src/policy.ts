@@ -110,11 +110,14 @@ export class OntologyReader {
     return this.engine.paths(from, to, opts);
   }
 
-  aggregate(metricName: string, opts: AggregateOptions, actor: Actor): AggregateRow[] {
+  aggregate(metricName: string, opts: AggregateOptions | undefined, actor: Actor): AggregateRow[] {
+    opts ??= {};
     const m = this.registry.getMetric(metricName);
     if (m) {
-      const props: string[] = Object.keys(opts.where ?? {});
-      if (opts.groupBy && "property" in opts.groupBy) props.push(opts.groupBy.property);
+      // Malformed shapes fall through to the engine, which rejects them with a validation error.
+      const props: string[] = opts.where !== null && typeof opts.where === "object" ? Object.keys(opts.where) : [];
+      const gb = opts.groupBy;
+      if (gb !== null && typeof gb === "object" && "property" in gb) props.push(gb.property);
       assertQueryable(this.registry, m.objectType, props, actor);
     }
     return this.engine.aggregate(metricName, opts);

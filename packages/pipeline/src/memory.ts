@@ -143,7 +143,7 @@ export class MemoryDatabase {
       },
       candidates: {
         insertMany: async (candidates) => {
-          this.candidates.push(...candidates);
+          for (const candidate of candidates) this.candidates.push(candidate);
         },
         listForSearch: async (searchId) =>
           this.candidates
@@ -221,7 +221,11 @@ export class MemoryDatabase {
       try {
         return await fn(this.repos);
       } catch (error) {
-        this.tables().forEach((table, index) => table.splice(0, table.length, ...(snapshot[index] as never[])));
+        // Restore element by element: spreading a large table into splice overflows the call stack.
+        this.tables().forEach((table, index) => {
+          table.length = 0;
+          for (const row of snapshot[index] as unknown[]) table.push(row);
+        });
         throw error;
       }
     });

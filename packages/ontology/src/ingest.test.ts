@@ -115,6 +115,33 @@ describe("ontology ingest", () => {
     expect(o.engine.auditLog()).toEqual([]);
   });
 
+  it("validates batch limits, duplicate memories, dates, tags and non-object input", () => {
+    expect(validateIngestBatch(null as unknown as IngestBatch)).toEqual(["batch must be an object"]);
+    expect(validateIngestBatch({} as IngestBatch)).toEqual(["source is required"]);
+    const b: IngestBatch = {
+      source: { id: "s1", kind: "upload" },
+      document: { id: "d 1", title: " ", chunks: Array.from({ length: 1001 }, (_, i) => ({ id: `c${i}`, ordinal: i, text: "t" })) },
+      memories: [
+        { id: "m1", content: "x", owner: "o", createdAt: "not-a-date", chunkIds: ["ok", "bad id"], tags: [{ id: "t:1", label: "" }] },
+        { id: "m1", content: "y", owner: "o" },
+      ],
+    };
+    expect(validateIngestBatch(b)).toEqual(
+      expect.arrayContaining([
+        "document.id must be an id without spaces or ':'",
+        "document.title is required",
+        "at most 1000 chunks per batch",
+        "memories[0].createdAt must be a date-time",
+        "memories[0].chunkIds must be an array of ids",
+        "memories[0].tags[0].id must be an id without spaces or ':'",
+        "memories[0].tags[0].label is required",
+        "memory 'm1' appears twice",
+      ]),
+    );
+    const many = { source: { id: "s", kind: "k" }, memories: Array.from({ length: 1001 }, (_, i) => ({ id: `m${i}`, content: "c", owner: "o" })) };
+    expect(validateIngestBatch(many)).toEqual(["at most 1000 memories per batch"]);
+  });
+
   it("is all-or-nothing: one bad memory leaves the whole batch unwritten", () => {
     const o = createEideticOntology({ clock });
     const b = batch();
@@ -159,6 +186,24 @@ describe("ontology ingest", () => {
     expect(o.engine.getObject("Memory:m2")?.properties).toMatchObject({ forgotten: true, content: "Bob likes tea" });
     expect(o.engine.neighbours("Chunk:c2", { linkType: "mentions" }).map((n) => n.object.id).sort()).toEqual(["ann2", "bob"]);
     expect(o.engine.neighbours("Entity:ann", { linkType: "mentions", direction: "in" })).toEqual([]);
+  });
+
+  it("rejects a runaway or cyclic merge chain instead of looping", () => {
+    const o = createEideticOntology({ clock });
+    o.engine.createObject("Entity", { id: "x", name: "X", mergedInto: "y" });
+    o.engine.createObject("Entity", { id: "y", name: "Y", mergedInto: "x" });
+    const b: IngestBatch = { source: { id: "s9", kind: "upload" }, document: { id: "d9", title: "D", chunks: [{ id: "k9", ordinal: 0, text: "t", entities: [{ id: "x", name: "X" }] }] } };
+    const r = ingestBatch(o.engine, { actor: curator, batch: b });
+    expect(r.status).toBe("invalid");
+    expect(r.errors).toEqual(["Entity:x has a merge chain longer than 16"]);
+    expect(o.engine.getObject("Source:s9")).toBeUndefined();
+  });
+
+  it("denies a missing actor without writing or auditing", () => {
+    const o = createEideticOntology({ clock });
+    const r = ingestBatch(o.engine, { actor: undefined as unknown as Actor, batch: batch() });
+    expect(r).toMatchObject({ status: "denied", errors: ["an authenticated actor is required"] });
+    expect(o.engine.auditLog()).toEqual([]);
   });
 
   it("feeds governed metrics and survives a JSON persistence round-trip", () => {

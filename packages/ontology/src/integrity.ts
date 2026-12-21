@@ -110,7 +110,7 @@ export function checkIntegrity(engine: OntologyEngine): IntegrityReport {
     }
     const field = FIELD_NODE.exec(node);
     if (field && registry.getObjectType(field[1]!)) {
-      if (!registry.getObjectType(field[1]!)!.properties[field[2]!]) issue("lineage_unknown_field", "warning", subject, `'${field[1]}' has no property '${field[2]}'`);
+      if (!Object.hasOwn(registry.getObjectType(field[1]!)!.properties, field[2]!)) issue("lineage_unknown_field", "warning", subject, `'${field[1]}' has no property '${field[2]}'`);
       return;
     }
     if (OBJECT_NODE.test(node)) {

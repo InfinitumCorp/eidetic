@@ -43,7 +43,7 @@ export async function migrate(pool: Pool, directory: string): Promise<void> {
       try {
         await client.query("SELECT pg_advisory_unlock($1)", [MIGRATION_LOCK_KEY]);
       } catch (error) {
-        unlockFailed = error as Error;
+        unlockFailed = error instanceof Error ? error : new Error(String(error));
       }
     }
   } finally {

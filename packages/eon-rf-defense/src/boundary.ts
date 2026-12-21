@@ -32,6 +32,11 @@ const OFFENSIVE_RF_REQUEST =
  * Use this at the edge of any adapter that might be handed a free-form action.
  */
 export function assertDefensiveOnly(request: string): string {
+  // The edge hands this free-form input. Anything but text is refused up front: the pattern would otherwise
+  // test its coerced form (an object can print as something harmless) and trim() would throw a TypeError.
+  if (typeof request !== "string") {
+    throw new EideticError("FORBIDDEN", `${RF_DEFENSE_BOUNDARY} Refused request: it is not text.`, 403, false);
+  }
   if (OFFENSIVE_RF_REQUEST.test(request)) {
     throw new EideticError(
       "FORBIDDEN",

@@ -6,7 +6,7 @@ import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Input, Label, 
 import { CidAccount, CidSignIn } from "./CidSignIn";
 import { cidToken, useCumulusId } from "./cid";
 import { watchHealth } from "./health";
-import { reach } from "./net";
+import { errorMessage, reach } from "./net";
 import { Billing } from "./Billing";
 import { Usage } from "./Usage";
 
@@ -242,8 +242,8 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
 
 /** A refusal that clears with time (the API or the sign-in issuer busy or down), not a verdict on who is signed in. */
 function isTransient(reason: unknown): boolean {
-  const status = (reason as { status?: number } | null)?.status;
-  return status === 429 || (status !== undefined && status >= 500);
+  const status = typeof reason === "object" && reason !== null ? (reason as { status?: unknown }).status : undefined;
+  return typeof status === "number" && (status === 429 || status >= 500);
 }
 
 const UNAUTHENTICATED = "eidetic-unauthenticated";
@@ -362,16 +362,16 @@ export function App() {
         }
         if (current) setMe((previous) => (previous && previous.id === actor.id && previous.role === actor.role ? previous : actor));
       })
-      .catch((reason: Error) => {
+      .catch((reason: unknown) => {
         if (!current) return;
         // A transient failure while re-checking a refreshed token keeps the person signed in (and their unsaved
         // work); the reason shows as an ordinary error. Only a real refusal, or no session yet, shows the sign-in card.
         if (isTransient(reason) && meRef.current) {
-          setError(reason.message);
+          setError(errorMessage(reason));
           return;
         }
         setMe(null);
-        setMeError(reason.message);
+        setMeError(errorMessage(reason));
       });
     return () => {
       current = false;
@@ -416,7 +416,7 @@ export function App() {
       setError(null);
     }
     shownFor.current = me.id;
-    reload().catch((reason: Error) => setError(reason.message));
+    reload().catch((reason: unknown) => setError(errorMessage(reason)));
   }, [me]);
 
   async function enroll(event: FormEvent) {
@@ -451,7 +451,7 @@ export function App() {
       });
       await reload();
     } catch (reason) {
-      setError((reason as Error).message);
+      setError(errorMessage(reason));
     } finally {
       setBusy(false);
     }
@@ -466,7 +466,7 @@ export function App() {
       await reload();
       return true;
     } catch (reason) {
-      setError((reason as Error).message);
+      setError(errorMessage(reason));
       return false;
     } finally {
       setBusy(false);
@@ -498,7 +498,7 @@ export function App() {
       setWithdrawing(null);
       await reload();
     } catch (reason) {
-      setError((reason as Error).message);
+      setError(errorMessage(reason));
       // A refusal usually means the record changed elsewhere (another admin withdrew it): show it as it now stands.
       void reload().catch(() => undefined);
     } finally {
@@ -516,7 +516,7 @@ export function App() {
       });
       await reload();
     } catch (reason) {
-      setError((reason as Error).message);
+      setError(errorMessage(reason));
       // A refusal usually means the record changed elsewhere (another admin withdrew it): show it as it now stands.
       void reload().catch(() => undefined);
     } finally {
@@ -544,7 +544,7 @@ export function App() {
       setRenewing(null);
       await reload();
     } catch (reason) {
-      setError((reason as Error).message);
+      setError(errorMessage(reason));
       // A refusal usually means the record changed elsewhere (another admin withdrew it): show it as it now stands.
       void reload().catch(() => undefined);
     } finally {
@@ -565,7 +565,7 @@ export function App() {
       setEntries(page.entries);
       setOlderThan(page.nextBefore);
     } catch (reason) {
-      setError((reason as Error).message);
+      setError(errorMessage(reason));
     } finally {
       setBusy(false);
     }
@@ -582,7 +582,7 @@ export function App() {
       setEntries((current) => [...current, ...page.entries]);
       setOlderThan(page.nextBefore);
     } catch (reason) {
-      setError((reason as Error).message);
+      setError(errorMessage(reason));
     } finally {
       setBusy(false);
     }
@@ -603,7 +603,7 @@ export function App() {
       URL.revokeObjectURL(url);
       await reload();
     } catch (reason) {
-      setError((reason as Error).message);
+      setError(errorMessage(reason));
     } finally {
       setBusy(false);
     }
@@ -625,7 +625,7 @@ export function App() {
       URL.revokeObjectURL(url);
       await reload();
     } catch (reason) {
-      setError((reason as Error).message);
+      setError(errorMessage(reason));
     } finally {
       setBusy(false);
     }
@@ -651,7 +651,7 @@ export function App() {
             : `Purged ${result.purged.length} templates with lapsed consent.`);
       await reload();
     } catch (reason) {
-      setError((reason as Error).message);
+      setError(errorMessage(reason));
     } finally {
       setBusy(false);
     }
@@ -670,7 +670,7 @@ export function App() {
     } catch (reason) {
       // A check that got no usable answer must not leave an earlier "Chain intact" on screen beside the error.
       setVerify("Audit chain has not been checked this session.");
-      setError((reason as Error).message);
+      setError(errorMessage(reason));
     } finally {
       setBusy(false);
     }
@@ -688,7 +688,7 @@ export function App() {
       if (!isGeoRouting(next)) throw faultyReply();
       setGeoRouting(next);
     } catch (reason) {
-      setError((reason as Error).message);
+      setError(errorMessage(reason));
     } finally {
       setBusy(false);
     }
@@ -727,7 +727,7 @@ export function App() {
       );
       await reload();
     } catch (reason) {
-      setError((reason as Error).message);
+      setError(errorMessage(reason));
     } finally {
       setBusy(false);
     }

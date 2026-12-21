@@ -7,7 +7,7 @@
 import { useEffect, useState } from "react";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from "@eidetic/ui";
 import { cidToken } from "./cid";
-import { reach } from "./net";
+import { errorMessage, reach } from "./net";
 
 const REVENUE_URL = String(import.meta.env.VITE_REVENUE_URL || "https://infinitum-revenue.infinitumcorp.workers.dev").replace(/\/+$/, "");
 const PRODUCT = "eidetic";
@@ -110,7 +110,7 @@ export function Billing({ signedIn }: { signedIn: boolean }) {
         if (entry && (typeof entry.plan !== "string" || typeof entry.status !== "string")) throw new Error(`Billing request failed (${BAD_GATEWAY})`);
         setCurrent(entry);
       })
-      .catch((e: Error) => setError(e.message));
+      .catch((e: unknown) => setError(errorMessage(e)));
   }, [signedIn]);
 
   async function go(key: string, path: string, payload: Record<string, unknown>) {
@@ -122,7 +122,7 @@ export function Billing({ signedIn }: { signedIn: boolean }) {
       if (!isHttpsUrl(url)) throw new Error(`Billing request failed (${BAD_GATEWAY})`);
       window.location.assign(url);
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
       setBusy(null);
     }
   }

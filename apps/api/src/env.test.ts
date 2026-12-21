@@ -13,6 +13,8 @@ describe("REQUEST_LIMIT_PER_MINUTE", () => {
     expect(() => readRequestLimit("-5")).toThrow(/whole number/);
     expect(() => readRequestLimit("1.5")).toThrow(/whole number/);
     expect(() => readRequestLimit("many")).toThrow(/whole number/);
+    expect(() => readRequestLimit("1e3")).toThrow(/whole number/);
+    expect(() => readRequestLimit("0x10")).toThrow(/whole number/);
   });
 });
 
@@ -33,7 +35,7 @@ describe("PORT", () => {
     expect(readPort(undefined)).toBe(43110);
     expect(readPort(" ")).toBe(43110);
     expect(readPort("8080")).toBe(8080);
-    for (const bad of ["abc", "0", "65536", "80.5", "-1"]) expect(() => readPort(bad)).toThrow(/PORT must be/);
+    for (const bad of ["abc", "0", "65536", "80.5", "-1", "0x50", "1e2"]) expect(() => readPort(bad)).toThrow(/PORT must be/);
   });
 });
 

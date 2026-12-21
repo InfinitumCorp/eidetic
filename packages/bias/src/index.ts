@@ -62,7 +62,13 @@ function round4(value: number): number {
 function gap(values: Array<number | null>): number {
   const present = values.filter((value): value is number => value !== null);
   if (present.length < 2) return 0;
-  return round4(Math.max(...present) - Math.min(...present));
+  let max = present[0]!;
+  let min = present[0]!;
+  for (const value of present) {
+    if (value > max) max = value;
+    if (value < min) min = value;
+  }
+  return round4(max - min);
 }
 
 export function evaluateFairness(input: { releaseId: string; model: string; cases: EvaluationCase[] }): FairnessReport {

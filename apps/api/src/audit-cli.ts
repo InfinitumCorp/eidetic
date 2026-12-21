@@ -48,7 +48,7 @@ if (command === "verify" && parsed.file !== undefined) {
     document = JSON.parse(readFileSync(fromInvocationDir(parsed.file), "utf8")) as unknown;
   } catch (error) {
     // A missing or unreadable file fails verification with the reason, not a stack trace.
-    console.log(JSON.stringify({ ok: false, errors: [`export could not be read: ${(error as Error).message}`] }, null, 2));
+    console.log(JSON.stringify({ ok: false, errors: [`export could not be read: ${error instanceof Error ? error.message : String(error)}`] }, null, 2));
     process.exit(1);
   }
   // Without --key the export is checked against the key it carries, which proves it is self-consistent, not who
@@ -57,7 +57,7 @@ if (command === "verify" && parsed.file !== undefined) {
   try {
     pinned = parsed.key !== undefined ? readFileSync(fromInvocationDir(parsed.key), "utf8") : undefined;
   } catch (error) {
-    console.log(JSON.stringify({ ok: false, errors: [`public key could not be read: ${(error as Error).message}`] }, null, 2));
+    console.log(JSON.stringify({ ok: false, errors: [`public key could not be read: ${error instanceof Error ? error.message : String(error)}`] }, null, 2));
     process.exit(1);
   }
   const result = verifyExportDocument(document, { publicKeyPem: pinned, anchors });

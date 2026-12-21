@@ -165,6 +165,13 @@ describe("authorizeSearch", () => {
     expect(mapVerifiedKeycloakClaims({ iss: "https://other", exp: 9_000, realm_access: { roles: ["eidetic-operator"] } }, issuer, 1_000)).toBeNull();
   });
 
+  it("maps claims whose roles are not an array to no role instead of throwing", () => {
+    for (const roles of ["eidetic-admin", { 0: "eidetic-admin" }, 7, null]) {
+      const claims = { iss: "https://kc", exp: 9_000, realm_access: { roles } } as unknown as Parameters<typeof mapVerifiedKeycloakClaims>[0];
+      expect(mapVerifiedKeycloakClaims(claims, "https://kc", 1_000)).toBeNull();
+    }
+  });
+
   it("never treats an unknown consent state as consent", () => {
     const revoked = authorizeSearch(input({ consent: { state: "revoked" } as unknown as PolicyInput["consent"] }));
     expect(revoked).toMatchObject({ allow: false, code: "CONSENT_REQUIRED" });

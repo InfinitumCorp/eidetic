@@ -2,7 +2,8 @@ import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { JsonFileOntologyStore, LineageGraph, OntologyEngine, OntologyRegistry, OntologyValidationError } from "./index.js";
+import { JsonFileOntologyStore, LineageGraph, MemoryOntologyStore, OntologyEngine, OntologyRegistry, OntologyValidationError } from "./index.js";
+import { parseRef, ref } from "./engine.js";
 
 const clock = () => new Date("2026-12-20T00:00:00Z");
 
@@ -100,6 +101,9 @@ describe("ontology engine queries", () => {
     expect(() => e.search({ type: "Doc", where: { lang: {} } })).toThrow(OntologyValidationError);
     expect(() => e.search({ type: "Doc", where: { lang: ["en"] as never } })).toThrow(OntologyValidationError);
     expect(() => e.search({ type: "Doc", where: { lang: { in: "en" } as never } })).toThrow(OntologyValidationError);
+    expect(() => e.search({ type: "Doc", where: { title: { contains: { x: 1 } } as never } })).toThrow(OntologyValidationError);
+    expect(() => e.search({ type: "Doc", where: { words: { gt: [1] } as never } })).toThrow(OntologyValidationError);
+    expect(() => e.search({ type: "Doc", where: { words: { lt: null } as never } })).toThrow(OntologyValidationError);
   });
 
   it("searches with conditions, ordering and paging", () => {
@@ -120,6 +124,17 @@ describe("ontology engine queries", () => {
     expect(() => e.search({ type: "Doc", limit: NaN })).toThrow(OntologyValidationError);
     expect(() => e.search({ type: "Doc", offset: Infinity })).toThrow(OntologyValidationError);
     expect(e.search({ type: "Doc", limit: 1.9 }).items).toHaveLength(1);
+  });
+
+  it("clamps search paging: limit floor of 1, negative offset to 0, offset past the end", () => {
+    const e = seeded();
+    expect(e.search({ type: "Doc", limit: 0 }).items.map((o) => o.id)).toEqual(["d1"]);
+    expect(e.search({ type: "Doc", limit: -5 }).items).toHaveLength(1);
+    expect(e.search({ type: "Doc", offset: -3, limit: 2 }).items.map((o) => o.id)).toEqual(["d1", "d2"]);
+    expect(e.search({ type: "Doc", offset: 1.9, limit: 1 }).items.map((o) => o.id)).toEqual(["d2"]);
+    const past = e.search({ type: "Doc", offset: 99 });
+    expect(past.items).toEqual([]);
+    expect(past.total).toBe(4);
   });
 
   it("rejects an invalid neighbour direction or non-finite traversal depth", () => {
@@ -174,6 +189,14 @@ describe("ontology engine queries", () => {
     expect(viaAuthor.map((h) => h.object.id)).toEqual(["ann", "d2"]);
   });
 
+  it("floors a fractional traverse maxDepth and treats a negative one as no hops", () => {
+    const e = seeded();
+    const opts = { linkTypes: ["cites"], direction: "out" as const };
+    expect(e.traverse("Doc:d1", { ...opts, maxDepth: 1.9 }).map((h) => h.depth)).toEqual([1, 1]);
+    expect(e.traverse("Doc:d1", { ...opts, maxDepth: 0.5 })).toEqual([]);
+    expect(e.traverse("Doc:d1", { ...opts, maxDepth: -3 })).toEqual([]);
+  });
+
   it("finds multi-hop paths, shortest first, bounded by depth", () => {
     const e = seeded();
     expect(e.paths("Doc:d1", "Doc:d4", { linkTypes: ["cites"], maxDepth: 2 })).toEqual([["Doc:d1", "Doc:d3", "Doc:d4"]]);
@@ -183,6 +206,20 @@ describe("ontology engine queries", () => {
     expect(all[0]).toEqual(["Doc:d1", "Doc:d3", "Doc:d4"]);
     expect(all).toContainEqual(["Doc:d1", "Doc:d2", "Doc:d3", "Doc:d4"]);
     expect(e.paths("Doc:d1", "Person:bob", { maxDepth: 2 })).toEqual([["Doc:d1", "Doc:d3", "Person:bob"]]);
+  });
+
+  it("keeps the shortest paths when the result cap is hit", () => {
+    const e = graph();
+    const ids = ["s", "a", "b", "c", "d", "e", "t"];
+    for (const id of ids) e.createObject("Doc", { id, title: id });
+    const mids = ["a", "b", "c", "d", "e"];
+    for (const x of mids) for (const y of mids) if (x !== y) e.link("cites", `Doc:${x}`, `Doc:${y}`);
+    for (const x of mids) { e.link("cites", "Doc:s", `Doc:${x}`); e.link("cites", `Doc:${x}`, "Doc:t"); }
+    e.link("cites", "Doc:s", "Doc:t"); // created last, so a plain DFS would reach it after the cap
+    const all = e.paths("Doc:s", "Doc:t", { maxDepth: 7 });
+    expect(all).toHaveLength(100);
+    expect(all[0]).toEqual(["Doc:s", "Doc:t"]);
+    expect(all.map((p) => p.length)).toEqual([...all.map((p) => p.length)].sort((a, b) => a - b));
   });
 
   it("aggregates governed metrics overall, by property and by link", () => {
@@ -237,6 +274,23 @@ describe("persistence", () => {
     for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
   });
 
+  it("rolls back in-memory state and audit when the store fails to save", () => {
+    const base = graph();
+    let fail = false;
+    const inner = new MemoryOntologyStore();
+    const store = { load: () => inner.load(), save: (snap: Parameters<typeof inner.save>[0]) => { if (fail) throw new Error("disk full"); inner.save(snap); } };
+    const e = new OntologyEngine(base.registry, { store, clock });
+    e.createObject("Doc", { id: "d1", title: "One" });
+    fail = true;
+    expect(() => e.createObject("Doc", { id: "d2", title: "Two" })).toThrow(/disk full/);
+    expect(e.getObject("Doc:d2")).toBeUndefined();
+    expect(() => e.appendAudit({ actorId: "a", action: "x", outcome: "committed", target: "Doc:d1", payloadHash: "h", changes: [] })).toThrow(/disk full/);
+    fail = false;
+    expect(e.auditLog()).toHaveLength(0);
+    e.createObject("Doc", { id: "d2", title: "Two" });
+    expect(e.getObject("Doc:d2")).toBeDefined();
+  });
+
   it("round-trips objects, links, lineage and audit through a JSON file", () => {
     const dir = mkdtempSync(join(tmpdir(), "ontology-"));
     dirs.push(dir);
@@ -281,5 +335,65 @@ describe("persistence", () => {
     const { writeFileSync } = await import("node:fs");
     writeFileSync(path, JSON.stringify({ format: "other" }));
     expect(() => new JsonFileOntologyStore(path).load()).toThrow(/unsupported/);
+  });
+});
+
+describe("ontology engine refs, clearing and metric edge cases", () => {
+  it("parses Type:id references and rejects malformed ones", () => {
+    expect(ref("Doc", 7)).toBe("Doc:7");
+    expect(parseRef("Doc:d1")).toEqual({ type: "Doc", id: "d1" });
+    expect(parseRef("Doc:a:b")).toEqual({ type: "Doc", id: "a:b" });
+    for (const bad of ["", "Doc", ":d1", "Doc:"]) expect(() => parseRef(bad)).toThrow(OntologyValidationError);
+  });
+
+  it("clears an optional property with null but keeps the rest", () => {
+    const e = graph();
+    e.createObject("Doc", { id: "d1", title: "One", words: 10, lang: "en" });
+    const u = e.updateObject("Doc:d1", { lang: null });
+    expect(u.properties).toEqual({ id: "d1", title: "One", words: 10 });
+    expect(u.revision).toBe(2);
+  });
+
+  it("computes age_days from a timestamp and ignores non-string values", () => {
+    const e = graph();
+    e.registry.registerObjectType({ name: "Note", primaryKey: "id", properties: { id: { type: "string", required: true }, at: { type: "datetime" } } });
+    e.registry.registerMetric({ name: "note_age", objectType: "Note", aggregation: "avg", property: "at", transform: "age_days" });
+    expect(e.metricValue("note_age")).toBeNull();
+    e.createObject("Note", { id: "n1", at: "2026-12-10T00:00:00Z" });
+    e.createObject("Note", { id: "n2", at: "2026-12-18T00:00:00Z" });
+    e.createObject("Note", { id: "n3" });
+    expect(e.metricValue("note_age")).toBeCloseTo(6);
+  });
+
+  it("skips unparseable dates and non-finite numbers instead of poisoning an aggregate", () => {
+    const e = graph();
+    const compute = (e as unknown as { compute: (m: unknown, o: unknown[], now: number) => number | null }).compute.bind(e);
+    const day = 86_400_000;
+    const dates = [{ properties: { at: "not a date" } }, { properties: { at: new Date(0).toISOString() } }];
+    expect(compute({ aggregation: "avg", property: "at", transform: "age_days" }, dates, 2 * day)).toBeCloseTo(2);
+    const nums = [{ properties: { words: Number.NaN } }, { properties: { words: Infinity } }, { properties: { words: 4 } }];
+    expect(compute({ aggregation: "sum", property: "words" }, nums, 0)).toBe(4);
+    expect(compute({ aggregation: "max", property: "words" }, nums, 0)).toBe(4);
+  });
+
+  it("computes min/max over very large object sets without exceeding the argument limit", () => {
+    const e = graph();
+    const objs = Array.from({ length: 300_000 }, (_, i) => ({ properties: { words: i } })) as never[];
+    const compute = (e as unknown as { compute: (m: unknown, o: unknown[], now: number) => number | null }).compute.bind(e);
+    expect(compute({ aggregation: "max", property: "words" }, objs, 0)).toBe(299_999);
+    expect(compute({ aggregation: "min", property: "words" }, objs, 0)).toBe(0);
+  });
+
+  it("returns null for avg/max over no values, 0 for sum, and null for a zero-denominator ratio", () => {
+    const e = graph();
+    e.registry.registerMetric({ name: "words_per_doc", objectType: "Doc", aggregation: "ratio", numerator: "words", denominator: "words" });
+    expect(e.metricValue("avg_words")).toBeNull();
+    expect(e.metricValue("max_words")).toBeNull();
+    expect(e.metricValue("total_words")).toBe(0);
+    expect(e.metricValue("words_per_doc")).toBeNull();
+    e.createObject("Doc", { id: "d1", title: "One" });
+    expect(e.metricValue("words_per_doc")).toBeNull();
+    e.updateObject("Doc:d1", { words: 5 });
+    expect(e.metricValue("words_per_doc")).toBe(1);
   });
 });

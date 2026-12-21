@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { OntologyRegistry, OntologyValidationError } from "./index.js";
+import { checkValue, OntologyRegistry, OntologyValidationError } from "./index.js";
 
 const fixed = () => new Date("2026-12-20T10:00:00Z");
 
@@ -87,5 +87,50 @@ describe("ontology registry", () => {
     expect(r.validateObject("A", { id: "a1", extra: true })).toContain("unknown property 'extra' on 'A'");
     expect(r.validateObject("A", { n: 3 }, { partial: true })).toEqual([]);
     expect(r.validateObject("Nope", {})).toEqual(["object type 'Nope' is not registered"]);
+  });
+});
+
+describe("ontology registry column policy validation", () => {
+  const base = { name: "Doc", primaryKey: "id" };
+  const id = { type: "string" as const, required: true };
+
+  it("rejects malformed readRoles and a read-restricted primary key", () => {
+    const r = new OntologyRegistry(fixed);
+    expect(() => r.registerObjectType({ ...base, properties: { id, a: { type: "string", readRoles: [] } } })).toThrow(/non-empty list/);
+    expect(() => r.registerObjectType({ ...base, properties: { id, a: { type: "string", readRoles: [""] } } })).toThrow(/non-empty list/);
+    expect(() => r.registerObjectType({ ...base, properties: { id: { ...id, readRoles: ["admin"] } } })).toThrow(/primary key 'id' cannot be read-restricted/);
+  });
+
+  it("validates ownerProperty and ownerReadable together", () => {
+    const r = new OntologyRegistry(fixed);
+    expect(() => r.registerObjectType({ ...base, properties: { id, a: { type: "string", ownerReadable: true } } })).toThrow(/has no ownerProperty/);
+    expect(() => r.registerObjectType({ ...base, ownerProperty: "owner", properties: { id } })).toThrow(/not a declared property/);
+    expect(() => r.registerObjectType({ ...base, ownerProperty: "owner", properties: { id, owner: { type: "number" } } })).toThrow(/must be a string/);
+    expect(() => r.registerObjectType({ ...base, ownerProperty: "owner", properties: { id, owner: { type: "string", readRoles: ["admin"] } } })).toThrow(/cannot be read-restricted/);
+    const t = r.registerObjectType({ ...base, ownerProperty: "owner", properties: { id, owner: { type: "string" }, a: { type: "string", readRoles: ["admin"], ownerReadable: true } } });
+    expect(t.ownerProperty).toBe("owner");
+  });
+
+  it("copies readRoles so later caller mutation does not alter the registered type", () => {
+    const r = new OntologyRegistry(fixed);
+    const roles = ["admin"];
+    r.registerObjectType({ ...base, properties: { id, a: { type: "string", readRoles: roles } } });
+    roles.push("intruder");
+    expect(r.getObjectType("Doc")!.properties.a!.readRoles).toEqual(["admin"]);
+  });
+});
+
+describe("checkValue", () => {
+  it("accepts and rejects values per property type", () => {
+    expect(checkValue("number", Number.NaN)).toBe(false);
+    expect(checkValue("number", Infinity)).toBe(false);
+    expect(checkValue("integer", 1.5)).toBe(false);
+    expect(checkValue("integer", 3)).toBe(true);
+    expect(checkValue("json", null)).toBe(false);
+    expect(checkValue("json", { a: 1 })).toBe(true);
+    expect(checkValue("string[]", ["a", 1])).toBe(false);
+    expect(checkValue("string[]", [])).toBe(true);
+    expect(checkValue("datetime", 0)).toBe(false);
+    expect(checkValue("boolean", "true")).toBe(false);
   });
 });

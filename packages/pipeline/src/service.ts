@@ -1183,8 +1183,8 @@ export class EideticService {
       // A capture-quality sidecar that is down or timed out fails the search the same way a matcher failure does:
       // audited and counted, never an unrecorded 500.
       const known = error instanceof EideticError;
-      const code: DenialCode = known ? (error as EideticError).code : "MATCHER_UNAVAILABLE";
-      const message = known ? clipMessage((error as EideticError).message) : "Search failed in the matcher. No result was produced. Try again later.";
+      const code: DenialCode = error instanceof EideticError ? error.code : "MATCHER_UNAVAILABLE";
+      const message = error instanceof EideticError ? clipMessage(error.message) : "Search failed in the matcher. No result was produced. Try again later.";
       await this.recordDenial(input, code, message);
       if (known) throw error;
       throw new EideticError("MATCHER_UNAVAILABLE", message, 502, false);
@@ -1210,9 +1210,9 @@ export class EideticService {
       // The matcher can fail after policy allowed the search (no face found, a sidecar down). That attempt is still
       // audited and still counts towards the hourly limit, so failing calls are neither invisible nor unlimited.
       const known = error instanceof EideticError;
-      const code: DenialCode = known ? (error as EideticError).code : "MATCHER_UNAVAILABLE";
+      const code: DenialCode = error instanceof EideticError ? error.code : "MATCHER_UNAVAILABLE";
       // A known refusal keeps its own message, so the desks translate it as they already do.
-      const message = known ? clipMessage((error as EideticError).message) : "Search failed in the matcher. No result was produced. Try again later.";
+      const message = error instanceof EideticError ? clipMessage(error.message) : "Search failed in the matcher. No result was produced. Try again later.";
       await this.recordDenial(input, code, message);
       if (known) throw error;
       throw new EideticError("MATCHER_UNAVAILABLE", message, 502, false);

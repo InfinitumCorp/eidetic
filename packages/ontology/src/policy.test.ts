@@ -125,4 +125,27 @@ describe("ontology read policy: query denial", () => {
     expect(r.aggregate("recall_hit_rate", { groupBy: { linkType: "tagged" } }, reader).map((x) => x.group)).toEqual(["Tag:food"]);
     expect(() => r.aggregate("nope", {}, reader)).toThrow(/not registered/);
   });
+
+  it("reports a malformed groupBy as a validation error rather than a TypeError", () => {
+    const { r } = seeded();
+    for (const groupBy of ["content", 5, true]) {
+      const call = () => r.aggregate("recall_hit_rate", { groupBy: groupBy as never }, reader);
+      expect(call).toThrow(/groupBy/);
+      expect(call).not.toThrow(TypeError);
+    }
+  });
+
+  it("reports malformed search where/orderBy as validation errors rather than TypeErrors or leaks", () => {
+    const { r } = seeded();
+    for (const bad of [{ where: "content" }, { where: ["content"] }, { orderBy: "content" }, { orderBy: 5 }]) {
+      const call = () => r.search({ type: "Memory", ...bad } as never, reader);
+      expect(call).toThrow();
+      expect(call).not.toThrow(TypeError);
+    }
+  });
+
+  it("treats omitted aggregate options like an empty option set", () => {
+    const { r } = seeded();
+    expect(r.aggregate("recall_hit_rate", undefined, reader)[0]!.value).toBeCloseTo(0.8);
+  });
 });

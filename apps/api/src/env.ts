@@ -177,10 +177,16 @@ export function readEnv(): Env {
   };
 }
 
+/** Digits only, so hex ("0x50"), exponent ("1e3") and sign forms that Number() accepts do not slip through as whole numbers. NaN when not plain digits. */
+function parseDigits(value: string): number {
+  const trimmed = value.trim();
+  return /^\d{1,15}$/.test(trimmed) ? Number(trimmed) : Number.NaN;
+}
+
 /** Default 240 requests a minute per signed-in actor (a busy desk makes a few a second at most). 0 turns it off. */
 export function readRequestLimit(value: string | undefined): number {
   if (value === undefined || value.trim() === "") return 240;
-  const limit = Number(value);
+  const limit = parseDigits(value);
   if (!Number.isInteger(limit) || limit < 0) throw new Error("REQUEST_LIMIT_PER_MINUTE must be a whole number, 0 or more.");
   return limit;
 }
@@ -188,7 +194,7 @@ export function readRequestLimit(value: string | undefined): number {
 /** How often a scheduled job runs. Unset, blank or 0: never. At most 720 (30 days); periodic.ts chains timers past the 24.8-day limit of one Node timer. */
 export function readIntervalHours(name: string, value: string | undefined): number {
   if (value === undefined || value.trim() === "") return 0;
-  const hours = Number(value);
+  const hours = parseDigits(value);
   if (!Number.isInteger(hours) || hours < 0 || hours > 720) {
     throw new Error(`${name} must be a whole number of hours from 0 to 720.`);
   }
@@ -218,14 +224,14 @@ export function readAuditSigner(value: string | undefined): "env" | "openbao" {
 
 export function readPort(value: string | undefined): number {
   if (value === undefined || value.trim() === "") return 43110;
-  const port = Number(value);
+  const port = parseDigits(value);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`PORT must be a whole number from 1 to 65535, not ${value}.`);
   return port;
 }
 
 export function readSearchLimit(value: string | undefined): number {
   if (value === undefined || value.trim() === "") return 120;
-  const limit = Number(value);
+  const limit = parseDigits(value);
   if (!Number.isInteger(limit) || limit < 0) throw new Error("SEARCH_LIMIT_PER_HOUR must be a whole number, 0 or more.");
   return limit;
 }

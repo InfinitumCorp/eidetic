@@ -49,7 +49,7 @@ function rank(ids, order) {
       .filter((id) => !seen.has(id) && GROUPS[g](id))
       .sort((a, b) => version(b) - version(a) || Number(stable(b)) - Number(stable(a)) || a.localeCompare(b));
     for (const id of group) seen.add(id);
-    out.push(...group);
+    for (const id of group) out.push(id);
   }
   return out;
 }

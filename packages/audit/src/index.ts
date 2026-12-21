@@ -26,20 +26,23 @@ export {
 
 export const GENESIS = "0".repeat(64);
 
-export type AuditAction =
-  | "enroll"
-  | "withdraw"
-  | "erase"
-  | "search"
-  | "review"
-  | "purpose_upsert"
-  | "bias_evaluation"
-  | "subject_access"
-  | "consent_lapsed"
-  | "consent_renewed"
-  | "audit_export"
-  | "assistant_call"
-  | "settings_change";
+export const AUDIT_ACTIONS = [
+  "enroll",
+  "withdraw",
+  "erase",
+  "search",
+  "review",
+  "purpose_upsert",
+  "bias_evaluation",
+  "subject_access",
+  "consent_lapsed",
+  "consent_renewed",
+  "audit_export",
+  "assistant_call",
+  "settings_change",
+] as const;
+
+export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
 export interface AuditEntry {
   seq: number;
@@ -251,7 +254,7 @@ export function verifyChain(entries: AuditEntry[], checkpoints: MerkleCheckpoint
     try {
       sealed = sealAttestation(entry.attestation);
     } catch (error) {
-      errors.push(`seq ${entry.seq} failed attestation sealing: ${(error as Error).message}`);
+      errors.push(`seq ${entry.seq} failed attestation sealing: ${error instanceof Error ? error.message : String(error)}`);
       previous = entry.hash;
       continue;
     }
@@ -371,7 +374,7 @@ export function verifyExportDocument(document: unknown, options?: { publicKeyPem
   try {
     rejectBiometricKeys(document);
   } catch (error) {
-    return refuse((error as Error).message);
+    return refuse(error instanceof Error ? error.message : String(error));
   }
   const unsigned = unsignedContentError(document);
   if (unsigned) return refuse(`export was altered: ${unsigned}`);

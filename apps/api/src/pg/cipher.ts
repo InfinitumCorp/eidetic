@@ -58,7 +58,7 @@ export class RecordFieldCipher {
         // Try the next earlier master; a rotation re-wraps each row under the current one on its next write.
       }
     }
-    throw new Error(`inf512: cannot open ${column} seal (wrong master, tampered column, or moved row): ${(lastError as Error).message}`);
+    throw new Error(`inf512: cannot open ${column} seal (wrong master, tampered column, or moved row): ${lastError instanceof Error ? lastError.message : String(lastError)}`);
   }
 }
 

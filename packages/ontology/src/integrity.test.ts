@@ -1,5 +1,5 @@
 // © Infinitum Corporation®. All rights reserved.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { checkIntegrity, createEideticOntology, emptySnapshot, ingestBatch, MemoryOntologyStore, OntologyEngine, OntologyRegistry, type OntologySnapshot } from "./index.js";
 
 const clock = () => new Date("2026-12-20T00:00:00Z");
@@ -111,11 +111,31 @@ describe("ontology integrity check", () => {
     expect(report.counts).toMatchObject({ lineageEdges: 6, warnings: 3, errors: 0 });
   });
 
+  it("treats inherited object keys as unknown lineage fields", () => {
+    const e = loaded(registry(), {});
+    e.lineage.addEdge("Doc.constructor", "metric:doc_count", "derive");
+    expect(checkIntegrity(e).issues).toEqual([
+      { kind: "lineage_unknown_field", severity: "warning", subject: "Doc.constructor -> metric:doc_count", detail: "'Doc' has no property 'constructor'" },
+    ]);
+  });
+
   it("only reads: the snapshot and audit trail are unchanged by a check", () => {
     const o = createEideticOntology({ clock });
     const before = JSON.stringify(o.engine.snapshot());
     checkIntegrity(o.engine);
     checkIntegrity(o.engine);
     expect(JSON.stringify(o.engine.snapshot())).toBe(before);
+  });
+
+  it("reports a broken audit chain as an error naming the sequence number", () => {
+    // The engine refuses to load a broken chain, so simulate one appearing after load.
+    const o = createEideticOntology({ clock });
+    vi.spyOn(o.engine, "verifyAudit").mockReturnValue({ ok: false, brokenAt: 3, reason: "entry hash does not match its content" });
+    const report = checkIntegrity(o.engine);
+    expect(report.ok).toBe(false);
+    expect(report.counts.errors).toBe(1);
+    expect(report.issues).toEqual([
+      { kind: "audit_chain", severity: "error", subject: "seq 3", detail: "entry hash does not match its content" },
+    ]);
   });
 });

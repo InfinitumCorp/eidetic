@@ -23,6 +23,18 @@ describe("evaluateRfRequest", () => {
   });
 });
 
+describe("evaluateRfRequest with input that is not text", () => {
+  it("denies instead of throwing a TypeError", () => {
+    const inputs: unknown[] = [null, undefined, 42, {}, { toString: () => "monitor gnss" }, ["monitor gnss"]];
+    for (const input of inputs) {
+      const d = evaluateRfRequest(input as string);
+      expect(d.allow).toBe(false);
+      expect(d.code).toBe("FORBIDDEN");
+      expect(d.httpStatus).toBe(403);
+    }
+  });
+});
+
 describe("enforceRfRequest", () => {
   it("returns the cleaned request when allowed", () => {
     expect(enforceRfRequest("  monitor gnss  ")).toBe("monitor gnss");
