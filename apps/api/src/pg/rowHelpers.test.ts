@@ -1,7 +1,7 @@
 // © Infinitum Corporation®. All rights reserved.
 
 import { describe, expect, it } from "vitest";
-import { evidenceArray, jsonObject, text, textArray, timestampOrNull } from "./stores.js";
+import { evidenceArray, jsonObject, roleValue, text, textArray, timestampOrNull } from "./stores.js";
 
 describe("textArray", () => {
   it("returns arrays of strings", () => {
@@ -59,5 +59,12 @@ describe("evidenceArray", () => {
     expect(() => evidenceArray(null)).toThrow("Expected evidence array");
     expect(() => evidenceArray({})).toThrow("Expected evidence array");
     expect(() => evidenceArray("{")).toThrow("Expected valid JSON");
+  });
+});
+
+describe("roleValue", () => {
+  it("accepts known roles and rejects others", () => {
+    expect(roleValue("auditor")).toBe("auditor");
+    expect(() => roleValue("root")).toThrow("Unknown role: root");
   });
 });

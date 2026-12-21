@@ -24,6 +24,7 @@ import type {
   SubjectRecord,
   TemplatePointer,
 } from "@eidetic/contracts";
+import { ROLES } from "@eidetic/contracts";
 import type { Repositories } from "@eidetic/pipeline";
 import { RecordFieldCipher } from "./cipher.js";
 import { asSql, type Sql } from "./pool.js";
@@ -510,7 +511,7 @@ export async function withTransaction<T>(
 }
 
 function mapActor(row: Record<string, unknown>): Actor {
-  return { id: text(row, "id"), displayName: text(row, "display_name"), role: text(row, "role") as Role };
+  return { id: text(row, "id"), displayName: text(row, "display_name"), role: roleValue(text(row, "role")) };
 }
 
 function mapPurpose(row: Record<string, unknown>): PurposeDefinition {
@@ -662,6 +663,12 @@ export function text(row: Record<string, unknown>, key: string): string {
   const value = row[key];
   if (typeof value !== "string") throw new Error(`Expected text in ${key}`);
   return value;
+}
+
+/** A role outside ROLES (corrupt row, newer schema) must not flow into authorization checks as a typed Role. */
+export function roleValue(value: string): Role {
+  if (!(ROLES as readonly string[]).includes(value)) throw new Error(`Unknown role: ${value}`);
+  return value as Role;
 }
 
 export function textArray(value: unknown): string[] {
