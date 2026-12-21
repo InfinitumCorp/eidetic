@@ -125,4 +125,13 @@ describe("ontology read policy: query denial", () => {
     expect(r.aggregate("recall_hit_rate", { groupBy: { linkType: "tagged" } }, reader).map((x) => x.group)).toEqual(["Tag:food"]);
     expect(() => r.aggregate("nope", {}, reader)).toThrow(/not registered/);
   });
+
+  it("reports a malformed groupBy as a validation error rather than a TypeError", () => {
+    const { r } = seeded();
+    for (const groupBy of ["content", 5, true]) {
+      const call = () => r.aggregate("recall_hit_rate", { groupBy: groupBy as never }, reader);
+      expect(call).toThrow(/groupBy/);
+      expect(call).not.toThrow(TypeError);
+    }
+  });
 });
