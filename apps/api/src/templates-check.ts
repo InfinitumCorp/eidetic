@@ -153,13 +153,18 @@ export async function checkTemplateStore(options: TemplateCheckOptions): Promise
   return report;
 }
 
+/** A thrown value is a missing-file error only when it is an object carrying code ENOENT. */
+function isNotFound(error: unknown): boolean {
+  return typeof error === "object" && error !== null && (error as { code?: unknown }).code === "ENOENT";
+}
+
 async function listFiles(directory: string): Promise<Array<{ name: string; isFile: boolean; modifiedMs: number }>> {
   let names: string[];
   try {
     names = await readdir(directory);
   } catch (error) {
     // Nothing has ever been enrolled here. Any live pointer is then reported as missing.
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+    if (isNotFound(error)) return [];
     throw error;
   }
   const files = [];
@@ -169,7 +174,7 @@ async function listFiles(directory: string): Promise<Array<{ name: string; isFil
       files.push({ name, isFile: info.isFile(), modifiedMs: info.mtimeMs });
     } catch (error) {
       // Removed or renamed since the listing.
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+      if (!isNotFound(error)) throw error;
     }
   }
   return files;
@@ -180,7 +185,7 @@ async function exists(file: string): Promise<boolean> {
     await stat(file);
     return true;
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
+    if (isNotFound(error)) return false;
     throw error;
   }
 }
