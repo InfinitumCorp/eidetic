@@ -254,7 +254,7 @@ export function verifyChain(entries: AuditEntry[], checkpoints: MerkleCheckpoint
     try {
       sealed = sealAttestation(entry.attestation);
     } catch (error) {
-      errors.push(`seq ${entry.seq} failed attestation sealing: ${(error as Error).message}`);
+      errors.push(`seq ${entry.seq} failed attestation sealing: ${error instanceof Error ? error.message : String(error)}`);
       previous = entry.hash;
       continue;
     }
