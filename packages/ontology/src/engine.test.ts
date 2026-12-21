@@ -365,6 +365,17 @@ describe("ontology engine refs, clearing and metric edge cases", () => {
     expect(e.metricValue("note_age")).toBeCloseTo(6);
   });
 
+  it("skips unparseable dates and non-finite numbers instead of poisoning an aggregate", () => {
+    const e = graph();
+    const compute = (e as unknown as { compute: (m: unknown, o: unknown[], now: number) => number | null }).compute.bind(e);
+    const day = 86_400_000;
+    const dates = [{ properties: { at: "not a date" } }, { properties: { at: new Date(0).toISOString() } }];
+    expect(compute({ aggregation: "avg", property: "at", transform: "age_days" }, dates, 2 * day)).toBeCloseTo(2);
+    const nums = [{ properties: { words: Number.NaN } }, { properties: { words: Infinity } }, { properties: { words: 4 } }];
+    expect(compute({ aggregation: "sum", property: "words" }, nums, 0)).toBe(4);
+    expect(compute({ aggregation: "max", property: "words" }, nums, 0)).toBe(4);
+  });
+
   it("computes min/max over very large object sets without exceeding the argument limit", () => {
     const e = graph();
     const objs = Array.from({ length: 300_000 }, (_, i) => ({ properties: { words: i } })) as never[];

@@ -447,9 +447,11 @@ export class OntologyEngine {
       const v = o.properties[p];
       if (m.transform === "age_days" && p === m.property) {
         if (typeof v !== "string") return undefined;
-        return (now - Date.parse(v)) / DAY_MS;
+        // An unparseable date is no value at all; a NaN would poison every sum, average, min and max.
+        const days = (now - Date.parse(v)) / DAY_MS;
+        return Number.isFinite(days) ? days : undefined;
       }
-      return typeof v === "number" ? v : undefined;
+      return typeof v === "number" && Number.isFinite(v) ? v : undefined;
     };
     switch (m.aggregation) {
       case "count":
