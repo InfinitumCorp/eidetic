@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { sha256Hex } from "@eidetic/contracts";
 import { createEideticOntology, JsonFileOntologyStore, verifyExport, type EideticOntology } from "@eidetic/ontology";
 import { createMemoryRuntime, seedReferenceData } from "@eidetic/pipeline";
-import { createApp } from "./app.js";
+import { createApp, MAX_BODY_BYTES } from "./app.js";
 import { toOntologyActor } from "./ontology-routes.js";
 
 const clock = () => new Date("2026-12-20T00:00:00Z");
@@ -431,6 +431,22 @@ describe("ontology API", () => {
     expect(reloaded.engine.snapshot().objects).toEqual(bundle.snapshot.objects);
     const app2 = await testApp(reloaded);
     expect((await (await get(app2, "/audit", "admin")).json()).verification).toEqual({ ok: true });
+  });
+
+  it("refuses an oversized restore body with 413 before reading it, and leaves the ontology and audit trail unchanged", async () => {
+    const o = seed(createEideticOntology({ clock }));
+    const app = await testApp(o);
+    const before = JSON.stringify(o.engine.snapshot());
+    const auditBefore = (await (await get(app, "/audit", "admin")).json()).entries.length;
+    const res = await app.request("/v1/ontology/restore", {
+      method: "POST",
+      headers: as("admin"),
+      body: JSON.stringify({ bundle: { pad: "x".repeat(MAX_BODY_BYTES + 1) } }),
+    });
+    expect(res.status).toBe(413);
+    expect((await res.json()).error).toMatchObject({ code: "VALIDATION", matchRan: false });
+    expect(JSON.stringify(o.engine.snapshot())).toBe(before);
+    expect((await (await get(app, "/audit", "admin")).json()).entries.length).toBe(auditBefore);
   });
 
   it("persists actions through the JSON store and reloads them with a verified audit chain", async () => {
