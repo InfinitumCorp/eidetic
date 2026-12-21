@@ -374,7 +374,7 @@ export function verifyExportDocument(document: unknown, options?: { publicKeyPem
   try {
     rejectBiometricKeys(document);
   } catch (error) {
-    return refuse((error as Error).message);
+    return refuse(error instanceof Error ? error.message : String(error));
   }
   const unsigned = unsignedContentError(document);
   if (unsigned) return refuse(`export was altered: ${unsigned}`);
