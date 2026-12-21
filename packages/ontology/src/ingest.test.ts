@@ -161,6 +161,24 @@ describe("ontology ingest", () => {
     expect(o.engine.neighbours("Entity:ann", { linkType: "mentions", direction: "in" })).toEqual([]);
   });
 
+  it("rejects a runaway or cyclic merge chain instead of looping", () => {
+    const o = createEideticOntology({ clock });
+    o.engine.createObject("Entity", { id: "x", name: "X", mergedInto: "y" });
+    o.engine.createObject("Entity", { id: "y", name: "Y", mergedInto: "x" });
+    const b: IngestBatch = { source: { id: "s9", kind: "upload" }, document: { id: "d9", title: "D", chunks: [{ id: "k9", ordinal: 0, text: "t", entities: [{ id: "x", name: "X" }] }] } };
+    const r = ingestBatch(o.engine, { actor: curator, batch: b });
+    expect(r.status).toBe("invalid");
+    expect(r.errors).toEqual(["Entity:x has a merge chain longer than 16"]);
+    expect(o.engine.getObject("Source:s9")).toBeUndefined();
+  });
+
+  it("denies a missing actor without writing or auditing", () => {
+    const o = createEideticOntology({ clock });
+    const r = ingestBatch(o.engine, { actor: undefined as unknown as Actor, batch: batch() });
+    expect(r).toMatchObject({ status: "denied", errors: ["an authenticated actor is required"] });
+    expect(o.engine.auditLog()).toEqual([]);
+  });
+
   it("feeds governed metrics and survives a JSON persistence round-trip", () => {
     const dir = mkdtempSync(join(tmpdir(), "onto-ingest-"));
     try {
