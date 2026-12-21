@@ -1,7 +1,7 @@
 // © Infinitum Corporation®. All rights reserved.
 
 import { describe, expect, it } from "vitest";
-import { evidenceArray, jsonObject, legalBasisValue, roleValue, text, textArray, timestampOrNull } from "./stores.js";
+import { editionValue, evidenceArray, jsonObject, legalBasisValue, roleValue, text, textArray, timestampOrNull } from "./stores.js";
 
 describe("textArray", () => {
   it("returns arrays of strings", () => {
@@ -73,5 +73,12 @@ describe("legalBasisValue", () => {
   it("accepts known legal bases and rejects others", () => {
     expect(legalBasisValue("consent")).toBe("consent");
     expect(() => legalBasisValue("vibes")).toThrow("Unknown legal basis: vibes");
+  });
+});
+
+describe("editionValue", () => {
+  it("accepts known editions and rejects unknown ones", () => {
+    expect(editionValue("mil")).toBe("mil");
+    expect(() => editionValue("gov")).toThrow("Unknown edition: gov");
   });
 });

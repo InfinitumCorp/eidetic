@@ -14,6 +14,7 @@ import type { FairnessReport } from "@eidetic/bias";
 import type {
   Actor,
   ConsentGrant,
+  Edition,
   EvidenceItem,
   LegalBasis,
   PurposeDefinition,
@@ -24,7 +25,7 @@ import type {
   SubjectRecord,
   TemplatePointer,
 } from "@eidetic/contracts";
-import { LEGAL_BASES, ROLES } from "@eidetic/contracts";
+import { EDITIONS, LEGAL_BASES, ROLES } from "@eidetic/contracts";
 import type { Repositories } from "@eidetic/pipeline";
 import { RecordFieldCipher } from "./cipher.js";
 import { asSql, type Sql } from "./pool.js";
@@ -519,7 +520,7 @@ function mapPurpose(row: Record<string, unknown>): PurposeDefinition {
     code: text(row, "code"),
     title: text(row, "title"),
     description: text(row, "description"),
-    edition: text(row, "edition") as PurposeDefinition["edition"],
+    edition: editionValue(text(row, "edition")),
     legalBases: textArray(row.legal_bases).map(legalBasisValue),
     datasetIds: textArray(row.dataset_ids),
     allowedRoles: textArray(row.allowed_roles).map(roleValue),
@@ -598,7 +599,7 @@ function mapSearch(row: Record<string, unknown>): SearchRecord {
     purposeCode: text(row, "purpose_code"),
     legalBasis: legalBasisValue(text(row, "legal_basis")),
     datasetId: text(row, "dataset_id"),
-    edition: text(row, "edition") as SearchRecord["edition"],
+    edition: editionValue(text(row, "edition")),
     subjectCid: typeof row.subject_cid === "string" ? row.subject_cid : null,
     status: text(row, "status") as SearchRecord["status"],
     denialCode: typeof row.denial_code === "string" ? row.denial_code : null,
@@ -675,6 +676,12 @@ export function roleValue(value: string): Role {
 export function legalBasisValue(value: string): LegalBasis {
   if (!(LEGAL_BASES as readonly string[]).includes(value)) throw new Error(`Unknown legal basis: ${value}`);
   return value as LegalBasis;
+}
+
+/** An edition outside EDITIONS (corrupt row, newer schema) must not flow into edition gating as a typed Edition. */
+export function editionValue(value: string): Edition {
+  if (!(EDITIONS as readonly string[]).includes(value)) throw new Error(`Unknown edition: ${value}`);
+  return value as Edition;
 }
 
 export function textArray(value: unknown): string[] {
