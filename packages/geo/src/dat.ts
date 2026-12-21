@@ -133,8 +133,10 @@ export class V2RayGeoDataset {
     const normalized = normalizeDomain(domain);
     if (!normalized) return [];
     const hits: IndexedRule[] = [];
-    hits.push(...(this.full.get(normalized) ?? []));
-    for (const suffix of domainSuffixes(normalized)) hits.push(...(this.root.get(suffix) ?? []));
+    for (const rule of this.full.get(normalized) ?? []) hits.push(rule);
+    for (const suffix of domainSuffixes(normalized)) {
+      for (const rule of this.root.get(suffix) ?? []) hits.push(rule);
+    }
     for (const rule of this.plain) {
       if (normalized.includes(rule.value)) hits.push(rule);
     }

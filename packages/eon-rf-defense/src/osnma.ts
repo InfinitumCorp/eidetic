@@ -141,7 +141,7 @@ export class NavMessageAuthenticator {
       }
     } else {
       // An inauthentic key authenticates nothing; every record is suspect.
-      rejected.push(...records);
+      for (const r of records) rejected.push(r);
     }
     return { index, keyAuthentic, authentic, rejected };
   }
