@@ -1,7 +1,7 @@
 // © Infinitum Corporation®. All rights reserved.
 // Lineage graph traversal/dedup and ontology store persistence.
 
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -93,5 +93,13 @@ describe("ontology stores", () => {
       writeFileSync(bad, body);
       expect(() => new JsonFileOntologyStore(bad).load()).toThrow(/is not a JSON object/);
     }
+  });
+
+  it("JsonFileOntologyStore removes its temp file when the final rename fails", () => {
+    const dir = tmp();
+    const target = join(dir, "onto.json");
+    mkdirSync(target); // renaming a file over a directory fails
+    expect(() => new JsonFileOntologyStore(target).save(emptySnapshot())).toThrow();
+    expect(readdirSync(dir)).toEqual(["onto.json"]);
   });
 });
