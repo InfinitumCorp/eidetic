@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { JsonFileOntologyStore, LineageGraph, OntologyEngine, OntologyRegistry, OntologyValidationError } from "./index.js";
+import { JsonFileOntologyStore, LineageGraph, MemoryOntologyStore, OntologyEngine, OntologyRegistry, OntologyValidationError } from "./index.js";
 import { parseRef, ref } from "./engine.js";
 
 const clock = () => new Date("2026-12-20T00:00:00Z");
@@ -272,6 +272,23 @@ describe("persistence", () => {
   const dirs: string[] = [];
   afterEach(() => {
     for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+  });
+
+  it("rolls back in-memory state and audit when the store fails to save", () => {
+    const base = graph();
+    let fail = false;
+    const inner = new MemoryOntologyStore();
+    const store = { load: () => inner.load(), save: (snap: Parameters<typeof inner.save>[0]) => { if (fail) throw new Error("disk full"); inner.save(snap); } };
+    const e = new OntologyEngine(base.registry, { store, clock });
+    e.createObject("Doc", { id: "d1", title: "One" });
+    fail = true;
+    expect(() => e.createObject("Doc", { id: "d2", title: "Two" })).toThrow(/disk full/);
+    expect(e.getObject("Doc:d2")).toBeUndefined();
+    expect(() => e.appendAudit({ actorId: "a", action: "x", outcome: "committed", target: "Doc:d1", payloadHash: "h", changes: [] })).toThrow(/disk full/);
+    fail = false;
+    expect(e.auditLog()).toHaveLength(0);
+    e.createObject("Doc", { id: "d2", title: "Two" });
+    expect(e.getObject("Doc:d2")).toBeDefined();
   });
 
   it("round-trips objects, links, lineage and audit through a JSON file", () => {
