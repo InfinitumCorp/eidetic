@@ -669,10 +669,11 @@ function textArray(value: unknown): string[] {
   return value as string[];
 }
 
-function numberValue(value: unknown): number {
-  if (typeof value === "number") return value;
-  if (typeof value === "string" && value.trim() !== "") return Number(value);
-  throw new Error("Expected number");
+/** Postgres numerics arrive as numbers or strings; NaN and Infinity would silently poison seq checks and scores, so they are rejected. */
+export function numberValue(value: unknown): number {
+  const parsed = typeof value === "number" ? value : typeof value === "string" && value.trim() !== "" ? Number(value) : Number.NaN;
+  if (!Number.isFinite(parsed)) throw new Error("Expected number");
+  return parsed;
 }
 
 export function timestamp(row: Record<string, unknown>, key: string): string {
