@@ -249,7 +249,7 @@ function parseV4(value: string): Uint8Array | null {
 function parseV6(value: string): Uint8Array | null {
   const halves = value.split("::");
   if (halves.length > 2) return null;
-  const left = parseV6Side(halves[0] ?? "");
+  const left = parseV6Side(halves[0] ?? "", halves.length === 1);
   if (!left) return null;
   if (halves.length === 1) {
     if (left.length !== 8) return null;
@@ -263,14 +263,15 @@ function parseV6(value: string): Uint8Array | null {
   return wordsToBytes([...left, ...new Array<number>(missing).fill(0), ...right]);
 }
 
-function parseV6Side(side: string): number[] | null {
+function parseV6Side(side: string, allowV4Tail = true): number[] | null {
   if (side === "") return [];
   const parts = side.split(":");
   const words: number[] = [];
   for (let index = 0; index < parts.length; index += 1) {
     const part = parts[index] ?? "";
     if (part.includes(".")) {
-      if (index !== parts.length - 1) return null;
+      // An embedded IPv4 tail must end the whole address, so never the left of "::".
+      if (!allowV4Tail || index !== parts.length - 1) return null;
       const v4 = parseV4(part);
       if (!v4) return null;
       words.push((v4[0]! << 8) | v4[1]!, (v4[2]! << 8) | v4[3]!);

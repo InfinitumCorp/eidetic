@@ -143,7 +143,7 @@ describe("v2ray geo fixtures", () => {
     expect(parseIp("::")).toEqual(new Uint8Array(16));
     expect(parseIp("::ffff:192.0.2.1")?.slice(10)).toEqual(Uint8Array.from([0xff, 0xff, 192, 0, 2, 1]));
     expect(parseIp("2001:db8::1")?.[15]).toBe(1);
-    for (const bad of ["192.0.2", "192.0.2.256", "01.2.3.4", "1::2::3", "::1:2:3:4:5:6:7:8", "1:2:3:4:5:6:7:8::", "1:2:3:4:5:6:7", "fe80::1%eth0", "10.0.0.0/8", ""]) {
+    for (const bad of ["192.0.2", "192.0.2.256", "01.2.3.4", "1::2::3", "1.2.3.4::", "::1.2.3.4:5", "::1:2:3:4:5:6:7:8", "1:2:3:4:5:6:7:8::", "1:2:3:4:5:6:7", "fe80::1%eth0", "10.0.0.0/8", ""]) {
       expect(parseIp(bad), bad).toBeNull();
     }
   });
