@@ -74,7 +74,7 @@ const where = z
 const direction = z.enum(["out", "in", "both"]);
 const depth = z.number().int().min(1).max(MAX_TRAVERSAL_DEPTH);
 
-const searchBody = z
+export const searchBody = z
   .object({
     type: name,
     where,
@@ -83,21 +83,21 @@ const searchBody = z
     offset: z.number().int().min(0).max(100_000).default(0),
   })
   .strict();
-const neighboursBody = z.object({ ref: objectRef, linkType: name.optional(), direction: direction.optional() }).strict();
-const traverseBody = z.object({ start: objectRef, linkTypes: z.array(name).max(20).optional(), direction: direction.optional(), maxDepth: depth.optional() }).strict();
-const pathsBody = z.object({ from: objectRef, to: objectRef, linkTypes: z.array(name).max(20).optional(), maxDepth: depth.optional() }).strict();
-const aggregateBody = z
+export const neighboursBody = z.object({ ref: objectRef, linkType: name.optional(), direction: direction.optional() }).strict();
+export const traverseBody = z.object({ start: objectRef, linkTypes: z.array(name).max(20).optional(), direction: direction.optional(), maxDepth: depth.optional() }).strict();
+export const pathsBody = z.object({ from: objectRef, to: objectRef, linkTypes: z.array(name).max(20).optional(), maxDepth: depth.optional() }).strict();
+export const aggregateBody = z
   .object({
     metric: name,
     where,
     groupBy: z.union([z.object({ property: z.string().min(1).max(64) }).strict(), z.object({ linkType: name, direction: z.enum(["out", "in"]).optional() }).strict()]).optional(),
   })
   .strict();
-const lineageBody = z.object({ node: z.string().min(1).max(200), maxDepth: z.number().int().min(1).max(32).optional() }).strict();
-const actionBody = z.object({ params: z.record(z.string().min(1).max(64), z.unknown()), dryRun: z.boolean().default(false) }).strict();
+export const lineageBody = z.object({ node: z.string().min(1).max(200), maxDepth: z.number().int().min(1).max(32).optional() }).strict();
+export const actionBody = z.object({ params: z.record(z.string().min(1).max(64), z.unknown()), dryRun: z.boolean().default(false) }).strict();
 const id = z.string().regex(/^[^\s:]{1,128}$/, "must be an id without spaces or ':'");
 const text = z.string().min(1).max(10_000);
-const ingestBody = z
+export const ingestBody = z
   .object({
     source: z.object({ id, kind: z.string().min(1).max(64), uri: z.string().max(2000).optional(), ingestedAt: z.string().datetime().optional() }).strict(),
     document: z
@@ -139,10 +139,10 @@ const ingestBody = z
     dryRun: z.boolean().default(false),
   })
   .strict();
-const toolCallBody = z.object({ name: z.string().min(1).max(120), arguments: z.record(z.string().min(1).max(64), z.unknown()).default({}) }).strict();
-const repairBody = z.object({ dryRun: z.boolean().default(false) }).strict();
+export const toolCallBody = z.object({ name: z.string().min(1).max(120), arguments: z.record(z.string().min(1).max(64), z.unknown()).default({}) }).strict();
+export const repairBody = z.object({ dryRun: z.boolean().default(false) }).strict();
 
-const restoreBody = z.object({ bundle: z.unknown().refine((v) => v !== undefined, "bundle is required"), dryRun: z.boolean().default(false) }).strict();
+export const restoreBody = z.object({ bundle: z.unknown().refine((v) => v !== undefined, "bundle is required"), dryRun: z.boolean().default(false) }).strict();
 
 export const ONTOLOGY_REQUEST_SCHEMAS = {
   OntologySearchRequest: searchBody,

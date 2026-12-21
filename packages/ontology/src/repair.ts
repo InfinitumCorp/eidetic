@@ -15,7 +15,7 @@ import { canonicalJson, sha256Hex } from "@eidetic/contracts";
 import type { Actor } from "./actions.js";
 import type { OntologyEngine } from "./engine.js";
 import { checkIntegrity, type IntegrityIssue } from "./integrity.js";
-import type { OntologyAuditEntry } from "./store.js";
+import type { LineageEdge, OntologyAuditEntry } from "./store.js";
 
 export type RepairableIssueKind = "link_unknown_type" | "link_dangling";
 
@@ -30,7 +30,16 @@ export interface RepairStep {
   issue: RepairableIssueKind;
 }
 
+export interface LineageRepairStep {
+  op: "unlink_lineage";
+  /** "from -> to", as reported by the integrity check. */
+  subject: string;
+  issue: "lineage_dangling_object";
+}
+
 export interface RepairPlan {
+  /** Lineage edges that point at an object that no longer exists. */
+  lineageSteps: LineageRepairStep[];
   /** Links that would be removed, sorted by link id. */
   steps: RepairStep[];
   /** Issues that need a human: not auto-repairable. */
@@ -44,7 +53,12 @@ export function planRepair(engine: OntologyEngine): RepairPlan {
   const links = new Map(engine.snapshot().links.map((l) => [l.id, l]));
   const steps = new Map<string, RepairStep>();
   const manual: IntegrityIssue[] = [];
+  const lineage = new Map<string, LineageRepairStep>();
   for (const issue of report.issues) {
+    if (issue.kind === "lineage_dangling_object") {
+      lineage.set(issue.subject, { op: "unlink_lineage", subject: issue.subject, issue: "lineage_dangling_object" });
+      continue;
+    }
     const kind = issue.kind as RepairableIssueKind;
     const link = REPAIRABLE.includes(kind) ? links.get(issue.subject) : undefined;
     if (!link) {
@@ -55,7 +69,8 @@ export function planRepair(engine: OntologyEngine): RepairPlan {
     }
   }
   const ordered = [...steps.values()].sort((a, b) => a.linkId.localeCompare(b.linkId));
-  return { steps: ordered, manual, counts: { steps: ordered.length, manual: manual.length } };
+  const lineageSteps = [...lineage.values()].sort((a, b) => a.subject.localeCompare(b.subject));
+  return { steps: ordered, lineageSteps, manual, counts: { steps: ordered.length, manual: manual.length } };
 }
 
 export type RepairStatus = "committed" | "dry_run" | "denied";
@@ -65,6 +80,7 @@ export interface RepairResult {
   status: RepairStatus;
   errors: string[];
   steps: RepairStep[];
+  lineageSteps: LineageRepairStep[];
   manual: IntegrityIssue[];
   audit?: OntologyAuditEntry;
 }
@@ -87,6 +103,7 @@ export function repairOntology(engine: OntologyEngine, input: { actor: Actor; dr
     status,
     errors,
     steps: plan?.steps ?? [],
+    lineageSteps: plan?.lineageSteps ?? [],
     manual: plan?.manual ?? [],
     ...(audit ? { audit } : {}),
   });
@@ -101,6 +118,7 @@ export function repairOntology(engine: OntologyEngine, input: { actor: Actor; dr
   const plan = planRepair(engine);
   if (dryRun) return result("dry_run", [], plan);
   const removed = engine.pruneLinks(plan.steps.map((s) => s.linkId));
-  const audit = engine.appendAudit({ actorId: actor.id, action: REPAIR_ACTION, outcome: "committed", target: null, payloadHash, changes: removed.map((l) => ({ op: "unlink", linkId: l.id, linkType: l.linkType, source: l.source, target: l.target })) });
+  const edges: LineageEdge[] = engine.pruneLineage(plan.lineageSteps.map((s) => s.subject));
+  const audit = engine.appendAudit({ actorId: actor.id, action: REPAIR_ACTION, outcome: "committed", target: null, payloadHash, changes: [...edges.map((e) => ({ op: "unlink_lineage", from: e.from, to: e.to, transformation: e.transformation })), ...removed.map((l) => ({ op: "unlink", linkId: l.id, linkType: l.linkType, source: l.source, target: l.target }))] });
   return result("committed", [], plan, audit);
 }

@@ -80,6 +80,13 @@ export class LineageGraph {
     return out;
   }
 
+  /** Removes every edge whose "from -> to" subject is listed; returns the removed edges. */
+  removeBySubject(subjects: ReadonlySet<string>): LineageEdge[] {
+    const removed = this.edges.filter((e) => subjects.has(`${e.from} -> ${e.to}`));
+    if (removed.length) this.replaceAll(this.edges.filter((e) => !subjects.has(`${e.from} -> ${e.to}`)));
+    return removed;
+  }
+
   all(): LineageEdge[] {
     return [...this.edges];
   }

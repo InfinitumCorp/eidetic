@@ -27,7 +27,20 @@ import type { GeoRoutingService } from "./geo-routing.js";
 import type { OpenClawRouteHandler } from "./openclaw/openclaw.mjs";
 import type { SearchRoutes } from "./search/search.mjs";
 import type { EideticOntology } from "@eidetic/ontology";
-import { createOntologyRoutes } from "./ontology-routes.js";
+import {
+  createOntologyRoutes,
+  searchBody as ontologySearchBody,
+  neighboursBody as ontologyNeighboursBody,
+  traverseBody as ontologyTraverseBody,
+  pathsBody as ontologyPathsBody,
+  aggregateBody as ontologyMetricBody,
+  lineageBody as ontologyLineageBody,
+  actionBody as ontologyActionBody,
+  ingestBody as ontologyIngestBody,
+  toolCallBody as ontologyToolCallBody,
+  repairBody as ontologyRepairBody,
+  restoreBody as ontologyRestoreBody,
+} from "./ontology-routes.js";
 import { buildOpenApi } from "./openapi.js";
 import { createRequestLimiter } from "./rate-limit.js";
 
@@ -188,6 +201,17 @@ export const REQUEST_SCHEMAS = {
   ReviewsQuery: reviewsQuery,
   RenewalRequest: renewBody,
   UsageQuery: usageQuery,
+  OntologySearchRequest: ontologySearchBody,
+  OntologyNeighboursRequest: ontologyNeighboursBody,
+  OntologyTraverseRequest: ontologyTraverseBody,
+  OntologyPathsRequest: ontologyPathsBody,
+  OntologyMetricRequest: ontologyMetricBody,
+  OntologyLineageRequest: ontologyLineageBody,
+  OntologyActionRequest: ontologyActionBody,
+  OntologyIngestRequest: ontologyIngestBody,
+  OntologyToolCallRequest: ontologyToolCallBody,
+  OntologyRepairRequest: ontologyRepairBody,
+  OntologyRestoreRequest: ontologyRestoreBody,
 };
 
 export interface AppDeps {
