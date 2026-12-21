@@ -533,7 +533,7 @@ function mapSubject(cipher: RecordFieldCipher, row: Record<string, unknown>): Su
   return {
     cid,
     displayName: text(row, "display_name"),
-    status: text(row, "status") as SubjectRecord["status"],
+    status: oneOf(text(row, "status"), ["active", "withdrawn"] as const, "subject status"),
     recordAttributes: openAttributes(cipher, cid, row.record_attributes),
     enrolledAt: timestamp(row, "enrolled_at"),
     withdrawnAt: timestampOrNull(row, "withdrawn_at"),
@@ -571,7 +571,7 @@ function mapConsent(row: Record<string, unknown>): ConsentGrant {
     purposeCode: text(row, "purpose_code"),
     datasetIds: textArray(row.dataset_ids),
     legalBasis: legalBasisValue(text(row, "legal_basis")),
-    status: text(row, "status") as ConsentGrant["status"],
+    status: oneOf(text(row, "status"), ["granted", "withdrawn"] as const, "consent status"),
     grantedAt: timestamp(row, "granted_at"),
     withdrawnAt: timestampOrNull(row, "withdrawn_at"),
     receiptHash: text(row, "receipt_hash"),
@@ -601,7 +601,7 @@ function mapSearch(row: Record<string, unknown>): SearchRecord {
     datasetId: text(row, "dataset_id"),
     edition: editionValue(text(row, "edition")),
     subjectCid: typeof row.subject_cid === "string" ? row.subject_cid : null,
-    status: text(row, "status") as SearchRecord["status"],
+    status: oneOf(text(row, "status"), ["pending_review", "decided", "denied"] as const, "search status"),
     denialCode: typeof row.denial_code === "string" ? row.denial_code : null,
     modelName: typeof row.model_name === "string" ? row.model_name : null,
     modelVersion: typeof row.model_version === "string" ? row.model_version : null,
@@ -626,8 +626,8 @@ function mapReview(cipher: RecordFieldCipher, row: Record<string, unknown>): Rev
   return {
     id,
     searchId: text(row, "search_id"),
-    status: text(row, "status") as ReviewRecord["status"],
-    decision: typeof row.decision === "string" ? (row.decision as ReviewRecord["decision"]) : null,
+    status: oneOf(text(row, "status"), ["pending", "decided"] as const, "review status"),
+    decision: typeof row.decision === "string" ? oneOf(row.decision, ["confirm", "reject", "inconclusive"] as const, "review decision") : null,
     selectedCid: typeof row.selected_cid === "string" ? row.selected_cid : null,
     // Sealed on write; plaintext rows written before sealing pass through and are sealed on the next write.
     notes: typeof row.notes === "string" && row.notes.length > 0 ? cipher.open(SEALED_COLUMNS.reviewsNotes, id, row.notes) : null,
@@ -664,6 +664,12 @@ export function text(row: Record<string, unknown>, key: string): string {
   const value = row[key];
   if (typeof value !== "string") throw new Error(`Expected text in ${key}`);
   return value;
+}
+
+/** A stored enum outside its allowed values (corrupt row, newer schema) must not flow on as a typed union member. */
+export function oneOf<T extends string>(value: string, allowed: readonly T[], label: string): T {
+  if (!(allowed as readonly string[]).includes(value)) throw new Error(`Unknown ${label}: ${value}`);
+  return value as T;
 }
 
 /** A role outside ROLES (corrupt row, newer schema) must not flow into authorization checks as a typed Role. */

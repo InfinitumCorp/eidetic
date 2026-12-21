@@ -1,7 +1,7 @@
 // © Infinitum Corporation®. All rights reserved.
 
 import { describe, expect, it } from "vitest";
-import { editionValue, evidenceArray, jsonObject, legalBasisValue, roleValue, text, textArray, timestampOrNull } from "./stores.js";
+import { editionValue, evidenceArray, jsonObject, legalBasisValue, oneOf, roleValue, text, textArray, timestampOrNull } from "./stores.js";
 
 describe("textArray", () => {
   it("returns arrays of strings", () => {
@@ -84,5 +84,12 @@ describe("editionValue", () => {
   it("accepts known editions and rejects unknown ones", () => {
     expect(editionValue("mil")).toBe("mil");
     expect(() => editionValue("gov")).toThrow("Unknown edition: gov");
+  });
+});
+
+describe("oneOf", () => {
+  it("accepts allowed values and rejects others", () => {
+    expect(oneOf("decided", ["pending", "decided"] as const, "review status")).toBe("decided");
+    expect(() => oneOf("done", ["pending", "decided"] as const, "review status")).toThrow("Unknown review status: done");
   });
 });
