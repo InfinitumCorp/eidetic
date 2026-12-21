@@ -174,6 +174,14 @@ describe("ontology engine queries", () => {
     expect(viaAuthor.map((h) => h.object.id)).toEqual(["ann", "d2"]);
   });
 
+  it("floors a fractional traverse maxDepth and treats a negative one as no hops", () => {
+    const e = seeded();
+    const opts = { linkTypes: ["cites"], direction: "out" as const };
+    expect(e.traverse("Doc:d1", { ...opts, maxDepth: 1.9 }).map((h) => h.depth)).toEqual([1, 1]);
+    expect(e.traverse("Doc:d1", { ...opts, maxDepth: 0.5 })).toEqual([]);
+    expect(e.traverse("Doc:d1", { ...opts, maxDepth: -3 })).toEqual([]);
+  });
+
   it("finds multi-hop paths, shortest first, bounded by depth", () => {
     const e = seeded();
     expect(e.paths("Doc:d1", "Doc:d4", { linkTypes: ["cites"], maxDepth: 2 })).toEqual([["Doc:d1", "Doc:d3", "Doc:d4"]]);
