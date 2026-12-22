@@ -78,7 +78,7 @@ export const ROUTES: RouteDoc[] = [
   { method: "get", path: "/v1/search", tag: "Assistants", summary: "@search passthrough: a web answer with numbered sources. Off on MIL." },
   { method: "post", path: "/v1/search", tag: "Assistants", summary: "@search passthrough: a web answer with numbered sources. Off on MIL." },
   { method: "get", path: "/v1/ontology/schema", tag: "Ontology", summary: "The registered object, link and metric types.", response: "OntologySchema" },
-  { method: "post", path: "/v1/ontology/search", tag: "Ontology", summary: "Filtered object search.", body: "OntologySearchRequest" },
+  { method: "post", path: "/v1/ontology/search", tag: "Ontology", summary: "Filtered object search.", body: "OntologySearchRequest", response: "OntologySearchResult" },
   { method: "get", path: "/v1/ontology/objects/:ref", tag: "Ontology", summary: "One object by Type:key reference.", errors: [404] },
   { method: "post", path: "/v1/ontology/neighbours", tag: "Ontology", summary: "Linked objects one hop away.", body: "OntologyNeighboursRequest" },
   { method: "post", path: "/v1/ontology/traverse", tag: "Ontology", summary: "Multi-hop link traversal with a depth limit.", body: "OntologyTraverseRequest" },
@@ -191,6 +191,11 @@ export const RESPONSE_SCHEMAS: Record<string, Record<string, unknown>> = {
     type: "object",
     required: ["objectTypes", "linkTypes", "metrics"],
     properties: Object.fromEntries(["objectTypes", "linkTypes", "metrics"].map((k) => [k, { type: "array", items: { type: "object", required: ["name"], properties: { name: { type: "string" } } } }])),
+  },
+  OntologySearchResult: {
+    type: "object",
+    required: ["total", "items"],
+    properties: { total: { type: "integer" }, items: { type: "array", items: { type: "object" } } },
   },
   OntologyActionList: {
     type: "object",

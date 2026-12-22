@@ -1635,7 +1635,11 @@
               }
             },
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OntologySearchResult"
+                }
+              }
             }
           },
           "401": {
@@ -2747,6 +2751,24 @@
                   "type": "string"
                 }
               }
+            }
+          }
+        }
+      },
+      "OntologySearchResult": {
+        "type": "object",
+        "required": [
+          "total",
+          "items"
+        ],
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object"
             }
           }
         }
