@@ -2274,7 +2274,11 @@
               }
             },
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OntologyRepairResult"
+                }
+              }
             }
           },
           "401": {
@@ -2511,6 +2515,134 @@
                 }
               }
             }
+          }
+        }
+      },
+      "OntologyRepairResult": {
+        "type": "object",
+        "required": [
+          "action",
+          "status",
+          "errors",
+          "steps",
+          "lineageSteps",
+          "manual"
+        ],
+        "properties": {
+          "action": {
+            "enum": [
+              "repair_ontology"
+            ]
+          },
+          "status": {
+            "enum": [
+              "committed",
+              "dry_run",
+              "denied"
+            ]
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "op",
+                "linkId",
+                "linkType",
+                "source",
+                "target",
+                "issue"
+              ],
+              "properties": {
+                "op": {
+                  "enum": [
+                    "unlink"
+                  ]
+                },
+                "linkId": {
+                  "type": "string"
+                },
+                "linkType": {
+                  "type": "string"
+                },
+                "source": {
+                  "type": "string"
+                },
+                "target": {
+                  "type": "string"
+                },
+                "issue": {
+                  "enum": [
+                    "link_unknown_type",
+                    "link_dangling"
+                  ]
+                }
+              }
+            }
+          },
+          "lineageSteps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "op",
+                "subject",
+                "issue"
+              ],
+              "properties": {
+                "op": {
+                  "enum": [
+                    "unlink_lineage"
+                  ]
+                },
+                "subject": {
+                  "type": "string"
+                },
+                "issue": {
+                  "enum": [
+                    "lineage_dangling_object"
+                  ]
+                }
+              }
+            }
+          },
+          "manual": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "kind",
+                "severity",
+                "subject",
+                "detail"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "severity": {
+                  "enum": [
+                    "error",
+                    "warning"
+                  ]
+                },
+                "subject": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "audit": {
+            "type": "object"
           }
         }
       },

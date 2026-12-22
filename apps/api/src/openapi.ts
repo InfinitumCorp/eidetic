@@ -93,7 +93,7 @@ export const ROUTES: RouteDoc[] = [
   { method: "get", path: "/v1/ontology/integrity", tag: "Ontology", summary: "Read-only integrity check of the stored ontology.", response: "OntologyIntegrityReport", roles: ["admin", "auditor"] },
   { method: "post", path: "/v1/ontology/restore", tag: "Ontology", summary: "Restore from a verified export bundle. Admin only, audited.", roles: ["admin"], body: "OntologyRestoreRequest" },
   { method: "get", path: "/v1/ontology/export", tag: "Ontology", summary: "Export a snapshot with a digest manifest. Admin only, audited.", roles: ["admin"] },
-  { method: "post", path: "/v1/ontology/repair", tag: "Ontology", summary: "Prune dangling or unregistered-type links. Admin only; dryRun previews.", roles: ["admin"], body: "OntologyRepairRequest" },
+  { method: "post", path: "/v1/ontology/repair", tag: "Ontology", summary: "Prune dangling or unregistered-type links. Admin only; dryRun previews.", response: "OntologyRepairResult", roles: ["admin"], body: "OntologyRepairRequest" },
   { method: "get", path: "/v1/ontology/tools", tag: "Ontology", summary: "MCP-style tool descriptors for AI agents." },
   { method: "post", path: "/v1/ontology/tools/call", tag: "Ontology", summary: "Call an ontology tool by name with JSON arguments.", errors: [404], body: "OntologyToolCallRequest" },
 ];
@@ -136,6 +136,32 @@ export const RESPONSE_SCHEMAS: Record<string, Record<string, unknown>> = {
           properties: { kind: { type: "string" }, severity: { enum: ["error", "warning"] }, subject: { type: "string" }, detail: { type: "string" } },
         },
       },
+    },
+  },
+  OntologyRepairResult: {
+    type: "object",
+    required: ["action", "status", "errors", "steps", "lineageSteps", "manual"],
+    properties: {
+      action: { enum: ["repair_ontology"] },
+      status: { enum: ["committed", "dry_run", "denied"] },
+      errors: { type: "array", items: { type: "string" } },
+      steps: {
+        type: "array",
+        items: {
+          type: "object",
+          required: ["op", "linkId", "linkType", "source", "target", "issue"],
+          properties: { op: { enum: ["unlink"] }, linkId: { type: "string" }, linkType: { type: "string" }, source: { type: "string" }, target: { type: "string" }, issue: { enum: ["link_unknown_type", "link_dangling"] } },
+        },
+      },
+      lineageSteps: {
+        type: "array",
+        items: { type: "object", required: ["op", "subject", "issue"], properties: { op: { enum: ["unlink_lineage"] }, subject: { type: "string" }, issue: { enum: ["lineage_dangling_object"] } } },
+      },
+      manual: {
+        type: "array",
+        items: { type: "object", required: ["kind", "severity", "subject", "detail"], properties: { kind: { type: "string" }, severity: { enum: ["error", "warning"] }, subject: { type: "string" }, detail: { type: "string" } } },
+      },
+      audit: { type: "object" },
     },
   },
 };
