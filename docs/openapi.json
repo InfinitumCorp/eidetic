@@ -1729,7 +1729,11 @@
               }
             },
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OntologyNeighbours"
+                }
+              }
             }
           },
           "401": {
@@ -1774,7 +1778,11 @@
               }
             },
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OntologyTraverse"
+                }
+              }
             }
           },
           "401": {
@@ -1819,7 +1827,11 @@
               }
             },
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OntologyPaths"
+                }
+              }
             }
           },
           "401": {
@@ -1864,7 +1876,11 @@
               }
             },
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OntologyMetricResult"
+                }
+              }
             }
           },
           "401": {
@@ -2766,6 +2782,89 @@
             "type": "integer"
           },
           "items": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "OntologyNeighbours": {
+        "type": "object",
+        "required": [
+          "neighbours"
+        ],
+        "properties": {
+          "neighbours": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "link",
+                "direction",
+                "object"
+              ],
+              "properties": {
+                "link": {
+                  "type": "object"
+                },
+                "direction": {
+                  "type": "string",
+                  "enum": [
+                    "out",
+                    "in"
+                  ]
+                },
+                "object": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      },
+      "OntologyTraverse": {
+        "type": "object",
+        "required": [
+          "hits"
+        ],
+        "properties": {
+          "hits": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "OntologyPaths": {
+        "type": "object",
+        "required": [
+          "paths"
+        ],
+        "properties": {
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      },
+      "OntologyMetricResult": {
+        "type": "object",
+        "required": [
+          "metric",
+          "rows"
+        ],
+        "properties": {
+          "metric": {
+            "type": "string"
+          },
+          "rows": {
             "type": "array",
             "items": {
               "type": "object"

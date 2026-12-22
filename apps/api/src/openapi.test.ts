@@ -160,4 +160,25 @@ describe("OpenAPI document", () => {
     expect(ref).toBe("#/components/schemas/OntologySearchResult");
     expect(doc.components.schemas.OntologySearchResult!.required).toEqual(["total", "items"]);
   });
+
+  it("describes the ontology neighbours response body", () => {
+    const doc = buildOpenApi(REQUEST_SCHEMAS) as unknown as { paths: Record<string, Record<string, { responses: Record<string, { content?: Record<string, { schema?: { $ref: string } }> }> }>>; components: { schemas: Record<string, { required?: string[] }> } };
+    const ref = doc.paths["/v1/ontology/neighbours"]!.post!.responses["200"]!.content!["application/json"]!.schema!.$ref;
+    expect(ref).toBe("#/components/schemas/OntologyNeighbours");
+    expect(doc.components.schemas.OntologyNeighbours!.required).toEqual(["neighbours"]);
+  });
+
+  it("describes the ontology traverse and paths response bodies", () => {
+    const doc = buildOpenApi(REQUEST_SCHEMAS) as unknown as { paths: Record<string, Record<string, { responses: Record<string, { content?: Record<string, { schema?: { $ref: string } }> }> }>>; components: { schemas: Record<string, { required?: string[] }> } };
+    expect(doc.paths["/v1/ontology/traverse"]!.post!.responses["200"]!.content!["application/json"]!.schema!.$ref).toBe("#/components/schemas/OntologyTraverse");
+    expect(doc.paths["/v1/ontology/paths"]!.post!.responses["200"]!.content!["application/json"]!.schema!.$ref).toBe("#/components/schemas/OntologyPaths");
+    expect(doc.components.schemas.OntologyTraverse!.required).toEqual(["hits"]);
+    expect(doc.components.schemas.OntologyPaths!.required).toEqual(["paths"]);
+  });
+
+  it("describes the ontology metrics response body", () => {
+    const doc = buildOpenApi(REQUEST_SCHEMAS) as unknown as { paths: Record<string, Record<string, { responses: Record<string, { content?: Record<string, { schema?: { $ref: string } }> }> }>>; components: { schemas: Record<string, { required?: string[] }> } };
+    expect(doc.paths["/v1/ontology/metrics"]!.post!.responses["200"]!.content!["application/json"]!.schema!.$ref).toBe("#/components/schemas/OntologyMetricResult");
+    expect(doc.components.schemas.OntologyMetricResult!.required).toEqual(["metric", "rows"]);
+  });
 });
