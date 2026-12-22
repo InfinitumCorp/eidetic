@@ -91,7 +91,7 @@ export const ROUTES: RouteDoc[] = [
   { method: "post", path: "/v1/ontology/ingest", tag: "Ontology", summary: "Ingest a batch with lineage. Governed and audited.", body: "OntologyIngestRequest" },
   { method: "get", path: "/v1/ontology/audit", tag: "Ontology", summary: "The ontology's hash-chained audit trail.", roles: ["admin", "auditor"], response: "OntologyAuditTrail" },
   { method: "get", path: "/v1/ontology/integrity", tag: "Ontology", summary: "Read-only integrity check of the stored ontology.", response: "OntologyIntegrityReport", roles: ["admin", "auditor"] },
-  { method: "post", path: "/v1/ontology/restore", tag: "Ontology", summary: "Restore from a verified export bundle. Admin only, audited.", roles: ["admin"], body: "OntologyRestoreRequest" },
+  { method: "post", path: "/v1/ontology/restore", tag: "Ontology", summary: "Restore from a verified export bundle. Admin only, audited.", roles: ["admin"], body: "OntologyRestoreRequest", response: "OntologyRestoreResult" },
   { method: "get", path: "/v1/ontology/export", tag: "Ontology", summary: "Export a snapshot with a digest manifest. Admin only, audited.", response: "OntologyExportResult", roles: ["admin"] },
   { method: "post", path: "/v1/ontology/repair", tag: "Ontology", summary: "Prune dangling or unregistered-type links. Admin only; dryRun previews.", response: "OntologyRepairResult", roles: ["admin"], body: "OntologyRepairRequest" },
   { method: "get", path: "/v1/ontology/tools", tag: "Ontology", summary: "MCP-style tool descriptors for AI agents." },
@@ -143,6 +143,17 @@ export const RESPONSE_SCHEMAS: Record<string, Record<string, unknown>> = {
           snapshot: { type: "object" },
         },
       },
+    },
+  },
+  OntologyRestoreResult: {
+    type: "object",
+    required: ["action", "status", "errors"],
+    properties: {
+      action: { enum: ["restore_ontology"] },
+      status: { enum: ["committed", "dry_run", "denied", "invalid"] },
+      errors: { type: "array", items: { type: "string" } },
+      counts: { type: "object", required: ["objects", "links", "lineage", "audit"], properties: Object.fromEntries(["objects", "links", "lineage", "audit"].map((k) => [k, { type: "integer" }])) },
+      audit: { type: "object", description: "The hash-chained restore_ontology audit entry, present on commit." },
     },
   },
   OntologyAuditTrail: {

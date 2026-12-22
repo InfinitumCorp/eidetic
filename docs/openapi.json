@@ -2201,7 +2201,11 @@
               }
             },
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OntologyRestoreResult"
+                }
+              }
             }
           },
           "401": {
@@ -2542,6 +2546,62 @@
                 "type": "object"
               }
             }
+          }
+        }
+      },
+      "OntologyRestoreResult": {
+        "type": "object",
+        "required": [
+          "action",
+          "status",
+          "errors"
+        ],
+        "properties": {
+          "action": {
+            "enum": [
+              "restore_ontology"
+            ]
+          },
+          "status": {
+            "enum": [
+              "committed",
+              "dry_run",
+              "denied",
+              "invalid"
+            ]
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "counts": {
+            "type": "object",
+            "required": [
+              "objects",
+              "links",
+              "lineage",
+              "audit"
+            ],
+            "properties": {
+              "objects": {
+                "type": "integer"
+              },
+              "links": {
+                "type": "integer"
+              },
+              "lineage": {
+                "type": "integer"
+              },
+              "audit": {
+                "type": "integer"
+              }
+            }
+          },
+          "audit": {
+            "type": "object",
+            "description": "The hash-chained restore_ontology audit entry, present on commit."
           }
         }
       },
