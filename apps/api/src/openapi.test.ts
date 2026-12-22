@@ -108,4 +108,10 @@ describe("OpenAPI document", () => {
     }
     expect(doc.paths["/v1/ontology/restore"]!.post!.responses["422"]).toBeDefined();
   });
+  it("describes the ontology integrity response body", () => {
+    const doc = buildOpenApi(REQUEST_SCHEMAS) as unknown as { paths: Record<string, Record<string, { responses: Record<string, { content?: Record<string, { schema?: { $ref: string } }> }> }>>; components: { schemas: Record<string, { required?: string[] }> } };
+    const ref = doc.paths["/v1/ontology/integrity"]!.get!.responses["200"]!.content!["application/json"]!.schema!.$ref;
+    expect(ref).toBe("#/components/schemas/OntologyIntegrityReport");
+    expect(doc.components.schemas.OntologyIntegrityReport!.required).toEqual(["ok", "checkedAt", "counts", "issues"]);
+  });
 });

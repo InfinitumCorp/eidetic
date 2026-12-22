@@ -2151,7 +2151,11 @@
               }
             },
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OntologyIntegrityReport"
+                }
+              }
             }
           },
           "401": {
@@ -2428,6 +2432,83 @@
               "requestId": {
                 "type": "string",
                 "description": "Matches the X-Request-Id header. Quote it when asking for support."
+              }
+            }
+          }
+        }
+      },
+      "OntologyIntegrityReport": {
+        "type": "object",
+        "required": [
+          "ok",
+          "checkedAt",
+          "counts",
+          "issues"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "checkedAt": {
+            "type": "string"
+          },
+          "counts": {
+            "type": "object",
+            "required": [
+              "objects",
+              "links",
+              "lineageEdges",
+              "auditEntries",
+              "errors",
+              "warnings"
+            ],
+            "properties": {
+              "objects": {
+                "type": "integer"
+              },
+              "links": {
+                "type": "integer"
+              },
+              "lineageEdges": {
+                "type": "integer"
+              },
+              "auditEntries": {
+                "type": "integer"
+              },
+              "errors": {
+                "type": "integer"
+              },
+              "warnings": {
+                "type": "integer"
+              }
+            }
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "kind",
+                "severity",
+                "subject",
+                "detail"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "severity": {
+                  "enum": [
+                    "error",
+                    "warning"
+                  ]
+                },
+                "subject": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                }
               }
             }
           }
