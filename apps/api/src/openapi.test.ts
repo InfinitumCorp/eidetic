@@ -140,4 +140,10 @@ describe("OpenAPI document", () => {
     expect(ref).toBe("#/components/schemas/OntologyRestoreResult");
     expect(doc.components.schemas.OntologyRestoreResult!.properties!.status!.enum).toEqual(["committed", "dry_run", "denied", "invalid"]);
   });
+  it("describes the ontology actions list response body", () => {
+    const doc = buildOpenApi(REQUEST_SCHEMAS) as unknown as { paths: Record<string, Record<string, { responses: Record<string, { content?: Record<string, { schema?: { $ref: string } }> }> }>>; components: { schemas: Record<string, { required?: string[] }> } };
+    const ref = doc.paths["/v1/ontology/actions"]!.get!.responses["200"]!.content!["application/json"]!.schema!.$ref;
+    expect(ref).toBe("#/components/schemas/OntologyActionList");
+    expect(doc.components.schemas.OntologyActionList!.required).toEqual(["actions"]);
+  });
 });

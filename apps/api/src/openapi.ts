@@ -86,7 +86,7 @@ export const ROUTES: RouteDoc[] = [
   { method: "post", path: "/v1/ontology/metrics", tag: "Ontology", summary: "Governed metric, optionally grouped.", body: "OntologyMetricRequest" },
   { method: "post", path: "/v1/ontology/lineage/impact", tag: "Ontology", summary: "Everything downstream of an object or field.", body: "OntologyLineageRequest" },
   { method: "post", path: "/v1/ontology/lineage/provenance", tag: "Ontology", summary: "Everything upstream of an object or field.", body: "OntologyLineageRequest" },
-  { method: "get", path: "/v1/ontology/actions", tag: "Ontology", summary: "Governed action types and their parameters." },
+  { method: "get", path: "/v1/ontology/actions", tag: "Ontology", summary: "Governed action types and their parameters.", response: "OntologyActionList" },
   { method: "post", path: "/v1/ontology/actions/:name", tag: "Ontology", summary: "Run a governed action, or dry-run it. Policy checked and audited.", errors: [404, 409], body: "OntologyActionRequest" },
   { method: "post", path: "/v1/ontology/ingest", tag: "Ontology", summary: "Ingest a batch with lineage. Governed and audited.", body: "OntologyIngestRequest" },
   { method: "get", path: "/v1/ontology/audit", tag: "Ontology", summary: "The ontology's hash-chained audit trail.", roles: ["admin", "auditor"], response: "OntologyAuditTrail" },
@@ -186,6 +186,11 @@ export const RESPONSE_SCHEMAS: Record<string, Record<string, unknown>> = {
         properties: { ok: { type: "boolean" }, brokenAt: { type: "integer" }, reason: { type: "string" } },
       },
     },
+  },
+  OntologyActionList: {
+    type: "object",
+    required: ["actions"],
+    properties: { actions: { type: "array", items: { type: "object", required: ["name"], properties: { name: { type: "string" } } } } },
   },
   OntologyIntegrityReport: {
     type: "object",
