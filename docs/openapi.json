@@ -1876,7 +1876,11 @@
               }
             },
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OntologyMetricResult"
+                }
+              }
             }
           },
           "401": {
@@ -2846,6 +2850,24 @@
               "items": {
                 "type": "object"
               }
+            }
+          }
+        }
+      },
+      "OntologyMetricResult": {
+        "type": "object",
+        "required": [
+          "metric",
+          "rows"
+        ],
+        "properties": {
+          "metric": {
+            "type": "string"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object"
             }
           }
         }

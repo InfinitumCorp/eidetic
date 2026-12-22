@@ -175,4 +175,10 @@ describe("OpenAPI document", () => {
     expect(doc.components.schemas.OntologyTraverse!.required).toEqual(["hits"]);
     expect(doc.components.schemas.OntologyPaths!.required).toEqual(["paths"]);
   });
+
+  it("describes the ontology metrics response body", () => {
+    const doc = buildOpenApi(REQUEST_SCHEMAS) as unknown as { paths: Record<string, Record<string, { responses: Record<string, { content?: Record<string, { schema?: { $ref: string } }> }> }>>; components: { schemas: Record<string, { required?: string[] }> } };
+    expect(doc.paths["/v1/ontology/metrics"]!.post!.responses["200"]!.content!["application/json"]!.schema!.$ref).toBe("#/components/schemas/OntologyMetricResult");
+    expect(doc.components.schemas.OntologyMetricResult!.required).toEqual(["metric", "rows"]);
+  });
 });
