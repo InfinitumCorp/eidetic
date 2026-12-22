@@ -1981,7 +1981,11 @@
               }
             },
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OntologyActionList"
+                }
+              }
             }
           },
           "401": {
@@ -2686,6 +2690,28 @@
               },
               "reason": {
                 "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "OntologyActionList": {
+        "type": "object",
+        "required": [
+          "actions"
+        ],
+        "properties": {
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                }
               }
             }
           }
