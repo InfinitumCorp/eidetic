@@ -1778,7 +1778,11 @@
               }
             },
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OntologyTraverse"
+                }
+              }
             }
           },
           "401": {
@@ -1823,7 +1827,11 @@
               }
             },
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OntologyPaths"
+                }
+              }
             }
           },
           "401": {
@@ -2806,6 +2814,37 @@
                 "object": {
                   "type": "object"
                 }
+              }
+            }
+          }
+        }
+      },
+      "OntologyTraverse": {
+        "type": "object",
+        "required": [
+          "hits"
+        ],
+        "properties": {
+          "hits": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "OntologyPaths": {
+        "type": "object",
+        "required": [
+          "paths"
+        ],
+        "properties": {
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object"
               }
             }
           }

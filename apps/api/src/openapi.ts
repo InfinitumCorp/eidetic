@@ -81,8 +81,8 @@ export const ROUTES: RouteDoc[] = [
   { method: "post", path: "/v1/ontology/search", tag: "Ontology", summary: "Filtered object search.", body: "OntologySearchRequest", response: "OntologySearchResult" },
   { method: "get", path: "/v1/ontology/objects/:ref", tag: "Ontology", summary: "One object by Type:key reference.", errors: [404] },
   { method: "post", path: "/v1/ontology/neighbours", tag: "Ontology", summary: "Linked objects one hop away.", body: "OntologyNeighboursRequest", response: "OntologyNeighbours" },
-  { method: "post", path: "/v1/ontology/traverse", tag: "Ontology", summary: "Multi-hop link traversal with a depth limit.", body: "OntologyTraverseRequest" },
-  { method: "post", path: "/v1/ontology/paths", tag: "Ontology", summary: "Paths between two objects.", body: "OntologyPathsRequest" },
+  { method: "post", path: "/v1/ontology/traverse", tag: "Ontology", summary: "Multi-hop link traversal with a depth limit.", body: "OntologyTraverseRequest", response: "OntologyTraverse" },
+  { method: "post", path: "/v1/ontology/paths", tag: "Ontology", summary: "Paths between two objects.", body: "OntologyPathsRequest", response: "OntologyPaths" },
   { method: "post", path: "/v1/ontology/metrics", tag: "Ontology", summary: "Governed metric, optionally grouped.", body: "OntologyMetricRequest" },
   { method: "post", path: "/v1/ontology/lineage/impact", tag: "Ontology", summary: "Everything downstream of an object or field.", body: "OntologyLineageRequest" },
   { method: "post", path: "/v1/ontology/lineage/provenance", tag: "Ontology", summary: "Everything upstream of an object or field.", body: "OntologyLineageRequest" },
@@ -206,6 +206,16 @@ export const RESPONSE_SCHEMAS: Record<string, Record<string, unknown>> = {
         items: { type: "object", required: ["link", "direction", "object"], properties: { link: { type: "object" }, direction: { type: "string", enum: ["out", "in"] }, object: { type: "object" } } },
       },
     },
+  },
+  OntologyTraverse: {
+    type: "object",
+    required: ["hits"],
+    properties: { hits: { type: "array", items: { type: "object" } } },
+  },
+  OntologyPaths: {
+    type: "object",
+    required: ["paths"],
+    properties: { paths: { type: "array", items: { type: "array", items: { type: "object" } } } },
   },
   OntologyActionList: {
     type: "object",
