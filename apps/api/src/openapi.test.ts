@@ -181,4 +181,11 @@ describe("OpenAPI document", () => {
     expect(doc.paths["/v1/ontology/metrics"]!.post!.responses["200"]!.content!["application/json"]!.schema!.$ref).toBe("#/components/schemas/OntologyMetricResult");
     expect(doc.components.schemas.OntologyMetricResult!.required).toEqual(["metric", "rows"]);
   });
+  it("describes the ontology lineage impact and provenance response bodies", () => {
+    const doc = buildOpenApi(REQUEST_SCHEMAS) as unknown as { paths: Record<string, Record<string, { responses: Record<string, { content?: Record<string, { schema?: { $ref: string } }> }> }>>; components: { schemas: Record<string, { required?: string[] }> } };
+    expect(doc.paths["/v1/ontology/lineage/impact"]!.post!.responses["200"]!.content!["application/json"]!.schema!.$ref).toBe("#/components/schemas/OntologyImpact");
+    expect(doc.paths["/v1/ontology/lineage/provenance"]!.post!.responses["200"]!.content!["application/json"]!.schema!.$ref).toBe("#/components/schemas/OntologyProvenance");
+    expect(doc.components.schemas.OntologyImpact!.required).toEqual(["impact"]);
+    expect(doc.components.schemas.OntologyProvenance!.required).toEqual(["provenance"]);
+  });
 });

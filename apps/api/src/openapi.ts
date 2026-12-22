@@ -84,8 +84,8 @@ export const ROUTES: RouteDoc[] = [
   { method: "post", path: "/v1/ontology/traverse", tag: "Ontology", summary: "Multi-hop link traversal with a depth limit.", body: "OntologyTraverseRequest", response: "OntologyTraverse" },
   { method: "post", path: "/v1/ontology/paths", tag: "Ontology", summary: "Paths between two objects.", body: "OntologyPathsRequest", response: "OntologyPaths" },
   { method: "post", path: "/v1/ontology/metrics", tag: "Ontology", summary: "Governed metric, optionally grouped.", body: "OntologyMetricRequest", response: "OntologyMetricResult" },
-  { method: "post", path: "/v1/ontology/lineage/impact", tag: "Ontology", summary: "Everything downstream of an object or field.", body: "OntologyLineageRequest" },
-  { method: "post", path: "/v1/ontology/lineage/provenance", tag: "Ontology", summary: "Everything upstream of an object or field.", body: "OntologyLineageRequest" },
+  { method: "post", path: "/v1/ontology/lineage/impact", tag: "Ontology", summary: "Everything downstream of an object or field.", body: "OntologyLineageRequest", response: "OntologyImpact" },
+  { method: "post", path: "/v1/ontology/lineage/provenance", tag: "Ontology", summary: "Everything upstream of an object or field.", body: "OntologyLineageRequest", response: "OntologyProvenance" },
   { method: "get", path: "/v1/ontology/actions", tag: "Ontology", summary: "Governed action types and their parameters.", response: "OntologyActionList" },
   { method: "post", path: "/v1/ontology/actions/:name", tag: "Ontology", summary: "Run a governed action, or dry-run it. Policy checked and audited.", errors: [404, 409], body: "OntologyActionRequest" },
   { method: "post", path: "/v1/ontology/ingest", tag: "Ontology", summary: "Ingest a batch with lineage. Governed and audited.", body: "OntologyIngestRequest" },
@@ -221,6 +221,16 @@ export const RESPONSE_SCHEMAS: Record<string, Record<string, unknown>> = {
     type: "object",
     required: ["metric", "rows"],
     properties: { metric: { type: "string" }, rows: { type: "array", items: { type: "object" } } },
+  },
+  OntologyImpact: {
+    type: "object",
+    required: ["impact"],
+    properties: { impact: { type: "array", items: { type: "object", required: ["node"], properties: { node: { type: "string" } } } } },
+  },
+  OntologyProvenance: {
+    type: "object",
+    required: ["provenance"],
+    properties: { provenance: { type: "array", items: { type: "object", required: ["node"], properties: { node: { type: "string" } } } } },
   },
   OntologyActionList: {
     type: "object",
