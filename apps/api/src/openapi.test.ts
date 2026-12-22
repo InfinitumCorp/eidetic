@@ -97,4 +97,15 @@ describe("OpenAPI document", () => {
     expect(doc.paths["/v1/ontology/tools/call"]!.post!.responses["404"]).toBeDefined();
     expect(doc.paths["/v1/ontology/search"]!.post!.responses["404"]).toBeUndefined();
   });
+  it("documents 401 on every ontology route and 403/422 on the admin restore and repair routes", () => {
+    const doc = buildOpenApi(REQUEST_SCHEMAS) as unknown as { paths: Record<string, Record<string, { responses: Record<string, unknown> }>> };
+    for (const r of ROUTES.filter((x) => x.path.startsWith("/v1/ontology/"))) {
+      const express = r.path.replace(/:(\w+)/g, "{$1}");
+      expect(doc.paths[express]![r.method]!.responses["401"], r.path).toBeDefined();
+    }
+    for (const p of ["/v1/ontology/restore", "/v1/ontology/repair"]) {
+      expect(doc.paths[p]!.post!.responses["403"], p).toBeDefined();
+    }
+    expect(doc.paths["/v1/ontology/restore"]!.post!.responses["422"]).toBeDefined();
+  });
 });
