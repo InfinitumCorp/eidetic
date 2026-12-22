@@ -1589,7 +1589,11 @@
               }
             },
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OntologySchema"
+                }
+              }
             }
           },
           "401": {
@@ -1631,7 +1635,11 @@
               }
             },
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OntologySearchResult"
+                }
+              }
             }
           },
           "401": {
@@ -2691,6 +2699,76 @@
               "reason": {
                 "type": "string"
               }
+            }
+          }
+        }
+      },
+      "OntologySchema": {
+        "type": "object",
+        "required": [
+          "objectTypes",
+          "linkTypes",
+          "metrics"
+        ],
+        "properties": {
+          "objectTypes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "linkTypes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "OntologySearchResult": {
+        "type": "object",
+        "required": [
+          "total",
+          "items"
+        ],
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object"
             }
           }
         }
