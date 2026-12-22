@@ -128,4 +128,10 @@ describe("OpenAPI document", () => {
     expect(ref).toBe("#/components/schemas/OntologyExportResult");
     expect(doc.components.schemas.OntologyExportResult!.properties!.status!.enum).toEqual(["exported", "denied"]);
   });
+  it("describes the ontology audit trail response body", () => {
+    const doc = buildOpenApi(REQUEST_SCHEMAS) as unknown as { paths: Record<string, Record<string, { responses: Record<string, { content?: Record<string, { schema?: { $ref: string } }> }> }>>; components: { schemas: Record<string, { required?: string[]; properties?: Record<string, unknown> }> } };
+    const ref = doc.paths["/v1/ontology/audit"]!.get!.responses["200"]!.content!["application/json"]!.schema!.$ref;
+    expect(ref).toBe("#/components/schemas/OntologyAuditTrail");
+    expect(doc.components.schemas.OntologyAuditTrail!.required).toEqual(["entries", "verification"]);
+  });
 });

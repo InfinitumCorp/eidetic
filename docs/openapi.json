@@ -2119,7 +2119,11 @@
               }
             },
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OntologyAuditTrail"
+                }
+              }
             }
           },
           "401": {
@@ -2536,6 +2540,92 @@
               },
               "snapshot": {
                 "type": "object"
+              }
+            }
+          }
+        }
+      },
+      "OntologyAuditTrail": {
+        "type": "object",
+        "required": [
+          "entries",
+          "verification"
+        ],
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "seq",
+                "recordedAt",
+                "actorId",
+                "action",
+                "outcome",
+                "target",
+                "payloadHash",
+                "changes",
+                "prevHash",
+                "hash"
+              ],
+              "properties": {
+                "seq": {
+                  "type": "integer"
+                },
+                "recordedAt": {
+                  "type": "string"
+                },
+                "actorId": {
+                  "type": "string"
+                },
+                "action": {
+                  "type": "string"
+                },
+                "outcome": {
+                  "enum": [
+                    "committed",
+                    "denied"
+                  ]
+                },
+                "target": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "payloadHash": {
+                  "type": "string"
+                },
+                "changes": {
+                  "type": "array",
+                  "items": {}
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "prevHash": {
+                  "type": "string"
+                },
+                "hash": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "verification": {
+            "type": "object",
+            "required": [
+              "ok"
+            ],
+            "properties": {
+              "ok": {
+                "type": "boolean"
+              },
+              "brokenAt": {
+                "type": "integer"
+              },
+              "reason": {
+                "type": "string"
               }
             }
           }
