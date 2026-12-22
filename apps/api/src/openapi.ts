@@ -20,6 +20,8 @@ export interface RouteDoc {
   status?: number;
   /** Extra documented error statuses beyond 401/403/422. */
   errors?: number[];
+  /** Key into RESPONSE_SCHEMAS: the JSON body of the success response. */
+  response?: string;
   /** No bearer token needed. */
   open?: boolean;
 }
@@ -88,7 +90,7 @@ export const ROUTES: RouteDoc[] = [
   { method: "post", path: "/v1/ontology/actions/:name", tag: "Ontology", summary: "Run a governed action, or dry-run it. Policy checked and audited.", errors: [404, 409], body: "OntologyActionRequest" },
   { method: "post", path: "/v1/ontology/ingest", tag: "Ontology", summary: "Ingest a batch with lineage. Governed and audited.", body: "OntologyIngestRequest" },
   { method: "get", path: "/v1/ontology/audit", tag: "Ontology", summary: "The ontology's hash-chained audit trail.", roles: ["admin", "auditor"] },
-  { method: "get", path: "/v1/ontology/integrity", tag: "Ontology", summary: "Read-only integrity check of the stored ontology.", roles: ["admin", "auditor"] },
+  { method: "get", path: "/v1/ontology/integrity", tag: "Ontology", summary: "Read-only integrity check of the stored ontology.", response: "OntologyIntegrityReport", roles: ["admin", "auditor"] },
   { method: "post", path: "/v1/ontology/restore", tag: "Ontology", summary: "Restore from a verified export bundle. Admin only, audited.", roles: ["admin"], body: "OntologyRestoreRequest" },
   { method: "get", path: "/v1/ontology/export", tag: "Ontology", summary: "Export a snapshot with a digest manifest. Admin only, audited.", roles: ["admin"] },
   { method: "post", path: "/v1/ontology/repair", tag: "Ontology", summary: "Prune dangling or unregistered-type links. Admin only; dryRun previews.", roles: ["admin"], body: "OntologyRepairRequest" },
@@ -108,6 +110,31 @@ const ERROR_SCHEMA = {
         message: { type: "string", description: "A sentence a person can act on." },
         matchRan: { type: "boolean", description: "Whether a biometric match ran before the refusal. Almost always false." },
         requestId: { type: "string", description: "Matches the X-Request-Id header. Quote it when asking for support." },
+      },
+    },
+  },
+};
+
+/** Hand-written JSON Schemas for response bodies, keyed by RouteDoc.response. */
+export const RESPONSE_SCHEMAS: Record<string, Record<string, unknown>> = {
+  OntologyIntegrityReport: {
+    type: "object",
+    required: ["ok", "checkedAt", "counts", "issues"],
+    properties: {
+      ok: { type: "boolean" },
+      checkedAt: { type: "string" },
+      counts: {
+        type: "object",
+        required: ["objects", "links", "lineageEdges", "auditEntries", "errors", "warnings"],
+        properties: Object.fromEntries(["objects", "links", "lineageEdges", "auditEntries", "errors", "warnings"].map((k) => [k, { type: "integer" }])),
+      },
+      issues: {
+        type: "array",
+        items: {
+          type: "object",
+          required: ["kind", "severity", "subject", "detail"],
+          properties: { kind: { type: "string" }, severity: { enum: ["error", "warning"] }, subject: { type: "string" }, detail: { type: "string" } },
+        },
       },
     },
   },
@@ -152,7 +179,7 @@ export function buildOpenApi(schemas: Record<string, z.ZodType>): Record<string,
         ? { requestBody: { required: true, content: { "application/json": { schema: { $ref: `#/components/schemas/${route.body}` } } } } }
         : {}),
       responses: {
-        [status]: { description: "OK", headers: { "X-Request-Id": { $ref: "#/components/headers/RequestId" } }, content: { "application/json": {} } },
+        [status]: { description: "OK", headers: { "X-Request-Id": { $ref: "#/components/headers/RequestId" } }, content: { "application/json": route.response ? { schema: { $ref: `#/components/schemas/${route.response}` } } : {} } },
         ...(route.open ? {} : { "401": { $ref: "#/components/responses/Error" }, "403": { $ref: "#/components/responses/Error" } }),
         ...(route.body || route.query ? { "422": { $ref: "#/components/responses/Error" } } : {}),
         ...Object.fromEntries((route.errors ?? []).map((code) => [String(code), { $ref: "#/components/responses/Error" }])),
@@ -176,7 +203,7 @@ export function buildOpenApi(schemas: Record<string, z.ZodType>): Record<string,
       securitySchemes: { bearer: { type: "http", scheme: "bearer", description: "A Cumulus ID session token." } },
       headers: { RequestId: { description: "The caller's well-formed X-Request-Id, or a new one.", schema: { type: "string" } } },
       responses: { Error: { description: "Refused or failed. The body says whether a match ran.", content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } } },
-      schemas: { Error: ERROR_SCHEMA, ...components },
+      schemas: { Error: ERROR_SCHEMA, ...RESPONSE_SCHEMAS, ...components },
     },
   };
 }
