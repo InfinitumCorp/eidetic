@@ -2119,7 +2119,11 @@
               }
             },
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OntologyAuditTrail"
+                }
+              }
             }
           },
           "401": {
@@ -2197,7 +2201,11 @@
               }
             },
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OntologyRestoreResult"
+                }
+              }
             }
           },
           "401": {
@@ -2232,7 +2240,11 @@
               }
             },
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OntologyExportResult"
+                }
+              }
             }
           },
           "401": {
@@ -2274,7 +2286,11 @@
               }
             },
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OntologyRepairResult"
+                }
+              }
             }
           },
           "401": {
@@ -2437,6 +2453,244 @@
           }
         }
       },
+      "OntologyExportResult": {
+        "type": "object",
+        "required": [
+          "status",
+          "errors"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "exported",
+              "denied"
+            ]
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "bundle": {
+            "type": "object",
+            "required": [
+              "manifest",
+              "snapshot"
+            ],
+            "properties": {
+              "manifest": {
+                "type": "object",
+                "required": [
+                  "format",
+                  "version",
+                  "exportedAt",
+                  "exportedBy",
+                  "counts",
+                  "digest",
+                  "auditHead"
+                ],
+                "properties": {
+                  "format": {
+                    "enum": [
+                      "eidetic-ontology-export"
+                    ]
+                  },
+                  "version": {
+                    "enum": [
+                      1
+                    ]
+                  },
+                  "exportedAt": {
+                    "type": "string"
+                  },
+                  "exportedBy": {
+                    "type": "string"
+                  },
+                  "counts": {
+                    "type": "object",
+                    "required": [
+                      "objects",
+                      "links",
+                      "lineage",
+                      "audit"
+                    ],
+                    "properties": {
+                      "objects": {
+                        "type": "integer"
+                      },
+                      "links": {
+                        "type": "integer"
+                      },
+                      "lineage": {
+                        "type": "integer"
+                      },
+                      "audit": {
+                        "type": "integer"
+                      }
+                    }
+                  },
+                  "digest": {
+                    "type": "string",
+                    "description": "SHA-256 hex of the canonical snapshot JSON."
+                  },
+                  "auditHead": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "snapshot": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      },
+      "OntologyRestoreResult": {
+        "type": "object",
+        "required": [
+          "action",
+          "status",
+          "errors"
+        ],
+        "properties": {
+          "action": {
+            "enum": [
+              "restore_ontology"
+            ]
+          },
+          "status": {
+            "enum": [
+              "committed",
+              "dry_run",
+              "denied",
+              "invalid"
+            ]
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "counts": {
+            "type": "object",
+            "required": [
+              "objects",
+              "links",
+              "lineage",
+              "audit"
+            ],
+            "properties": {
+              "objects": {
+                "type": "integer"
+              },
+              "links": {
+                "type": "integer"
+              },
+              "lineage": {
+                "type": "integer"
+              },
+              "audit": {
+                "type": "integer"
+              }
+            }
+          },
+          "audit": {
+            "type": "object",
+            "description": "The hash-chained restore_ontology audit entry, present on commit."
+          }
+        }
+      },
+      "OntologyAuditTrail": {
+        "type": "object",
+        "required": [
+          "entries",
+          "verification"
+        ],
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "seq",
+                "recordedAt",
+                "actorId",
+                "action",
+                "outcome",
+                "target",
+                "payloadHash",
+                "changes",
+                "prevHash",
+                "hash"
+              ],
+              "properties": {
+                "seq": {
+                  "type": "integer"
+                },
+                "recordedAt": {
+                  "type": "string"
+                },
+                "actorId": {
+                  "type": "string"
+                },
+                "action": {
+                  "type": "string"
+                },
+                "outcome": {
+                  "enum": [
+                    "committed",
+                    "denied"
+                  ]
+                },
+                "target": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "payloadHash": {
+                  "type": "string"
+                },
+                "changes": {
+                  "type": "array",
+                  "items": {}
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "prevHash": {
+                  "type": "string"
+                },
+                "hash": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "verification": {
+            "type": "object",
+            "required": [
+              "ok"
+            ],
+            "properties": {
+              "ok": {
+                "type": "boolean"
+              },
+              "brokenAt": {
+                "type": "integer"
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
       "OntologyIntegrityReport": {
         "type": "object",
         "required": [
@@ -2511,6 +2765,134 @@
                 }
               }
             }
+          }
+        }
+      },
+      "OntologyRepairResult": {
+        "type": "object",
+        "required": [
+          "action",
+          "status",
+          "errors",
+          "steps",
+          "lineageSteps",
+          "manual"
+        ],
+        "properties": {
+          "action": {
+            "enum": [
+              "repair_ontology"
+            ]
+          },
+          "status": {
+            "enum": [
+              "committed",
+              "dry_run",
+              "denied"
+            ]
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "op",
+                "linkId",
+                "linkType",
+                "source",
+                "target",
+                "issue"
+              ],
+              "properties": {
+                "op": {
+                  "enum": [
+                    "unlink"
+                  ]
+                },
+                "linkId": {
+                  "type": "string"
+                },
+                "linkType": {
+                  "type": "string"
+                },
+                "source": {
+                  "type": "string"
+                },
+                "target": {
+                  "type": "string"
+                },
+                "issue": {
+                  "enum": [
+                    "link_unknown_type",
+                    "link_dangling"
+                  ]
+                }
+              }
+            }
+          },
+          "lineageSteps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "op",
+                "subject",
+                "issue"
+              ],
+              "properties": {
+                "op": {
+                  "enum": [
+                    "unlink_lineage"
+                  ]
+                },
+                "subject": {
+                  "type": "string"
+                },
+                "issue": {
+                  "enum": [
+                    "lineage_dangling_object"
+                  ]
+                }
+              }
+            }
+          },
+          "manual": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "kind",
+                "severity",
+                "subject",
+                "detail"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "severity": {
+                  "enum": [
+                    "error",
+                    "warning"
+                  ]
+                },
+                "subject": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "audit": {
+            "type": "object"
           }
         }
       },

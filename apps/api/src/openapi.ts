@@ -89,11 +89,11 @@ export const ROUTES: RouteDoc[] = [
   { method: "get", path: "/v1/ontology/actions", tag: "Ontology", summary: "Governed action types and their parameters." },
   { method: "post", path: "/v1/ontology/actions/:name", tag: "Ontology", summary: "Run a governed action, or dry-run it. Policy checked and audited.", errors: [404, 409], body: "OntologyActionRequest" },
   { method: "post", path: "/v1/ontology/ingest", tag: "Ontology", summary: "Ingest a batch with lineage. Governed and audited.", body: "OntologyIngestRequest" },
-  { method: "get", path: "/v1/ontology/audit", tag: "Ontology", summary: "The ontology's hash-chained audit trail.", roles: ["admin", "auditor"] },
+  { method: "get", path: "/v1/ontology/audit", tag: "Ontology", summary: "The ontology's hash-chained audit trail.", roles: ["admin", "auditor"], response: "OntologyAuditTrail" },
   { method: "get", path: "/v1/ontology/integrity", tag: "Ontology", summary: "Read-only integrity check of the stored ontology.", response: "OntologyIntegrityReport", roles: ["admin", "auditor"] },
-  { method: "post", path: "/v1/ontology/restore", tag: "Ontology", summary: "Restore from a verified export bundle. Admin only, audited.", roles: ["admin"], body: "OntologyRestoreRequest" },
-  { method: "get", path: "/v1/ontology/export", tag: "Ontology", summary: "Export a snapshot with a digest manifest. Admin only, audited.", roles: ["admin"] },
-  { method: "post", path: "/v1/ontology/repair", tag: "Ontology", summary: "Prune dangling or unregistered-type links. Admin only; dryRun previews.", roles: ["admin"], body: "OntologyRepairRequest" },
+  { method: "post", path: "/v1/ontology/restore", tag: "Ontology", summary: "Restore from a verified export bundle. Admin only, audited.", roles: ["admin"], body: "OntologyRestoreRequest", response: "OntologyRestoreResult" },
+  { method: "get", path: "/v1/ontology/export", tag: "Ontology", summary: "Export a snapshot with a digest manifest. Admin only, audited.", response: "OntologyExportResult", roles: ["admin"] },
+  { method: "post", path: "/v1/ontology/repair", tag: "Ontology", summary: "Prune dangling or unregistered-type links. Admin only; dryRun previews.", response: "OntologyRepairResult", roles: ["admin"], body: "OntologyRepairRequest" },
   { method: "get", path: "/v1/ontology/tools", tag: "Ontology", summary: "MCP-style tool descriptors for AI agents." },
   { method: "post", path: "/v1/ontology/tools/call", tag: "Ontology", summary: "Call an ontology tool by name with JSON arguments.", errors: [404], body: "OntologyToolCallRequest" },
 ];
@@ -117,6 +117,76 @@ const ERROR_SCHEMA = {
 
 /** Hand-written JSON Schemas for response bodies, keyed by RouteDoc.response. */
 export const RESPONSE_SCHEMAS: Record<string, Record<string, unknown>> = {
+  OntologyExportResult: {
+    type: "object",
+    required: ["status", "errors"],
+    properties: {
+      status: { enum: ["exported", "denied"] },
+      errors: { type: "array", items: { type: "string" } },
+      bundle: {
+        type: "object",
+        required: ["manifest", "snapshot"],
+        properties: {
+          manifest: {
+            type: "object",
+            required: ["format", "version", "exportedAt", "exportedBy", "counts", "digest", "auditHead"],
+            properties: {
+              format: { enum: ["eidetic-ontology-export"] },
+              version: { enum: [1] },
+              exportedAt: { type: "string" },
+              exportedBy: { type: "string" },
+              counts: { type: "object", required: ["objects", "links", "lineage", "audit"], properties: Object.fromEntries(["objects", "links", "lineage", "audit"].map((k) => [k, { type: "integer" }])) },
+              digest: { type: "string", description: "SHA-256 hex of the canonical snapshot JSON." },
+              auditHead: { type: ["string", "null"] },
+            },
+          },
+          snapshot: { type: "object" },
+        },
+      },
+    },
+  },
+  OntologyRestoreResult: {
+    type: "object",
+    required: ["action", "status", "errors"],
+    properties: {
+      action: { enum: ["restore_ontology"] },
+      status: { enum: ["committed", "dry_run", "denied", "invalid"] },
+      errors: { type: "array", items: { type: "string" } },
+      counts: { type: "object", required: ["objects", "links", "lineage", "audit"], properties: Object.fromEntries(["objects", "links", "lineage", "audit"].map((k) => [k, { type: "integer" }])) },
+      audit: { type: "object", description: "The hash-chained restore_ontology audit entry, present on commit." },
+    },
+  },
+  OntologyAuditTrail: {
+    type: "object",
+    required: ["entries", "verification"],
+    properties: {
+      entries: {
+        type: "array",
+        items: {
+          type: "object",
+          required: ["seq", "recordedAt", "actorId", "action", "outcome", "target", "payloadHash", "changes", "prevHash", "hash"],
+          properties: {
+            seq: { type: "integer" },
+            recordedAt: { type: "string" },
+            actorId: { type: "string" },
+            action: { type: "string" },
+            outcome: { enum: ["committed", "denied"] },
+            target: { type: ["string", "null"] },
+            payloadHash: { type: "string" },
+            changes: { type: "array", items: {} },
+            reason: { type: "string" },
+            prevHash: { type: "string" },
+            hash: { type: "string" },
+          },
+        },
+      },
+      verification: {
+        type: "object",
+        required: ["ok"],
+        properties: { ok: { type: "boolean" }, brokenAt: { type: "integer" }, reason: { type: "string" } },
+      },
+    },
+  },
   OntologyIntegrityReport: {
     type: "object",
     required: ["ok", "checkedAt", "counts", "issues"],
@@ -136,6 +206,32 @@ export const RESPONSE_SCHEMAS: Record<string, Record<string, unknown>> = {
           properties: { kind: { type: "string" }, severity: { enum: ["error", "warning"] }, subject: { type: "string" }, detail: { type: "string" } },
         },
       },
+    },
+  },
+  OntologyRepairResult: {
+    type: "object",
+    required: ["action", "status", "errors", "steps", "lineageSteps", "manual"],
+    properties: {
+      action: { enum: ["repair_ontology"] },
+      status: { enum: ["committed", "dry_run", "denied"] },
+      errors: { type: "array", items: { type: "string" } },
+      steps: {
+        type: "array",
+        items: {
+          type: "object",
+          required: ["op", "linkId", "linkType", "source", "target", "issue"],
+          properties: { op: { enum: ["unlink"] }, linkId: { type: "string" }, linkType: { type: "string" }, source: { type: "string" }, target: { type: "string" }, issue: { enum: ["link_unknown_type", "link_dangling"] } },
+        },
+      },
+      lineageSteps: {
+        type: "array",
+        items: { type: "object", required: ["op", "subject", "issue"], properties: { op: { enum: ["unlink_lineage"] }, subject: { type: "string" }, issue: { enum: ["lineage_dangling_object"] } } },
+      },
+      manual: {
+        type: "array",
+        items: { type: "object", required: ["kind", "severity", "subject", "detail"], properties: { kind: { type: "string" }, severity: { enum: ["error", "warning"] }, subject: { type: "string" }, detail: { type: "string" } } },
+      },
+      audit: { type: "object" },
     },
   },
 };
