@@ -92,7 +92,7 @@ export const ROUTES: RouteDoc[] = [
   { method: "get", path: "/v1/ontology/audit", tag: "Ontology", summary: "The ontology's hash-chained audit trail.", roles: ["admin", "auditor"] },
   { method: "get", path: "/v1/ontology/integrity", tag: "Ontology", summary: "Read-only integrity check of the stored ontology.", response: "OntologyIntegrityReport", roles: ["admin", "auditor"] },
   { method: "post", path: "/v1/ontology/restore", tag: "Ontology", summary: "Restore from a verified export bundle. Admin only, audited.", roles: ["admin"], body: "OntologyRestoreRequest" },
-  { method: "get", path: "/v1/ontology/export", tag: "Ontology", summary: "Export a snapshot with a digest manifest. Admin only, audited.", roles: ["admin"] },
+  { method: "get", path: "/v1/ontology/export", tag: "Ontology", summary: "Export a snapshot with a digest manifest. Admin only, audited.", response: "OntologyExportResult", roles: ["admin"] },
   { method: "post", path: "/v1/ontology/repair", tag: "Ontology", summary: "Prune dangling or unregistered-type links. Admin only; dryRun previews.", response: "OntologyRepairResult", roles: ["admin"], body: "OntologyRepairRequest" },
   { method: "get", path: "/v1/ontology/tools", tag: "Ontology", summary: "MCP-style tool descriptors for AI agents." },
   { method: "post", path: "/v1/ontology/tools/call", tag: "Ontology", summary: "Call an ontology tool by name with JSON arguments.", errors: [404], body: "OntologyToolCallRequest" },
@@ -117,6 +117,34 @@ const ERROR_SCHEMA = {
 
 /** Hand-written JSON Schemas for response bodies, keyed by RouteDoc.response. */
 export const RESPONSE_SCHEMAS: Record<string, Record<string, unknown>> = {
+  OntologyExportResult: {
+    type: "object",
+    required: ["status", "errors"],
+    properties: {
+      status: { enum: ["exported", "denied"] },
+      errors: { type: "array", items: { type: "string" } },
+      bundle: {
+        type: "object",
+        required: ["manifest", "snapshot"],
+        properties: {
+          manifest: {
+            type: "object",
+            required: ["format", "version", "exportedAt", "exportedBy", "counts", "digest", "auditHead"],
+            properties: {
+              format: { enum: ["eidetic-ontology-export"] },
+              version: { enum: [1] },
+              exportedAt: { type: "string" },
+              exportedBy: { type: "string" },
+              counts: { type: "object", required: ["objects", "links", "lineage", "audit"], properties: Object.fromEntries(["objects", "links", "lineage", "audit"].map((k) => [k, { type: "integer" }])) },
+              digest: { type: "string", description: "SHA-256 hex of the canonical snapshot JSON." },
+              auditHead: { type: ["string", "null"] },
+            },
+          },
+          snapshot: { type: "object" },
+        },
+      },
+    },
+  },
   OntologyIntegrityReport: {
     type: "object",
     required: ["ok", "checkedAt", "counts", "issues"],

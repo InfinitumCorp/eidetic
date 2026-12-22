@@ -2232,7 +2232,11 @@
               }
             },
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OntologyExportResult"
+                }
+              }
             }
           },
           "401": {
@@ -2436,6 +2440,102 @@
               "requestId": {
                 "type": "string",
                 "description": "Matches the X-Request-Id header. Quote it when asking for support."
+              }
+            }
+          }
+        }
+      },
+      "OntologyExportResult": {
+        "type": "object",
+        "required": [
+          "status",
+          "errors"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "exported",
+              "denied"
+            ]
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "bundle": {
+            "type": "object",
+            "required": [
+              "manifest",
+              "snapshot"
+            ],
+            "properties": {
+              "manifest": {
+                "type": "object",
+                "required": [
+                  "format",
+                  "version",
+                  "exportedAt",
+                  "exportedBy",
+                  "counts",
+                  "digest",
+                  "auditHead"
+                ],
+                "properties": {
+                  "format": {
+                    "enum": [
+                      "eidetic-ontology-export"
+                    ]
+                  },
+                  "version": {
+                    "enum": [
+                      1
+                    ]
+                  },
+                  "exportedAt": {
+                    "type": "string"
+                  },
+                  "exportedBy": {
+                    "type": "string"
+                  },
+                  "counts": {
+                    "type": "object",
+                    "required": [
+                      "objects",
+                      "links",
+                      "lineage",
+                      "audit"
+                    ],
+                    "properties": {
+                      "objects": {
+                        "type": "integer"
+                      },
+                      "links": {
+                        "type": "integer"
+                      },
+                      "lineage": {
+                        "type": "integer"
+                      },
+                      "audit": {
+                        "type": "integer"
+                      }
+                    }
+                  },
+                  "digest": {
+                    "type": "string",
+                    "description": "SHA-256 hex of the canonical snapshot JSON."
+                  },
+                  "auditHead": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "snapshot": {
+                "type": "object"
               }
             }
           }

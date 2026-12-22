@@ -122,4 +122,10 @@ describe("OpenAPI document", () => {
     expect(schema.required).toContain("status");
     expect(schema.properties!.status!.enum).toEqual(["committed", "dry_run", "denied"]);
   });
+  it("describes the ontology export response body", () => {
+    const doc = buildOpenApi(REQUEST_SCHEMAS) as unknown as { paths: Record<string, Record<string, { responses: Record<string, { content?: Record<string, { schema?: { $ref: string } }> }> }>>; components: { schemas: Record<string, { required?: string[]; properties?: Record<string, { enum?: string[] }> }> } };
+    const ref = doc.paths["/v1/ontology/export"]!.get!.responses["200"]!.content!["application/json"]!.schema!.$ref;
+    expect(ref).toBe("#/components/schemas/OntologyExportResult");
+    expect(doc.components.schemas.OntologyExportResult!.properties!.status!.enum).toEqual(["exported", "denied"]);
+  });
 });
