@@ -146,4 +146,11 @@ describe("OpenAPI document", () => {
     expect(ref).toBe("#/components/schemas/OntologyActionList");
     expect(doc.components.schemas.OntologyActionList!.required).toEqual(["actions"]);
   });
+
+  it("describes the ontology schema response body", () => {
+    const doc = buildOpenApi(REQUEST_SCHEMAS) as unknown as { paths: Record<string, Record<string, { responses: Record<string, { content?: Record<string, { schema?: { $ref: string } }> }> }>>; components: { schemas: Record<string, { required?: string[] }> } };
+    const ref = doc.paths["/v1/ontology/schema"]!.get!.responses["200"]!.content!["application/json"]!.schema!.$ref;
+    expect(ref).toBe("#/components/schemas/OntologySchema");
+    expect(doc.components.schemas.OntologySchema!.required).toEqual(["objectTypes", "linkTypes", "metrics"]);
+  });
 });

@@ -77,7 +77,7 @@ export const ROUTES: RouteDoc[] = [
   { method: "post", path: "/v1/openclaw", tag: "Assistants", summary: "@scalvs passthrough. Only the actor's text leaves. Off on MIL." },
   { method: "get", path: "/v1/search", tag: "Assistants", summary: "@search passthrough: a web answer with numbered sources. Off on MIL." },
   { method: "post", path: "/v1/search", tag: "Assistants", summary: "@search passthrough: a web answer with numbered sources. Off on MIL." },
-  { method: "get", path: "/v1/ontology/schema", tag: "Ontology", summary: "The registered object, link and metric types." },
+  { method: "get", path: "/v1/ontology/schema", tag: "Ontology", summary: "The registered object, link and metric types.", response: "OntologySchema" },
   { method: "post", path: "/v1/ontology/search", tag: "Ontology", summary: "Filtered object search.", body: "OntologySearchRequest" },
   { method: "get", path: "/v1/ontology/objects/:ref", tag: "Ontology", summary: "One object by Type:key reference.", errors: [404] },
   { method: "post", path: "/v1/ontology/neighbours", tag: "Ontology", summary: "Linked objects one hop away.", body: "OntologyNeighboursRequest" },
@@ -186,6 +186,11 @@ export const RESPONSE_SCHEMAS: Record<string, Record<string, unknown>> = {
         properties: { ok: { type: "boolean" }, brokenAt: { type: "integer" }, reason: { type: "string" } },
       },
     },
+  },
+  OntologySchema: {
+    type: "object",
+    required: ["objectTypes", "linkTypes", "metrics"],
+    properties: Object.fromEntries(["objectTypes", "linkTypes", "metrics"].map((k) => [k, { type: "array", items: { type: "object", required: ["name"], properties: { name: { type: "string" } } } }])),
   },
   OntologyActionList: {
     type: "object",

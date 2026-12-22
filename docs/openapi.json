@@ -1589,7 +1589,11 @@
               }
             },
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OntologySchema"
+                }
+              }
             }
           },
           "401": {
@@ -2690,6 +2694,58 @@
               },
               "reason": {
                 "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "OntologySchema": {
+        "type": "object",
+        "required": [
+          "objectTypes",
+          "linkTypes",
+          "metrics"
+        ],
+        "properties": {
+          "objectTypes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "linkTypes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                }
               }
             }
           }
