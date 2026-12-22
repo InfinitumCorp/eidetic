@@ -160,4 +160,11 @@ describe("OpenAPI document", () => {
     expect(ref).toBe("#/components/schemas/OntologySearchResult");
     expect(doc.components.schemas.OntologySearchResult!.required).toEqual(["total", "items"]);
   });
+
+  it("describes the ontology neighbours response body", () => {
+    const doc = buildOpenApi(REQUEST_SCHEMAS) as unknown as { paths: Record<string, Record<string, { responses: Record<string, { content?: Record<string, { schema?: { $ref: string } }> }> }>>; components: { schemas: Record<string, { required?: string[] }> } };
+    const ref = doc.paths["/v1/ontology/neighbours"]!.post!.responses["200"]!.content!["application/json"]!.schema!.$ref;
+    expect(ref).toBe("#/components/schemas/OntologyNeighbours");
+    expect(doc.components.schemas.OntologyNeighbours!.required).toEqual(["neighbours"]);
+  });
 });

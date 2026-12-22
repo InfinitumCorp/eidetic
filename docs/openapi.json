@@ -1729,7 +1729,11 @@
               }
             },
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OntologyNeighbours"
+                }
+              }
             }
           },
           "401": {
@@ -2769,6 +2773,40 @@
             "type": "array",
             "items": {
               "type": "object"
+            }
+          }
+        }
+      },
+      "OntologyNeighbours": {
+        "type": "object",
+        "required": [
+          "neighbours"
+        ],
+        "properties": {
+          "neighbours": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "link",
+                "direction",
+                "object"
+              ],
+              "properties": {
+                "link": {
+                  "type": "object"
+                },
+                "direction": {
+                  "type": "string",
+                  "enum": [
+                    "out",
+                    "in"
+                  ]
+                },
+                "object": {
+                  "type": "object"
+                }
+              }
             }
           }
         }

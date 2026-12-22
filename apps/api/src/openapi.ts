@@ -80,7 +80,7 @@ export const ROUTES: RouteDoc[] = [
   { method: "get", path: "/v1/ontology/schema", tag: "Ontology", summary: "The registered object, link and metric types.", response: "OntologySchema" },
   { method: "post", path: "/v1/ontology/search", tag: "Ontology", summary: "Filtered object search.", body: "OntologySearchRequest", response: "OntologySearchResult" },
   { method: "get", path: "/v1/ontology/objects/:ref", tag: "Ontology", summary: "One object by Type:key reference.", errors: [404] },
-  { method: "post", path: "/v1/ontology/neighbours", tag: "Ontology", summary: "Linked objects one hop away.", body: "OntologyNeighboursRequest" },
+  { method: "post", path: "/v1/ontology/neighbours", tag: "Ontology", summary: "Linked objects one hop away.", body: "OntologyNeighboursRequest", response: "OntologyNeighbours" },
   { method: "post", path: "/v1/ontology/traverse", tag: "Ontology", summary: "Multi-hop link traversal with a depth limit.", body: "OntologyTraverseRequest" },
   { method: "post", path: "/v1/ontology/paths", tag: "Ontology", summary: "Paths between two objects.", body: "OntologyPathsRequest" },
   { method: "post", path: "/v1/ontology/metrics", tag: "Ontology", summary: "Governed metric, optionally grouped.", body: "OntologyMetricRequest" },
@@ -196,6 +196,16 @@ export const RESPONSE_SCHEMAS: Record<string, Record<string, unknown>> = {
     type: "object",
     required: ["total", "items"],
     properties: { total: { type: "integer" }, items: { type: "array", items: { type: "object" } } },
+  },
+  OntologyNeighbours: {
+    type: "object",
+    required: ["neighbours"],
+    properties: {
+      neighbours: {
+        type: "array",
+        items: { type: "object", required: ["link", "direction", "object"], properties: { link: { type: "object" }, direction: { type: "string", enum: ["out", "in"] }, object: { type: "object" } } },
+      },
+    },
   },
   OntologyActionList: {
     type: "object",
