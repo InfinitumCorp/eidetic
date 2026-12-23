@@ -149,3 +149,14 @@ describe("ontology read policy: query denial", () => {
     expect(r.aggregate("recall_hit_rate", undefined, reader)[0]!.value).toBeCloseTo(0.8);
   });
 });
+
+describe("maskObject idempotence", () => {
+  it("masking twice yields the same result as masking once", () => {
+    const { o } = { o: createEideticOntology({ clock }) };
+    o.engine.createObject("Memory", { id: "mx", content: "secret", owner: "bob", createdAt: "2026-12-01T00:00:00Z", lastAccessedAt: "2026-12-10T00:00:00Z", recallQueries: 1, recallHits: 1 });
+    const obj = o.engine.getObject("Memory:mx")!;
+    const once = maskObject(o.registry, obj, reader);
+    const twice = maskObject(o.registry, once, reader);
+    expect(twice.masked ?? []).toEqual(once.masked ?? []);
+  });
+});
