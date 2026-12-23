@@ -188,4 +188,9 @@ describe("OpenAPI document", () => {
     expect(doc.components.schemas.OntologyImpact!.required).toEqual(["impact"]);
     expect(doc.components.schemas.OntologyProvenance!.required).toEqual(["provenance"]);
   });
+  it("describes the ontology ingest response body", () => {
+    const doc = buildOpenApi(REQUEST_SCHEMAS) as unknown as { paths: Record<string, Record<string, { responses: Record<string, { content?: Record<string, { schema?: { $ref: string } }> }> }>>; components: { schemas: Record<string, { required?: string[] }> } };
+    expect(doc.paths["/v1/ontology/ingest"]!.post!.responses["200"]!.content!["application/json"]!.schema!.$ref).toBe("#/components/schemas/OntologyIngestResult");
+    expect(doc.components.schemas.OntologyIngestResult!.required).toEqual(["status", "errors", "changes", "lineage", "skipped", "counts"]);
+  });
 });

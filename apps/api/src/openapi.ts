@@ -88,7 +88,7 @@ export const ROUTES: RouteDoc[] = [
   { method: "post", path: "/v1/ontology/lineage/provenance", tag: "Ontology", summary: "Everything upstream of an object or field.", body: "OntologyLineageRequest", response: "OntologyProvenance" },
   { method: "get", path: "/v1/ontology/actions", tag: "Ontology", summary: "Governed action types and their parameters.", response: "OntologyActionList" },
   { method: "post", path: "/v1/ontology/actions/:name", tag: "Ontology", summary: "Run a governed action, or dry-run it. Policy checked and audited.", errors: [404, 409], body: "OntologyActionRequest" },
-  { method: "post", path: "/v1/ontology/ingest", tag: "Ontology", summary: "Ingest a batch with lineage. Governed and audited.", body: "OntologyIngestRequest" },
+  { method: "post", path: "/v1/ontology/ingest", tag: "Ontology", summary: "Ingest a batch with lineage. Governed and audited.", body: "OntologyIngestRequest", response: "OntologyIngestResult" },
   { method: "get", path: "/v1/ontology/audit", tag: "Ontology", summary: "The ontology's hash-chained audit trail.", roles: ["admin", "auditor"], response: "OntologyAuditTrail" },
   { method: "get", path: "/v1/ontology/integrity", tag: "Ontology", summary: "Read-only integrity check of the stored ontology.", response: "OntologyIntegrityReport", roles: ["admin", "auditor"] },
   { method: "post", path: "/v1/ontology/restore", tag: "Ontology", summary: "Restore from a verified export bundle. Admin only, audited.", roles: ["admin"], body: "OntologyRestoreRequest", response: "OntologyRestoreResult" },
@@ -231,6 +231,26 @@ export const RESPONSE_SCHEMAS: Record<string, Record<string, unknown>> = {
     type: "object",
     required: ["provenance"],
     properties: { provenance: { type: "array", items: { type: "object", required: ["node"], properties: { node: { type: "string" } } } } },
+  },
+  OntologyIngestResult: {
+    type: "object",
+    required: ["status", "errors", "changes", "lineage", "skipped", "counts"],
+    properties: {
+      status: { enum: ["committed", "dry_run", "denied", "invalid"] },
+      errors: { type: "array", items: { type: "string" } },
+      changes: { type: "array", items: { type: "object" } },
+      lineage: {
+        type: "array",
+        items: { type: "object", required: ["from", "to", "transformation"], properties: { from: { type: "string" }, to: { type: "string" }, transformation: { type: "string" } } },
+      },
+      skipped: { type: "array", items: { type: "object", required: ["ref", "reason"], properties: { ref: { type: "string" }, reason: { type: "string" } } } },
+      counts: {
+        type: "object",
+        required: ["created", "updated", "linked", "unchanged"],
+        properties: Object.fromEntries(["created", "updated", "linked", "unchanged"].map((k) => [k, { type: "integer" }])),
+      },
+      audit: { type: "object", description: "The hash-chained ingest audit entry, present on commit or denial." },
+    },
   },
   OntologyActionList: {
     type: "object",

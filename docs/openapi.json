@@ -2120,7 +2120,11 @@
               }
             },
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OntologyIngestResult"
+                }
+              }
             }
           },
           "401": {
@@ -2921,6 +2925,106 @@
                 }
               }
             }
+          }
+        }
+      },
+      "OntologyIngestResult": {
+        "type": "object",
+        "required": [
+          "status",
+          "errors",
+          "changes",
+          "lineage",
+          "skipped",
+          "counts"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "committed",
+              "dry_run",
+              "denied",
+              "invalid"
+            ]
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "lineage": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "from",
+                "to",
+                "transformation"
+              ],
+              "properties": {
+                "from": {
+                  "type": "string"
+                },
+                "to": {
+                  "type": "string"
+                },
+                "transformation": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "ref",
+                "reason"
+              ],
+              "properties": {
+                "ref": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "counts": {
+            "type": "object",
+            "required": [
+              "created",
+              "updated",
+              "linked",
+              "unchanged"
+            ],
+            "properties": {
+              "created": {
+                "type": "integer"
+              },
+              "updated": {
+                "type": "integer"
+              },
+              "linked": {
+                "type": "integer"
+              },
+              "unchanged": {
+                "type": "integer"
+              }
+            }
+          },
+          "audit": {
+            "type": "object",
+            "description": "The hash-chained ingest audit entry, present on commit or denial."
           }
         }
       },
