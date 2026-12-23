@@ -50,6 +50,13 @@ describe("ontology registry", () => {
     expect(() => r.registerObjectType({ name: "A", primaryKey: "n", properties: { id: { type: "string", required: true }, n: { type: "integer", required: true } } })).toThrow(/cannot change/);
   });
 
+  it("refuses to deprecate an unregistered type and leaves a failed replacement undeprecated", () => {
+    const r = withPair();
+    expect(() => r.deprecateObjectType("Nope", "x")).toThrow(/not registered/);
+    expect(() => r.deprecateObjectType("A", "x", "Missing")).toThrow(OntologyValidationError);
+    expect(r.getObjectType("A")!.deprecated).toBeUndefined();
+  });
+
   it("deprecates with a reason and keeps the flag across later versions", () => {
     const r = withPair();
     r.deprecateObjectType("A", "use B", "B");
