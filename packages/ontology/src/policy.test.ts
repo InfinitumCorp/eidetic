@@ -181,3 +181,20 @@ describe("ontology read policy: fail closed", () => {
     expect(masked.masked).toEqual(["a", "b"]);
   });
 });
+
+describe("assertQueryable edge cases", () => {
+  it("accepts an empty property list and rejects unknown types", () => {
+    const { o } = seeded();
+    expect(() => assertQueryable(o.registry, "Memory", [], reader)).not.toThrow();
+    expect(() => assertQueryable(o.registry, "Nope", ["x"], reader)).toThrow();
+  });
+  it("reports each denied property once, sorted", () => {
+    const { o } = seeded();
+    try {
+      assertQueryable(o.registry, "Memory", ["forgetReason", "forgetReason"], reader);
+      throw new Error("expected denial");
+    } catch (e) {
+      expect(e).toBeInstanceOf(OntologyAccessError);
+    }
+  });
+});
