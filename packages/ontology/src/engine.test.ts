@@ -189,6 +189,21 @@ describe("ontology engine queries", () => {
     expect(viaAuthor.map((h) => h.object.id)).toEqual(["ann", "d2"]);
   });
 
+  it("traverses and finds paths safely over cycles and self-loops", () => {
+    const e = graph();
+    for (const id of ["a", "b", "c"]) e.createObject("Doc", { id, title: id });
+    e.link("cites", "Doc:a", "Doc:b");
+    e.link("cites", "Doc:b", "Doc:c");
+    e.link("cites", "Doc:c", "Doc:a");
+    e.link("cites", "Doc:b", "Doc:b");
+    const hits = e.traverse("Doc:a", { linkTypes: ["cites"], direction: "out", maxDepth: 10 });
+    expect(hits.map((h) => h.object.id).sort()).toEqual(["b", "c"]);
+    expect(hits.find((h) => h.object.id === "c")?.depth).toBe(2);
+    const paths = e.paths("Doc:a", "Doc:c", { linkTypes: ["cites"], maxDepth: 6 });
+    expect(paths).toEqual([["Doc:a", "Doc:b", "Doc:c"], ["Doc:a", "Doc:c"]].sort((x, y) => x.length - y.length));
+    for (const p of paths) expect(new Set(p).size).toBe(p.length);
+  });
+
   it("floors a fractional traverse maxDepth and treats a negative one as no hops", () => {
     const e = seeded();
     const opts = { linkTypes: ["cites"], direction: "out" as const };
