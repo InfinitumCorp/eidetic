@@ -412,3 +412,28 @@ describe("ontology engine refs, clearing and metric edge cases", () => {
     expect(e.metricValue("words_per_doc")).toBe(1);
   });
 });
+
+describe("audit append durability", () => {
+  it("drops the audit entry and keeps the chain valid when the store fails to save", () => {
+    let fail = false;
+    const inner = new MemoryOntologyStore();
+    const store = {
+      load: () => inner.load(),
+      save: (s: Parameters<typeof inner.save>[0]) => {
+        if (fail) throw new Error("disk full");
+        inner.save(s);
+      },
+    };
+    const r = new OntologyRegistry(clock);
+    const e = new OntologyEngine(r, { clock, store });
+    const core = { actorId: "a", action: "x", outcome: "committed" as const, target: "Doc:1", payloadHash: "h", changes: [] };
+    e.appendAudit(core);
+    fail = true;
+    expect(() => e.appendAudit(core)).toThrow("disk full");
+    expect(e.auditLog()).toHaveLength(1);
+    expect(e.verifyAudit()).toEqual({ ok: true });
+    fail = false;
+    expect(e.appendAudit(core).seq).toBe(2);
+    expect(e.verifyAudit()).toEqual({ ok: true });
+  });
+});
