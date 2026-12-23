@@ -2073,7 +2073,11 @@
               }
             },
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OntologyActionResult"
+                }
+              }
             }
           },
           "401": {
@@ -2948,6 +2952,45 @@
         "properties": {
           "object": {
             "type": "object"
+          }
+        }
+      },
+      "OntologyActionResult": {
+        "type": "object",
+        "required": [
+          "action",
+          "status",
+          "errors",
+          "changes"
+        ],
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "committed",
+              "dry_run",
+              "denied",
+              "invalid",
+              "precondition_failed"
+            ]
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "audit": {
+            "type": "object",
+            "description": "The hash-chained audit entry, present when the run was recorded."
           }
         }
       },

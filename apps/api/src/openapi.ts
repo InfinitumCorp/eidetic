@@ -87,7 +87,7 @@ export const ROUTES: RouteDoc[] = [
   { method: "post", path: "/v1/ontology/lineage/impact", tag: "Ontology", summary: "Everything downstream of an object or field.", body: "OntologyLineageRequest", response: "OntologyImpact" },
   { method: "post", path: "/v1/ontology/lineage/provenance", tag: "Ontology", summary: "Everything upstream of an object or field.", body: "OntologyLineageRequest", response: "OntologyProvenance" },
   { method: "get", path: "/v1/ontology/actions", tag: "Ontology", summary: "Governed action types and their parameters.", response: "OntologyActionList" },
-  { method: "post", path: "/v1/ontology/actions/:name", tag: "Ontology", summary: "Run a governed action, or dry-run it. Policy checked and audited.", errors: [404, 409], body: "OntologyActionRequest" },
+  { method: "post", path: "/v1/ontology/actions/:name", tag: "Ontology", summary: "Run a governed action, or dry-run it. Policy checked and audited.", errors: [404, 409], body: "OntologyActionRequest", response: "OntologyActionResult" },
   { method: "post", path: "/v1/ontology/ingest", tag: "Ontology", summary: "Ingest a batch with lineage. Governed and audited.", body: "OntologyIngestRequest", response: "OntologyIngestResult" },
   { method: "get", path: "/v1/ontology/audit", tag: "Ontology", summary: "The ontology's hash-chained audit trail.", roles: ["admin", "auditor"], response: "OntologyAuditTrail" },
   { method: "get", path: "/v1/ontology/integrity", tag: "Ontology", summary: "Read-only integrity check of the stored ontology.", response: "OntologyIntegrityReport", roles: ["admin", "auditor"] },
@@ -236,6 +236,17 @@ export const RESPONSE_SCHEMAS: Record<string, Record<string, unknown>> = {
     type: "object",
     required: ["object"],
     properties: { object: { type: "object" } },
+  },
+  OntologyActionResult: {
+    type: "object",
+    required: ["action", "status", "errors", "changes"],
+    properties: {
+      action: { type: "string" },
+      status: { enum: ["committed", "dry_run", "denied", "invalid", "precondition_failed"] },
+      errors: { type: "array", items: { type: "string" } },
+      changes: { type: "array", items: { type: "object" } },
+      audit: { type: "object", description: "The hash-chained audit entry, present when the run was recorded." },
+    },
   },
   OntologyToolList: {
     type: "object",

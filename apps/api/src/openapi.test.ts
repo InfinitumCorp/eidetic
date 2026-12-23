@@ -201,4 +201,9 @@ describe("OpenAPI document", () => {
     expect(ref("/v1/ontology/tools/call", "post")).toBe("#/components/schemas/OntologyToolCallResult");
     expect(doc.components.schemas.OntologyToolCallResult!.required).toEqual(["tool", "isError", "content"]);
   });
+  it("describes the ontology action run response", () => {
+    const doc = buildOpenApi(REQUEST_SCHEMAS) as unknown as { paths: Record<string, Record<string, { responses: Record<string, { content?: Record<string, { schema?: { $ref: string } }> }> }>>; components: { schemas: Record<string, { required?: string[] }> } };
+    expect(doc.paths["/v1/ontology/actions/{name}"]!.post!.responses["200"]!.content!["application/json"]!.schema!.$ref).toBe("#/components/schemas/OntologyActionResult");
+    expect(doc.components.schemas.OntologyActionResult!.required).toEqual(["action", "status", "errors", "changes"]);
+  });
 });
