@@ -63,4 +63,13 @@ describe("LineageGraph", () => {
     const d = g.impact("a").filter((i) => i.node === "d");
     expect(d).toEqual([{ node: "d", depth: 2, via: "t" }]);
   });
+
+  it("terminates on cycles and never lists the start node", () => {
+    const g = new LineageGraph(fixed);
+    g.addEdge("a", "b", "t");
+    g.addEdge("b", "c", "t");
+    g.addEdge("c", "a", "t");
+    const nodes = g.impact("a").map((i) => i.node);
+    expect(nodes.sort()).toEqual(["b", "c"]);
+  });
 });
