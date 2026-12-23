@@ -1684,7 +1684,11 @@
               }
             },
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OntologyObjectResult"
+                }
+              }
             }
           },
           "401": {
@@ -1925,7 +1929,11 @@
               }
             },
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OntologyImpact"
+                }
+              }
             }
           },
           "401": {
@@ -1970,7 +1978,11 @@
               }
             },
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OntologyProvenance"
+                }
+              }
             }
           },
           "401": {
@@ -2061,7 +2073,11 @@
               }
             },
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OntologyActionResult"
+                }
+              }
             }
           },
           "401": {
@@ -2112,7 +2128,11 @@
               }
             },
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OntologyIngestResult"
+                }
+              }
             }
           },
           "401": {
@@ -2353,7 +2373,11 @@
               }
             },
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OntologyToolList"
+                }
+              }
             }
           },
           "401": {
@@ -2395,7 +2419,11 @@
               }
             },
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OntologyToolCallResult"
+                }
+              }
             }
           },
           "401": {
@@ -2869,6 +2897,245 @@
             "items": {
               "type": "object"
             }
+          }
+        }
+      },
+      "OntologyImpact": {
+        "type": "object",
+        "required": [
+          "impact"
+        ],
+        "properties": {
+          "impact": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "node"
+              ],
+              "properties": {
+                "node": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "OntologyProvenance": {
+        "type": "object",
+        "required": [
+          "provenance"
+        ],
+        "properties": {
+          "provenance": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "node"
+              ],
+              "properties": {
+                "node": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "OntologyObjectResult": {
+        "type": "object",
+        "required": [
+          "object"
+        ],
+        "properties": {
+          "object": {
+            "type": "object"
+          }
+        }
+      },
+      "OntologyActionResult": {
+        "type": "object",
+        "required": [
+          "action",
+          "status",
+          "errors",
+          "changes"
+        ],
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "committed",
+              "dry_run",
+              "denied",
+              "invalid",
+              "precondition_failed"
+            ]
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "audit": {
+            "type": "object",
+            "description": "The hash-chained audit entry, present when the run was recorded."
+          }
+        }
+      },
+      "OntologyToolList": {
+        "type": "object",
+        "required": [
+          "tools"
+        ],
+        "properties": {
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "inputSchema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      },
+      "OntologyToolCallResult": {
+        "type": "object",
+        "required": [
+          "tool",
+          "isError",
+          "content"
+        ],
+        "properties": {
+          "tool": {
+            "type": "string"
+          },
+          "isError": {
+            "type": "boolean"
+          },
+          "content": {}
+        }
+      },
+      "OntologyIngestResult": {
+        "type": "object",
+        "required": [
+          "status",
+          "errors",
+          "changes",
+          "lineage",
+          "skipped",
+          "counts"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "committed",
+              "dry_run",
+              "denied",
+              "invalid"
+            ]
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "lineage": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "from",
+                "to",
+                "transformation"
+              ],
+              "properties": {
+                "from": {
+                  "type": "string"
+                },
+                "to": {
+                  "type": "string"
+                },
+                "transformation": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "ref",
+                "reason"
+              ],
+              "properties": {
+                "ref": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "counts": {
+            "type": "object",
+            "required": [
+              "created",
+              "updated",
+              "linked",
+              "unchanged"
+            ],
+            "properties": {
+              "created": {
+                "type": "integer"
+              },
+              "updated": {
+                "type": "integer"
+              },
+              "linked": {
+                "type": "integer"
+              },
+              "unchanged": {
+                "type": "integer"
+              }
+            }
+          },
+          "audit": {
+            "type": "object",
+            "description": "The hash-chained ingest audit entry, present on commit or denial."
           }
         }
       },

@@ -181,4 +181,29 @@ describe("OpenAPI document", () => {
     expect(doc.paths["/v1/ontology/metrics"]!.post!.responses["200"]!.content!["application/json"]!.schema!.$ref).toBe("#/components/schemas/OntologyMetricResult");
     expect(doc.components.schemas.OntologyMetricResult!.required).toEqual(["metric", "rows"]);
   });
+  it("describes the ontology lineage impact and provenance response bodies", () => {
+    const doc = buildOpenApi(REQUEST_SCHEMAS) as unknown as { paths: Record<string, Record<string, { responses: Record<string, { content?: Record<string, { schema?: { $ref: string } }> }> }>>; components: { schemas: Record<string, { required?: string[] }> } };
+    expect(doc.paths["/v1/ontology/lineage/impact"]!.post!.responses["200"]!.content!["application/json"]!.schema!.$ref).toBe("#/components/schemas/OntologyImpact");
+    expect(doc.paths["/v1/ontology/lineage/provenance"]!.post!.responses["200"]!.content!["application/json"]!.schema!.$ref).toBe("#/components/schemas/OntologyProvenance");
+    expect(doc.components.schemas.OntologyImpact!.required).toEqual(["impact"]);
+    expect(doc.components.schemas.OntologyProvenance!.required).toEqual(["provenance"]);
+  });
+  it("describes the ontology ingest response body", () => {
+    const doc = buildOpenApi(REQUEST_SCHEMAS) as unknown as { paths: Record<string, Record<string, { responses: Record<string, { content?: Record<string, { schema?: { $ref: string } }> }> }>>; components: { schemas: Record<string, { required?: string[] }> } };
+    expect(doc.paths["/v1/ontology/ingest"]!.post!.responses["200"]!.content!["application/json"]!.schema!.$ref).toBe("#/components/schemas/OntologyIngestResult");
+    expect(doc.components.schemas.OntologyIngestResult!.required).toEqual(["status", "errors", "changes", "lineage", "skipped", "counts"]);
+  });
+  it("describes the ontology object, tool list and tool call responses", () => {
+    const doc = buildOpenApi(REQUEST_SCHEMAS) as unknown as { paths: Record<string, Record<string, { responses: Record<string, { content?: Record<string, { schema?: { $ref: string } }> }> }>>; components: { schemas: Record<string, { required?: string[] }> } };
+    const ref = (path: string, m: string) => doc.paths[path]![m]!.responses["200"]!.content!["application/json"]!.schema!.$ref;
+    expect(ref("/v1/ontology/objects/{ref}", "get")).toBe("#/components/schemas/OntologyObjectResult");
+    expect(ref("/v1/ontology/tools", "get")).toBe("#/components/schemas/OntologyToolList");
+    expect(ref("/v1/ontology/tools/call", "post")).toBe("#/components/schemas/OntologyToolCallResult");
+    expect(doc.components.schemas.OntologyToolCallResult!.required).toEqual(["tool", "isError", "content"]);
+  });
+  it("describes the ontology action run response", () => {
+    const doc = buildOpenApi(REQUEST_SCHEMAS) as unknown as { paths: Record<string, Record<string, { responses: Record<string, { content?: Record<string, { schema?: { $ref: string } }> }> }>>; components: { schemas: Record<string, { required?: string[] }> } };
+    expect(doc.paths["/v1/ontology/actions/{name}"]!.post!.responses["200"]!.content!["application/json"]!.schema!.$ref).toBe("#/components/schemas/OntologyActionResult");
+    expect(doc.components.schemas.OntologyActionResult!.required).toEqual(["action", "status", "errors", "changes"]);
+  });
 });

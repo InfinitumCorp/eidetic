@@ -196,6 +196,22 @@ describe("ontology API", () => {
     expect(Object.isFrozen(ontology.engine.auditLog()[0])).toBe(true);
   });
 
+  it("refuses unknown body fields and malformed input on every read and action route", async () => {
+    const app = await testApp();
+    const bodies: Array<[string, unknown]> = [
+      ["/neighbours", { ref: "Chunk:c1", sneaky: 1 }],
+      ["/traverse", { start: "Document:doc1", sneaky: 1 }],
+      ["/paths", { from: "Document:doc1", to: "Entity:ann", sneaky: 1 }],
+      ["/metrics", { metric: "recall_hit_rate", sneaky: 1 }],
+      ["/lineage/impact", { node: "Memory", sneaky: 1 }],
+      ["/lineage/provenance", { node: "Memory", sneaky: 1 }],
+    ];
+    for (const [path, body] of bodies) expect((await post(app, path, body)).status, path).toBe(422);
+    expect((await post(app, "/neighbours", { ref: "bad-ref" })).status).toBe(422);
+    expect((await post(app, "/actions/no_such_action", { params: {} })).status).toBe(404);
+    expect((await post(app, "/actions/pin_memory", { params: { memoryId: "m1", pinned: true }, sneaky: 1 })).status).toBe(422);
+  });
+
   it("exposes MCP-style tools for agents, reads and actions alike", async () => {
     const ontology = seed(createEideticOntology({ clock }));
     const app = await testApp(ontology);
