@@ -72,4 +72,22 @@ describe("LineageGraph", () => {
     const nodes = g.impact("a").map((i) => i.node);
     expect(nodes.sort()).toEqual(["b", "c"]);
   });
+
+  it("returns nothing for unknown nodes or maxDepth 0", () => {
+    const g = new LineageGraph(fixed);
+    g.addEdge("a", "b", "t");
+    expect(g.impact("zzz")).toEqual([]);
+    expect(g.provenance("zzz")).toEqual([]);
+    expect(g.impact("a", 0)).toEqual([]);
+  });
+
+  it("replaceAll swaps the edge set and resets dedupe keys", () => {
+    const g = new LineageGraph(fixed);
+    g.addEdge("a", "b", "t");
+    g.replaceAll([{ from: "x", to: "y", transformation: "t", recordedAt: "2026-01-01T00:00:00.000Z" }]);
+    expect(g.all().map((e) => e.from)).toEqual(["x"]);
+    expect(g.impact("a")).toEqual([]);
+    g.addEdge("a", "b", "t");
+    expect(g.all()).toHaveLength(2);
+  });
 });
