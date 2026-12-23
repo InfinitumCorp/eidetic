@@ -163,4 +163,18 @@ describe("ontology repair: dangling lineage", () => {
     expect(done.audit?.changes).toEqual([{ op: "unlink_lineage", from: "source:x", to: "Doc:d404", transformation: "ingest" }]);
     expect(checkIntegrity(engine).issues.filter((i) => i.kind === "lineage_dangling_object")).toEqual([]);
   });
+
+  it("is idempotent: a second repair finds nothing to do", () => {
+    const { engine } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" }), obj("Person", "p1", { id: "p1" })],
+      links: [link("authored_by", "Doc:d1", "Person:p1"), link("authored_by", "Doc:d1", "Person:p404")],
+    });
+    const first = repairOntology(engine, { actor: admin });
+    expect(first.status).toBe("committed");
+    expect(first.steps).toHaveLength(1);
+    const second = repairOntology(engine, { actor: admin, dryRun: true });
+    expect(second.steps).toEqual([]);
+    expect(second.lineageSteps).toEqual([]);
+    expect(planRepair(engine).counts).toEqual({ steps: 0, manual: 0 });
+  });
 });
