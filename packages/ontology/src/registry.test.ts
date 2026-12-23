@@ -141,3 +141,16 @@ describe("checkValue", () => {
     expect(checkValue("boolean", "true")).toBe(false);
   });
 });
+
+describe("checkValue edge cases", () => {
+  it("rejects NaN/Infinity numbers, null json, non-string arrays and bad datetimes", () => {
+    expect(checkValue("number", NaN)).toBe(false);
+    expect(checkValue("number", Infinity)).toBe(false);
+    expect(checkValue("integer", 1.5)).toBe(false);
+    expect(checkValue("json", null)).toBe(false);
+    expect(checkValue("string[]", ["a", 1])).toBe(false);
+    expect(checkValue("string[]", [])).toBe(true);
+    expect(checkValue("datetime", "not a date")).toBe(false);
+    expect(checkValue("datetime", 12345)).toBe(false);
+  });
+});
