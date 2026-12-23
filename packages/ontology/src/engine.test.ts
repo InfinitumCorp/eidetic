@@ -437,3 +437,14 @@ describe("audit append durability", () => {
     expect(e.verifyAudit()).toEqual({ ok: true });
   });
 });
+
+describe("neighbours input validation", () => {
+  it("rejects unknown objects, unknown link types and bad directions", () => {
+    const e = graph();
+    e.createObject("Doc", { id: "d1", title: "A" });
+    expect(() => e.neighbours("Doc:nope")).toThrow(OntologyValidationError);
+    expect(() => e.neighbours("Doc:d1", { linkType: "nope" })).toThrow();
+    expect(() => e.neighbours("Doc:d1", { direction: "sideways" as never })).toThrow(OntologyValidationError);
+    expect(e.neighbours("Doc:d1")).toEqual([]);
+  });
+});
