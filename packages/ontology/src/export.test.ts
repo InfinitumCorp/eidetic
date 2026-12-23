@@ -59,4 +59,14 @@ describe("ontology export", () => {
     expect(verifyExport(null).ok).toBe(false);
     expect(verifyExport({ manifest: bundle.manifest, snapshot: { objects: 1 } }).errors).toEqual(["snapshot is malformed"]);
   });
+
+  it("verifies an empty ontology and flags a changed audit head", () => {
+    const empty = createEideticOntology({ clock }).engine;
+    const res = exportOntology(empty, { actor: admin, now: clock() });
+    expect(res.bundle!.manifest.auditHead === null || typeof res.bundle!.manifest.auditHead === "string").toBe(true);
+    expect(verifyExport(JSON.parse(JSON.stringify(res.bundle)))).toEqual({ ok: true, errors: [] });
+    const bundle = JSON.parse(JSON.stringify(exportOntology(populated(), { actor: admin }).bundle)) as ExportBundle;
+    bundle.manifest.auditHead = "0".repeat(64);
+    expect(verifyExport(bundle).errors).toContain("audit head does not match the manifest");
+  });
 });
