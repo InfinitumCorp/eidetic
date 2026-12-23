@@ -134,10 +134,10 @@ importers:
         version: link:../../packages/seams
       '@hono/node-server':
         specifier: ^2.1.6
-        version: 2.1.6(hono@4.13.17)
+        version: 2.1.6(hono@4.13.26)
       hono:
-        specifier: ^4.6.12
-        version: 4.13.17
+        specifier: ^4.13.26
+        version: 4.13.26
       pg:
         specifier: ^8.13.1
         version: 8.23.1
@@ -1293,8 +1293,8 @@ packages:
     resolution: {integrity: sha512-T2UbfbBEF32wiepXIsMlTW9+dDYC6wMh/t/vYA4tuOMKqWz/n3vr1NFSxQiyP+zk2mXsoMA/i/7qV6LKut1t1A==}
     engines: {node: '>= 0.4'}
 
-  hono@4.13.17:
-    resolution: {integrity: sha512-vZIcbkvjOR5hHRWERbGkr8fGfF0GGM1ooYkuH448iO3b2AdVEr3AXZSw4Z3Kn+1L5z0CVoVeyV29VGYmFh05kQ==}
+  hono@4.13.26:
+    resolution: {integrity: sha512-VHFrQfA69ha3J0bpxZ0P0GgoKVv6vMH6kmhYC5jmWfRrDt3z5GspR7UrCSyDAc63reI9VvsfdWvPUXjzNU3xYQ==}
     engines: {node: '>=16.9.0'}
 
   is-binary-path@2.1.0:
@@ -2151,9 +2151,9 @@ snapshots:
 
   '@fontsource/source-serif-4@5.3.1': {}
 
-  '@hono/node-server@2.1.6(hono@4.13.17)':
+  '@hono/node-server@2.1.6(hono@4.13.26)':
     dependencies:
-      hono: 4.13.17
+      hono: 4.13.26
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:
@@ -2636,7 +2636,7 @@ snapshots:
     dependencies:
       function-bind: 1.1.2
 
-  hono@4.13.17: {}
+  hono@4.13.26: {}
 
   is-binary-path@2.1.0:
     dependencies:
