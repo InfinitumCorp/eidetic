@@ -198,3 +198,20 @@ describe("assertQueryable edge cases", () => {
     }
   });
 });
+
+describe("ontology read policy: restrictedProperties", () => {
+  it("lists nothing for a privileged actor and a sorted list for a plain reader", () => {
+    const { o } = seeded();
+    expect(restrictedProperties(o.registry, "Memory", curator)).toEqual([]);
+    const list = restrictedProperties(o.registry, "Memory", reader);
+    expect(list).toContain("forgetReason");
+    expect(list).toEqual([...list].sort());
+  });
+
+  it("does not let an actor with an empty id read an object whose owner is empty", () => {
+    const { o } = seeded();
+    o.engine.createObject("Memory", { id: "m3", content: "orphan", owner: "", createdAt: "2026-12-01T00:00:00Z", lastAccessedAt: "2026-12-10T00:00:00Z", recallQueries: 0, recallHits: 0 });
+    const masked = maskObject(o.registry, o.engine.getObject("Memory:m3")!, { id: "", roles: ["reader"] });
+    expect(masked.masked).toContain("content");
+  });
+});
