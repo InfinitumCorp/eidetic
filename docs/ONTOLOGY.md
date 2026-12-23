@@ -138,6 +138,10 @@ Most integrity issues need a person: schema drift, a wrong primary key, a cardin
 
 The result is `{ action: "repair_ontology", status, errors, steps, manual, audit? }`.
 
+### Repair: dangling lineage
+
+Repair also removes lineage edges whose ontology-object endpoint no longer exists (`lineage_dangling_object`). They appear as `lineageSteps` in the plan and result; a commit records one `unlink_lineage` change per edge in the audit entry. Other lineage warnings (unknown field or metric) stay in `manual`.
+
 ## Export
 
 `exportOntology(engine, { actor })` (in `packages/ontology/src/export.ts`) returns `{ manifest, snapshot }`. The snapshot is the full stored state (objects, links, lineage, audit trail), so it contains property values and **only admins** may export it; anyone else gets `status: "denied"` and no bundle. The manifest has `format`, `version`, `exportedAt`, `exportedBy`, per-collection `counts`, `digest` (SHA-256 of the canonical snapshot JSON) and `auditHead` (hash of the last audit entry). `verifyExport(bundle)` re-derives counts, digest and audit head and lists every mismatch, so a stored copy can be checked for edits or truncation. Export is read-only and writes no audit entry.
@@ -201,7 +205,3 @@ ei·det·ic roles map onto ontology roles (`ONTOLOGY_ROLES`): `admin` becomes `a
 ## Not built yet
 
 - Calling `ingestBatch` automatically from a document-processing pipeline. ei·det·ic's own pipeline handles consented biometric search and has no documents, so callers use `POST /v1/ontology/ingest` or the `ontology.ingest` tool.
-
-### Repair: dangling lineage
-
-Repair also removes lineage edges whose ontology-object endpoint no longer exists (`lineage_dangling_object`). They appear as `lineageSteps` in the plan and result; a commit records one `unlink_lineage` change per edge in the audit entry. Other lineage warnings (unknown field or metric) stay in `manual`.
