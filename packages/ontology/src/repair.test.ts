@@ -177,4 +177,16 @@ describe("ontology repair: dangling lineage", () => {
     expect(second.lineageSteps).toEqual([]);
     expect(planRepair(engine).counts).toEqual({ steps: 0, manual: 0 });
   });
+
+  it("committing on a clean ontology audits an empty change set and leaves data untouched", () => {
+    const { engine, store } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" }), obj("Person", "p1", { id: "p1" })],
+      links: [link("authored_by", "Doc:d1", "Person:p1")],
+    });
+    const r = repairOntology(engine, { actor: admin });
+    expect(r.status).toBe("committed");
+    expect(r.audit?.changes).toEqual([]);
+    expect(store.load().links).toHaveLength(1);
+    expect(engine.auditLog()).toHaveLength(1);
+  });
 });
