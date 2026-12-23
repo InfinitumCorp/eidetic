@@ -171,3 +171,13 @@ describe("maskObject purity", () => {
     expect(JSON.stringify(obj)).toBe(before);
   });
 });
+
+describe("ontology read policy: fail closed", () => {
+  it("maskObject hides every property of an unregistered type", () => {
+    const o = createEideticOntology({ clock });
+    const ghost = { type: "Ghost", id: "g1", properties: { b: 1, a: "x" }, createdAt: "2026-12-01T00:00:00Z", updatedAt: "2026-12-01T00:00:00Z", revision: 1 };
+    const masked = maskObject(o.registry, ghost, curator);
+    expect(masked.properties).toEqual({});
+    expect(masked.masked).toEqual(["a", "b"]);
+  });
+});
