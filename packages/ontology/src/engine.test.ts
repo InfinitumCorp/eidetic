@@ -249,6 +249,13 @@ describe("ontology engine queries", () => {
     expect(all.map((p) => p.length)).toEqual([...all.map((p) => p.length)].sort((a, b) => a - b));
   });
 
+  it("aggregate over an empty match returns a single zero-count row and rejects unknown where keys", () => {
+    const e = seeded();
+    expect(e.aggregate("doc_count", { where: { lang: "xx" } })).toEqual([{ group: null, count: 0, value: 0 }]);
+    expect(e.metricValue("avg_words", { lang: "xx" })).toBeNull();
+    expect(() => e.aggregate("doc_count", { where: { nope: "x" } })).toThrow(/not a property/);
+  });
+
   it("aggregates governed metrics overall, by property and by link", () => {
     const e = seeded();
     expect(e.metricValue("doc_count")).toBe(4);
