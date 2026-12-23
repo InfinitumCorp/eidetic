@@ -160,3 +160,14 @@ describe("maskObject idempotence", () => {
     expect(twice.masked ?? []).toEqual(once.masked ?? []);
   });
 });
+
+describe("maskObject purity", () => {
+  it("does not mutate the input object", () => {
+    const o = createEideticOntology({ clock });
+    o.engine.createObject("Memory", { id: "mp", content: "secret", owner: "bob", createdAt: "2026-12-01T00:00:00Z", lastAccessedAt: "2026-12-10T00:00:00Z", recallQueries: 1, recallHits: 1 });
+    const obj = o.engine.getObject("Memory:mp")!;
+    const before = JSON.stringify(obj);
+    maskObject(o.registry, obj, reader);
+    expect(JSON.stringify(obj)).toBe(before);
+  });
+});
