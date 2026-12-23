@@ -1684,7 +1684,11 @@
               }
             },
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OntologyObjectResult"
+                }
+              }
             }
           },
           "401": {
@@ -2365,7 +2369,11 @@
               }
             },
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OntologyToolList"
+                }
+              }
             }
           },
           "401": {
@@ -2407,7 +2415,11 @@
               }
             },
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OntologyToolCallResult"
+                }
+              }
             }
           },
           "401": {
@@ -2926,6 +2938,62 @@
               }
             }
           }
+        }
+      },
+      "OntologyObjectResult": {
+        "type": "object",
+        "required": [
+          "object"
+        ],
+        "properties": {
+          "object": {
+            "type": "object"
+          }
+        }
+      },
+      "OntologyToolList": {
+        "type": "object",
+        "required": [
+          "tools"
+        ],
+        "properties": {
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "inputSchema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      },
+      "OntologyToolCallResult": {
+        "type": "object",
+        "required": [
+          "tool",
+          "isError",
+          "content"
+        ],
+        "properties": {
+          "tool": {
+            "type": "string"
+          },
+          "isError": {
+            "type": "boolean"
+          },
+          "content": {}
         }
       },
       "OntologyIngestResult": {

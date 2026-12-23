@@ -79,7 +79,7 @@ export const ROUTES: RouteDoc[] = [
   { method: "post", path: "/v1/search", tag: "Assistants", summary: "@search passthrough: a web answer with numbered sources. Off on MIL." },
   { method: "get", path: "/v1/ontology/schema", tag: "Ontology", summary: "The registered object, link and metric types.", response: "OntologySchema" },
   { method: "post", path: "/v1/ontology/search", tag: "Ontology", summary: "Filtered object search.", body: "OntologySearchRequest", response: "OntologySearchResult" },
-  { method: "get", path: "/v1/ontology/objects/:ref", tag: "Ontology", summary: "One object by Type:key reference.", errors: [404] },
+  { method: "get", path: "/v1/ontology/objects/:ref", tag: "Ontology", summary: "One object by Type:key reference.", errors: [404], response: "OntologyObjectResult" },
   { method: "post", path: "/v1/ontology/neighbours", tag: "Ontology", summary: "Linked objects one hop away.", body: "OntologyNeighboursRequest", response: "OntologyNeighbours" },
   { method: "post", path: "/v1/ontology/traverse", tag: "Ontology", summary: "Multi-hop link traversal with a depth limit.", body: "OntologyTraverseRequest", response: "OntologyTraverse" },
   { method: "post", path: "/v1/ontology/paths", tag: "Ontology", summary: "Paths between two objects.", body: "OntologyPathsRequest", response: "OntologyPaths" },
@@ -94,8 +94,8 @@ export const ROUTES: RouteDoc[] = [
   { method: "post", path: "/v1/ontology/restore", tag: "Ontology", summary: "Restore from a verified export bundle. Admin only, audited.", roles: ["admin"], body: "OntologyRestoreRequest", response: "OntologyRestoreResult" },
   { method: "get", path: "/v1/ontology/export", tag: "Ontology", summary: "Export a snapshot with a digest manifest. Admin only, audited.", response: "OntologyExportResult", roles: ["admin"] },
   { method: "post", path: "/v1/ontology/repair", tag: "Ontology", summary: "Prune dangling or unregistered-type links. Admin only; dryRun previews.", response: "OntologyRepairResult", roles: ["admin"], body: "OntologyRepairRequest" },
-  { method: "get", path: "/v1/ontology/tools", tag: "Ontology", summary: "MCP-style tool descriptors for AI agents." },
-  { method: "post", path: "/v1/ontology/tools/call", tag: "Ontology", summary: "Call an ontology tool by name with JSON arguments.", errors: [404], body: "OntologyToolCallRequest" },
+  { method: "get", path: "/v1/ontology/tools", tag: "Ontology", summary: "MCP-style tool descriptors for AI agents.", response: "OntologyToolList" },
+  { method: "post", path: "/v1/ontology/tools/call", tag: "Ontology", summary: "Call an ontology tool by name with JSON arguments.", errors: [404], body: "OntologyToolCallRequest", response: "OntologyToolCallResult" },
 ];
 
 const ERROR_SCHEMA = {
@@ -231,6 +231,21 @@ export const RESPONSE_SCHEMAS: Record<string, Record<string, unknown>> = {
     type: "object",
     required: ["provenance"],
     properties: { provenance: { type: "array", items: { type: "object", required: ["node"], properties: { node: { type: "string" } } } } },
+  },
+  OntologyObjectResult: {
+    type: "object",
+    required: ["object"],
+    properties: { object: { type: "object" } },
+  },
+  OntologyToolList: {
+    type: "object",
+    required: ["tools"],
+    properties: { tools: { type: "array", items: { type: "object", required: ["name"], properties: { name: { type: "string" }, description: { type: "string" }, inputSchema: { type: "object" } } } } },
+  },
+  OntologyToolCallResult: {
+    type: "object",
+    required: ["tool", "isError", "content"],
+    properties: { tool: { type: "string" }, isError: { type: "boolean" }, content: {} },
   },
   OntologyIngestResult: {
     type: "object",
