@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { JsonFileOntologyStore, LineageGraph, MemoryOntologyStore, OntologyEngine, OntologyRegistry, OntologyValidationError } from "./index.js";
-import { parseRef, ref } from "./engine.js";
+import { MAX_TRAVERSAL_DEPTH, parseRef, ref } from "./engine.js";
 
 const clock = () => new Date("2026-12-20T00:00:00Z");
 
@@ -202,6 +202,18 @@ describe("ontology engine queries", () => {
     const paths = e.paths("Doc:a", "Doc:c", { linkTypes: ["cites"], maxDepth: 6 });
     expect(paths).toEqual([["Doc:a", "Doc:b", "Doc:c"], ["Doc:a", "Doc:c"]].sort((x, y) => x.length - y.length));
     for (const p of paths) expect(new Set(p).size).toBe(p.length);
+  });
+
+  it("caps traverse and paths depth at MAX_TRAVERSAL_DEPTH on a long chain", () => {
+    const e = graph();
+    const ids = Array.from({ length: 12 }, (_, i) => `n${i}`);
+    for (const id of ids) e.createObject("Doc", { id, title: id });
+    for (let i = 0; i < 11; i++) e.link("cites", `Doc:${ids[i]}`, `Doc:${ids[i + 1]}`);
+    const hits = e.traverse("Doc:n0", { linkTypes: ["cites"], direction: "out", maxDepth: 100 });
+    expect(Math.max(...hits.map((h) => h.depth))).toBe(MAX_TRAVERSAL_DEPTH);
+    expect(hits).toHaveLength(MAX_TRAVERSAL_DEPTH);
+    expect(e.paths("Doc:n0", "Doc:n8", { linkTypes: ["cites"], maxDepth: 100 })).toHaveLength(1);
+    expect(e.paths("Doc:n0", "Doc:n9", { linkTypes: ["cites"], maxDepth: 100 })).toEqual([]);
   });
 
   it("floors a fractional traverse maxDepth and treats a negative one as no hops", () => {
