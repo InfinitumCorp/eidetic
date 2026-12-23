@@ -460,3 +460,22 @@ describe("neighbours input validation", () => {
     expect(e.neighbours("Doc:d1")).toEqual([]);
   });
 });
+
+describe("search ordering and paging", () => {
+  it("sorts missing values last, pages deterministically and clamps limits", () => {
+    const e = graph();
+    e.createObject("Doc", { id: "a", title: "A", words: 5 });
+    e.createObject("Doc", { id: "b", title: "B" });
+    e.createObject("Doc", { id: "c", title: "C", words: 9 });
+    const asc = e.search({ type: "Doc", orderBy: { property: "words" } });
+    expect(asc.items.map((o) => o.id)).toEqual(["a", "c", "b"]);
+    const desc = e.search({ type: "Doc", orderBy: { property: "words", direction: "desc" } });
+    expect(desc.items.map((o) => o.id)).toEqual(["c", "a", "b"]);
+    const page = e.search({ type: "Doc", orderBy: { property: "words" }, offset: 1, limit: 1 });
+    expect(page.total).toBe(3);
+    expect(page.items.map((o) => o.id)).toEqual(["c"]);
+    expect(e.search({ type: "Doc", limit: 0 }).items).toHaveLength(1);
+    expect(e.search({ type: "Doc", offset: -5 }).items).toHaveLength(3);
+    expect(e.search({ type: "Doc", offset: 10 }).items).toEqual([]);
+  });
+});
