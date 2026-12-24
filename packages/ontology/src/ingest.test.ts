@@ -222,4 +222,11 @@ describe("ontology ingest", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it("lets an admin ingest and keeps the audit chain valid", () => {
+    const o = createEideticOntology({ clock });
+    const r = ingestBatch(o.engine, { actor: admin, batch: batch() });
+    expect(r.status).toBe("committed");
+    expect(o.engine.verifyAudit()).toEqual({ ok: true });
+  });
 });
