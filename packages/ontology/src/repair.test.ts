@@ -208,4 +208,15 @@ describe("ontology repair: dangling lineage", () => {
     expect(canRepair({ id: "x", roles: [] })).toBe(false);
     expect(canRepair({ id: "x" } as never)).toBe(false);
   });
+
+  it("planRepair is read-only and returns the same plan on repeated calls", () => {
+    const { engine } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" })],
+      links: [link("cites", "Doc:d1", "Doc:d1"), link("authored_by", "Doc:d1", "Person:p9")],
+    });
+    const before = JSON.stringify(engine.snapshot());
+    const first = planRepair(engine);
+    expect(planRepair(engine)).toEqual(first);
+    expect(JSON.stringify(engine.snapshot())).toBe(before);
+  });
 });
