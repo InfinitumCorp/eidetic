@@ -1,6 +1,6 @@
 // © Infinitum Corporation®. All rights reserved.
 import { describe, expect, it } from "vitest";
-import { checkIntegrity, emptySnapshot, MemoryOntologyStore, OntologyEngine, OntologyRegistry, planRepair, repairOntology, type OntologySnapshot } from "./index.js";
+import { canRepair, checkIntegrity, emptySnapshot, MemoryOntologyStore, OntologyEngine, OntologyRegistry, planRepair, repairOntology, type OntologySnapshot } from "./index.js";
 
 const clock = () => new Date("2026-12-21T00:00:00Z");
 const at = "2026-12-21T00:00:00.000Z";
@@ -188,5 +188,50 @@ describe("ontology repair: dangling lineage", () => {
     expect(r.audit?.changes).toEqual([]);
     expect(store.load().links).toHaveLength(1);
     expect(engine.auditLog()).toHaveLength(1);
+  });
+
+  it("denies a non-admin dry run without auditing or changing anything", () => {
+    const { engine } = loaded({});
+    const before = engine.snapshot();
+    const res = repairOntology(engine, { actor: { id: "u", roles: ["curator"] }, dryRun: true });
+    expect(res.status).toBe("denied");
+    expect(res.audit).toBeUndefined();
+    expect(res.steps).toEqual([]);
+    expect(engine.snapshot()).toEqual(before);
+    expect(engine.verifyAudit()).toEqual({ ok: true });
+  });
+
+  it("canRepair is true only for actors holding the admin role", () => {
+    expect(canRepair(admin)).toBe(true);
+    expect(canRepair({ id: "x", roles: ["admin", "curator"] })).toBe(true);
+    expect(canRepair(curator)).toBe(false);
+    expect(canRepair({ id: "x", roles: [] })).toBe(false);
+    expect(canRepair({ id: "x" } as never)).toBe(false);
+  });
+
+  it("planRepair is read-only and returns the same plan on repeated calls", () => {
+    const { engine } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" })],
+      links: [link("cites", "Doc:d1", "Doc:d1"), link("authored_by", "Doc:d1", "Person:p9")],
+    });
+    const before = JSON.stringify(engine.snapshot());
+    const first = planRepair(engine);
+    expect(planRepair(engine)).toEqual(first);
+    expect(JSON.stringify(engine.snapshot())).toBe(before);
+  });
+
+  it("denies a repair without an authenticated actor and does not audit or change anything", () => {
+    const { engine } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" })],
+      links: [link("cites", "Doc:d1", "Doc:d1")],
+    });
+    const before = JSON.stringify(engine.snapshot());
+    for (const actor of [undefined, { id: "", roles: ["admin"] }, { id: "a1" }] as never[]) {
+      const res = repairOntology(engine, { actor });
+      expect(res.status).toBe("denied");
+      expect(res.errors).toEqual(["an authenticated actor is required"]);
+      expect(res.audit).toBeUndefined();
+    }
+    expect(JSON.stringify(engine.snapshot())).toBe(before);
   });
 });
