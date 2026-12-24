@@ -138,4 +138,10 @@ describe("ontology integrity check", () => {
       { kind: "audit_chain", severity: "error", subject: "seq 3", detail: "entry hash does not match its content" },
     ]);
   });
+
+  it("reports a clean empty engine as ok", () => {
+    const rep = checkIntegrity(loaded(registry(), {}));
+    expect(rep.ok).toBe(true);
+    expect(rep.issues).toEqual([]);
+  });
 });

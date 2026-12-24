@@ -56,6 +56,15 @@ describe("ontology restore", () => {
     expect(restoreOntology(target, { actor: undefined as never, bundle }).status).toBe("denied");
   });
 
+  it("rejects non-object bundles as invalid without changing anything", () => {
+    const target = createEideticOntology({ clock }).engine;
+    for (const bad of [null, undefined, "bundle", 42, []]) {
+      const res = restoreOntology(target, { actor: admin, bundle: bad });
+      expect(res.status).toBe("invalid");
+    }
+    expect(target.snapshot().objects).toEqual([]);
+  });
+
   it("rejects tampered or malformed bundles", () => {
     const bundle = bundleOf(populated());
     const target = createEideticOntology({ clock }).engine;
