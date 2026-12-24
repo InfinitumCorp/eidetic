@@ -189,4 +189,15 @@ describe("ontology repair: dangling lineage", () => {
     expect(store.load().links).toHaveLength(1);
     expect(engine.auditLog()).toHaveLength(1);
   });
+
+  it("denies a non-admin dry run without auditing or changing anything", () => {
+    const { engine } = loaded({});
+    const before = engine.snapshot();
+    const res = repairOntology(engine, { actor: { id: "u", roles: ["curator"] }, dryRun: true });
+    expect(res.status).toBe("denied");
+    expect(res.audit).toBeUndefined();
+    expect(res.steps).toEqual([]);
+    expect(engine.snapshot()).toEqual(before);
+    expect(engine.verifyAudit()).toEqual({ ok: true });
+  });
 });
