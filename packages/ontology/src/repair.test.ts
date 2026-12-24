@@ -219,4 +219,19 @@ describe("ontology repair: dangling lineage", () => {
     expect(planRepair(engine)).toEqual(first);
     expect(JSON.stringify(engine.snapshot())).toBe(before);
   });
+
+  it("denies a repair without an authenticated actor and does not audit or change anything", () => {
+    const { engine } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" })],
+      links: [link("cites", "Doc:d1", "Doc:d1")],
+    });
+    const before = JSON.stringify(engine.snapshot());
+    for (const actor of [undefined, { id: "", roles: ["admin"] }, { id: "a1" }] as never[]) {
+      const res = repairOntology(engine, { actor });
+      expect(res.status).toBe("denied");
+      expect(res.errors).toEqual(["an authenticated actor is required"]);
+      expect(res.audit).toBeUndefined();
+    }
+    expect(JSON.stringify(engine.snapshot())).toBe(before);
+  });
 });
