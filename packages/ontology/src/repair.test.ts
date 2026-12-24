@@ -1,6 +1,6 @@
 // © Infinitum Corporation®. All rights reserved.
 import { describe, expect, it } from "vitest";
-import { checkIntegrity, emptySnapshot, MemoryOntologyStore, OntologyEngine, OntologyRegistry, planRepair, repairOntology, type OntologySnapshot } from "./index.js";
+import { canRepair, checkIntegrity, emptySnapshot, MemoryOntologyStore, OntologyEngine, OntologyRegistry, planRepair, repairOntology, type OntologySnapshot } from "./index.js";
 
 const clock = () => new Date("2026-12-21T00:00:00Z");
 const at = "2026-12-21T00:00:00.000Z";
@@ -199,5 +199,13 @@ describe("ontology repair: dangling lineage", () => {
     expect(res.steps).toEqual([]);
     expect(engine.snapshot()).toEqual(before);
     expect(engine.verifyAudit()).toEqual({ ok: true });
+  });
+
+  it("canRepair is true only for actors holding the admin role", () => {
+    expect(canRepair(admin)).toBe(true);
+    expect(canRepair({ id: "x", roles: ["admin", "curator"] })).toBe(true);
+    expect(canRepair(curator)).toBe(false);
+    expect(canRepair({ id: "x", roles: [] })).toBe(false);
+    expect(canRepair({ id: "x" } as never)).toBe(false);
   });
 });
