@@ -278,4 +278,14 @@ describe("ontology repair: dangling lineage", () => {
     expect(after.audit).toHaveLength(2); // the no-op commit is still audited
     expect(engine.verifyAudit()).toEqual({ ok: true });
   });
+
+  it("does not treat a string role as the admin role", () => {
+    const { engine } = loaded({ objects: [obj("Doc", "d1", { id: "d1", title: "A" })], links: [link("cites", "Doc:d1", "Doc:d9")] });
+    const before = JSON.stringify(engine.snapshot());
+    const res = repairOntology(engine, { actor: { id: "a1", roles: "admin" } as never });
+    expect(res.status).toBe("denied");
+    expect(res.audit).toBeUndefined();
+    expect(canRepair({ id: "a1", roles: "admin" } as never)).toBe(false);
+    expect(JSON.stringify(engine.snapshot())).toBe(before);
+  });
 });
