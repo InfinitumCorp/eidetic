@@ -369,4 +369,15 @@ describe("ontology repair: valid data", () => {
     expect(snap.objects).toHaveLength(2);
     expect(snap.links.map((l) => l.target)).toEqual(["Person:p1"]);
   });
+
+  it("keeps the audit hash chain verifiable across a denied run and a committed run", () => {
+    const { engine } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" }), obj("Person", "p1", { id: "p1" })],
+      links: [link("authored_by", "Doc:d1", "Person:p404")],
+    });
+    repairOntology(engine, { actor: curator });
+    repairOntology(engine, { actor: admin });
+    expect(engine.auditLog()).toHaveLength(2);
+    expect(engine.verifyAudit()).toEqual({ ok: true });
+  });
 });
