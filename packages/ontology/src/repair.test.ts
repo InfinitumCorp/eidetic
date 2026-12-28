@@ -403,3 +403,16 @@ describe("ontology repair: convergence", () => {
     expect(res.steps).toEqual(planned);
   });
 });
+
+describe("ontology repair: persistence", () => {
+  it("persists a committed repair so a fresh engine on the same store sees no broken links", () => {
+    const { engine, store } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" }), obj("Person", "p1", { id: "p1" })],
+      links: [link("authored_by", "Doc:d1", "Person:p1"), link("authored_by", "Doc:d1", "Person:p404")],
+    });
+    repairOntology(engine, { actor: admin });
+    const fresh = new OntologyEngine(registry(), { store, clock });
+    expect(planRepair(fresh).counts).toEqual({ steps: 0, lineageSteps: 0, manual: 0 });
+    expect(store.load().links).toHaveLength(1);
+  });
+});
