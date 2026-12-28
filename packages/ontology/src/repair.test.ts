@@ -318,4 +318,14 @@ describe("ontology repair: dangling lineage", () => {
     expect(res.audit?.outcome).toBe("denied");
     expect(engine.verifyAudit()).toEqual({ ok: true });
   });
+  it("reports counts that match the lists on dry run, commit and denial", () => {
+    const { engine } = loaded({ objects: [obj("Doc", "d1", { id: "d1", title: "A" })], links: [link("cites", "Doc:d1", "Doc:d9")] });
+    const denied = repairOntology(engine, { actor: curator });
+    expect(denied.counts).toEqual({ steps: 0, lineageSteps: 0, manual: 0 });
+    const dry = repairOntology(engine, { actor: admin, dryRun: true });
+    expect(dry.counts).toEqual({ steps: dry.steps.length, lineageSteps: dry.lineageSteps.length, manual: dry.manual.length });
+    expect(dry.counts.steps).toBe(1);
+    const done = repairOntology(engine, { actor: admin });
+    expect(done.counts.steps).toBe(1);
+  });
 });

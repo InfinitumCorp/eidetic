@@ -82,6 +82,8 @@ export interface RepairResult {
   steps: RepairStep[];
   lineageSteps: LineageRepairStep[];
   manual: IntegrityIssue[];
+  /** Sizes of the lists above, so callers need not count them. */
+  counts: { steps: number; lineageSteps: number; manual: number };
   audit?: OntologyAuditEntry;
 }
 
@@ -105,6 +107,7 @@ export function repairOntology(engine: OntologyEngine, input: { actor: Actor; dr
     steps: plan?.steps ?? [],
     lineageSteps: plan?.lineageSteps ?? [],
     manual: plan?.manual ?? [],
+    counts: plan?.counts ?? { steps: 0, lineageSteps: 0, manual: 0 },
     ...(audit ? { audit } : {}),
   });
   const actor = input.actor;
