@@ -357,3 +357,16 @@ describe("ontology repair: dangling lineage", () => {
     expect(JSON.stringify(engine.snapshot())).toBe(before);
   });
 });
+
+describe("ontology repair: valid data", () => {
+  it("a commit never removes a valid link or object", () => {
+    const { engine, store } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" }), obj("Person", "p1", { id: "p1" })],
+      links: [link("authored_by", "Doc:d1", "Person:p1"), link("authored_by", "Doc:d1", "Person:p404")],
+    });
+    repairOntology(engine, { actor: admin });
+    const snap = store.load();
+    expect(snap.objects).toHaveLength(2);
+    expect(snap.links.map((l) => l.target)).toEqual(["Person:p1"]);
+  });
+});
