@@ -46,7 +46,7 @@ describe("ontology repair", () => {
     expect(plan.steps.find((s) => s.linkId === "cites|Doc:d1|Person:p1")).toMatchObject({ op: "unlink", issue: "link_unknown_type" });
     expect(plan.steps.find((s) => s.linkId === "authored_by|Doc:d404|Person:p1")).toMatchObject({ op: "unlink", issue: "link_dangling" });
     // Manual: the wrong-end link (reported once per mismatched end) and the cardinality breach it causes.
-    expect(plan.counts).toEqual({ steps: 3, manual: 3 });
+    expect(plan.counts).toEqual({ steps: 3, lineageSteps: 0, manual: 3 });
     expect(plan.manual.map((i) => i.kind).sort()).toEqual(["link_cardinality", "link_type_mismatch", "link_type_mismatch"]);
   });
 
@@ -55,7 +55,7 @@ describe("ontology repair", () => {
       objects: [obj("Doc", "d1", { id: "d1", title: "A" }), obj("Person", "p1", { id: "p1" })],
       links: [link("authored_by", "Doc:d1", "Person:p1")],
     });
-    expect(planRepair(engine)).toEqual({ steps: [], lineageSteps: [], manual: [], counts: { steps: 0, manual: 0 } });
+    expect(planRepair(engine)).toEqual({ steps: [], lineageSteps: [], manual: [], counts: { steps: 0, lineageSteps: 0, manual: 0 } });
   });
 
   it("keeps non-repairable problems for a human: schema drift, key mismatch and a broken audit chain", () => {
@@ -154,6 +154,7 @@ describe("ontology repair: dangling lineage", () => {
     const plan = planRepair(engine);
     expect(plan.lineageSteps.map((s) => s.subject)).toEqual(["source:x -> Doc:d404"]);
     expect(plan.manual).toEqual([]);
+    expect(plan.counts).toEqual({ steps: 0, lineageSteps: 1, manual: 0 });
     const dry = repairOntology(engine, { actor: admin, dryRun: true });
     expect(dry.status).toBe("dry_run");
     expect(engine.lineage.all()).toHaveLength(2);
@@ -175,7 +176,7 @@ describe("ontology repair: dangling lineage", () => {
     const second = repairOntology(engine, { actor: admin, dryRun: true });
     expect(second.steps).toEqual([]);
     expect(second.lineageSteps).toEqual([]);
-    expect(planRepair(engine).counts).toEqual({ steps: 0, manual: 0 });
+    expect(planRepair(engine).counts).toEqual({ steps: 0, lineageSteps: 0, manual: 0 });
   });
 
   it("committing on a clean ontology audits an empty change set and leaves data untouched", () => {
@@ -232,6 +233,59 @@ describe("ontology repair: dangling lineage", () => {
       expect(res.errors).toEqual(["an authenticated actor is required"]);
       expect(res.audit).toBeUndefined();
     }
+    expect(JSON.stringify(engine.snapshot())).toBe(before);
+  });
+
+  it("persists a committed repair so a fresh engine on the same store sees a clean ontology", () => {
+    const { engine, store } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" }), obj("Person", "p1", { id: "p1" })],
+      links: [link("authored_by", "Doc:d1", "Person:p1"), link("authored_by", "Doc:d1", "Person:p404")],
+    });
+    expect(repairOntology(engine, { actor: admin }).status).toBe("committed");
+    const fresh = new OntologyEngine(registry(), { store, clock });
+    expect(planRepair(fresh).counts).toEqual({ steps: 0, lineageSteps: 0, manual: 0 });
+    expect(checkIntegrity(fresh).ok).toBe(true);
+  });
+
+  it("a commit with mixed issues prunes only the safe links and leaves manual ones in place", () => {
+    const { engine } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" }), obj("Person", "p1", { id: "p1" })],
+      links: [
+        link("authored_by", "Doc:d1", "Person:p404"),
+        link("authored_by", "Person:p1", "Doc:d1"), // wrong end types: manual
+      ],
+    });
+    const res = repairOntology(engine, { actor: admin });
+    expect(res.status).toBe("committed");
+    expect(res.steps.map((s) => s.linkId)).toEqual(["authored_by|Doc:d1|Person:p404"]);
+    expect(engine.snapshot().links.map((l) => l.id)).toEqual(["authored_by|Person:p1|Doc:d1"]);
+    expect(planRepair(engine).steps).toEqual([]);
+    expect(planRepair(engine).manual.length).toBeGreaterThan(0);
+    expect(engine.verifyAudit()).toEqual({ ok: true });
+  });
+
+  it("is idempotent: a second commit finds no steps and leaves the ontology unchanged", () => {
+    const { engine } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" }), obj("Person", "p1", { id: "p1" })],
+      links: [link("authored_by", "Doc:d1", "Person:p404")],
+    });
+    expect(repairOntology(engine, { actor: admin }).steps).toHaveLength(1);
+    const { objects, links, lineage } = engine.snapshot();
+    const again = repairOntology(engine, { actor: admin });
+    expect(again.steps).toEqual([]);
+    const after = engine.snapshot();
+    expect({ objects: after.objects, links: after.links, lineage: after.lineage }).toEqual({ objects, links, lineage });
+    expect(after.audit).toHaveLength(2); // the no-op commit is still audited
+    expect(engine.verifyAudit()).toEqual({ ok: true });
+  });
+
+  it("does not treat a string role as the admin role", () => {
+    const { engine } = loaded({ objects: [obj("Doc", "d1", { id: "d1", title: "A" })], links: [link("cites", "Doc:d1", "Doc:d9")] });
+    const before = JSON.stringify(engine.snapshot());
+    const res = repairOntology(engine, { actor: { id: "a1", roles: "admin" } as never });
+    expect(res.status).toBe("denied");
+    expect(res.audit).toBeUndefined();
+    expect(canRepair({ id: "a1", roles: "admin" } as never)).toBe(false);
     expect(JSON.stringify(engine.snapshot())).toBe(before);
   });
 });

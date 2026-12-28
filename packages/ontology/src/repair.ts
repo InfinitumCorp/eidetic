@@ -44,7 +44,7 @@ export interface RepairPlan {
   steps: RepairStep[];
   /** Issues that need a human: not auto-repairable. */
   manual: IntegrityIssue[];
-  counts: { steps: number; manual: number };
+  counts: { steps: number; lineageSteps: number; manual: number };
 }
 
 /** Read-only: derive the repair plan from the current integrity report. */
@@ -70,7 +70,7 @@ export function planRepair(engine: OntologyEngine): RepairPlan {
   }
   const ordered = [...steps.values()].sort((a, b) => a.linkId.localeCompare(b.linkId));
   const lineageSteps = [...lineage.values()].sort((a, b) => a.subject.localeCompare(b.subject));
-  return { steps: ordered, lineageSteps, manual, counts: { steps: ordered.length, manual: manual.length } };
+  return { steps: ordered, lineageSteps, manual, counts: { steps: ordered.length, lineageSteps: lineageSteps.length, manual: manual.length } };
 }
 
 export type RepairStatus = "committed" | "dry_run" | "denied";
