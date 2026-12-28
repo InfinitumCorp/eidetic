@@ -343,4 +343,17 @@ describe("ontology repair: dangling lineage", () => {
     expect(ra.audit?.payloadHash).toMatch(/^[0-9a-f]{64}$/);
     expect(ra.audit?.payloadHash).not.toBe(rb.audit?.payloadHash);
   });
+
+  it("planRepair is read-only and deterministic: repeated plans match and the snapshot and audit are untouched", () => {
+    const { engine } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" })],
+      links: [link("cites", "Doc:d1", "Doc:d9"), link("authored_by", "Doc:d1", "Person:p404")],
+    });
+    const before = JSON.stringify(engine.snapshot());
+    const first = planRepair(engine);
+    const second = planRepair(engine);
+    expect(second).toEqual(first);
+    expect(first.steps.map((s) => s.linkId)).toEqual([...first.steps.map((s) => s.linkId)].sort());
+    expect(JSON.stringify(engine.snapshot())).toBe(before);
+  });
 });
