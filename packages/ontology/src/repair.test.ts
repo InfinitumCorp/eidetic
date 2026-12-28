@@ -308,4 +308,14 @@ describe("ontology repair: dangling lineage", () => {
     expect(res.audit).toBeUndefined();
     expect(JSON.stringify(engine.snapshot())).toBe(before);
   });
+  it("a non-admin cannot prune dangling lineage edges, and the denial is audited", () => {
+    const { engine } = loaded({ objects: [obj("Doc", "d1", { id: "d1", title: "A" })] });
+    engine.lineage.addEdge("source:x", "Doc:d404", "ingest");
+    const res = repairOntology(engine, { actor: curator });
+    expect(res.status).toBe("denied");
+    expect(res.lineageSteps).toEqual([]);
+    expect(engine.lineage.all()).toHaveLength(1);
+    expect(res.audit?.outcome).toBe("denied");
+    expect(engine.verifyAudit()).toEqual({ ok: true });
+  });
 });
