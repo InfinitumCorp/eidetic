@@ -444,4 +444,17 @@ describe("ontology repair: role handling", () => {
     expect(res.status).toBe("denied");
     expect(store.load().links).toHaveLength(1);
   });
+
+  it("rejects a non-boolean dryRun instead of committing, leaving links and audit untouched", () => {
+    const { engine, store } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" }), obj("Person", "p1", { id: "p1" })],
+      links: [link("authored_by", "Doc:d1", "Person:p404")],
+    });
+    const before = engine.snapshot().audit.length;
+    const res = repairOntology(engine, { actor: { id: "a1", roles: ["admin"] }, dryRun: "true" as unknown as boolean });
+    expect(res.status).toBe("denied");
+    expect(res.errors).toEqual(["dryRun must be a boolean"]);
+    expect(store.load().links).toHaveLength(1);
+    expect(engine.snapshot().audit.length).toBe(before);
+  });
 });
