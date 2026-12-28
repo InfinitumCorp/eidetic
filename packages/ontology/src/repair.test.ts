@@ -221,6 +221,17 @@ describe("ontology repair: dangling lineage", () => {
     expect(JSON.stringify(engine.snapshot())).toBe(before);
   });
 
+  it("plans a single step for a link that is both an unregistered type and dangling", () => {
+    const { engine } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" })],
+      links: [link("cites", "Doc:d1", "Person:p404")],
+    });
+    const plan = planRepair(engine);
+    expect(plan.steps).toHaveLength(1);
+    expect(plan.steps[0]).toMatchObject({ op: "unlink", linkId: "cites|Doc:d1|Person:p404" });
+    expect(plan.counts.steps).toBe(1);
+  });
+
   it("denies a repair without an authenticated actor and does not audit or change anything", () => {
     const { engine } = loaded({
       objects: [obj("Doc", "d1", { id: "d1", title: "A" })],
@@ -287,5 +298,75 @@ describe("ontology repair: dangling lineage", () => {
     expect(res.audit).toBeUndefined();
     expect(canRepair({ id: "a1", roles: "admin" } as never)).toBe(false);
     expect(JSON.stringify(engine.snapshot())).toBe(before);
+  });
+  it("an admin dry run reports the plan without changing links or appending an audit entry", () => {
+    const { engine } = loaded({ objects: [obj("Doc", "d1", { id: "d1", title: "A" })], links: [link("cites", "Doc:d1", "Doc:d9")] });
+    const before = JSON.stringify(engine.snapshot());
+    const res = repairOntology(engine, { actor: admin, dryRun: true });
+    expect(res.status).toBe("dry_run");
+    expect(res.steps).toHaveLength(1);
+    expect(res.audit).toBeUndefined();
+    expect(JSON.stringify(engine.snapshot())).toBe(before);
+  });
+  it("a non-admin cannot prune dangling lineage edges, and the denial is audited", () => {
+    const { engine } = loaded({ objects: [obj("Doc", "d1", { id: "d1", title: "A" })] });
+    engine.lineage.addEdge("source:x", "Doc:d404", "ingest");
+    const res = repairOntology(engine, { actor: curator });
+    expect(res.status).toBe("denied");
+    expect(res.lineageSteps).toEqual([]);
+    expect(engine.lineage.all()).toHaveLength(1);
+    expect(res.audit?.outcome).toBe("denied");
+    expect(engine.verifyAudit()).toEqual({ ok: true });
+  });
+  it("reports counts that match the lists on dry run, commit and denial", () => {
+    const { engine } = loaded({ objects: [obj("Doc", "d1", { id: "d1", title: "A" })], links: [link("cites", "Doc:d1", "Doc:d9")] });
+    const denied = repairOntology(engine, { actor: curator });
+    expect(denied.counts).toEqual({ steps: 0, lineageSteps: 0, manual: 0 });
+    const dry = repairOntology(engine, { actor: admin, dryRun: true });
+    expect(dry.counts).toEqual({ steps: dry.steps.length, lineageSteps: dry.lineageSteps.length, manual: dry.manual.length });
+    expect(dry.counts.steps).toBe(1);
+    const done = repairOntology(engine, { actor: admin });
+    expect(done.counts.steps).toBe(1);
+  });
+
+  it("binds the committed audit payload hash to the applied plan", () => {
+    const a = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" })],
+      links: [link("authored_by", "Doc:d1", "Person:p404")],
+    });
+    const b = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" })],
+      links: [link("authored_by", "Doc:d1", "Person:p405")],
+    });
+    const ra = repairOntology(a.engine, { actor: admin });
+    const rb = repairOntology(b.engine, { actor: admin });
+    expect(ra.audit?.payloadHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(ra.audit?.payloadHash).not.toBe(rb.audit?.payloadHash);
+  });
+
+  it("planRepair is read-only and deterministic: repeated plans match and the snapshot and audit are untouched", () => {
+    const { engine } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" })],
+      links: [link("cites", "Doc:d1", "Doc:d9"), link("authored_by", "Doc:d1", "Person:p404")],
+    });
+    const before = JSON.stringify(engine.snapshot());
+    const first = planRepair(engine);
+    const second = planRepair(engine);
+    expect(second).toEqual(first);
+    expect(first.steps.map((s) => s.linkId)).toEqual([...first.steps.map((s) => s.linkId)].sort());
+    expect(JSON.stringify(engine.snapshot())).toBe(before);
+  });
+});
+
+describe("ontology repair: valid data", () => {
+  it("a commit never removes a valid link or object", () => {
+    const { engine, store } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" }), obj("Person", "p1", { id: "p1" })],
+      links: [link("authored_by", "Doc:d1", "Person:p1"), link("authored_by", "Doc:d1", "Person:p404")],
+    });
+    repairOntology(engine, { actor: admin });
+    const snap = store.load();
+    expect(snap.objects).toHaveLength(2);
+    expect(snap.links.map((l) => l.target)).toEqual(["Person:p1"]);
   });
 });

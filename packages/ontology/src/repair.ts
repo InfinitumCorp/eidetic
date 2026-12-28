@@ -82,6 +82,8 @@ export interface RepairResult {
   steps: RepairStep[];
   lineageSteps: LineageRepairStep[];
   manual: IntegrityIssue[];
+  /** Sizes of the lists above, so callers need not count them. */
+  counts: { steps: number; lineageSteps: number; manual: number };
   audit?: OntologyAuditEntry;
 }
 
@@ -105,6 +107,7 @@ export function repairOntology(engine: OntologyEngine, input: { actor: Actor; dr
     steps: plan?.steps ?? [],
     lineageSteps: plan?.lineageSteps ?? [],
     manual: plan?.manual ?? [],
+    counts: plan?.counts ?? { steps: 0, lineageSteps: 0, manual: 0 },
     ...(audit ? { audit } : {}),
   });
   const actor = input.actor;
@@ -119,6 +122,8 @@ export function repairOntology(engine: OntologyEngine, input: { actor: Actor; dr
   if (dryRun) return result("dry_run", [], plan);
   const removed = engine.pruneLinks(plan.steps.map((s) => s.linkId));
   const edges: LineageEdge[] = engine.pruneLineage(plan.lineageSteps.map((s) => s.subject));
-  const audit = engine.appendAudit({ actorId: actor.id, action: REPAIR_ACTION, outcome: "committed", target: null, payloadHash, changes: [...edges.map((e) => ({ op: "unlink_lineage", from: e.from, to: e.to, transformation: e.transformation })), ...removed.map((l) => ({ op: "unlink", linkId: l.id, linkType: l.linkType, source: l.source, target: l.target }))] });
+  // Bind the audit entry to the exact plan applied, so different repairs never share a payload hash.
+  const planHash = sha256Hex(canonicalJson({ action: REPAIR_ACTION, links: plan.steps.map((s) => s.linkId), lineage: plan.lineageSteps.map((s) => s.subject) }));
+  const audit = engine.appendAudit({ actorId: actor.id, action: REPAIR_ACTION, outcome: "committed", target: null, payloadHash: planHash, changes: [...edges.map((e) => ({ op: "unlink_lineage", from: e.from, to: e.to, transformation: e.transformation })), ...removed.map((l) => ({ op: "unlink", linkId: l.id, linkType: l.linkType, source: l.source, target: l.target }))] });
   return result("committed", [], plan, audit);
 }
