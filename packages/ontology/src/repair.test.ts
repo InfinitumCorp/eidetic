@@ -235,4 +235,15 @@ describe("ontology repair: dangling lineage", () => {
     }
     expect(JSON.stringify(engine.snapshot())).toBe(before);
   });
+
+  it("persists a committed repair so a fresh engine on the same store sees a clean ontology", () => {
+    const { engine, store } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" }), obj("Person", "p1", { id: "p1" })],
+      links: [link("authored_by", "Doc:d1", "Person:p1"), link("authored_by", "Doc:d1", "Person:p404")],
+    });
+    expect(repairOntology(engine, { actor: admin }).status).toBe("committed");
+    const fresh = new OntologyEngine(registry(), { store, clock });
+    expect(planRepair(fresh).counts).toEqual({ steps: 0, lineageSteps: 0, manual: 0 });
+    expect(checkIntegrity(fresh).ok).toBe(true);
+  });
 });
