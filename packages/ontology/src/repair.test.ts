@@ -470,3 +470,17 @@ describe("ontology repair: role handling", () => {
     expect(engine.snapshot().links).toHaveLength(1);
   });
 });
+
+describe("ontology repair: dry run repeatability", () => {
+  it("an admin dry run twice returns the same plan and leaves the persisted store untouched", () => {
+    const { engine, store } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" })],
+      links: [link("authored_by", "Doc:d1", "Person:p404")],
+    });
+    const first = repairOntology(engine, { actor: admin, dryRun: true });
+    const second = repairOntology(engine, { actor: admin, dryRun: true });
+    expect(first.status).toBe("dry_run");
+    expect(second.steps).toEqual(first.steps);
+    expect(store.load().links).toHaveLength(1);
+  });
+});
