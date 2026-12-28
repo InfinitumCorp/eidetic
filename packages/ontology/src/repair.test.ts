@@ -299,4 +299,13 @@ describe("ontology repair: dangling lineage", () => {
     expect(canRepair({ id: "a1", roles: "admin" } as never)).toBe(false);
     expect(JSON.stringify(engine.snapshot())).toBe(before);
   });
+  it("an admin dry run reports the plan without changing links or appending an audit entry", () => {
+    const { engine } = loaded({ objects: [obj("Doc", "d1", { id: "d1", title: "A" })], links: [link("cites", "Doc:d1", "Doc:d9")] });
+    const before = JSON.stringify(engine.snapshot());
+    const res = repairOntology(engine, { actor: admin, dryRun: true });
+    expect(res.status).toBe("dry_run");
+    expect(res.steps).toHaveLength(1);
+    expect(res.audit).toBeUndefined();
+    expect(JSON.stringify(engine.snapshot())).toBe(before);
+  });
 });
