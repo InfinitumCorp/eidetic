@@ -457,4 +457,16 @@ describe("ontology repair: role handling", () => {
     expect(store.load().links).toHaveLength(1);
     expect(engine.snapshot().audit.length).toBe(before);
   });
+  it("a non-admin dry run is denied without writing an audit entry", () => {
+    const { engine } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" })],
+      links: [link("authored_by", "Doc:d1", "Person:p404")],
+    });
+    const before = engine.snapshot().audit.length;
+    const res = repairOntology(engine, { actor: curator, dryRun: true });
+    expect(res.status).toBe("denied");
+    expect(res.audit).toBeUndefined();
+    expect(engine.snapshot().audit.length).toBe(before);
+    expect(engine.snapshot().links).toHaveLength(1);
+  });
 });
