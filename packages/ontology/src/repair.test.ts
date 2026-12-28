@@ -221,6 +221,17 @@ describe("ontology repair: dangling lineage", () => {
     expect(JSON.stringify(engine.snapshot())).toBe(before);
   });
 
+  it("plans a single step for a link that is both an unregistered type and dangling", () => {
+    const { engine } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" })],
+      links: [link("cites", "Doc:d1", "Person:p404")],
+    });
+    const plan = planRepair(engine);
+    expect(plan.steps).toHaveLength(1);
+    expect(plan.steps[0]).toMatchObject({ op: "unlink", linkId: "cites|Doc:d1|Person:p404" });
+    expect(plan.counts.steps).toBe(1);
+  });
+
   it("denies a repair without an authenticated actor and does not audit or change anything", () => {
     const { engine } = loaded({
       objects: [obj("Doc", "d1", { id: "d1", title: "A" })],
