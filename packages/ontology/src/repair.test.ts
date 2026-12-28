@@ -428,3 +428,10 @@ describe("ontology repair: clean state", () => {
     expect(store.load().links).toHaveLength(1);
   });
 });
+
+describe("ontology repair: role handling", () => {
+  it("canRepair accepts an admin who also holds other roles and rejects an empty role list", () => {
+    expect(canRepair({ id: "m1", roles: ["curator", "admin"] })).toBe(true);
+    expect(canRepair({ id: "m2", roles: [] })).toBe(false);
+  });
+});
