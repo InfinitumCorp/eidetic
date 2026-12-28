@@ -246,4 +246,21 @@ describe("ontology repair: dangling lineage", () => {
     expect(planRepair(fresh).counts).toEqual({ steps: 0, lineageSteps: 0, manual: 0 });
     expect(checkIntegrity(fresh).ok).toBe(true);
   });
+
+  it("a commit with mixed issues prunes only the safe links and leaves manual ones in place", () => {
+    const { engine } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" }), obj("Person", "p1", { id: "p1" })],
+      links: [
+        link("authored_by", "Doc:d1", "Person:p404"),
+        link("authored_by", "Person:p1", "Doc:d1"), // wrong end types: manual
+      ],
+    });
+    const res = repairOntology(engine, { actor: admin });
+    expect(res.status).toBe("committed");
+    expect(res.steps.map((s) => s.linkId)).toEqual(["authored_by|Doc:d1|Person:p404"]);
+    expect(engine.snapshot().links.map((l) => l.id)).toEqual(["authored_by|Person:p1|Doc:d1"]);
+    expect(planRepair(engine).steps).toEqual([]);
+    expect(planRepair(engine).manual.length).toBeGreaterThan(0);
+    expect(engine.verifyAudit()).toEqual({ ok: true });
+  });
 });
