@@ -263,4 +263,19 @@ describe("ontology repair: dangling lineage", () => {
     expect(planRepair(engine).manual.length).toBeGreaterThan(0);
     expect(engine.verifyAudit()).toEqual({ ok: true });
   });
+
+  it("is idempotent: a second commit finds no steps and leaves the ontology unchanged", () => {
+    const { engine } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" }), obj("Person", "p1", { id: "p1" })],
+      links: [link("authored_by", "Doc:d1", "Person:p404")],
+    });
+    expect(repairOntology(engine, { actor: admin }).steps).toHaveLength(1);
+    const { objects, links, lineage } = engine.snapshot();
+    const again = repairOntology(engine, { actor: admin });
+    expect(again.steps).toEqual([]);
+    const after = engine.snapshot();
+    expect({ objects: after.objects, links: after.links, lineage: after.lineage }).toEqual({ objects, links, lineage });
+    expect(after.audit).toHaveLength(2); // the no-op commit is still audited
+    expect(engine.verifyAudit()).toEqual({ ok: true });
+  });
 });
