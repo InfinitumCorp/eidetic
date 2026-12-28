@@ -416,3 +416,15 @@ describe("ontology repair: persistence", () => {
     expect(store.load().links).toHaveLength(1);
   });
 });
+
+describe("ontology repair: clean state", () => {
+  it("a committed repair on an already clean ontology removes nothing and keeps links intact", () => {
+    const { engine, store } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" }), obj("Person", "p1", { id: "p1" })],
+      links: [link("authored_by", "Doc:d1", "Person:p1")],
+    });
+    const res = repairOntology(engine, { actor: admin });
+    expect(res.steps).toEqual([]);
+    expect(store.load().links).toHaveLength(1);
+  });
+});
