@@ -381,3 +381,15 @@ describe("ontology repair: valid data", () => {
     expect(engine.verifyAudit()).toEqual({ ok: true });
   });
 });
+
+describe("ontology repair: convergence", () => {
+  it("leaves nothing to repair after a commit and reports a clean integrity check", () => {
+    const { engine } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" }), obj("Person", "p1", { id: "p1" })],
+      links: [link("authored_by", "Doc:d1", "Person:p404"), link("cites", "Doc:d1", "Person:p1")],
+    });
+    repairOntology(engine, { actor: admin });
+    expect(planRepair(engine).counts).toEqual({ steps: 0, lineageSteps: 0, manual: 0 });
+    expect(checkIntegrity(engine).ok).toBe(true);
+  });
+});
