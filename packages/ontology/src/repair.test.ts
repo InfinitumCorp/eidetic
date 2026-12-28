@@ -46,7 +46,7 @@ describe("ontology repair", () => {
     expect(plan.steps.find((s) => s.linkId === "cites|Doc:d1|Person:p1")).toMatchObject({ op: "unlink", issue: "link_unknown_type" });
     expect(plan.steps.find((s) => s.linkId === "authored_by|Doc:d404|Person:p1")).toMatchObject({ op: "unlink", issue: "link_dangling" });
     // Manual: the wrong-end link (reported once per mismatched end) and the cardinality breach it causes.
-    expect(plan.counts).toEqual({ steps: 3, manual: 3 });
+    expect(plan.counts).toEqual({ steps: 3, lineageSteps: 0, manual: 3 });
     expect(plan.manual.map((i) => i.kind).sort()).toEqual(["link_cardinality", "link_type_mismatch", "link_type_mismatch"]);
   });
 
@@ -55,7 +55,7 @@ describe("ontology repair", () => {
       objects: [obj("Doc", "d1", { id: "d1", title: "A" }), obj("Person", "p1", { id: "p1" })],
       links: [link("authored_by", "Doc:d1", "Person:p1")],
     });
-    expect(planRepair(engine)).toEqual({ steps: [], lineageSteps: [], manual: [], counts: { steps: 0, manual: 0 } });
+    expect(planRepair(engine)).toEqual({ steps: [], lineageSteps: [], manual: [], counts: { steps: 0, lineageSteps: 0, manual: 0 } });
   });
 
   it("keeps non-repairable problems for a human: schema drift, key mismatch and a broken audit chain", () => {
@@ -154,6 +154,7 @@ describe("ontology repair: dangling lineage", () => {
     const plan = planRepair(engine);
     expect(plan.lineageSteps.map((s) => s.subject)).toEqual(["source:x -> Doc:d404"]);
     expect(plan.manual).toEqual([]);
+    expect(plan.counts).toEqual({ steps: 0, lineageSteps: 1, manual: 0 });
     const dry = repairOntology(engine, { actor: admin, dryRun: true });
     expect(dry.status).toBe("dry_run");
     expect(engine.lineage.all()).toHaveLength(2);
@@ -175,7 +176,7 @@ describe("ontology repair: dangling lineage", () => {
     const second = repairOntology(engine, { actor: admin, dryRun: true });
     expect(second.steps).toEqual([]);
     expect(second.lineageSteps).toEqual([]);
-    expect(planRepair(engine).counts).toEqual({ steps: 0, manual: 0 });
+    expect(planRepair(engine).counts).toEqual({ steps: 0, lineageSteps: 0, manual: 0 });
   });
 
   it("committing on a clean ontology audits an empty change set and leaves data untouched", () => {
