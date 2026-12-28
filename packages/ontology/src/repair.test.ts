@@ -328,4 +328,19 @@ describe("ontology repair: dangling lineage", () => {
     const done = repairOntology(engine, { actor: admin });
     expect(done.counts.steps).toBe(1);
   });
+
+  it("binds the committed audit payload hash to the applied plan", () => {
+    const a = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" })],
+      links: [link("authored_by", "Doc:d1", "Person:p404")],
+    });
+    const b = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" })],
+      links: [link("authored_by", "Doc:d1", "Person:p405")],
+    });
+    const ra = repairOntology(a.engine, { actor: admin });
+    const rb = repairOntology(b.engine, { actor: admin });
+    expect(ra.audit?.payloadHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(ra.audit?.payloadHash).not.toBe(rb.audit?.payloadHash);
+  });
 });
