@@ -392,4 +392,14 @@ describe("ontology repair: convergence", () => {
     expect(planRepair(engine).counts).toEqual({ steps: 0, lineageSteps: 0, manual: 0 });
     expect(checkIntegrity(engine).ok).toBe(true);
   });
+
+  it("commits exactly the steps the earlier plan listed", () => {
+    const { engine } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" }), obj("Person", "p1", { id: "p1" })],
+      links: [link("authored_by", "Doc:d1", "Person:p404"), link("cites", "Doc:d1", "Person:p1")],
+    });
+    const planned = planRepair(engine).steps;
+    const res = repairOntology(engine, { actor: admin });
+    expect(res.steps).toEqual(planned);
+  });
 });
