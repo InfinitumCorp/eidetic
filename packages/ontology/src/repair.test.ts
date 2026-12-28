@@ -434,4 +434,14 @@ describe("ontology repair: role handling", () => {
     expect(canRepair({ id: "m1", roles: ["curator", "admin"] })).toBe(true);
     expect(canRepair({ id: "m2", roles: [] })).toBe(false);
   });
+
+  it("a denied non-admin commit leaves stored links untouched", () => {
+    const { engine, store } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" }), obj("Person", "p1", { id: "p1" })],
+      links: [link("authored_by", "Doc:d1", "Person:p404")],
+    });
+    const res = repairOntology(engine, { actor: curator });
+    expect(res.status).toBe("denied");
+    expect(store.load().links).toHaveLength(1);
+  });
 });
