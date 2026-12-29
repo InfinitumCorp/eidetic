@@ -567,4 +567,16 @@ describe("ontology repair: actor validation", () => {
     expect(JSON.stringify(engine.snapshot())).toBe(before);
     expect(engine.snapshot().audit).toHaveLength(0);
   });
+  it("a dry run reports exactly the steps a subsequent commit applies", () => {
+    const { engine } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" }), obj("Person", "p1", { id: "p1" })],
+      links: [link("authored_by", "Doc:d1", "Person:p1"), link("authored_by", "Doc:d1", "Person:p404"), link("cites", "Doc:d1", "Person:p1")],
+    });
+    const dry = repairOntology(engine, { actor: admin, dryRun: true });
+    const done = repairOntology(engine, { actor: admin });
+    expect(dry.status).toBe("dry_run");
+    expect(done.status).toBe("committed");
+    expect(done.steps).toEqual(dry.steps);
+    expect(done.counts).toEqual(dry.counts);
+  });
 });
