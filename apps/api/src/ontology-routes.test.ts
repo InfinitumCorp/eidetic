@@ -362,6 +362,9 @@ describe("ontology API", () => {
 
     // Strict body: unknown fields are refused with 422.
     expect((await post(app, "/repair", { fix: true }, "admin")).status).toBe(422);
+    // A string dryRun is a schema error, never a commit: the dangling link is still reported.
+    expect((await post(app, "/repair", { dryRun: "true" }, "admin")).status).toBe(422);
+    expect((await (await get(app, "/integrity", "admin")).json()).ok).toBe(false);
 
     // An agent calls the repair tool: the same guarded operation.
     const call = await post(app, "/tools/call", { name: "ontology.repair", arguments: { dryRun: false } }, "admin");
