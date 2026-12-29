@@ -579,4 +579,15 @@ describe("ontology repair: actor validation", () => {
     expect(done.steps).toEqual(dry.steps);
     expect(done.counts).toEqual(dry.counts);
   });
+  it("a second committed repair after a successful one finds nothing to do", () => {
+    const { engine } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" })],
+      links: [link("authored_by", "Doc:d1", "Person:p9")],
+    });
+    expect(repairOntology(engine, { actor: admin }).status).toBe("committed");
+    expect(planRepair(engine).steps).toHaveLength(0);
+    const links = JSON.stringify(engine.snapshot().links);
+    repairOntology(engine, { actor: admin });
+    expect(JSON.stringify(engine.snapshot().links)).toBe(links);
+  });
 });
