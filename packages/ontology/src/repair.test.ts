@@ -536,4 +536,16 @@ describe("ontology repair: actor validation", () => {
     expect(ids).toEqual([...ids].sort((a, b) => a.localeCompare(b)));
     expect(ids).toHaveLength(3);
   });
+  it("lists one unlink change per planned step in the committed audit entry", () => {
+    const { engine } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" })],
+      links: [link("authored_by", "Doc:d1", "Person:p9"), link("authored_by", "Doc:d1", "Person:p2")],
+    });
+    const planned = planRepair(engine).steps.map((s) => s.linkId);
+    const res = repairOntology(engine, { actor: admin });
+    expect(res.status).toBe("committed");
+    const changes = (res.audit?.changes ?? []) as Array<{ op: string; linkId: string }>;
+    expect(changes.map((c) => c.op)).toEqual(["unlink", "unlink"]);
+    expect(changes.map((c) => c.linkId).sort()).toEqual([...planned].sort());
+  });
 });
