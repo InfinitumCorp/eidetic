@@ -599,4 +599,16 @@ describe("ontology repair: actor validation", () => {
     expect(repairOntology(engine, { actor: admin }).status).toBe("committed");
     expect(JSON.stringify(engine.snapshot().objects)).toBe(objects);
   });
+  it("a curator's committed repair is denied, keeps links and records one denied audit entry", () => {
+    const { engine } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" })],
+      links: [link("authored_by", "Doc:d1", "Person:p9")],
+    });
+    const links = JSON.stringify(engine.snapshot().links);
+    const res = repairOntology(engine, { actor: curator });
+    expect(res.status).toBe("denied");
+    expect(JSON.stringify(engine.snapshot().links)).toBe(links);
+    expect(engine.snapshot().audit).toHaveLength(1);
+    expect(engine.snapshot().audit[0]).toMatchObject({ actorId: "c1", action: "repair_ontology", outcome: "denied" });
+  });
 });
