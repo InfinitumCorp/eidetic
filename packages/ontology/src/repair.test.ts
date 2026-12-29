@@ -520,4 +520,11 @@ describe("ontology repair: actor validation", () => {
     expect(res.audit).toBeUndefined();
     expect(engine.snapshot().audit).toHaveLength(0);
   });
+  it("plans one step for a link whose source and target are both missing", () => {
+    const { engine } = loaded({ objects: [], links: [link("authored_by", "Doc:d404", "Person:p404")] });
+    const plan = planRepair(engine);
+    expect(plan.steps).toHaveLength(1);
+    expect(plan.steps[0]).toMatchObject({ op: "unlink", issue: "link_dangling", linkId: "authored_by|Doc:d404|Person:p404" });
+    expect(plan.counts.manual).toBe(0);
+  });
 });
