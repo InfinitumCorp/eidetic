@@ -527,4 +527,13 @@ describe("ontology repair: actor validation", () => {
     expect(plan.steps[0]).toMatchObject({ op: "unlink", issue: "link_dangling", linkId: "authored_by|Doc:d404|Person:p404" });
     expect(plan.counts.manual).toBe(0);
   });
+  it("sorts planned steps by link id regardless of storage order", () => {
+    const { engine } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" })],
+      links: [link("authored_by", "Doc:d1", "Person:p9"), link("authored_by", "Doc:d1", "Person:p2"), link("authored_by", "Doc:d1", "Person:p5")],
+    });
+    const ids = planRepair(engine).steps.map((s) => s.linkId);
+    expect(ids).toEqual([...ids].sort((a, b) => a.localeCompare(b)));
+    expect(ids).toHaveLength(3);
+  });
 });
