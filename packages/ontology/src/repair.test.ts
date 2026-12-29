@@ -548,4 +548,12 @@ describe("ontology repair: actor validation", () => {
     expect(changes.map((c) => c.op)).toEqual(["unlink", "unlink"]);
     expect(changes.map((c) => c.linkId).sort()).toEqual([...planned].sort());
   });
+  it("binds the committed payload hash to the applied plan, so different repairs differ", () => {
+    const mk = (target: string) => loaded({ objects: [obj("Doc", "d1", { id: "d1", title: "A" })], links: [link("authored_by", "Doc:d1", target)] }).engine;
+    const a = repairOntology(mk("Person:p1"), { actor: admin });
+    const b = repairOntology(mk("Person:p2"), { actor: admin });
+    expect(a.status).toBe("committed");
+    expect(b.status).toBe("committed");
+    expect(a.audit?.payloadHash).not.toBe(b.audit?.payloadHash);
+  });
 });
