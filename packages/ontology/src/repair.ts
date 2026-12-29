@@ -113,7 +113,7 @@ export function repairOntology(engine: OntologyEngine, input: { actor: Actor; dr
   const actor = input.actor;
   // Fail safe: a non-boolean dryRun (e.g. the string "true") must never fall through to a real commit.
   if (input.dryRun !== undefined && typeof input.dryRun !== "boolean") return result("denied", ["dryRun must be a boolean"]);
-  if (!actor || typeof actor.id !== "string" || !actor.id || !Array.isArray(actor.roles)) return result("denied", ["an authenticated actor is required"]);
+  if (!actor || typeof actor.id !== "string" || !actor.id.trim() || !Array.isArray(actor.roles)) return result("denied", ["an authenticated actor is required"]);
   const payloadHash = sha256Hex(canonicalJson({ action: REPAIR_ACTION }));
   if (!canRepair(actor)) {
     const reasons = ["only admins can repair the ontology"];

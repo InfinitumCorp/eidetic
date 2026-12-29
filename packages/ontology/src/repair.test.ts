@@ -484,3 +484,25 @@ describe("ontology repair: dry run repeatability", () => {
     expect(store.load().links).toHaveLength(1);
   });
 });
+
+describe("ontology repair: actor validation", () => {
+  it("denies a whitespace-only actor id without auditing or changing anything", () => {
+    const { engine } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" })],
+      links: [link("authored_by", "Doc:d1", "Person:p404")],
+    });
+    const before = engine.snapshot().audit.length;
+    const res = repairOntology(engine, { actor: { id: "   ", roles: ["admin"] } });
+    expect(res.status).toBe("denied");
+    expect(res.errors).toEqual(["an authenticated actor is required"]);
+    expect(engine.snapshot().audit.length).toBe(before);
+    expect(engine.snapshot().links).toHaveLength(1);
+  });
+  it("denies a non-boolean dryRun from a non-admin without auditing", () => {
+    const { engine } = loaded({ objects: [], links: [] });
+    const res = repairOntology(engine, { actor: curator, dryRun: 1 as unknown as boolean });
+    expect(res.status).toBe("denied");
+    expect(res.audit).toBeUndefined();
+    expect(engine.snapshot().audit).toHaveLength(0);
+  });
+});
