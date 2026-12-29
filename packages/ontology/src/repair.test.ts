@@ -556,4 +556,15 @@ describe("ontology repair: actor validation", () => {
     expect(b.status).toBe("committed");
     expect(a.audit?.payloadHash).not.toBe(b.audit?.payloadHash);
   });
+  it("planRepair is read-only: it neither changes the snapshot nor appends audit entries", () => {
+    const { engine } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" })],
+      links: [link("authored_by", "Doc:d1", "Person:p9")],
+    });
+    const before = JSON.stringify(engine.snapshot());
+    planRepair(engine);
+    planRepair(engine);
+    expect(JSON.stringify(engine.snapshot())).toBe(before);
+    expect(engine.snapshot().audit).toHaveLength(0);
+  });
 });
