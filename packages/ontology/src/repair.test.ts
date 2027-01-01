@@ -611,4 +611,13 @@ describe("ontology repair: actor validation", () => {
     expect(engine.snapshot().audit).toHaveLength(1);
     expect(engine.snapshot().audit[0]).toMatchObject({ actorId: "c1", action: "repair_ontology", outcome: "denied" });
   });
+  it("a dry run leaves every link untouched", () => {
+    const { engine } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" })],
+      links: [link("authored_by", "Doc:d1", "Person:p9")],
+    });
+    const links = JSON.stringify(engine.snapshot().links);
+    expect(repairOntology(engine, { actor: admin, dryRun: true }).status).toBe("dry_run");
+    expect(JSON.stringify(engine.snapshot().links)).toBe(links);
+  });
 });
