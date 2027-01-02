@@ -647,4 +647,17 @@ describe("ontology repair: actor validation", () => {
     });
     expect(planRepair(engine)).toEqual(planRepair(engine));
   });
+  it("is append-only: earlier audit entries are unchanged after a later committed repair", () => {
+    const { engine } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" })],
+      links: [link("authored_by", "Doc:d1", "Person:p404")],
+    });
+    repairOntology(engine, { actor: curator });
+    const before = JSON.stringify(engine.auditLog());
+    repairOntology(engine, { actor: admin });
+    const after = engine.auditLog();
+    expect(after).toHaveLength(2);
+    expect(JSON.stringify([after[0]])).toBe(before);
+    expect(engine.verifyAudit()).toEqual({ ok: true });
+  });
 });
