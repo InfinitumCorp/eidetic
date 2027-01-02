@@ -676,3 +676,16 @@ describe("ontology repair: actor validation", () => {
     expect(JSON.stringify(engine.snapshot())).toBe(before);
   });
 });
+
+describe("ontology repair: audit chain", () => {
+  it("keeps the audit hash chain verifiable after a denied repair followed by a committed one", () => {
+    const { engine } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" })],
+      links: [link("authored_by", "Doc:d1", "Person:p404")],
+    });
+    expect(repairOntology(engine, { actor: curator }).status).toBe("denied");
+    expect(repairOntology(engine, { actor: admin }).status).toBe("committed");
+    expect(engine.auditLog()).toHaveLength(2);
+    expect(engine.verifyAudit()).toEqual({ ok: true });
+  });
+});
