@@ -661,3 +661,18 @@ describe("ontology repair: actor validation", () => {
     expect(engine.verifyAudit()).toEqual({ ok: true });
   });
 });
+
+describe("ontology repair: actor validation", () => {
+  it("denies a whitespace-only actor id without auditing or changing anything", () => {
+    const { engine } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" })],
+      links: [link("authored_by", "Doc:d1", "Person:p404")],
+    });
+    const before = JSON.stringify(engine.snapshot());
+    const res = repairOntology(engine, { actor: { id: "   ", roles: ["admin"] } });
+    expect(res.status).toBe("denied");
+    expect(res.errors).toEqual(["an authenticated actor is required"]);
+    expect(engine.auditLog()).toHaveLength(0);
+    expect(JSON.stringify(engine.snapshot())).toBe(before);
+  });
+});
