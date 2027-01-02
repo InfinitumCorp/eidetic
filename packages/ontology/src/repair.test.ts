@@ -629,4 +629,15 @@ describe("ontology repair: actor validation", () => {
     repairOntology(engine, { actor: admin });
     expect(JSON.stringify([engine.snapshot().objects, engine.snapshot().links])).toBe(before);
   });
+  it("a committed repair keeps valid links and prunes only the dangling one", () => {
+    const { engine } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" }), obj("Person", "p1", { id: "p1" })],
+      links: [link("authored_by", "Doc:d1", "Person:p1"), link("authored_by", "Doc:d1", "Person:p404")],
+    });
+    expect(repairOntology(engine, { actor: admin }).status).toBe("committed");
+    const left = engine.snapshot().links;
+    expect(left).toHaveLength(1);
+    expect(JSON.stringify(left[0])).toContain("Person:p1");
+    expect(JSON.stringify(left[0])).not.toContain("p404");
+  });
 });
