@@ -640,4 +640,11 @@ describe("ontology repair: actor validation", () => {
     expect(JSON.stringify(left[0])).toContain("Person:p1");
     expect(JSON.stringify(left[0])).not.toContain("p404");
   });
+  it("planRepair is deterministic: two calls on the same snapshot return equal plans", () => {
+    const { engine } = loaded({
+      objects: [obj("Doc", "d1", { id: "d1", title: "A" })],
+      links: [link("authored_by", "Doc:d1", "Person:p404"), link("authored_by", "Doc:d2", "Person:p405")],
+    });
+    expect(planRepair(engine)).toEqual(planRepair(engine));
+  });
 });
